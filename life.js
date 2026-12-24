@@ -1,0 +1,1008 @@
+// 인생지구본: 태어날 나라를 고르고, 지구를 걸어 다니며 나무와 돌을 모은다.
+// 땅과 바다는 earth.js, 나무와 돌은 nature.js, 사람은 walker.js, 뗏목은 raft.js, 가방과 만들기는 making.js, 낮밤은 daylight.js, 같이 쓰는 도구는 tools.js에 있다.
+
+const RADIUS = 0.4624;
+const EARTH_KM = 6371;
+
+// 여기 숫자를 바꾸면 느낌이 달라진다. 사람 키(BODY)는 tools.js에 있다.
+const LIFE = {
+  startAge: 15,
+  endAge: 80,
+  startMonth: 3, // 0이 1월. 봄에 시작한다.
+  monthSeconds: 45, // 걷거나 일하는 동안 몇 초에 한 달이 가는지. 가만히 있으면 나이를 먹지 않는다.
+  speed: 3.7 * BODY, // 1초에 걷는 거리
+  bag: 20, // 가방에 들어가는 개수
+  swing: 0.52, // 한 번 휘두르는 시간(초)
+  look: 14 * BODY, // 처음 카메라 거리
+  nearest: 5.8 * BODY, // 가장 가까이 볼 때
+  farthest: 0.95, // 지구 전체를 볼 때
+  close: 47 * BODY, // 이보다 멀어지면 지구를 위에서 보는 쪽으로 넘어간다.
+  reach: 74 * BODY, // 이보다 멀면 채집하지 않는다.
+  pitch: 31, // 내려다보는 각도
+};
+
+// 태어날 수 있는 나라와 처음 서는 자리
+const HOMES = { 대한민국: [36.5, 127.8], 일본: [35.1, 136.6], 중국: [34.2, 112.5] };
+
+const SAVE_KEY = 'life-globe-2'; // 나무와 돌의 자리가 바뀌면(NATURE_LOOK의 개수 등) 번호를 올린다. 벤 나무를 번호로 기억하기 때문이다.
+const $ = (id) => document.getElementById(id);
+
+/* ---------- 저장 ---------- */
+
+// 저장이 막힌 브라우저에서도 게임은 돌아가야 한다.
+function readSave() {
+  try {
+    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return save?.home in HOMES ? save : null;
+  } catch {
+    return null;
+  }
+}
+function writeSave(save) {
+  try {
+    if (save) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch { /* 저장 공간이 없으면 이번 판만 이어진다. */ }
+}
+
+/* ---------- 게임 ---------- */
+
+async function init() {
+  THREE = await import('three');
+  const [{ RoomEnvironment }, { mergeGeometries }] = await Promise.all([
+    import('three/addons/environments/RoomEnvironment.js'),
+    import('three/addons/utils/BufferGeometryUtils.js'),
+  ]);
+  const [canvas, stage] = [$('canvas'), $('stage')];
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.002, 10);
+  const room = new THREE.PMREMGenerator(renderer);
+  scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.42;
+  room.dispose();
+  const key = new THREE.DirectionalLight('#fff4e2', 2.3);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.bias = -0.0003;
+  Object.assign(key.shadow.camera, { near: 0.1, far: 0.5 });
+  const rim = new THREE.DirectionalLight('#dce6ff', 0.8);
+  scene.add(key, key.target, rim, rim.target);
+
+  const uniforms = {
+    uTime: { value: 0 }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uYear: { value: 0 },
+    uAir: { value: new THREE.Color() }, uHaze: { value: 0 }, uWalker: { value: new THREE.Vector3(0, 1, 0) },
+  };
+  const earth = buildEarth({ scene, radius: RADIUS, uniforms });
+  const { heightAt } = earth;
+  const nature = buildNature({ scene, mergeGeometries, radius: RADIUS, uniforms, map: earth.map, heightAt });
+  const daylight = buildDaylight({ scene, uniforms });
+  const paint = buildPaint(uniforms);
+  const walker = buildWalker(mergeGeometries, paint);
+  const boat = buildRaft({ scene, mergeGeometries, paint });
+  const coastAt = await buildCoast();
+  walker.object.visible = false;
+  scene.add(walker.object);
+  const chips = buildChips(scene);
+  // 지금 채집할 수 있는 것 둘레의 고리
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0.85, depthWrite: false }));
+  ring.visible = false;
+  scene.add(ring);
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let [width, height] = [1, 1];
+  let clock = 0;
+  let last = performance.now();
+  let sinceSave = 0;
+
+  // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, raft: 뗏목 { up 자리, way 앞쪽 }, playing: 시작 화면을 지났는지
+  const game = { playing: false, home: '', months: 0, bag: { wood: 0, stone: 0, water: 0 }, tools: {}, raft: null };
+  // forward: 바라보는 쪽, goal: 걸어가는 자리 { up, node }, work: 하고 있는 채집 { node, hits, beat }, stuck: 못 나아간 시간
+  // sailing: 뗏목을 타고 있는지, pace: 뗏목이 나아가는 정도(0~1), hop: 뗏목과 땅 사이를 뛰는 중, craft: 만드는 중
+  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, hop: null, craft: null };
+  // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
+  const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0 };
+  const held = new Set();
+  // 접선 방향으로 눕힌다.
+  const flatten = (way, up) => way.addScaledVector(up, -way.dot(up)).normalize();
+  flatten(cam.north, cam.up);
+
+  /* 화면 글자 */
+  const shapes = Object.entries(COUNTRY_SHAPES).map(([name, shape]) => ({ name, up: direction(...shape.center), rings: shape.rings, map: projector(shape), wide: 1.1 / shape.scale }));
+  const insideAt = (up, lat, lon) => shapes.find(({ up: middle, rings, map, wide }) => {
+    if (middle.distanceTo(up) > wide) return false;
+    const [x, z] = map.to([lat, lon]);
+    return rings.some((line) => insideRing(line, x, z));
+  })?.name;
+  // 국경선이 해안보다 조금 안쪽이라, 어느 나라도 아니면 바로 옆까지 살펴본다.
+  const countryAt = (up) => {
+    const { lat, lon } = spotOf(up);
+    const beside = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.6], [0, -0.6], [0.8, 0.9], [0.8, -0.9], [-0.8, 0.9], [-0.8, -0.9]];
+    return beside.reduce((name, [a, b]) => name || insideAt(up, lat + a, lon + b), '') || '';
+  };
+  function tell(text) {
+    $('hint').textContent = text;
+    $('hint').classList.remove('on');
+    void $('hint').offsetWidth; // 같은 애니메이션을 처음부터 다시 시작한다.
+    $('hint').classList.add('on');
+  }
+  const spare = new THREE.Vector3();
+  function pop(text, up) {
+    spare.copy(up).multiplyScalar(heightAt(up) + BODY * 1.5).project(camera);
+    const spot = document.createElement('span');
+    spot.style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height}px)`;
+    const word = document.createElement('b');
+    word.textContent = text;
+    word.addEventListener('animationend', () => spot.remove());
+    spot.append(word);
+    $('pops').append(spot);
+  }
+  const carried = () => Object.values(game.bag).reduce((sum, n) => sum + n, 0);
+  const pack = buildPack({
+    game,
+    size: LIFE.bag,
+    blocked: whyNot,
+    make: startCraft,
+    drop(item) {
+      game.bag[item] -= 1;
+      showBag();
+      save();
+    },
+    closed: () => canvas.focus({ preventScroll: true }),
+  });
+  const told = new Set();
+  function showBag() {
+    pack.refresh();
+    // 처음으로 재료가 모인 것은 한 번 알려준다.
+    const id = Object.keys(RECIPES).find((name) => pack.enough(name) && !game.tools[name] && !(name === 'raft' && game.raft) && !told.has(name));
+    if (!id) return;
+    told.add(id);
+    tell(`이제 ${RECIPES[id].called} 만들 수 있어요${id === 'raft' ? '. 바닷가로 가보세요' : ''}`);
+  }
+  const shown = {};
+  function showAge() {
+    const total = LIFE.startMonth + game.months;
+    const month = Math.floor(total) % 12;
+    const age = LIFE.startAge + Math.floor(game.months / 12);
+    const { lat } = spotOf(me.up);
+    const season = Math.abs(lat) < 25 ? '' : ['겨울', '봄', '여름', '가을'][Math.floor(((month + (lat < 0 ? 7 : 1)) % 12) / 3)];
+    const text = `${age} ${month} ${season}`;
+    if (text === shown.age) return;
+    shown.age = text;
+    $('age').textContent = `${age}살`;
+    $('month').textContent = `${month + 1}월${season && `, ${season}`}`;
+    const part = clamp01((game.months / 12 + LIFE.startAge) / LIFE.endAge);
+    $('lifeLine').firstElementChild.style.transform = `scaleX(${part})`;
+    $('lifeLine').setAttribute('aria-label', `${LIFE.endAge}살까지 ${Math.max(LIFE.endAge - age, 0)}년 남았어요`);
+  }
+  function showWhere() {
+    const name = countryAt(me.up);
+    const text = me.sailing ? `바다, 가까운 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
+    if (text !== shown.whereText) {
+      shown.whereText = text;
+      $('where').textContent = text;
+    }
+    if (me.sailing || name === shown.where) return;
+    if (name && shown.where !== undefined) tell(name === game.home ? `고향 ${name}에 돌아왔어요` : `${name}에 왔어요`);
+    shown.where = name;
+  }
+
+  /* 시작과 저장 */
+  function save() {
+    if (!game.playing) return;
+    sinceSave = 0;
+    writeSave({ home: game.home, months: game.months, bag: game.bag, tools: game.tools, raft: game.raft && { up: game.raft.up.toArray(), way: game.raft.way.toArray() }, sailing: me.sailing, up: me.up.toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone }) => gone).map(({ id }) => id) });
+  }
+  function begin(home, old) {
+    nature.restore();
+    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { wood: 0, stone: 0, water: 0, ...old?.bag }, tools: { ...old?.tools }, raft: null });
+    old?.gone.forEach((id) => { if (nature.nodes[id]) nature.remove(nature.nodes[id]); });
+    if (old) me.up.fromArray(old.up).normalize();
+    else me.up.copy(direction(...HOMES[home]));
+    if (old?.raft) {
+      const [up, way] = [old.raft.up, old.raft.way].map((list) => new THREE.Vector3().fromArray(list));
+      game.raft = { up: up.normalize(), way: flatten(way, up) };
+    }
+    me.forward.fromArray(old?.way || [0, -1, 0]);
+    me.sailing = Boolean(old?.sailing && game.raft);
+    if (me.sailing) me.up.copy(game.raft.up);
+    else if (!heightAt(me.up)) me.up.copy(direction(...HOMES[home]));
+    flatten(me.forward, me.up);
+    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, pace: 0, ground: 0 });
+    boat.build(1);
+    boat.clear();
+    walker.carry(game.tools);
+    told.clear();
+    Object.keys(game.tools).forEach((id) => told.add(id));
+    cam.from.copy(cam.up);
+    Object.assign(cam, { start: reducedMotion ? 1 : 0, goal: LIFE.look, pitchGoal: LIFE.pitch });
+    if (reducedMotion) cam.away = LIFE.look;
+    shown.where = undefined;
+    walker.object.visible = true;
+    $('title').classList.add('gone');
+    $('title').inert = true;
+    $('hud').hidden = false;
+    canvas.focus({ preventScroll: true });
+    showBag();
+    showAge();
+    showWhere();
+    tell(old ? '이어서 살아가요' : window.matchMedia('(hover: none)').matches ? '땅을 누르면 걸어가고, 나무를 누르면 베요' : '방향키나 클릭으로 걷고, 스페이스로 채집해요');
+    save();
+  }
+  function openTitle() {
+    const old = readSave();
+    $('resume').hidden = !old;
+    if (old) $('resume').textContent = `${LIFE.startAge + Math.floor(old.months / 12)}살부터 이어서 살기`;
+    $('title').hidden = false;
+    $('title').classList.remove('gone');
+    $('title').inert = false;
+    $('hud').hidden = true;
+  }
+  Object.keys(HOMES).forEach((name) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.addEventListener('click', () => {
+      if (readSave()) ask(name);
+      else begin(name);
+    });
+    $('homes').append(button);
+  });
+  $('resume').addEventListener('click', () => {
+    const old = readSave();
+    if (old) begin(old.home, old);
+  });
+  // 살던 인생을 지우기 전에 한 번 물어본다. next: 바로 태어날 나라. 없으면 시작 화면으로 간다.
+  let next = '';
+  function ask(home = '') {
+    next = home;
+    $('ask').returnValue = '';
+    $('ask').showModal();
+  }
+  $('again').addEventListener('click', () => ask());
+  $('ask').addEventListener('close', () => {
+    if ($('ask').returnValue !== 'yes') return;
+    if (next) {
+      begin(next);
+      return;
+    }
+    stopWork();
+    stopCraft();
+    pack.close();
+    game.playing = false;
+    game.raft = null;
+    boat.object.visible = false;
+    boat.clear();
+    writeSave(null);
+    walker.object.visible = false;
+    ring.visible = false;
+    $('here').hidden = true;
+    $('moored').hidden = true;
+    Object.assign(cam, { goal: LIFE.farthest, start: 1 });
+    openTitle();
+    $('homes').firstElementChild.focus();
+  });
+  window.addEventListener('pagehide', save);
+
+  /* 걷기 */
+  const [ahead, axis, push, wish] = Array.from({ length: 4 }, () => new THREE.Vector3());
+  // 얼마나 다가서야 손이 닿는지, 얼마나 가까이는 못 가는지
+  const girth = ({ kind, size }) => size * ({ mountain: 0.8, rock: 0.55, spring: 0.78, raft: 1.3 }[kind] ?? 0.08);
+  const reachOf = (node) => girth(node) + BODY * 0.42;
+
+  // way 쪽으로 far만큼 걷는다. 바다면 해안을 따라 비켜 가고, 걸은 거리를 돌려준다.
+  function walk(way, far) {
+    const turns = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
+    const angle = far / RADIUS;
+    const edge = angle + (BODY * 0.35) / RADIUS;
+    for (let i = 0; i < turns.length; i += 1) {
+      axis.copy(way).applyAxisAngle(me.up, turns[i]);
+      ahead.copy(me.up).multiplyScalar(Math.cos(edge)).addScaledVector(axis, Math.sin(edge));
+      if (heightAt(ahead)) {
+        ahead.copy(me.up).multiplyScalar(Math.cos(angle)).addScaledVector(axis, Math.sin(angle)).normalize();
+        // 나무와 바위를 뚫고 지나가지 않게 밀어낸다.
+        nature.around(ahead, NATURE_LOOK.mountain * 1.3, (node, distance) => {
+          const room = girth(node) + BODY * 0.16;
+          if (distance >= room) return;
+          push.subVectors(ahead, node.up).normalize();
+          ahead.copy(node.up).addScaledVector(push, room / RADIUS).normalize();
+        });
+        if (heightAt(ahead)) {
+          const moved = ahead.distanceTo(me.up) * RADIUS;
+          me.up.copy(ahead);
+          return moved;
+        }
+      }
+    }
+    return 0;
+  }
+  function face(way, seconds) {
+    if (way.lengthSq() < 0.5) return;
+    const angle = Math.atan2(axis.crossVectors(me.forward, way).dot(me.up), me.forward.dot(way));
+    me.forward.applyAxisAngle(me.up, angle * follow(14, seconds));
+    flatten(me.forward, me.up);
+  }
+
+  const KEYS = { ArrowUp: [1, 0], KeyW: [1, 0], ArrowDown: [-1, 0], KeyS: [-1, 0], ArrowLeft: [0, -1], KeyA: [0, -1], ArrowRight: [0, 1], KeyD: [0, 1] };
+  function move(seconds) {
+    if (me.hop) return 0;
+    const steer = [0, 0];
+    held.forEach((code) => KEYS[code].forEach((n, i) => { steer[i] += n; }));
+    wish.set(0, 0, 0);
+    if (steer[0] || steer[1]) {
+      me.goal = null;
+      stopWork();
+      stopCraft();
+      wish.copy(cam.north).multiplyScalar(steer[0]).addScaledVector(axis.crossVectors(cam.north, me.up), steer[1]).normalize();
+    } else if (me.goal) {
+      const { up, node } = me.goal;
+      const left = me.up.distanceTo(up) * RADIUS;
+      if (node?.gone) me.goal = null;
+      else if (node?.kind === 'raft' && left < BODY * 2.4) board();
+      else if (me.sailing) {
+        if (left < BODY) me.goal = null;
+        else flatten(wish.copy(up), me.up);
+      } else if (left <= (node ? reachOf(node) : BODY * 0.15)) {
+        me.goal = null;
+        if (node) startWork(node);
+      } else flatten(wish.copy(up), me.up);
+    }
+    if (me.sailing) return sail(seconds);
+    if (me.hop || !wish.lengthSq()) return 0;
+    face(wish, seconds);
+    const left = me.goal ? me.up.distanceTo(me.goal.up) * RADIUS : Infinity;
+    const moved = walk(wish, Math.min(LIFE.speed * seconds, left));
+    if (moved) game.months += seconds / LIFE.monthSeconds;
+    // 바다나 산에 막혀 더 못 가면 그만 간다.
+    const nearer = me.goal ? left - me.up.distanceTo(me.goal.up) * RADIUS : 1;
+    me.stuck = nearer < LIFE.speed * seconds * 0.15 ? me.stuck + seconds : 0;
+    if (me.goal?.node?.kind === 'raft' && me.stuck > 0.15 && left < BODY * RAFT.board) board();
+    else if (me.goal && me.stuck > 0.7) {
+      const sea = !heightAt(me.goal.up);
+      if (sea && game.raft) tell('뗏목을 매어둔 곳으로 가면 바다로 나갈 수 있어요');
+      else if (sea) tell('나무로 뗏목을 만들면 바다를 건널 수 있어요');
+      else if (left > BODY * 3) tell('이쪽으로는 더 갈 수 없어요');
+      me.goal = null;
+    }
+    return moved;
+  }
+
+  /* 뗏목 */
+  // 이웃한 자리. angle은 앞쪽에서 돌아간 각도, far는 거리
+  const beside = (out, up, way, angle, far) => {
+    axis.copy(way).applyAxisAngle(up, angle);
+    return out.copy(up).multiplyScalar(Math.cos(far / RADIUS)).addScaledVector(axis, Math.sin(far / RADIUS)).normalize();
+  };
+  const [probe, north, spotFound] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  // 뗏목이 땅에 걸리지 않고 뜰 수 있는 자리인지
+  function floats(up) {
+    if (heightAt(up)) return false;
+    flatten(north.set(0, 1, 0.01), up);
+    for (let i = 0; i < 8; i += 1) if (heightAt(beside(probe, up, north, i * 0.7854, RAFT.wide * BODY))) return false;
+    return true;
+  }
+  // 둘레를 가까운 곳부터 살펴서 맞는 자리를 찾는다. 없으면 null
+  function search(from, to, fits) {
+    for (let far = from; far <= to; far += 0.4) {
+      for (let i = 0; i < 20; i += 1) {
+        const angle = Math.ceil(i / 2) * (i % 2 ? 1 : -1) * 0.314;
+        if (fits(beside(spotFound, me.up, me.forward, angle, far * BODY))) return spotFound;
+      }
+    }
+    return null;
+  }
+  const launchSpot = () => (Math.abs(coastAt(me.up)) < 1.2 ? search(1.4, 4.2, floats) : null);
+  // 내려설 수 있는 땅. 가장자리에서 조금 안쪽이고, 나무나 바위가 없는 곳
+  const shoreSpot = () => (coastAt(me.up) < 1.2 ? search(1.2, RAFT.board, (up) => {
+    if (!heightAt(up)) return false;
+    let free = true;
+    nature.around(up, 0.02, (node, distance) => { free &&= distance > girth(node) + BODY * 0.2; });
+    flatten(north.set(0, 1, 0.01), up);
+    for (let i = 0; i < 6 && free; i += 1) free = heightAt(beside(probe, up, north, i * 1.047, BODY * 0.4)) > 0;
+    return free;
+  }) : null);
+
+  // 폴짝 뛴다. then: 내려앉은 다음 할 일
+  function hopTo(up, high, then) {
+    stopWork();
+    me.hop = { from: me.up.clone(), up: up.clone(), low: me.ground, high, time: 0, then };
+  }
+  function board() {
+    const { raft } = game;
+    me.goal = null;
+    if (!raft) return;
+    hopTo(raft.up, seaAt(raft.up, clock) + BODY * RAFT.deck, () => {
+      Object.assign(me, { sailing: true, pace: 0 });
+      me.forward.copy(raft.way);
+      flatten(me.forward, me.up);
+      boat.splash(raft.up, raft.way);
+      save();
+    });
+  }
+  function goAshore(spot) {
+    me.sailing = false;
+    me.pace = 0;
+    hopTo(spot, heightAt(spot), () => {
+      showWhere();
+      save();
+    });
+  }
+  function hop(seconds) {
+    if (!me.hop) return;
+    const { from, up, low, high, then } = me.hop;
+    me.hop.time += seconds / 0.62;
+    const k = Math.min(me.hop.time, 1);
+    me.up.copy(from).lerp(up, k).normalize();
+    me.ground = mix(low, high, k) + Math.sin(k * Math.PI) * BODY * 1.5;
+    if (k < 1) {
+      face(flatten(wish.copy(up), me.up), seconds);
+      return;
+    }
+    me.hop = null;
+    then();
+  }
+
+  // wish 쪽으로 천천히 돌면서 나아간다. 뗏목이라 바로 서거나 돌지 못한다.
+  function sail(seconds) {
+    const want = wish.lengthSq() > 0;
+    if (want) {
+      const angle = Math.atan2(axis.crossVectors(me.forward, wish).dot(me.up), me.forward.dot(wish));
+      me.forward.applyAxisAngle(me.up, angle * follow(2.8, seconds));
+      flatten(me.forward, me.up);
+    }
+    me.pace += ((want ? 1 : 0) - me.pace) * follow(want ? 1.8 : 1.1, seconds);
+    if (me.pace < 0.01) return 0;
+    const left = me.goal ? me.up.distanceTo(me.goal.up) : 0;
+    // 땅에서 멀어질수록 파도가 막아선다. 돌아오는 쪽으로는 막지 않는다.
+    const out = coastAt(me.up);
+    beside(ahead, me.up, me.forward, 0, BODY * 3);
+    const against = coastAt(ahead) > out ? ease(RAFT.calm, RAFT.limit, out) : 0;
+    if (against > 0.6 && want && clock - (shown.warned ?? -99) > 7) {
+      shown.warned = clock;
+      tell('파도가 높아서 뗏목으로는 더 멀리 못 가요');
+    }
+    const far = RAFT.speed * me.pace * (1 - against) * seconds;
+    const turns = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.45, -1.45];
+    const turn = turns.find((angle) => floats(beside(ahead, me.up, me.forward, angle, far)));
+    let moved = 0;
+    if (turn === undefined) me.pace *= Math.exp(-8 * seconds);
+    else {
+      beside(ahead, me.up, me.forward, turn, far);
+      moved = ahead.distanceTo(me.up) * RADIUS;
+      me.up.copy(ahead);
+      flatten(me.forward, me.up);
+      if (turn) me.forward.applyAxisAngle(me.up, turn * follow(2, seconds));
+    }
+    game.raft.up.copy(me.up);
+    game.raft.way.copy(me.forward);
+    if (want) game.months += seconds / LIFE.monthSeconds;
+    if (!me.goal) return moved;
+    // 누른 곳이 땅이면 닿는 데까지 가서 내린다.
+    const nearer = (left - me.up.distanceTo(me.goal.up)) * RADIUS;
+    me.stuck = nearer < RAFT.speed * seconds * 0.12 ? me.stuck + seconds : 0;
+    if (me.stuck < 0.9) return moved;
+    const { goal } = me;
+    const spot = heightAt(goal.up) && shoreSpot();
+    me.goal = null;
+    if (spot) {
+      goAshore(spot);
+      me.goal = goal;
+    }
+    return moved;
+  }
+
+  /* 만들기 */
+  // 지금 이 자리에서 만들 수 없는 까닭
+  function whyNot(id) {
+    if (me.sailing || me.hop) return '땅에 내려서 만들 수 있어요';
+    if (me.craft) return '만드는 중이에요';
+    return id === 'raft' && !launchSpot() ? '바닷가에서 만들 수 있어요' : '';
+  }
+  function startCraft(id) {
+    if (!pack.enough(id) || whyNot(id)) return;
+    stopWork();
+    me.goal = null;
+    me.craft = { id, time: 0, beat: 0, up: new THREE.Vector3(), old: game.raft };
+    if (id === 'raft') {
+      me.craft.up.copy(launchSpot());
+      // 돛이 바다 쪽을 보게 띄운다.
+      game.raft = { up: me.craft.up.clone(), way: flatten(me.craft.up.clone().sub(me.up), me.craft.up) };
+      boat.build(0);
+    } else beside(me.craft.up, me.up, me.forward, 0, BODY * 0.7);
+    pack.close();
+  }
+  // 다 만들기 전에 그만두면 재료는 그대로 남는다.
+  function stopCraft() {
+    if (!me.craft) return;
+    if (me.craft.id === 'raft') {
+      game.raft = me.craft.old;
+      boat.build(1);
+    }
+    me.craft = null;
+    pack.refresh();
+  }
+  function craft(seconds) {
+    if (!me.craft) return;
+    const { id, up, time } = me.craft;
+    const { name, needs, months, seconds: whole } = RECIPES[id];
+    const step = Math.min(seconds, whole - time);
+    const before = me.craft.beat;
+    me.craft.time += step;
+    me.craft.beat = (before + seconds / LIFE.swing) % 1;
+    game.months += (months * step) / whole;
+    face(flatten(wish.copy(up), me.up), seconds);
+    if (before < 0.6 && me.craft.beat >= 0.6) {
+      beside(probe, me.up, me.forward, 0, BODY * 0.7);
+      chips.burst({ up: heightAt(probe) ? probe : me.up }, me.up, 'wood');
+    }
+    if (id === 'raft') boat.build(me.craft.time / whole);
+    if (me.craft.time < whole) return;
+    Object.entries(needs).forEach(([item, n]) => { game.bag[item] -= n; });
+    if (id === 'raft') boat.splash(game.raft.up, game.raft.way);
+    else game.tools[id] = true;
+    me.craft = null;
+    told.add(id);
+    walker.carry(game.tools);
+    pop(`${name} 완성`, me.up);
+    showBag();
+    save();
+  }
+
+  /* 채집 */
+  function startWork(node) {
+    if (carried() >= LIFE.bag) {
+      tell('가방이 꽉 찼어요. 물건을 만들거나 버리면 자리가 나요');
+      return;
+    }
+    if (me.fall) finishFall();
+    me.work = { node, hits: 0, beat: 0, wobble: 0 };
+    nature.pick(node);
+  }
+  function stopWork() {
+    if (!me.work) return;
+    nature.drop(me.work.node);
+    me.work = null;
+  }
+  function finishFall() {
+    nature.drop(me.fall.node);
+    me.fall = null;
+  }
+  function work(seconds) {
+    const { work: job } = me;
+    if (!job) return;
+    const { node } = job;
+    const { item, name, amount, endless, tool, quick, hits: slow } = gatherOf(node);
+    const handy = Boolean(game.tools[tool]);
+    const hits = handy ? quick : slow;
+    face(flatten(wish.copy(node.up), me.up), seconds);
+    const before = job.beat;
+    job.beat += seconds / LIFE.swing;
+    job.wobble *= Math.exp(-7 * seconds);
+    game.months += seconds / LIFE.monthSeconds;
+    if (before < 0.6 && job.beat >= 0.6) {
+      job.hits += 1;
+      job.wobble = 1;
+      chips.burst(node, me.up, item);
+    }
+    axis.crossVectors(node.up, me.forward).normalize(); // 때린 쪽 반대로 기운다.
+    nature.bend(node, axis, Math.sin(job.beat * 26) * 0.09 * job.wobble, 1 - (node.kind === 'rock' ? 0.45 * (job.hits / hits) : 0));
+    if (job.beat < 1) return;
+    job.beat -= 1;
+    if (job.hits < hits) return;
+    const [least, most] = amount;
+    const got = Math.min(least + Math.round(scatter(node.id + 0.77) * (most - least)) + (handy ? 1 : 0), LIFE.bag - carried());
+    game.bag[item] += got;
+    pop(`${name} +${got}`, node.up);
+    me.work = null;
+    if (!endless) {
+      nature.remove(node);
+      me.fall = { node, axis: axis.clone(), time: 0 };
+    } else if (carried() < LIFE.bag) startWork(node); // 물은 그만둘 때까지 계속 뜬다.
+    showBag();
+    save();
+  }
+  // 나무는 넘어갔다가 사라지고, 바위는 부서져 가라앉는다.
+  function fall(seconds) {
+    if (!me.fall) return;
+    const { node, axis: way } = me.fall;
+    me.fall.time += seconds;
+    const k = clamp01(me.fall.time / 0.75);
+    const gone = 1 - ease(1.1, 1.5, me.fall.time);
+    if (node.kind === 'rock') nature.bend(node, way, 0, 0.55 * (1 - ease(0, 0.3, me.fall.time)));
+    else nature.bend(node, way, 1.5 * k * k - (k === 1 ? 0.12 * Math.sin((me.fall.time - 0.75) * 14) * Math.exp(-(me.fall.time - 0.75) * 8) : 0), gone);
+    if (k === 1 && !me.fall.landed) {
+      me.fall.landed = true;
+      if (node.kind !== 'rock') chips.burst(node, me.up, 'leaf');
+    }
+    if (me.fall.time > 1.5) finishFall();
+  }
+  // 손이 닿을 만한 것 중에 앞에 있는 것을 먼저 고른다.
+  const raftNode = { kind: 'raft', up: null, size: BODY };
+  const verbOf = (node) => (node.kind === 'raft' ? '뗏목 타기' : gatherOf(node).verb);
+  function findTarget() {
+    let best = null;
+    let least = Infinity;
+    const { raft } = game;
+    if (raft && !me.craft) {
+      Object.assign(raftNode, { up: raft.up });
+      const distance = raft.up.distanceTo(me.up) * RADIUS;
+      if (!me.sailing && !me.hop && distance < RAFT.board * BODY) [best, least] = [raftNode, distance - BODY * 2];
+    }
+    if (!me.sailing) nature.around(me.up, BODY * 3.2, (node, distance) => {
+      if (node.kind === 'mountain') return;
+      push.subVectors(node.up, me.up).normalize();
+      const score = distance - girth(node) - push.dot(me.forward) * BODY * 0.8;
+      if (score < least) [best, least] = [node, score];
+    });
+    me.target = me.work?.node || me.goal?.node || best;
+    const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
+    if (me.sailing) me.shore = Boolean(shoreSpot());
+    const verb = (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
+    if (verb !== shown.verb) {
+      shown.verb = verb;
+      $('act').hidden = !verb.trim();
+      $('verb').textContent = verb;
+    }
+  }
+  function act() {
+    if (me.work) {
+      stopWork();
+      return;
+    }
+    if (me.craft) {
+      stopCraft();
+      return;
+    }
+    if (me.hop) return;
+    if (me.sailing) {
+      const spot = shoreSpot();
+      me.goal = null;
+      if (spot) goAshore(spot);
+      return;
+    }
+    if (!me.target) return;
+    me.goal = { up: me.target.up, node: me.target };
+    me.stuck = 0;
+  }
+  $('act').addEventListener('click', act);
+
+  /* 누르기, 끌기, 확대 */
+  const ray = new THREE.Raycaster();
+  const point = new THREE.Vector2();
+  const ball = new THREE.Sphere(new THREE.Vector3(), RADIUS + EARTH_LOOK.land);
+  const pointers = new Map();
+  let dragged = 0;
+  const [foot, tip] = [new THREE.Vector3(), new THREE.Vector3()];
+  const toScreen = (spot) => {
+    spot.project(camera);
+    return spot.set((spot.x / 2 + 0.5) * width, (0.5 - spot.y / 2) * height, spot.z);
+  };
+  // 화면의 그 자리에 있는 나무나 돌
+  function nodeAt(x, y) {
+    if (cam.away > LIFE.reach) return null;
+    const slack = window.matchMedia('(hover: none)').matches ? 16 : 5;
+    if (game.raft && !me.sailing && game.raft.up.dot(me.up) > 0.992) {
+      const high = seaAt(game.raft.up, clock);
+      toScreen(foot.copy(game.raft.up).multiplyScalar(high));
+      toScreen(tip.copy(game.raft.up).multiplyScalar(high + BODY * 1.8));
+      const tall = foot.y - tip.y;
+      if (Math.abs(foot.x - x) < tall * 0.7 + slack && y > tip.y - slack && y < foot.y + tall * 0.5 + slack) return Object.assign(raftNode, { up: game.raft.up });
+    }
+    let best = null;
+    let closest = Infinity;
+    nature.nodes.forEach((node) => {
+      if (node.gone || node.kind === 'mountain' || node.up.dot(me.up) < 0.992) return;
+      const high = heightAt(node.up);
+      toScreen(foot.copy(node.up).multiplyScalar(high));
+      if (foot.z > 1 || Math.abs(foot.x - x) > 200) return;
+      toScreen(tip.copy(node.up).multiplyScalar(high + node.size));
+      const tall = foot.y - tip.y;
+      const half = Math.max(tall * (TREE_KINDS.includes(node.kind) ? 0.3 : 0.75), 6);
+      if (Math.abs((foot.x + tip.x) / 2 - x) < half + slack && y > tip.y - slack && y < foot.y + tall * 0.12 + slack && foot.z < closest) [best, closest] = [node, foot.z];
+    });
+    return best;
+  }
+  function groundAt(x, y) {
+    ray.setFromCamera(point.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
+    return ray.ray.intersectSphere(ball, new THREE.Vector3())?.normalize();
+  }
+  canvas.addEventListener('pointerdown', (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) dragged = 0;
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!game.playing) return;
+    const old = pointers.get(event.pointerId);
+    if (!old) {
+      canvas.classList.toggle('over', Boolean(nodeAt(event.offsetX, event.offsetY)));
+      return;
+    }
+    const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
+    const [dx, dy] = [event.clientX - old.x, event.clientY - old.y];
+    dragged += Math.hypot(dx, dy);
+    if (other) {
+      const [was, now] = [Math.hypot(old.x - other.x, old.y - other.y), Math.hypot(event.clientX - other.x, event.clientY - other.y)];
+      zoomBy(Math.max(was, 20) / Math.max(now, 20));
+    } else if (dragged > 6) {
+      flatten(cam.north.applyAxisAngle(cam.up, (dx / height) * 3.2), cam.up);
+      cam.pitchGoal = Math.min(Math.max(cam.pitchGoal + (dy / height) * 90, 20), 78);
+    }
+    Object.assign(old, { x: event.clientX, y: event.clientY });
+  });
+  const release = (event) => {
+    const single = pointers.size === 1 && pointers.has(event.pointerId);
+    pointers.delete(event.pointerId);
+    if (!game.playing || !single || dragged > 6 || event.type === 'pointercancel') return;
+    const node = nodeAt(event.offsetX, event.offsetY);
+    const up = node ? node.up : groundAt(event.offsetX, event.offsetY);
+    if (!up || me.hop) return;
+    if (me.work?.node === node && node) return;
+    stopWork();
+    stopCraft();
+    me.goal = { up, node };
+    me.stuck = 0;
+  };
+  ['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, release));
+  function zoomBy(times) {
+    if (!game.playing) return;
+    cam.goal = Math.min(Math.max(cam.goal * times, LIFE.nearest), LIFE.farthest);
+  }
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const amount = event.deltaY * [1, 33, 400][event.deltaMode];
+    zoomBy(Math.exp(Math.min(Math.max(amount, -240), 240) * 0.0016));
+  }, { passive: false });
+  window.addEventListener('keydown', (event) => {
+    if (!game.playing || $('ask').open || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === 'KeyE' || (event.code === 'Escape' && !$('pack').hidden)) {
+      if (!event.repeat) pack.toggle();
+      return;
+    }
+    if (event.code in KEYS) {
+      event.preventDefault();
+      held.add(event.code);
+    } else if (event.code === 'Space' && !event.target.closest('button')) {
+      event.preventDefault();
+      if (!event.repeat) act();
+    }
+  });
+  window.addEventListener('keyup', (event) => held.delete(event.code));
+  window.addEventListener('blur', () => held.clear());
+
+  /* 카메라와 빛 */
+  const [here, target, way] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const farness = () => clamp01(Math.log(cam.away / LIFE.close) / Math.log(LIFE.farthest / LIFE.close)); // 0이면 캐릭터 곁, 1이면 지구 전체
+  function moveCamera(seconds) {
+    if (!game.playing) {
+      if (!reducedMotion) cam.up.applyAxisAngle(axis.set(0, 1, 0), 0.05 * seconds);
+      cam.north.set(0, 1, 0);
+    } else if (cam.start < 1) {
+      // 지구 전체에서 태어난 자리로 내려앉는다.
+      cam.start = Math.min(cam.start + seconds / 3.6, 1);
+      const k = ease(0, 0.7, cam.start);
+      cam.up.copy(cam.from).lerp(me.up, k).normalize();
+      cam.away = Math.exp(mix(Math.log(LIFE.farthest), Math.log(LIFE.look), ease(0.08, 1, cam.start)));
+      cam.north.set(0, 1, 0);
+    } else cam.up.lerp(me.up, reducedMotion ? 1 : follow(9, seconds)).normalize();
+    flatten(cam.north, cam.up);
+    if (cam.start === 1) cam.away *= (cam.goal / cam.away) ** (reducedMotion ? 1 : follow(6, seconds));
+    cam.pitch += (cam.pitchGoal - cam.pitch) * follow(9, seconds);
+    cam.title += ((game.playing ? 0 : 1) - cam.title) * (reducedMotion ? 1 : follow(3, seconds));
+
+    const far = farness();
+    // 절벽을 뛰어내릴 때 화면이 덜컥하지 않게 천천히 따라간다.
+    const level = (game.playing && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
+    cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
+    const { ground } = cam;
+    here.copy(cam.up).multiplyScalar(ground + BODY * 0.9);
+    const pitch = THREE.MathUtils.degToRad(mix(cam.pitch, 89.9, ease(0, 0.75, far)));
+    camera.position.copy(here).addScaledVector(cam.up, Math.sin(pitch) * cam.away).addScaledVector(cam.north, -Math.cos(pitch) * cam.away);
+    camera.up.copy(cam.north).multiplyScalar(Math.sin(pitch)).addScaledVector(cam.up, Math.cos(pitch));
+    camera.lookAt(here);
+    camera.near = Math.min(cam.away * 0.12, 0.05);
+    // 시작 화면에서는 지구를 글자 옆으로 민다.
+    const [aside, above] = width > 700 ? [-0.23 * width, 0] : [0, 0.2 * height];
+    camera.setViewOffset(width, height, aside * cam.title, above * cam.title, width, height);
+    camera.updateMatrixWorld();
+  }
+
+  const [DAY_AIR, DUSK_AIR, NIGHT_AIR, SPACE] = ['#a5d8f0', '#f2b48c', '#141f45', '#0b1230'].map((color) => new THREE.Color(color));
+  function placeLights() {
+    const near = 1 - farness();
+    const { uSun, uAir, uHaze } = uniforms;
+    const high = uSun.value.dot(cam.up);
+    const day = ease(-0.12, 0.2, high);
+    uAir.value.copy(NIGHT_AIR).lerp(DAY_AIR, day).lerp(DUSK_AIR, Math.exp(-(((high - 0.02) / 0.12) ** 2)) * 0.6);
+    uHaze.value = ease(0.35, 0.95, near);
+    scene.background.copy(SPACE).lerp(uAir.value, uHaze.value);
+    earth.stars.material.opacity = 0.75 * (1 - uHaze.value * day);
+
+    // 가까이서는 해가 있는 쪽에서, 멀리서는 화면 왼쪽 위에서 비춘다.
+    const { elements } = camera.matrixWorld;
+    const [right, up, back] = [0, 4, 8].map((i) => new THREE.Vector3().fromArray(elements, i));
+    const studio = right.clone().multiplyScalar(-0.75).addScaledVector(up, 0.8).addScaledVector(back, 0.55).normalize();
+    way.copy(uSun.value).addScaledVector(cam.up, -high);
+    if (way.lengthSq() < 0.01) way.copy(cam.north);
+    way.normalize().multiplyScalar(high < -0.05 ? -0.6 : 1).addScaledVector(cam.up, Math.max(high, 0.62) * 1.1).normalize();
+    way.lerp(studio, 1 - uHaze.value).normalize();
+    const focus = target.copy(here).multiplyScalar(mix(0.0, 1, ease(0.2, 0.7, near)));
+    key.target.position.copy(focus);
+    key.position.copy(focus).addScaledVector(way, 0.3);
+    key.intensity = mix(2.3, mix(1.1, 2.5, day), uHaze.value);
+    rim.target.position.copy(focus);
+    rim.position.copy(focus).addScaledVector(right, 0.8).addScaledVector(up, 0.1).addScaledVector(back, -0.7);
+    rim.intensity = mix(1.1, 0.35, uHaze.value);
+    const wide = Math.min(Math.max(cam.away * 1.5, 16 * BODY), 0.13);
+    Object.assign(key.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.normalBias = wide * 0.002;
+    key.shadow.intensity = ease(0.3, 0.8, near) * mix(0.5, 0.9, day);
+    renderer.shadowMap.autoUpdate = key.shadow.intensity > 0; // 그림자가 안 보일 만큼 멀면 그리지 않는다.
+  }
+
+  const basis = new THREE.Matrix4();
+  function placeWalker(moved, seconds) {
+    const { object } = walker;
+    // 멀리서도 어디 있는지 보이게 조금씩 커진다.
+    const scale = BODY * Math.max(1, (cam.away / (32 * BODY)) ** 0.8);
+    object.scale.setScalar(scale);
+    const { raft } = game;
+    boat.object.visible = Boolean(raft);
+    if (raft) {
+      const rough = reducedMotion ? 0 : ease(0.7, RAFT.limit, coastAt(raft.up));
+      boat.place({ ...raft, clock: reducedMotion ? 0 : clock, rough, scale: me.sailing ? scale : BODY });
+    }
+    boat.wake(me.up, me.forward, me.sailing ? moved : 0, seconds, clock);
+    if (me.sailing) {
+      object.position.set(0, RAFT.deck, RAFT.stand).applyMatrix4(boat.object.matrixWorld);
+      object.quaternion.copy(boat.object.quaternion);
+      me.ground = object.position.length();
+    } else {
+      if (!me.hop) me.ground = me.ground ? mix(me.ground, heightAt(me.up) || me.ground, follow(18, seconds)) : heightAt(me.up);
+      object.position.copy(me.up).multiplyScalar(me.ground);
+      object.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(me.up, me.forward), me.up, me.forward));
+    }
+    uniforms.uWalker.value.copy(object.position);
+    const pose = (me.work && gatherOf(me.work.node).pose) || (me.craft && 'craft') || (me.sailing && 'row') || null;
+    walker.animate({ moved: (me.sailing ? me.pace * RAFT.speed * seconds : moved) / BODY, pose, beat: me.work?.beat || me.craft?.beat || 0, clock, seconds });
+    const far = cam.away > LIFE.reach * 1.5;
+    $('here').hidden = !far;
+    if (far) {
+      spare.copy(me.up).multiplyScalar(me.ground + object.scale.x * 1.1).project(camera);
+      $('here').style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height - 8}px) translate(-50%, -100%)`;
+    }
+    // 매어둔 뗏목. 내 자리와 글자가 겹치면 뺀다.
+    let mark = false;
+    if (far && raft && !me.sailing && raft.up.dot(cam.up) > 0.5) {
+      const [x, y] = [spare.x, spare.y];
+      spare.copy(raft.up).multiplyScalar(RADIUS + BODY * 2).project(camera);
+      mark = Math.hypot((spare.x - x) * width, (spare.y - y) * height) > 170;
+      $('moored').style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height - 8}px) translate(-50%, -100%)`;
+    }
+    $('moored').hidden = !mark;
+    const node = me.target;
+    ring.visible = Boolean(node) && cam.away < LIFE.reach && !me.craft && !me.hop;
+    if (!node) return;
+    ring.position.copy(node.up).multiplyScalar((heightAt(node.up) || seaAt(node.up, clock)) + BODY * 0.095);
+    ring.quaternion.setFromUnitVectors(push.set(0, 1, 0), node.up);
+    ring.scale.setScalar((girth(node) + BODY * 0.3) * (1 + (reducedMotion ? 0 : 0.05 * Math.sin(clock * 5))));
+  }
+
+  // 베거나 캘 때 튀는 조각들
+  function buildChips(world) {
+    const COUNT = 60;
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.5), new THREE.MeshStandardMaterial({ roughness: 0.9 }), COUNT);
+    const tint = new THREE.Color();
+    const list = Array.from({ length: COUNT }, (_, i) => {
+      mesh.setColorAt(i, tint);
+      return { left: 0, at: new THREE.Vector3(), speed: new THREE.Vector3(), up: new THREE.Vector3(), floor: 0, size: 0 };
+    });
+    mesh.frustumCulled = false;
+    world.add(mesh);
+    const pose = new THREE.Object3D();
+    const paints = { wood: ['#e0bd86', '#a9763f', '#5fa050'], stone: ['#b4b6b8', '#8f9294'], water: ['#8fd8f2', '#d9f3fb'], leaf: ['#5fa050', '#4f8f46', '#7ab35c'] };
+    let next = 0;
+    return {
+      burst(node, from, kind) {
+        const many = kind === 'leaf' ? 18 : 8;
+        const high = heightAt(node.up);
+        for (let i = 0; i < many; i += 1) {
+          const chip = list[next];
+          const seed = clock * 60 + i * 3.1;
+          chip.up.copy(node.up);
+          chip.floor = high;
+          chip.at.copy(node.up).multiplyScalar(high + BODY * (kind === 'leaf' ? 0.3 : 0.5));
+          chip.speed.set(scatter(seed) - 0.5, scatter(seed + 0.3) - 0.5, scatter(seed + 0.6) - 0.5).multiplyScalar(3.7 * BODY);
+          if (kind !== 'leaf') chip.speed.addScaledVector(push.subVectors(from, node.up).normalize(), 1.2 * BODY);
+          chip.speed.addScaledVector(node.up, (2.1 + 1.6 * scatter(seed + 0.9)) * BODY);
+          chip.size = BODY * (0.05 + 0.06 * scatter(seed + 0.5));
+          chip.left = 0.9;
+          mesh.setColorAt(next, tint.set(paints[kind][i % paints[kind].length]));
+          next = (next + 1) % COUNT;
+        }
+        mesh.instanceColor.needsUpdate = true;
+      },
+      update(seconds) {
+        list.forEach((chip, i) => {
+          chip.left = Math.max(chip.left - seconds, 0);
+          if (chip.left) {
+            chip.speed.addScaledVector(chip.up, -11.6 * BODY * seconds);
+            chip.at.addScaledVector(chip.speed, seconds);
+            if (chip.at.length() < chip.floor) chip.at.setLength(chip.floor);
+          }
+          pose.position.copy(chip.at);
+          pose.rotation.set(chip.left * 9 + i, chip.left * 7, i);
+          pose.scale.setScalar(chip.size * ease(0, 0.3, chip.left));
+          pose.updateMatrix();
+          mesh.setMatrixAt(i, pose.matrix);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      },
+    };
+  }
+
+  function frame(now) {
+    const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
+    last = now;
+    clock += seconds;
+    let moved = 0;
+    if (game.playing && !$('ask').open && cam.start > 0.6) {
+      moved = move(seconds);
+      hop(seconds);
+      work(seconds);
+      craft(seconds);
+      findTarget();
+      showAge();
+      if (Math.floor(clock * 4) !== Math.floor((clock - seconds) * 4)) {
+        showWhere();
+        if (!$('pack').hidden) pack.refresh();
+      }
+      sinceSave += seconds;
+      if (sinceSave > 8) save();
+    }
+    fall(seconds);
+    chips.update(seconds);
+    uniforms.uTime.value = clock;
+    uniforms.uYear.value = ((LIFE.startMonth + game.months) / 12) % 1;
+    // 태어난 자리에서 아침에 시작한다.
+    daylight.point(clock / NIGHT_LOOK.seconds + 0.47, uniforms.uYear.value);
+    moveCamera(seconds);
+    if (game.playing) placeWalker(moved, seconds);
+    placeLights();
+    nature.update(camera.position, cam.away);
+    earth.clouds.update(clock, game.playing ? [{ up: me.up, wide: mix(0.3, 0.05, farness()) }] : [], 1);
+    renderer.render(scene, camera);
+  }
+  function resize() {
+    [width, height] = [stage.clientWidth, stage.clientHeight];
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.fov = width < height ? 52 : 40;
+    camera.updateProjectionMatrix();
+  }
+
+  resize();
+  new ResizeObserver(resize).observe(stage);
+  openTitle();
+  await renderer.compileAsync(scene, camera);
+  let hidden = 3; // 처음 몇 장면은 느려서 로딩 화면 뒤에서 그린다.
+  last = performance.now();
+  renderer.setAnimationLoop((now) => {
+    frame(now);
+    if (!hidden) return;
+    hidden -= 1;
+    if (!hidden) $('status').classList.add('done');
+  });
+  return { game, me, cam, nature, heightAt, uniforms, renderer, begin, coastAt, act, pack };
+}
+
+// 콘솔에서 들여다볼 때 쓴다.
+const life = init().catch((error) => {
+  console.error(error);
+  $('status').textContent = '지구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';
+});

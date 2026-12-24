@@ -80,8 +80,8 @@ canvas:focus-visible { outline: none; }
 .open.ready { background: var(--sun); color: #2b2107; }
 .open.ready:hover { background: #ffe08a; }
 .open kbd { padding: 0 7px; border: 1px solid currentColor; border-radius: 5px; font: 500 12px/1.5 inherit; opacity: .7; }
-.bag > p { color: var(--ink); font-size: 14px; text-shadow: 0 1px 4px rgb(0 0 0 / .8); }
-.bag > p.full { color: var(--sun); font-weight: 700; }
+.bag #room { color: var(--ink); font-size: 14px; text-shadow: 0 1px 4px rgb(0 0 0 / .8); }
+.bag #room.full { color: var(--sun); font-weight: 700; }
 
 /* 가방과 만들기 화면 */
 .pack { position: absolute; top: 76px; right: 16px; width: 364px; max-height: calc(100% - 92px); padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgb(18 22 31 / .93); overflow-y: auto; overscroll-behavior: contain; }
@@ -90,10 +90,10 @@ canvas:focus-visible { outline: none; }
 .pack h2:focus { outline: none; }
 .pack h2 span { margin-left: 4px; color: var(--sub); font-size: 15px; font-weight: 500; }
 .pack ul { padding: 0; list-style: none; }
-#packClose { display: grid; place-items: center; width: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 8px; background: none; }
-#packClose:hover { background: rgb(255 255 255 / .12); }
-#packClose svg { width: 18px; }
-.cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.close { display: grid; place-items: center; width: 44px; margin: -6px -10px -6px 0; border: 0; border-radius: 8px; background: none; }
+.close:hover { background: rgb(255 255 255 / .12); }
+.close svg { width: 18px; }
+.cells { margin-top: 10px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .cells button { display: grid; place-items: center; width: 100%; min-height: 0; aspect-ratio: 1; padding: 0; border: 1px solid rgb(255 255 255 / .16); border-radius: 7px; background: rgb(255 255 255 / .1); }
 .cells button:hover:not(:disabled) { border-color: #fff; }
 .cells button:disabled { background: rgb(0 0 0 / .22); cursor: default; }
@@ -117,6 +117,12 @@ canvas:focus-visible { outline: none; }
 
 .act { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border: 0; border-radius: 10px; background: #fff; color: #191c22; font-size: 16px; font-weight: 700; }
 @media (hover: hover) { .act:hover { background: var(--sun); } }
+.acts { display: flex; gap: 6px; }
+.act.side { background: var(--panel); color: var(--ink); font-weight: 600; }
+.act.side:hover { color: #191c22; }
+.act.side kbd { border-color: currentColor; color: inherit; opacity: .7; }
+.act:disabled { background: rgb(255 255 255 / .35); color: rgb(20 24 32 / .75); cursor: default; }
+.why { padding: 6px 14px; border-radius: 8px; background: #7c2f26; font-size: 15px; font-weight: 600; }
 .act kbd { padding: 1px 7px; border: 1px solid #b9bdc5; border-radius: 5px; font: 500 12px/1.5 inherit; color: #555b66; }
 @media (hover: none) { .act kbd, .open kbd { display: none; } }
 
@@ -134,6 +140,37 @@ canvas:focus-visible { outline: none; }
 /* 지구 전체를 볼 때 내 자리 */
 .here { position: absolute; top: 0; left: 0; padding: 3px 10px; border-radius: 6px; background: var(--sun); color: #2b2107; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; }
 .here::after { content: ""; position: absolute; top: 100%; left: 50%; border: 6px solid transparent; border-top-color: var(--sun); transform: translateX(-50%); }
+
+/* 집을 고르는 단추 */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
+.tabs button { min-height: 40px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
+.tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
+.note { margin-top: 10px; color: var(--sub); font-size: 14px; }
+.note:empty { display: none; }
+
+/* 마을 사람과 이야기하기 */
+.talk h2 b { font-weight: 700; }
+.talk #talkText { margin: 8px 0 10px; font-size: 16px; }
+.offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
+.need { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; }
+.need svg { width: 26px; height: 26px; }
+.need.short { color: #ffab91; }
+.talk #talkGive { width: 100%; }
+.talk #talkGive:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
+.goods { display: grid; gap: 6px; margin-top: 10px; }
+.goods li { display: grid; grid-template-columns: 28px 1fr 92px 92px; align-items: center; gap: 6px; }
+.goods svg { width: 26px; }
+.goods small { margin-left: 6px; color: var(--sub); font-size: 13px; }
+.goods button { padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; white-space: nowrap; }
+.goods button:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / .1); }
+.goods button:disabled { opacity: .4; cursor: default; }
+
+/* 지도 위 마을 이름과 부탁 */
+#marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mark { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 7px; background: rgb(16 20 28 / .84); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.mark svg { width: 18px; height: 18px; }
+.mark i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
+.mark.ready { background: var(--sun); color: #2b2107; }
 
 /* 매어둔 뗏목 */
 .here.moored { background: #fff; color: #191c22; font-weight: 600; }
@@ -173,6 +210,9 @@ dialog .main { border: 0; background: var(--sun); }
   .age { width: 178px; padding: 10px 13px; }
   .age b { font-size: 21px; }
   .bar .tool { display: none; }
+  .bar { max-width: calc(100vw - 16px); }
+  .bar ul { overflow-x: auto; scrollbar-width: none; }
+  .bar li { min-width: 52px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
   .hint { top: 124px; font-size: 15px; width: max-content; }
 }

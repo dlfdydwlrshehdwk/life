@@ -185,7 +185,7 @@ const seaFragment = (light) => `
     gl_FragColor = vec4(pow(hazy(pow(max(color, 0.0), vec3(2.2)), vWorld), vec3(1.0 / 2.2)), 1.0);
   }`;
 
-// 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'stone' 나머지
+// 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'stone' 나머지
 function shadeWorld(material, uniforms, kind) {
   const ground = kind === 'ground';
   material.onBeforeCompile = (shader) => {
@@ -221,6 +221,7 @@ function shadeWorld(material, uniforms, kind) {
         }
         vec3 season = seasonAt(vPlace);
         vec3 paint = diffuseColor.rgb;
+        ${kind === 'home' ? `float lamp = 1.0 - step(0.015, distance(paint, vec3(${new THREE.Color(LAMP).toArray().map((v) => v.toFixed(4)).join(', ')})));` : ''}
         float green = smoothstep(0.01, 0.08, paint.g - max(paint.r, paint.b));
         ${ground ? `
         // 풀밭의 얼룩. 가까이서만 보이는 잔무늬는 멀어지면 지운다.
@@ -241,6 +242,7 @@ function shadeWorld(material, uniforms, kind) {
         diffuseColor.rgb = paint * (1.0 - 0.3 * cloudShadow(vPlace));`)
       .replace('#include <opaque_fragment>', `
         outgoingLight = nightGrade(outgoingLight, vPlace) + diffuseColor.rgb * vec3(1.0, 0.6, 0.28) * torchLight(vPlace) * 1.1;
+        ${kind === 'home' ? 'outgoingLight += vec3(1.0, 0.62, 0.22) * lamp * (0.12 + 1.1 * nightAt(vPlace));' : ''}
         outgoingLight = hazy(outgoingLight, vPlace);
         #include <opaque_fragment>`);
     if (kind === 'leafy') {

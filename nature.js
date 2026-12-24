@@ -10,6 +10,7 @@ const NATURE_LOOK = {
   trees: 0.075 / BODY ** 2,
   rocks: 0.0045 / BODY ** 2,
   springs: 0.00014 / BODY ** 2,
+  planted: 300, // 종류마다 심을 수 있는 나무 수
   chunks: 600, // 지구를 몇 조각으로 나눠 그릴지. 안 보이는 조각은 그리지 않는다.
   detail: 130 * BODY, // 이보다 멀리 있는 조각은 간단한 모형으로 그린다.
   dots: 0.24, // 이보다 높이 올라가면 나무를 몇 그루씩 뭉쳐 큰 나무 하나로 그린다.
@@ -146,6 +147,10 @@ function buildBuckets(wide) {
       const key = keyOf(index(node.up.x), index(node.up.y), index(node.up.z));
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(node);
+    },
+    remove(node) {
+      const cell = cells.get(keyOf(index(node.up.x), index(node.up.y), index(node.up.z)));
+      if (cell?.includes(node)) cell.splice(cell.indexOf(node), 1);
     },
     // up에서 wide 안쪽에 있을 만한 것들
     each(up, visit) {
@@ -288,12 +293,65 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
     node.mesh.setMatrixAt(node.slot, value);
     node.mesh.instanceMatrix.needsUpdate = true;
   };
+  // 캐릭터가 심은 나무. 처음부터 있던 나무와 따로 둔다.
+  const planted = [];
+  const groves = Object.fromEntries(['round', 'pine'].map((kind) => {
+    const mesh = new THREE.InstancedMesh(models[kind], paintOf[kind], NATURE_LOOK.planted);
+    Object.assign(mesh, { frustumCulled: false, castShadow: true, receiveShadow: true, visible: false });
+    for (let i = 0; i < NATURE_LOOK.planted; i += 1) mesh.setMatrixAt(i, nothing);
+    scene.add(mesh);
+    return [kind, { mesh, free: Array.from({ length: NATURE_LOOK.planted }, (_, i) => NATURE_LOOK.planted - 1 - i) }];
+  }));
+  let sown = 0;
   const lean = new THREE.Quaternion();
   const squash = new THREE.Vector3();
   const spot = new THREE.Vector3();
 
   const nature = {
     nodes,
+    planted,
+    // 집이 선 자리를 못 지나가게 막는다.
+    block(up, size) {
+      const node = { id: -1, kind: 'house', up, size, wide: size * 2 };
+      buckets.add(node);
+      return node;
+    },
+    unblock: (node) => buckets.remove(node),
+    // 마을이 들어설 자리의 나무와 바위를 처음부터 없앤다. 번호는 그대로라서 저장에는 영향이 없다.
+    clear(up, far) {
+      const inside = [];
+      nature.around(up, far, (node) => { if (node.kind !== 'mountain' && node.kind !== 'house') inside.push(node); });
+      inside.forEach((node) => {
+        node.never = true;
+        buckets.remove(node);
+        place(node, nothing);
+      });
+    },
+    // 심을 자리가 남지 않았으면 null
+    plant(kind, up) {
+      const grove = groves[kind];
+      if (!grove.free.length) return null;
+      sown += 1;
+      const node = { id: 500000 + sown, kind, up, size: 0, full: NATURE_LOOK.tree * (0.85 + 0.3 * scatter(sown + 0.9)), wide: 0, planted: true, mesh: grove.mesh, slot: grove.free.pop() };
+      grove.mesh.visible = true;
+      planted.push(node);
+      buckets.add(node);
+      return node;
+    },
+    // k: 자란 정도 0~1
+    grow(node, k) {
+      const size = node.full * (0.16 + 0.84 * k);
+      if (Math.abs(size - node.size) < node.full * 0.004 && node.grown === k >= 1) return;
+      Object.assign(node, { size, grown: k >= 1 });
+      place(node, matrixOf(node, matrix));
+    },
+    uproot(node) {
+      if (!planted.includes(node)) return;
+      planted.splice(planted.indexOf(node), 1);
+      buckets.remove(node);
+      place(node, nothing);
+      groves[node.kind].free.push(node.slot);
+    },
     // up에서 far 안쪽에 있는 것을 하나씩 살핀다.
     around(up, far, visit) {
       buckets.each(up, (node) => {
@@ -331,6 +389,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
       stumps.instanceMatrix.needsUpdate = true;
     },
     restore() {
+      [...planted].forEach(nature.uproot);
       stumps.count = 0;
       nodes.filter(({ gone }) => gone).forEach((node) => {
         node.gone = false;

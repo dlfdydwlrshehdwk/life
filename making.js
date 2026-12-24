@@ -5,32 +5,78 @@ const ITEMS = {
   wood: { name: '나무', icon: '<path d="M4 19 17 6l5 5L9 24z" fill="#a9763f"/><ellipse cx="6.500" cy="21.500" rx="3.600" ry="3.600" fill="#e6c48c"/><circle cx="6.500" cy="21.500" r="1.500" fill="#b98a4c"/>' },
   stone: { name: '돌', icon: '<path d="m4 20 3-9 8-5 7 4 3 8-5 5H8z" fill="#a4a7ab"/><path d="m7 11 8-5 7 4-8 4z" fill="#c9ccd0"/>' },
   water: { name: '물', icon: '<path d="M14 3c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14z" fill="#55b7e0"/><path d="M10 17a4 4 0 0 0 4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' },
+  seed: { name: '씨앗', icon: '<ellipse cx="14" cy="18" rx="6" ry="7" fill="#9b7650"/><ellipse cx="12" cy="16" rx="2" ry="3.500" fill="#c4a074"/><path d="M14 12c0-6 4-8 9-8 0 6-4 9-9 8z" fill="#6fb04f"/>' },
+  tile: { name: '기와', icon: '<path d="M4 20c0-8 4-13 10-13s10 5 10 13h-4c0-5-2-8-6-8s-6 3-6 8z" fill="#5d6876"/><path d="M4 20c0-8 4-13 10-13v5c-4 0-6 3-6 8z" fill="#7d8998"/>' },
+  tatami: { name: '다다미', icon: '<path d="m3 15 12-8 10 6-12 9z" fill="#c9cf86"/><path d="m3 15 10 7v3L3 18z" fill="#4f7d4a"/><path d="m25 13-12 9v3l12-9z" fill="#3f6a3d"/><path d="m8 12 10 6" stroke="#a9b065"/>' },
+  silk: { name: '비단', icon: '<path d="M6 6h13v14H6z" fill="#d8443a"/><path d="M6 6h4v14H6z" fill="#b8332b"/><path d="M19 9c4 0 5 3 4 6s0 6 2 8c-5 1-9-1-9-6z" fill="#ee6a55"/><path d="M12 10h5M12 14h5" stroke="#ffd45e" stroke-width="1.500"/>' },
 };
+const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="14" cy="14" r="8" fill="#f0c65c"/><path d="M11 11h6v6h-6z" fill="#8a6420"/>';
+const nameOf = (id) => ITEMS[id]?.name || '돈';
+const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 
-// 만들 수 있는 것. needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
+// 만들 수 있는 것. group: 'tool' 도구, 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
+// plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE)
 const RECIPES = {
   axe: {
-    name: '돌도끼', called: '돌도끼를', effect: '나무를 더 빨리 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
+    group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '나무를 더 빨리 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<path d="M6 25 17 9l3 2L9 26z" fill="#a9763f"/><path d="M13 4c5-2 10 0 12 5l-5 5-8-6z" fill="#a4a7ab"/><path d="M13 4c5-2 10 0 12 5l-3 1c-2-3-5-4-9-3z" fill="#d3d6d9"/>',
   },
   pick: {
-    name: '돌곡괭이', called: '돌곡괭이를', effect: '돌을 더 빨리 캐고 하나 더 얻어요', needs: { wood: 3, stone: 3 }, months: 0.5, takes: '보름', seconds: 2.6,
+    group: 'tool', name: '돌곡괭이', called: '돌곡괭이를', effect: '돌을 더 빨리 캐고 하나 더 얻어요', needs: { wood: 3, stone: 3 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<path d="M5 24 17 9l3 2L8 26z" fill="#a9763f"/><path d="M6 6c8-4 17 1 19 12-4-6-8-9-13-9z" fill="#a4a7ab"/><path d="M6 6c8-4 17 1 19 12-3-7-9-11-19-12z" fill="#d3d6d9"/>',
   },
   raft: {
-    name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,
+    group: 'tool', name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,
     icon: '<path d="M14 3v15" stroke="#8a5c34" stroke-width="2"/><path d="M15 4c6 2 7 7 6 11h-6z" fill="#efe3c4"/><path d="M3 18h22v3H3z" fill="#c08a4e"/><path d="M4 21h20v3H4z" fill="#a9763f"/><path d="M8 17v8M20 17v8" stroke="#e6d3a4" stroke-width="1.500"/>',
   },
+  cabin: {
+    group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
+    icon: '<path d="M5 13h18v11H5z" fill="#b98449"/><path d="M5 17h18M5 20.500h18" stroke="#8a5c34"/><path d="M2 14 14 4l12 10z" fill="#7f5a3a"/><path d="M12 17h5v7h-5z" fill="#5f4129"/>',
+  },
+  stone: {
+    group: 'home', name: '돌집', called: '돌집을', effect: '비바람에도 끄떡없는 집', needs: { stone: 12, wood: 4 }, months: 4, takes: '넉 달', seconds: 4.8,
+    icon: '<path d="M5 13h18v11H5z" fill="#b5b4af"/><path d="M5 17h18M5 20.500h18M10 13v4M18 17v3.500M9 20.500V24" stroke="#8d8f8f"/><path d="M2 14 14 4l12 10z" fill="#56708a"/><path d="M12 17h5v7h-5z" fill="#5f4129"/>',
+  },
+  hanok: {
+    group: 'home', name: '한옥', called: '한옥을', effect: '처마 끝이 살짝 들린 기와집', needs: { wood: 8, tile: 6, money: 60 }, months: 6, takes: '여섯 달', seconds: 5.6, plan: '대한민국',
+    icon: '<path d="M5 15h18v8H5z" fill="#f1eadb"/><path d="M5 15v8M11 15v8M17 15v8M23 15v8" stroke="#7c4a2c" stroke-width="1.500"/><path d="M1 12c3 0 5-2 7-6h12c2 4 4 6 7 6l-2 4H3z" fill="#4a5360"/><path d="M3 23h22v2H3z" fill="#b9b3a5"/>',
+  },
+  minka: {
+    group: 'home', name: '일본 전통집', called: '일본 전통집을', effect: '이엉을 두껍게 얹은 가파른 지붕', needs: { wood: 8, tatami: 6, money: 60 }, months: 6, takes: '여섯 달', seconds: 5.6, plan: '일본',
+    icon: '<path d="M5 17h18v7H5z" fill="#efe8d8"/><path d="M5 17v7M11 17v7M17 17v7M23 17v7" stroke="#3f3129" stroke-width="1.500"/><path d="M2 18 14 2l12 16z" fill="#a58a5c"/><path d="M11 6h6l-3-4z" fill="#6b5538"/>',
+  },
+  pavilion: {
+    group: 'home', name: '중국 전통집', called: '중국 전통집을', effect: '붉은 기둥에 이층 지붕', needs: { wood: 8, silk: 6, money: 60 }, months: 6, takes: '여섯 달', seconds: 5.6, plan: '중국',
+    icon: '<path d="M6 17h16v7H6z" fill="#c2543c"/><path d="M1 15c4 0 5-2 6-4h14c1 2 2 4 6 4l-2 3H3z" fill="#c98f33"/><path d="M9 8h10v3H9z" fill="#c2543c"/><path d="M5 7c3 0 4-2 5-4h8c1 2 2 4 5 4l-1 2H6z" fill="#dda640"/><path d="M12 19h4v5h-4z" fill="#6e2219"/>',
+  },
+  round: {
+    group: 'decor', name: '벚나무', called: '벚나무를', effect: '봄에 꽃이 피고 가을에 물들어요', needs: { seed: 1, water: 1 }, months: 0.1, takes: '며칠', seconds: 1.6, size: 0.6,
+    icon: '<path d="M12 15h4v10h-4z" fill="#75543a"/><circle cx="14" cy="10" r="7.500" fill="#e8a5b3"/><circle cx="8.500" cy="13" r="4.500" fill="#f2bcc7"/><circle cx="19.500" cy="13" r="4.500" fill="#d98fa0"/>',
+  },
+  pine: {
+    group: 'decor', name: '소나무', called: '소나무를', effect: '일 년 내내 푸르러요', needs: { seed: 1, water: 1 }, months: 0.1, takes: '며칠', seconds: 1.6, size: 0.6,
+    icon: '<path d="M12.500 20h3v5h-3z" fill="#75543a"/><path d="m14 2 6 9H8zM14 7l8 9H6zM14 12l9 9H5z" fill="#3f7d55"/>',
+  },
+  flowers: {
+    group: 'decor', name: '꽃밭', called: '꽃밭을', effect: '집 앞에 두기 좋은 작은 꽃밭', needs: { seed: 2, water: 2 }, months: 0.3, takes: '열흘', seconds: 2,
+    icon: '<ellipse cx="14" cy="21" rx="11" ry="4" fill="#7a5a3c"/><path d="M8 20v-7M14 21v-10M20 20v-7" stroke="#4f9450" stroke-width="1.500"/><circle cx="8" cy="11" r="3" fill="#f2718c"/><circle cx="14" cy="8" r="3" fill="#ffd24d"/><circle cx="20" cy="11" r="3" fill="#b58be0"/>',
+  },
+  tower: {
+    group: 'decor', name: '돌탑', called: '돌탑을', effect: '소원을 빌며 쌓은 탑', needs: { stone: 5 }, months: 0.5, takes: '보름', seconds: 2.4,
+    icon: '<ellipse cx="14" cy="22" rx="9" ry="3.500" fill="#8d8f8f"/><ellipse cx="14" cy="17" rx="7" ry="3.200" fill="#a5a6a5"/><ellipse cx="14" cy="12.500" rx="5" ry="2.700" fill="#b9b7b0"/><ellipse cx="14" cy="8.500" rx="3.300" ry="2.200" fill="#97999a"/><ellipse cx="14" cy="5.300" rx="2" ry="1.700" fill="#c3c1ba"/>',
+  },
 };
+const GROUPS = { tool: '도구', home: '집', decor: '꾸미기', bag: '가방' };
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
 
-// 가방 화면. game: 지금 상태, blocked(이름) → 지금 만들 수 없는 까닭(없으면 ''), make(이름), drop(물건), closed()
-// 돌려주는 것: { refresh, toggle, close, ready() }
-function buildPack({ game, size, blocked, make, drop, closed }) {
+// 가방 화면. game: 지금 상태, blocked(이름) → 지금 만들 수 없는 까닭(없으면 ''), make(이름), drop(물건), note(묶음) → 목록 위에 적을 말, closed()
+// 돌려주는 것: { refresh, toggle, close, enough(이름) }
+function buildPack({ game, size, blocked, make, drop, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const carried = () => Object.values(game.bag).reduce((sum, n) => sum + n, 0);
-  const enough = (id) => Object.entries(RECIPES[id].needs).every(([item, n]) => game.bag[item] >= n);
+  const have = (item) => (item === 'money' ? game.money : game.bag[item]);
+  const enough = (id) => Object.entries(RECIPES[id].needs).every(([item, n]) => have(item) >= n);
   const owned = (id) => Boolean(game.tools[id]);
   const add = (list, html) => {
     const line = document.createElement('li');
@@ -54,16 +100,31 @@ function buildPack({ game, size, blocked, make, drop, closed }) {
     if (item) drop(item);
   });
 
-  const cards = Object.fromEntries(Object.entries(RECIPES).map(([id, { name, effect, needs, takes, icon }]) => {
+  const cards = Object.fromEntries(Object.entries(RECIPES).map(([id, { group, name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
       <div class="words"><h3>${name} <span class="have">가지고 있어요</span></h3><p>${effect}</p>
-        <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(ITEMS[item].icon)}<span></span></span>`).join('')}<span>${takes}</span></p>
+        <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(iconOf(item))}<span></span></span>`).join('')}<span>${takes}</span></p>
       </div>
       <button type="button"></button>`);
     const button = card.querySelector('button');
     button.addEventListener('click', () => make(id));
-    return [id, { card, button }];
+    return [id, { card, button, group }];
+  }));
+
+  // 도구, 집, 꾸미기를 나눠 보는 단추
+  let tab = 'tool';
+  const tabs = Object.fromEntries(Object.entries(GROUPS).map(([group, name]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.addEventListener('click', () => {
+      tab = group;
+      refresh();
+      pack.scrollTop = 0;
+    });
+    find('tabs').append(button);
+    return [group, button];
   }));
 
   function refresh() {
@@ -72,14 +133,18 @@ function buildPack({ game, size, blocked, make, drop, closed }) {
     Object.entries(counts).forEach(([id, line]) => {
       line.querySelector('b').textContent = game.bag[id];
       line.classList.toggle('none', game.bag[id] === 0);
+      line.hidden = game.bag[id] === 0 && !['wood', 'stone', 'water'].includes(id);
     });
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id); });
-    find('room').textContent = full ? `가방이 꽉 찼어요 ${total}/${size}` : `가방 ${total}/${size}`;
+    find('room').textContent = `${full ? '가방이 꽉 찼어요' : '가방'} ${total}/${size}, 돈 ${game.money}냥`;
     find('room').classList.toggle('full', full);
-    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => enough(id) && !owned(id) && !(id === 'raft' && game.raft)));
+    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => RECIPES[id].group === 'tool' && enough(id) && !owned(id) && !(id === 'raft' && game.raft)));
     if (pack.hidden) return;
 
-    find('packRoom').textContent = `${total}/${size}`;
+    find('packRoom').textContent = `가방 ${total}/${size}`;
+    find('cells').hidden = tab !== 'bag';
+    Object.entries(tabs).forEach(([group, button]) => button.setAttribute('aria-pressed', String(group === tab)));
+    find('packNote').textContent = note(tab);
     const things = Object.entries(game.bag).flatMap(([id, n]) => Array(n).fill(id));
     cells.forEach((cell, i) => {
       const id = things[i] || '';
@@ -90,18 +155,21 @@ function buildPack({ game, size, blocked, make, drop, closed }) {
       cell.setAttribute('aria-label', id ? `${ITEMS[id].name} 하나 버리기` : '빈칸');
       cell.title = id ? `${ITEMS[id].name} 하나 버리기` : '';
     });
-    Object.entries(cards).forEach(([id, { card, button }]) => {
+    Object.entries(cards).forEach(([id, { card, button, group }]) => {
+      card.hidden = group !== tab;
+      if (card.hidden) return;
       Object.entries(RECIPES[id].needs).forEach(([item, n]) => {
         const need = card.querySelector(`[data-need="${item}"]`);
-        need.lastElementChild.textContent = `${Math.min(game.bag[item], n)}/${n}`;
-        need.setAttribute('aria-label', `${ITEMS[item].name} ${n}개 중 ${Math.min(game.bag[item], n)}개`);
-        need.classList.toggle('short', game.bag[item] < n && !owned(id));
+        need.lastElementChild.textContent = `${Math.min(have(item), n)}/${n}`;
+        need.setAttribute('aria-label', `${nameOf(item)} ${n} 중 ${Math.min(have(item), n)}`);
+        need.classList.toggle('short', have(item) < n && !owned(id));
       });
-      const why = owned(id) ? '가지고 있어요' : (!enough(id) && '재료가 모자라요') || blocked(id);
+      const locked = RECIPES[id].plan && !game.plans[id];
+      const why = owned(id) ? '가지고 있어요' : (locked && blocked(id)) || (!enough(id) && '재료가 모자라요') || blocked(id);
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);
       button.classList.toggle('main', !why);
-      button.textContent = why || (id === 'raft' && game.raft ? '새로 만들기' : '만들기');
+      button.textContent = why || (group !== 'tool' && '자리 고르기') || (id === 'raft' && game.raft ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
     });
   }

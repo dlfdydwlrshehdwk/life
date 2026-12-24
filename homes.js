@@ -1,0 +1,303 @@
+// 땅 위에 세우는 것: 집과 꾸밀 거리의 모형, 놓고 허물기, 멀리서 볼 때 크게 그리기
+
+const LAMP = '#ffd98a'; // 이 색으로 칠한 곳은 밤에 빛난다.
+
+// 여기 숫자를 바꾸면 느낌이 달라진다.
+const HOME_LOOK = {
+  grow: 50 * BODY, // 카메라가 이보다 멀어지면 집을 점점 크게 그려서 지구 전체에서도 보이게 한다.
+  power: 0.74, // 커지는 정도
+};
+
+/* ---------- 모형. 사람 키가 1, 바닥이 원점, 문이 +Z ---------- */
+
+// 세모 지붕. 용마루는 X 방향
+function gable(kit, wide, deep, high, y, color, end = color) {
+  const [w, d] = [wide / 2, deep / 2];
+  const t = 0.12;
+  const slope = (side) => {
+    const [z, s] = [side * d, side];
+    const quad = (a, b, c, e) => (s > 0 ? [...a, ...b, ...c, ...a, ...c, ...e] : [...a, ...c, ...b, ...a, ...e, ...c]);
+    kit.triangles(quad([-w, y, z], [w, y, z], [w, y + high, 0], [-w, y + high, 0]), color);
+    kit.triangles(quad([-w, y - t, z], [w, y - t, z], [w, y, z], [-w, y, z]), end);
+    kit.triangles(quad([-w, y - t, z], [-w, y + high - t, 0], [w, y + high - t, 0], [w, y - t, z]), end);
+  };
+  slope(1);
+  slope(-1);
+  [-1, 1].forEach((side) => {
+    const x = side * (w - 0.18);
+    const tri = [[x, y - t, d * 0.86], [x, y - t, -d * 0.86], [x, y + high * 0.9, 0]];
+    kit.triangles((side > 0 ? tri : [tri[1], tri[0], tri[2]]).flat(), end);
+  });
+}
+const windowAt = (kit, x, y, z, w, h, frame, turn = 0) => kit.within([x, y, z], turn, 1, () => {
+  kit.box(w + 0.1, h + 0.1, 0.05, 0, -0.05, 0, frame);
+  kit.box(w, h, 0.07, 0, 0, 0, LAMP);
+  kit.box(0.04, h, 0.09, 0, 0, 0, frame);
+  kit.box(w, 0.04, 0.09, 0, h / 2 - 0.02, 0, frame);
+});
+
+const HOME_MODELS = {
+  // 초가집: 마을 사람들이 사는 집
+  hut(kit) {
+    kit.box(2.3, 0.5, 1.8, 0, -0.42, 0, '#8d8577');
+    kit.box(2.1, 1.05, 1.6, 0, 0.08, 0, '#d9bd8f');
+    [-1, 1].forEach((x) => [-1, 1].forEach((z) => kit.box(0.12, 1.05, 0.12, x * 1.03, 0.08, z * 0.78, '#75543a')));
+    kit.box(0.52, 0.86, 0.06, 0.35, 0.08, 0.8, '#6b4c34');
+    windowAt(kit, -0.5, 0.45, 0.8, 0.42, 0.36, '#6b4c34');
+    const thatch = new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 0.95, 1.32);
+    kit.add(thatch, (x, y, z) => ['#d8b264', '#cda455', '#e0bf76'][Math.floor(scatter(x * 9 + z * 5 + y) * 3)], 0, 1.02, 0);
+    kit.tube(1.55, 1.6, 0.1, 0, 0.95, 0, '#b58d43', 12);
+    kit.beam([-0.8, 1.93, 0], [0.8, 1.93, 0], 0.13, '#b58d43');
+  },
+  cabin(kit) {
+    kit.box(2.7, 0.5, 2.2, 0, -0.44, 0, '#8d8577');
+    const woods = ['#a9763f', '#b98449', '#9c6b38'];
+    for (let i = 0; i < 6; i += 1) {
+      const y = 0.18 + i * 0.225;
+      [-0.95, 0.95].forEach((z) => kit.add(new THREE.CylinderGeometry(0.125, 0.125, 2.7, 7).rotateZ(Math.PI / 2), woods[i % 3], 0, y, z));
+      [-1.16, 1.16].forEach((x) => kit.add(new THREE.CylinderGeometry(0.125, 0.125, 2.2, 7).rotateX(Math.PI / 2), woods[(i + 1) % 3], x, y + 0.11, 0));
+    }
+    kit.box(0.6, 1, 0.12, 0.45, 0.06, 1.04, '#5f4129');
+    kit.ball(0.04, 0.65, 0.55, 1.12, '#e6c48c', 6);
+    windowAt(kit, -0.5, 0.55, 1.05, 0.5, 0.42, '#5f4129');
+    windowAt(kit, 1.28, 0.55, 0, 0.5, 0.42, '#5f4129', Math.PI / 2);
+    gable(kit, 3.1, 2.8, 1.15, 1.5, '#7f5a3a', '#a57a4a');
+    kit.box(0.42, 1.5, 0.42, -0.85, 1.45, -0.45, '#9a9a98');
+    kit.box(0.52, 0.12, 0.52, -0.85, 2.92, -0.45, '#7f8082');
+    kit.box(0.9, 0.1, 0.5, 0.45, -0.04, 1.35, '#8d8577');
+  },
+  stone(kit) {
+    kit.box(2.8, 0.5, 2.3, 0, -0.44, 0, '#77797b');
+    // 크기가 다른 돌을 층층이 쌓은 벽
+    const greys = ['#a5a6a5', '#b5b4af', '#969899', '#c0beb6'];
+    for (let row = 0; row < 5; row += 1) {
+      [[2.6, 0, 1.02, 0], [2.6, 0, -1.02, Math.PI], [2.05, 1.27, 0, Math.PI / 2], [2.05, -1.27, 0, -Math.PI / 2]].forEach(([long, x, z, turn], side) => kit.within([x, 0.06 + row * 0.31, z], turn, 1, () => {
+        for (let i = 0; i < 4; i += 1) {
+          const w = long / 4;
+          kit.box(w - 0.02, 0.3, 0.2 + 0.07 * scatter(row * 9 + i + side * 31), -long / 2 + w * (i + 0.5) + (row % 2 ? 0.06 : -0.06), 0, -0.06, greys[Math.floor(scatter(row * 7 + i * 3 + side * 13) * 4)]);
+        }
+      }));
+    }
+    kit.box(0.66, 1.05, 0.12, 0, 0.06, 1.07, '#5f4129');
+    kit.box(0.86, 0.16, 0.2, 0, 1.1, 1.06, '#d3cfc3');
+    [-0.86, 0.86].forEach((x) => windowAt(kit, x, 0.6, 1.08, 0.36, 0.46, '#4d5156'));
+    windowAt(kit, 1.38, 0.6, 0, 0.5, 0.46, '#4d5156', Math.PI / 2);
+    gable(kit, 3.05, 2.75, 1.25, 1.62, '#56708a', '#d3cfc3');
+    kit.box(0.46, 1.55, 0.46, 0.85, 1.55, -0.45, '#a5a6a5');
+    kit.box(0.58, 0.13, 0.58, 0.85, 3.06, -0.45, '#77797b');
+  },
+  hanok(kit) {
+    kit.box(4, 0.62, 2.5, 0, -0.4, 0, '#b9b3a5');
+    kit.box(1, 0.12, 0.4, 0, -0.02, 1.4, '#a39d90');
+    kit.box(3.3, 1.12, 1.75, 0, 0.22, 0, '#f1eadb');
+    for (let i = 0; i < 5; i += 1) [-1, 1].forEach((z) => kit.box(0.14, 1.2, 0.14, -1.64 + i * 0.82, 0.22, z * 0.88, '#7c4a2c'));
+    kit.box(3.45, 0.13, 0.12, 0, 1.28, 0.9, '#7c4a2c');
+    // 창호지 문
+    [-0.82, 0, 0.82].forEach((x, i) => {
+      if (i === 1) {
+        kit.box(0.68, 0.95, 0.05, x, 0.24, 0.88, '#8d6239');
+        kit.box(0.62, 0.9, 0.07, x, 0.26, 0.86, '#59402b');
+        return;
+      }
+      windowAt(kit, x, 0.42, 0.89, 0.52, 0.72, '#7c4a2c');
+    });
+    windowAt(kit, 1.66, 0.5, 0, 0.6, 0.6, '#7c4a2c', Math.PI / 2);
+    kit.tileRoof(4.5, 3.2, 1.05, 2.5, 0.34, 1.36, '#4a5360');
+    kit.box(4.1, 0.1, 2.7, 0, 1.33, 0, '#7c4a2c');
+    kit.beam([-1.3, 2.42, 0], [1.3, 2.42, 0], 0.15, '#39414c');
+  },
+  minka(kit) {
+    kit.box(3.3, 0.5, 2.5, 0, -0.4, 0, '#8d8577');
+    kit.box(2.9, 1.05, 2, 0, 0.1, 0, '#efe8d8');
+    for (let i = 0; i < 5; i += 1) [-1, 1].forEach((z) => kit.box(0.1, 1.05, 0.1, -1.42 + i * 0.71, 0.1, z * 1, '#3f3129'));
+    kit.box(3, 0.12, 2.1, 0, 0.1, 0, '#3f3129');
+    [-1.06, -0.35, 1.06].forEach((x) => windowAt(kit, x, 0.34, 1.01, 0.5, 0.66, '#3f3129'));
+    kit.box(0.56, 0.92, 0.08, 0.35, 0.1, 1.01, '#5b4636');
+    kit.box(3.4, 0.08, 0.55, 0, 0.08, 1.35, '#8a6a4a');
+    // 손을 모은 듯 가파른 이엉지붕
+    gable(kit, 3.7, 3.1, 2.15, 1.2, '#a58a5c', '#7d6643');
+    kit.beam([-1.75, 3.36, 0], [1.75, 3.36, 0], 0.2, '#6b5538');
+    for (let i = 0; i < 5; i += 1) kit.beam([-1.5 + i * 0.75, 3.2, 0.24], [-1.5 + i * 0.75, 3.52, -0.1], 0.07, '#4d3d2a');
+    windowAt(kit, 1.72, 1.55, 0, 0.6, 0.45, '#3f3129', Math.PI / 2);
+    windowAt(kit, -1.72, 1.55, 0, 0.6, 0.45, '#3f3129', Math.PI / 2);
+  },
+  pavilion(kit) {
+    kit.box(3.7, 0.66, 2.9, 0, -0.4, 0, '#c9c2b2');
+    kit.box(1.1, 0.14, 0.45, 0, -0.02, 1.62, '#b3ac9c');
+    kit.box(2.7, 1.2, 1.9, 0, 0.26, 0, '#c2543c');
+    [-1.45, -0.5, 0.5, 1.45].forEach((x) => [-1.08, 1.08].forEach((z) => kit.tube(0.075, 0.085, 1.25, x, 0.26, z, '#a32f22', 8)));
+    [-0.92, 0.92].forEach((x) => windowAt(kit, x, 0.5, 0.96, 0.56, 0.62, '#8a2a1e'));
+    kit.box(0.72, 1.02, 0.1, 0, 0.26, 0.94, '#6e2219');
+    [-0.12, 0.12].forEach((x) => kit.ball(0.035, x, 0.78, 1.01, '#e8b94a', 6));
+    kit.box(3.3, 0.12, 2.5, 0, 1.48, 0, '#3f7d6a');
+    kit.tileRoof(4.1, 3.3, 0.72, 2.1, 0.46, 1.56, '#c98f33');
+    kit.box(1.75, 0.6, 1.15, 0, 1.98, 0, '#c2543c');
+    [-0.45, 0.45].forEach((x) => windowAt(kit, x, 2.12, 0.58, 0.42, 0.32, '#8a2a1e'));
+    kit.tileRoof(2.7, 2.1, 0.72, 1.2, 0.36, 2.56, '#c98f33');
+    kit.beam([-0.65, 3.3, 0], [0.65, 3.3, 0], 0.13, '#e0b04c');
+    // 붉은 등
+    [-1.45, 1.45].forEach((x) => {
+      kit.ball(0.17, x, 1.06, 1.42, '#d8372a', 8);
+      kit.tube(0.05, 0.05, 0.36, x, 0.88, 1.42, LAMP, 6);
+      kit.beam([x, 1.2, 1.42], [x, 1.5, 1.3], 0.03, '#5b2a1c');
+    });
+  },
+  flowers(kit) {
+    kit.tube(0.78, 0.84, 0.16, 0, -0.1, 0, '#7a5a3c', 11);
+    for (let i = 0; i < 9; i += 1) kit.ball(0.12, Math.cos(i * 0.698) * 0.8, 0.02, Math.sin(i * 0.698) * 0.8, i % 2 ? '#b4b6b8' : '#9a9a98', 6);
+    const petals = ['#f2718c', '#ffd24d', '#ffffff', '#b58be0', '#ff9a5c'];
+    for (let i = 0; i < 17; i += 1) {
+      const [r, a] = [0.64 * Math.sqrt((i + 0.5) / 17), i * 2.4];
+      const [x, z, h] = [Math.cos(a) * r, Math.sin(a) * r, 0.24 + 0.16 * scatter(i)];
+      kit.beam([x, 0, z], [x, h, z], 0.03, '#4f9450');
+      kit.ball(0.09, x, h, z, petals[i % 5], 6);
+      kit.ball(0.04, x, h + 0.07, z, i % 5 === 1 ? '#c9762c' : '#ffd24d', 5);
+    }
+  },
+  tower(kit) {
+    kit.tube(0.7, 0.78, 0.2, 0, -0.12, 0, '#8d8f8f', 9);
+    [[0.52, 0.34], [0.43, 0.3], [0.34, 0.26], [0.26, 0.22], [0.17, 0.18]].reduce((y, [r, h], i) => {
+      const stone = new THREE.IcosahedronGeometry(r, 1).scale(1, (h / r) * 0.62, 0.92);
+      kit.add(stone, ['#a5a6a5', '#b9b7b0', '#97999a', '#adaca7', '#c3c1ba'][i], (scatter(i) - 0.5) * 0.08, y + h * 0.5, (scatter(i + 0.4) - 0.5) * 0.08, i);
+      return y + h;
+    }, 0.06);
+  },
+  fire(kit) {
+    for (let i = 0; i < 8; i += 1) kit.ball(0.13, Math.cos(i * 0.785) * 0.5, 0.02, Math.sin(i * 0.785) * 0.5, i % 2 ? '#9a9a98' : '#7f8082', 6);
+    for (let i = 0; i < 4; i += 1) kit.beam([Math.cos(i * 1.57) * 0.36, 0.02, Math.sin(i * 1.57) * 0.36], [Math.cos(i * 1.57) * -0.06, 0.4, Math.sin(i * 1.57) * -0.06], 0.1, '#6b4c34');
+    kit.tube(0.001, 0.2, 0.62, 0, 0.12, 0, '#ff8a2e', 6);
+    kit.tube(0.001, 0.12, 0.4, 0.02, 0.14, 0.12, LAMP, 5);
+  },
+};
+
+// 마을 사람. 나라마다 옷이 다르다.
+const FOLK = {
+  대한민국: { coat: '#f3efe4', skirt: '#4f7fb5', trim: '#d2554b', hat: '#2f2a28' },
+  일본: { coat: '#4a5a8c', skirt: '#33406b', trim: '#e9e2d0', hat: '#c9a566' },
+  중국: { coat: '#c23f35', skirt: '#7d2a26', trim: '#e8b94a', hat: '#33302f' },
+};
+function buildFolk(mergeGeometries, paint, country) {
+  const { coat, skirt, trim, hat } = FOLK[country];
+  const kit = landmarkKit(THREE);
+  kit.tube(0.14, 0.24, 0.42, 0, 0, 0, skirt, 9);
+  kit.tube(0.11, 0.165, 0.3, 0, 0.36, 0, coat, 9);
+  kit.tube(0.17, 0.17, 0.045, 0, 0.38, 0, trim, 9);
+  kit.beam([-0.09, 0.64, 0.08], [0.05, 0.42, 0.165], 0.035, trim);
+  [-1, 1].forEach((side) => {
+    kit.beam([side * 0.12, 0.62, 0], [side * 0.2, 0.42, 0.1], 0.085, coat);
+    kit.ball(0.04, side * 0.2, 0.4, 0.12, '#e9b98f', 6);
+    kit.ball(0.02, side * 0.06, 0.83, 0.152, '#2b211c', 6);
+  });
+  kit.ball(0.165, 0, 0.82, 0, '#e9b98f', 12);
+  kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), '#3a2b24', 0, 0.835, -0.012);
+  if (country === '대한민국') {
+    kit.tube(0.28, 0.28, 0.02, 0, 0.98, 0, hat, 14);
+    kit.tube(0.11, 0.13, 0.16, 0, 0.98, 0, hat, 10);
+  } else if (country === '일본') kit.tube(0.001, 0.32, 0.17, 0, 0.93, 0, hat, 12);
+  else {
+    kit.tube(0.12, 0.17, 0.1, 0, 0.95, 0, hat, 10);
+    kit.ball(0.04, 0, 1.07, 0, trim, 6);
+  }
+  const mesh = new THREE.Mesh(mergeGeometries(kit.parts), paint);
+  Object.assign(mesh, { castShadow: true, visible: false });
+  return mesh;
+}
+
+/* ---------- 놓기 ---------- */
+
+// size: 차지하는 반지름(사람 키의 몇 배), tall: 높이, rank: 멀리서 볼 때 먼저 보이는 순서
+const HOME_SIZE = {
+  hut: { size: 1.45, tall: 2, rank: 3 }, cabin: { size: 1.7, tall: 2.9, rank: 1 }, stone: { size: 1.75, tall: 3, rank: 1 },
+  hanok: { size: 2.2, tall: 2.5, rank: 0 }, minka: { size: 2, tall: 3.5, rank: 0 }, pavilion: { size: 2.15, tall: 3.4, rank: 0 },
+  flowers: { size: 0.85, tall: 0.6, rank: 4 }, tower: { size: 0.75, tall: 1.5, rank: 4 }, fire: { size: 0.6, tall: 0.7, rank: 5 },
+};
+
+function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
+  const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
+  const MOST = 160;
+  const kinds = Object.fromEntries(Object.entries(HOME_MODELS).map(([kind, make]) => {
+    const kit = landmarkKit(THREE);
+    make(kit);
+    const mesh = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST);
+    Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
+    scene.add(mesh);
+    return [kind, mesh];
+  }));
+  const [side, fore, matrix, big] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3()];
+  const poseAt = (out, { up, way }, wide, high) => {
+    fore.copy(way).addScaledVector(up, -way.dot(up)).normalize();
+    out.makeBasis(side.crossVectors(up, fore), up, fore).scale(big.set(wide, high, wide));
+    return out.setPosition(side.copy(up).multiplyScalar(heightAt(up) || RADIUS));
+  };
+  const list = [];
+  let dirty = true;
+  let lastGrow = 0;
+
+  // 지을 자리를 보여주는 반투명한 모형
+  const ghost = new THREE.Mesh(kinds.cabin.geometry, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false }));
+  ghost.matrixAutoUpdate = false;
+  ghost.visible = false;
+  scene.add(ghost);
+
+  return {
+    list,
+    kinds,
+    // item: { kind, up, way, mine 내가 지은 것인지, home 나라 }
+    add(item) {
+      const { size, rank } = HOME_SIZE[item.kind];
+      Object.assign(item, { rank, built: item.built ?? 1, shown: 1, node: nature.block(item.up, size * BODY) });
+      list.push(item);
+      list.sort((a, b) => a.rank - b.rank);
+      dirty = true;
+      return item;
+    },
+    remove(item) {
+      const i = list.indexOf(item);
+      if (i < 0) return;
+      list.splice(i, 1);
+      nature.unblock(item.node);
+      dirty = true;
+    },
+    build(item, k) {
+      item.built = k;
+      dirty = true;
+    },
+    ghost(plan) {
+      ghost.visible = Boolean(plan) && Boolean(kinds[plan.kind]);
+      if (!ghost.visible) return;
+      ghost.geometry = kinds[plan.kind].geometry;
+      ghost.material.color.set(plan.why ? '#ff6a5a' : '#c8ffd0');
+      poseAt(ghost.matrix, plan, BODY, BODY);
+      ghost.matrixWorldNeedsUpdate = true;
+    },
+    // 멀어질수록 크게 그린다. 서로 겹치면 중요한 것만 남긴다.
+    update(away, seconds) {
+      const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
+      if (Math.abs(grow / lastGrow - 1) > 0.002) dirty = true;
+      if (!dirty) return;
+      dirty = false;
+      lastGrow = grow;
+      const seen = [];
+      const counts = {};
+      list.forEach((item) => {
+        const { size } = HOME_SIZE[item.kind];
+        const covered = grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size + HOME_SIZE[other.kind].size) * BODY * grow * 0.8));
+        const goal = covered ? 0 : 1;
+        item.shown += (goal - item.shown) * follow(9, seconds);
+        if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
+        else dirty = true;
+        if (!covered) seen.push(item);
+        const i = counts[item.kind] || 0;
+        if (item.shown === 0 || item.built === 0 || i >= MOST) return;
+        counts[item.kind] = i + 1;
+        const wide = BODY * grow * item.shown;
+        kinds[item.kind].setMatrixAt(i, poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * Math.max(item.built, 0.02)));
+      });
+      Object.entries(kinds).forEach(([kind, mesh]) => {
+        mesh.count = counts[kind] || 0;
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      });
+    },
+  };
+}

@@ -76,6 +76,7 @@ canvas:focus-visible { outline: none; }
 .bar li.none { opacity: .45; }
 .bar svg { width: 28px; height: 28px; }
 .bar b { font-size: 15px; }
+.bar small { margin-left: 2px; color: var(--sun); font-size: 13px; font-weight: 600; }
 .open { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 72px; margin-left: 4px; padding: 4px 10px; border: 0; border-radius: 7px; background: rgb(255 255 255 / .14); font-size: 15px; font-weight: 700; }
 .open:hover { background: rgb(255 255 255 / .24); }
 .open.ready { background: var(--sun); color: #2b2107; }
@@ -99,6 +100,19 @@ canvas:focus-visible { outline: none; }
 .cells button:hover:not(:disabled) { border-color: #fff; }
 .cells button:disabled { background: rgb(0 0 0 / .22); cursor: default; }
 .cells svg { width: 64%; }
+/* 배의 짐칸 */
+.toss { min-height: 40px; margin-top: 8px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; }
+.toss:hover { border-color: #fff; }
+.toss[aria-pressed="true"] { border-color: transparent; background: #7c2f26; font-weight: 600; }
+.hold { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.hold h3 { font-size: 16px; font-weight: 700; }
+.hold h3 #holdRoom { margin-left: 2px; color: var(--sub); font-size: 15px; font-weight: 500; }
+.hold p { color: var(--sub); font-size: 14px; }
+.hold.far .cells { opacity: .45; }
+.hold-ways { display: flex; gap: 6px; margin-top: 10px; }
+.hold-ways button { flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 15px; font-weight: 600; }
+.hold-ways button:hover:not(:disabled) { border-color: #fff; }
+.hold-ways button:disabled { opacity: .45; cursor: default; }
 .help { margin: 7px 0 18px; color: var(--sub); font-size: 13px; }
 .recipes { display: grid; gap: 14px; margin-top: 12px; }
 .recipes li { display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; }
@@ -143,7 +157,7 @@ canvas:focus-visible { outline: none; }
 .here::after { content: ""; position: absolute; top: 100%; left: 50%; border: 6px solid transparent; border-top-color: var(--sun); transform: translateX(-50%); }
 
 /* 집을 고르는 단추 */
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
 .tabs button { min-height: 40px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
 .tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
 .note { margin-top: 10px; color: var(--sub); font-size: 14px; }

@@ -112,11 +112,10 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// deal(물건, 개수, 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기
-function buildTalk({ game, size, deal, give, closed }) {
+// store: 가방과 짐칸, deal(물건, 개수, 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기
+function buildTalk({ game, store, deal, give, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
-  const carried = () => Object.values(game.bag).reduce((sum, n) => sum + n, 0);
   let now = null;
   let rows = [];
   find('talkGive').addEventListener('click', () => {
@@ -136,25 +135,25 @@ function buildTalk({ game, size, deal, give, closed }) {
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
-    find('talkMoney').textContent = `내 돈 ${game.money}냥`;
+    find('talkMoney').textContent = `내 돈 ${game.money}냥${store.open() ? ', 배 짐칸도 함께 써요' : ''}`;
     find('talkText').textContent = `${text} ${ITEMS[item].name} ${n}개를 가져다줄래요?`;
-    find('talkNeed').innerHTML = `${svgOf(ITEMS[item].icon)}<span>${Math.min(game.bag[item], n)}/${n}</span>`;
-    find('talkNeed').classList.toggle('short', game.bag[item] < n);
+    find('talkNeed').innerHTML = `${svgOf(ITEMS[item].icon)}<span>${Math.min(store.have(item), n)}/${n}</span>`;
+    find('talkNeed').classList.toggle('short', store.have(item) < n);
     find('talkPay').textContent = `${pay}냥을 드릴게요`;
-    find('talkGive').disabled = game.bag[item] < n;
-    find('talkGive').textContent = game.bag[item] < n ? '아직 모자라요' : '건네주기';
+    find('talkGive').disabled = store.have(item) < n;
+    find('talkGive').textContent = store.have(item) < n ? '아직 모자라요' : '건네주기';
     find('talkPlan').textContent = game.plans[house] ? `${RECIPES[house].name} 설계도를 받았어요` : `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`;
     rows.forEach(({ id, line, buy, sell }) => {
-      line.querySelector('.own').textContent = `${game.bag[id]}개`;
-      if (buy) buy.disabled = game.money < Number(buy.dataset.price) || carried() >= size;
-      if (sell) sell.disabled = game.bag[id] === 0;
+      line.querySelector('.own').textContent = `${store.have(id)}개`;
+      if (buy) buy.disabled = game.money < Number(buy.dataset.price) || store.free() < 1;
+      if (sell) sell.disabled = store.have(id) === 0;
     });
   }
   function open(village) {
     now = village;
     const { special } = COUNTRIES[village.home];
     const all = Object.values(COUNTRIES).map((country) => country.special);
-    rows = Object.keys(ITEMS).filter((id) => id === special || id === 'wood' || id === 'stone' || game.bag[id] > 0 || all.includes(id)).sort((a, b) => (b === special) - (a === special)).map((id) => {
+    rows = Object.keys(ITEMS).filter((id) => id === special || id === 'wood' || id === 'stone' || store.have(id) > 0 || all.includes(id)).sort((a, b) => (b === special) - (a === special)).map((id) => {
       const abroad = all.includes(id) && id !== special;
       const cost = (id === special && PRICES.special) || (['wood', 'stone'].includes(id) && PRICES.supply) || 0;
       const worth = (id === special && PRICES.athome) || (abroad && PRICES.abroad) || PRICES.plain;

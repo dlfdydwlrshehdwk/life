@@ -94,7 +94,7 @@ function lifeOf({ log, home, homes, trees, tally }) {
     [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '이웃을 도운'],
   ], (facts.houses && '보금자리를 지은') || (facts.trees && '나무를 심은') || '바람처럼 산');
   const job = best([
-    [facts.sail / 5000, '항해사'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'],
+    [facts.sail / 15000, '항해사'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'],
   ], (facts.lands > 1 && '나그네') || '몽상가');
   return { ...facts, name: `${deed} ${job}` };
 }

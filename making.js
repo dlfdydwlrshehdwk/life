@@ -14,7 +14,7 @@ const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="1
 const nameOf = (id) => ITEMS[id]?.name || '돈';
 const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 
-// 만들 수 있는 것. group: 'tool' 도구, 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
+// 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE)
 const RECIPES = {
   axe: {
@@ -26,8 +26,12 @@ const RECIPES = {
     icon: '<path d="M5 24 17 9l3 2L8 26z" fill="#a9763f"/><path d="M6 6c8-4 17 1 19 12-4-6-8-9-13-9z" fill="#a4a7ab"/><path d="M6 6c8-4 17 1 19 12-3-7-9-11-19-12z" fill="#d3d6d9"/>',
   },
   raft: {
-    group: 'tool', name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,
+    group: 'ride', name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,
     icon: '<path d="M14 3v15" stroke="#8a5c34" stroke-width="2"/><path d="M15 4c6 2 7 7 6 11h-6z" fill="#efe3c4"/><path d="M3 18h22v3H3z" fill="#c08a4e"/><path d="M4 21h20v3H4z" fill="#a9763f"/><path d="M8 17v8M20 17v8" stroke="#e6d3a4" stroke-width="1.500"/>',
+  },
+  sail: {
+    group: 'ride', name: '돛단배', called: '돛단배를', effect: '먼바다도 빠르게 건너고 짐을 20개 더 실어요', needs: { wood: 14, tatami: 4 }, months: 4, takes: '넉 달', seconds: 6,
+    icon: '<path d="M13.500 2v18" stroke="#7a4d2b" stroke-width="2"/><path d="M6 5h15v12H6z" fill="#d8c98f"/><path d="M6 9h15M6 13h15" stroke="#6f8450" stroke-width="1.500"/><path d="M14 1l6 1.500-6 1.500z" fill="#d8443a"/><path d="M2 18l4 2h14l6-3-4 8H7z" fill="#b17b42"/><path d="M2 18l4 2h14l6-3-1 2.500-5 2.500H6l-3.500-2z" fill="#7a4d2b"/>',
   },
   cabin: {
     group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
@@ -66,16 +70,55 @@ const RECIPES = {
     icon: '<ellipse cx="14" cy="22" rx="9" ry="3.500" fill="#8d8f8f"/><ellipse cx="14" cy="17" rx="7" ry="3.200" fill="#a5a6a5"/><ellipse cx="14" cy="12.500" rx="5" ry="2.700" fill="#b9b7b0"/><ellipse cx="14" cy="8.500" rx="3.300" ry="2.200" fill="#97999a"/><ellipse cx="14" cy="5.300" rx="2" ry="1.700" fill="#c3c1ba"/>',
   },
 };
-const GROUPS = { tool: '도구', home: '집', decor: '꾸미기', bag: '가방' };
+const GROUPS = { tool: '도구', ride: '탈것', home: '집', decor: '꾸미기', bag: '가방' };
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
 
-// 가방 화면. game: 지금 상태, blocked(이름) → 지금 만들 수 없는 까닭(없으면 ''), make(이름), drop(물건), note(묶음) → 목록 위에 적을 말, closed()
+// 가방과 배의 짐칸을 함께 다룬다. size: 가방 칸, room(): 짐칸 수, near(): 배가 가까이 있어서 짐칸을 쓸 수 있는지
+function buildStore({ game, size, room, near }) {
+  const sum = (things) => Object.values(things).reduce((all, n) => all + n, 0);
+  const store = {
+    room,
+    carried: () => sum(game.bag),
+    held: () => sum(game.hold),
+    open: () => room() > 0 && near(),
+    have: (id) => (id === 'money' ? game.money : game.bag[id] + (store.open() ? game.hold[id] : 0)),
+    // 더 담을 수 있는 개수
+    free: () => size - store.carried() + (store.open() ? room() - store.held() : 0),
+    // 가방부터 채우고, 넘치면 짐칸에 싣는다.
+    put(id, n) {
+      const own = Math.max(Math.min(n, size - store.carried()), 0);
+      game.bag[id] += own;
+      if (store.open()) game.hold[id] += Math.max(Math.min(n - own, room() - store.held()), 0);
+    },
+    // 짐칸에 있는 것부터 쓴다.
+    take(id, n) {
+      if (id === 'money') {
+        game.money -= n;
+        return;
+      }
+      const from = store.open() ? Math.min(game.hold[id], n) : 0;
+      game.hold[id] -= from;
+      game.bag[id] -= n - from;
+    },
+    // 가방에서 짐칸으로(load), 또는 거꾸로 옮긴다.
+    move(id, n, load) {
+      if (!store.open()) return;
+      const [from, to, left] = load ? [game.bag, game.hold, room() - store.held()] : [game.hold, game.bag, size - store.carried()];
+      const many = Math.max(Math.min(n, from[id], left), 0);
+      from[id] -= many;
+      to[id] += many;
+    },
+  };
+  return store;
+}
+
+// 가방 화면. game: 지금 상태, store: 가방과 짐칸, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
+// ride() → 지금 가진 배의 종류, make(이름), drop(물건), moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
 // 돌려주는 것: { refresh, toggle, close, enough(이름) }
-function buildPack({ game, size, blocked, make, drop, note, closed }) {
+function buildPack({ game, size, store, locked, blocked, ride, make, drop, moved, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
-  const carried = () => Object.values(game.bag).reduce((sum, n) => sum + n, 0);
-  const have = (item) => (item === 'money' ? game.money : game.bag[item]);
+  const { carried, have } = store;
   const enough = (id) => Object.entries(RECIPES[id].needs).every(([item, n]) => have(item) >= n);
   const owned = (id) => Boolean(game.tools[id]);
   const add = (list, html) => {
@@ -86,7 +129,7 @@ function buildPack({ game, size, blocked, make, drop, note, closed }) {
   };
 
   // 아래에 늘 보이는 줄
-  const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name} <b></b></span>`)]));
+  const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name} <b></b><small></small></span>`)]));
   const marks = Object.fromEntries(['axe', 'pick'].map((id) => {
     const line = add(find('items'), `${svgOf(RECIPES[id].icon)}<span>${RECIPES[id].name}</span>`);
     line.className = 'tool';
@@ -94,11 +137,30 @@ function buildPack({ game, size, blocked, make, drop, note, closed }) {
   }));
 
   // 칸 하나에 물건 하나
-  const cells = Array.from({ length: size }, () => add(find('cells'), '<button type="button"></button>').firstElementChild);
-  find('cells').addEventListener('click', (event) => {
+  const grid = (list, many) => Array.from({ length: many }, () => add(list, '<button type="button"></button>').firstElementChild);
+  const cells = grid(find('cells'), size);
+  const boxes = grid(find('holdCells'), Math.max(...Object.values(RIDES).map(({ hold }) => hold)));
+  // 배가 가까이 있을 때 물건을 누르면 옮긴다. 버리기를 켜면 버린다.
+  let tossing = false;
+  const press = (load) => (event) => {
     const item = event.target.closest('button')?.dataset.item;
-    if (item) drop(item);
+    if (!item) return;
+    if (load && (tossing || !store.open())) drop(item);
+    else {
+      store.move(item, 1, load);
+      moved();
+    }
+  };
+  find('cells').addEventListener('click', press(true));
+  find('holdCells').addEventListener('click', press(false));
+  find('toss').addEventListener('click', () => {
+    tossing = !tossing;
+    refresh();
   });
+  [['loadAll', true], ['unloadAll', false]].forEach(([id, load]) => find(id).addEventListener('click', () => {
+    Object.keys(ITEMS).forEach((item) => store.move(item, Infinity, load));
+    moved();
+  }));
 
   const cards = Object.fromEntries(Object.entries(RECIPES).map(([id, { group, name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
@@ -127,33 +189,55 @@ function buildPack({ game, size, blocked, make, drop, note, closed }) {
     return [group, button];
   }));
 
+  function fill(list, stuff, verb) {
+    const things = Object.entries(stuff).flatMap(([id, n]) => Array(n).fill(id));
+    list.forEach((cell, i) => {
+      const id = things[i] || '';
+      cell.disabled = !id;
+      cell.setAttribute('aria-label', id ? `${ITEMS[id].name} ${verb}` : '빈칸');
+      cell.title = id ? `${ITEMS[id].name} ${verb}` : '';
+      if (cell.dataset.item === id) return;
+      cell.dataset.item = id;
+      cell.innerHTML = id ? svgOf(ITEMS[id].icon) : '';
+    });
+  }
   function refresh() {
     const total = carried();
     const full = total >= size;
+    const open = store.open();
     Object.entries(counts).forEach(([id, line]) => {
       line.querySelector('b').textContent = game.bag[id];
-      line.classList.toggle('none', game.bag[id] === 0);
-      line.hidden = game.bag[id] === 0 && !['wood', 'stone', 'water'].includes(id);
+      line.querySelector('small').textContent = open && game.hold[id] ? `+${game.hold[id]}` : '';
+      line.classList.toggle('none', have(id) === 0);
+      line.hidden = have(id) === 0 && !['wood', 'stone', 'water'].includes(id);
     });
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id); });
-    find('room').textContent = `${full ? '가방이 꽉 찼어요' : '가방'} ${total}/${size}, 돈 ${game.money}냥`;
+    find('room').textContent = `${full ? '가방이 꽉 찼어요' : '가방'} ${total}/${size},${open ? ` 짐칸 ${store.held()}/${store.room()},` : ''} 돈 ${game.money}냥`;
     find('room').classList.toggle('full', full);
-    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => RECIPES[id].group === 'tool' && enough(id) && !owned(id) && !(id === 'raft' && game.raft)));
+    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && ride() !== id));
     if (pack.hidden) return;
 
     find('packRoom').textContent = `가방 ${total}/${size}`;
     find('cells').hidden = tab !== 'bag';
+    find('hold').hidden = tab !== 'bag' || !store.room();
+    find('hold').classList.toggle('far', !open);
+    if (!open) tossing = false;
+    find('toss').hidden = tab !== 'bag' || !open;
+    find('toss').setAttribute('aria-pressed', String(tossing));
+    if (store.room()) {
+      find('holdName').textContent = `${RIDES[ride()].name} 짐칸`;
+      find('holdRoom').textContent = `${store.held()}/${store.room()}`;
+      find('holdNote').textContent = open ? '' : '배에 가까이 가면 싣고 내릴 수 있어요';
+      find('loadAll').disabled = !open || !total || store.held() >= store.room();
+      find('unloadAll').disabled = !open || !store.held() || full;
+    }
     Object.entries(tabs).forEach(([group, button]) => button.setAttribute('aria-pressed', String(group === tab)));
-    find('packNote').textContent = note(tab);
-    const things = Object.entries(game.bag).flatMap(([id, n]) => Array(n).fill(id));
-    cells.forEach((cell, i) => {
-      const id = things[i] || '';
-      if ((cell.dataset.item || '') === id && cell.dataset.item !== undefined) return;
-      cell.dataset.item = id;
-      cell.disabled = !id;
-      cell.innerHTML = id ? svgOf(ITEMS[id].icon) : '';
-      cell.setAttribute('aria-label', id ? `${ITEMS[id].name} 하나 버리기` : '빈칸');
-      cell.title = id ? `${ITEMS[id].name} 하나 버리기` : '';
+    find('packNote').textContent = (tab === 'bag' && open && (tossing ? '가방의 물건을 누르면 하나 버려요' : '물건을 누르면 가방과 짐칸 사이로 옮겨요')) || note(tab);
+    fill(cells, game.bag, open && !tossing ? '짐칸에 싣기' : '하나 버리기');
+    fill(boxes, game.hold, '가방에 넣기');
+    boxes.forEach((cell, i) => {
+      cell.parentElement.hidden = i >= store.room();
+      if (!open) cell.disabled = true;
     });
     Object.entries(cards).forEach(([id, { card, button, group }]) => {
       card.hidden = group !== tab;
@@ -164,12 +248,11 @@ function buildPack({ game, size, blocked, make, drop, note, closed }) {
         need.setAttribute('aria-label', `${nameOf(item)} ${n} 중 ${Math.min(have(item), n)}`);
         need.classList.toggle('short', have(item) < n && !owned(id));
       });
-      const locked = RECIPES[id].plan && !game.plans[id];
-      const why = owned(id) ? '가지고 있어요' : (locked && blocked(id)) || (!enough(id) && '재료가 모자라요') || blocked(id);
+      const why = owned(id) ? '가지고 있어요' : locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);
       button.classList.toggle('main', !why);
-      button.textContent = why || (group !== 'tool' && '자리 고르기') || (id === 'raft' && game.raft ? '새로 만들기' : '만들기');
+      button.textContent = why || (['home', 'decor'].includes(group) && '자리 고르기') || (ride() === id ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
     });
   }

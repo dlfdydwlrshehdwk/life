@@ -23,7 +23,7 @@
   <script src="nature.js" defer></script>
   <script src="walker.js" defer></script>
   <script src="homes.js" defer></script>
-  <script src="raft.js" defer></script>
+  <script src="rides.js" defer></script>
   <script src="village.js" defer></script>
   <script src="making.js" defer></script>
   <script src="story.js" defer></script>
@@ -76,6 +76,16 @@
         <div class="tabs" id="tabs"></div>
         <p class="note" id="packNote"></p>
         <ul class="cells" id="cells"></ul>
+        <button type="button" class="toss" id="toss" aria-pressed="false">버리기</button>
+        <div class="hold" id="hold" hidden>
+          <h3><span id="holdName"></span> <span id="holdRoom"></span></h3>
+          <p id="holdNote"></p>
+          <ul class="cells" id="holdCells"></ul>
+          <div class="hold-ways">
+            <button type="button" id="loadAll">모두 싣기</button>
+            <button type="button" id="unloadAll">모두 꺼내기</button>
+          </div>
+        </div>
         <ul class="recipes" id="recipes"></ul>
       </section>
       <section class="pack talk" id="talk" aria-labelledby="talkTitle" hidden>

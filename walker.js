@@ -101,7 +101,7 @@ function buildWalker(mergeGeometries, paint) {
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'craft' 만들기, 'row' 노 젓기, 'show' 다 만든 도구 들어 보이기), holding: 들어 보일 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'show' 다 만든 도구 들어 보이기), holding: 들어 보일 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간
     animate({ moved, pose, beat, clock, seconds, holding }) {
       const row = pose === 'row';
       const show = pose === 'show';
@@ -119,7 +119,7 @@ function buildWalker(mergeGeometries, paint) {
       // 천천히 들었다가 빠르게 내리친다. 0.6에서 닿는다.
       const lift = pose && !row && !show ? ease(0, 0.42, beat) - ease(0.42, 0.6, beat) * 1.15 + ease(0.66, 1, beat) * 0.15 : 0;
       const high = { chop: -2.1, dig: -2.7, scoop: -0.5, craft: -1.3 }[pose] ?? 0;
-      const rest = { chop: -0.85, dig: -0.75, scoop: -0.6, craft: -0.7, row: -0.95, show: -2.75 }[pose] ?? 0;
+      const rest = { chop: -0.85, dig: -0.75, scoop: -0.6, craft: -0.7, row: -0.95, steer: -0.8, show: -2.75 }[pose] ?? 0;
       const breath = Math.sin(clock * 2) * 0.03;
       arms.forEach((arm, i) => {
         const side = i ? 1 : -1;
@@ -146,6 +146,11 @@ function buildWalker(mergeGeometries, paint) {
           arm.rotation.z = i ? 0.35 : 0.75;
         });
         body.rotation.y = 0.35 + pull * 0.12;
+      }
+      if (pose === 'steer') {
+        // 한 손은 뒤에서 뻗은 키를 잡고, 한 손은 허리에 둔다.
+        arms[1].rotation.set(-0.55 + breath, 0, 0.1);
+        arms[0].rotation.set(0.2, 0, -0.62 - breath);
       }
       head.rotation.x = -body.rotation.x * 0.6 + breath * 0.5;
       head.rotation.y = -body.rotation.y * 0.6;

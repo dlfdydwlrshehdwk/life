@@ -34,13 +34,13 @@
 | `nature.js` | 나무·바위·샘·산, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER` |
 | `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS` |
 | `homes.js` | 집과 꾸밀 거리 모형, 놓기, 멀리서 크게 그리기, 유적 | `HOME_MODELS`, `HOME_SIZE` |
-| `raft.js` | 뗏목 모형, 물결, 물거품 | `RAFT` |
+| `rides.js` | 탈것마다의 값과 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf` |
-| `making.js` | 물건, 제작법, 만들기 화면 | `ITEMS`, `RECIPES` |
+| `making.js` | 물건, 제작법, 가방과 짐칸(`buildStore`), 만들기 화면 | `ITEMS`, `RECIPES` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 뗏목 → 마을 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 마을 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
 
 ## 알아둘 것
 
@@ -51,6 +51,8 @@
 **시간.** `game.months`가 태어난 뒤 지난 달 수다. 걷거나 노를 젓거나 일할 때만 흐른다. 큰일은 `RECIPES`의 `months`만큼 한꺼번에 흐른다.
 
 **상태.** `game`은 저장되는 것(가방, 돈, 도구, 설계도, 기록), `me`는 캐릭터가 지금 하는 일, `cam`은 카메라, `story`는 되감기다. 지은 집은 `homes.list`에 `mine: true`로 있다.
+
+**배와 짐.** 배는 `game.boat`(`{ kind, up, way }`, 없으면 `null`)이고 값은 `rideOf()`로 읽는다. 모형은 `fleet`이 그린다. 물건을 세거나 쓰거나 넣을 때는 `game.bag`을 바로 고치지 말고 `store`(`have`, `take`, `put`, `free`)를 쓴다. 그래야 짐칸(`game.hold`)까지 같이 센다. 짓다 만 배는 저장하지 않고 앞의 배로 되돌린다.
 
 **저장.** `localStorage`의 `life-globe-2`(지금 인생)와 `life-globe-relics`(유적). 저장할 내용은 `packLife()`가 모으고 `begin(나라, 저장)`이 되살린다.
 - 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다.
@@ -67,13 +69,14 @@
 - **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만든다.
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다.
 - **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`, 화면에는 `making.js`의 `marks`에 이름을 넣는다.
-- **탈것 추가:** 지금은 뗏목 하나를 전제로 짜여 있다. `game.raft`, `me.sailing`, `RECIPES.raft`와 `id === 'raft'` 비교가 `life.js`와 `making.js`에 흩어져 있고, 되감기 속 뗏목은 `life.js`의 `buildStory`에 넘기는 `set.boat`가 맡는다. 새 탈것을 넣기 전에 탈것마다 속도·한계·모형을 적는 표로 바꾸는 것이 먼저다.
+- **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 더 좋은 배가 있으면 앞의 배는 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다.
+- **하늘길 탈것 추가:** `RIDES`의 `path`에 갈래를 적게 해두었지만 지금 있는 값은 `'sea'`뿐이다. 바다인지 보는 곳(`floats`, `launchSpot`, `coastAt`을 쓰는 항해 코드)과 `game.boat`(배 한 척)는 아직 물길만 안다. 하늘길은 배와 함께 가질 수 있어야 하니 따로 자리를 만든다.
 
 ## 확인하는 법
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, story, relics, pack, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, story, relics, pack, store, fleet, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
   - 되감기 보기: `L.look(false)`
   - 80살 엔딩 보기: `L.game.months = 780`

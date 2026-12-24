@@ -30,11 +30,11 @@ const RECIPES = {
     icon: '<path d="M14 3v15" stroke="#8a5c34" stroke-width="2"/><path d="M15 4c6 2 7 7 6 11h-6z" fill="#efe3c4"/><path d="M3 18h22v3H3z" fill="#c08a4e"/><path d="M4 21h20v3H4z" fill="#a9763f"/><path d="M8 17v8M20 17v8" stroke="#e6d3a4" stroke-width="1.500"/>',
   },
   sail: {
-    group: 'ride', name: '돛단배', called: '돛단배를', effect: '먼바다도 빠르게 건너고 짐을 20개 더 실어요', needs: { wood: 14, tatami: 4 }, months: 4, takes: '넉 달', seconds: 6,
+    group: 'ride', name: '돛단배', called: '돛단배를', effect: '먼바다도 빠르게 건너고 짐칸이 8칸 생겨요', needs: { wood: 14, tatami: 4 }, months: 4, takes: '넉 달', seconds: 6,
     icon: '<path d="M13.500 2v18" stroke="#7a4d2b" stroke-width="2"/><path d="M6 5h15v12H6z" fill="#d8c98f"/><path d="M6 9h15M6 13h15" stroke="#6f8450" stroke-width="1.500"/><path d="M14 1l6 1.500-6 1.500z" fill="#d8443a"/><path d="M2 18l4 2h14l6-3-4 8H7z" fill="#b17b42"/><path d="M2 18l4 2h14l6-3-1 2.500-5 2.500H6l-3.500-2z" fill="#7a4d2b"/>',
   },
   galleon: {
-    group: 'ride', name: '큰 범선', called: '큰 범선을', effect: '대양을 건너고 짐을 60개 실어요', needs: { wood: 20, silk: 6, tatami: 4, tile: 4 }, months: 8, takes: '여덟 달', seconds: 8,
+    group: 'ride', name: '큰 범선', called: '큰 범선을', effect: '대양을 건너고 짐칸이 20칸이에요', needs: { wood: 20, silk: 6, tatami: 4, tile: 4 }, months: 8, takes: '여덟 달', seconds: 8,
     icon: '<path d="M8 3v17M15 1v19M22 5v15" stroke="#6a3f25" stroke-width="1.500"/><path d="M4 8h8v7H4zM10 8h10v8H10zM19 8h6v6h-6z" fill="#f4ead2"/><path d="M5 4h6v3H5zM11.500 3h7v4h-7z" fill="#d8443a"/><path d="M1 17l3 2h19l4-3-3 9H6z" fill="#9d6638"/><path d="M2 20h23.500l-.5 1.500H2.700z" fill="#dba63c"/><path d="M23 13h4l-1 3h-3z" fill="#4a5360"/>',
   },
   balloon: {
@@ -81,22 +81,28 @@ const RECIPES = {
 const GROUPS = { tool: '도구', ride: '탈것', home: '집', decor: '꾸미기', bag: '가방' };
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
 
+const STACK = 30; // 한 칸에 같은 물건을 이만큼까지 쌓는다.
+
 // 가방과 배의 짐칸을 함께 다룬다. size: 가방 칸, room(): 짐칸 수, near(): 배가 가까이 있어서 짐칸을 쓸 수 있는지
 function buildStore({ game, size, room, near }) {
-  const sum = (things) => Object.values(things).reduce((all, n) => all + n, 0);
+  const used = (things) => Object.values(things).reduce((all, n) => all + Math.ceil(n / STACK), 0); // 물건이 차지한 칸
+  // 그 물건을 더 담을 수 있는 개수: 쌓다 만 칸의 남은 자리와 빈칸
+  const left = (things, many, id) => Math.max(many - used(things), 0) * STACK + Math.ceil(things[id] / STACK) * STACK - things[id];
   const store = {
     room,
-    carried: () => sum(game.bag),
-    held: () => sum(game.hold),
+    used: () => used(game.bag),
+    held: () => used(game.hold),
     open: () => room() > 0 && near(),
     have: (id) => (id === 'money' ? game.money : game.bag[id] + (store.open() ? game.hold[id] : 0)),
-    // 더 담을 수 있는 개수
-    free: () => size - store.carried() + (store.open() ? room() - store.held() : 0),
+    // 그 물건을 가방(own)이나 짐칸에 더 담을 수 있는 개수
+    spare: (id, own) => (own ? left(game.bag, size, id) : (store.open() && left(game.hold, room(), id)) || 0),
+    free: (id) => store.spare(id, true) + store.spare(id, false),
     // 가방부터 채우고, 넘치면 짐칸에 싣는다.
     put(id, n) {
-      const own = Math.max(Math.min(n, size - store.carried()), 0);
+      const own = Math.min(n, store.spare(id, true));
+      const rest = Math.min(n - own, store.spare(id, false));
       game.bag[id] += own;
-      if (store.open()) game.hold[id] += Math.max(Math.min(n - own, room() - store.held()), 0);
+      game.hold[id] += rest;
     },
     // 짐칸에 있는 것부터 쓴다.
     take(id, n) {
@@ -111,8 +117,8 @@ function buildStore({ game, size, room, near }) {
     // 가방에서 짐칸으로(load), 또는 거꾸로 옮긴다.
     move(id, n, load) {
       if (!store.open()) return;
-      const [from, to, left] = load ? [game.bag, game.hold, room() - store.held()] : [game.hold, game.bag, size - store.carried()];
-      const many = Math.max(Math.min(n, from[id], left), 0);
+      const [from, to] = load ? [game.bag, game.hold] : [game.hold, game.bag];
+      const many = Math.min(n, from[id], store.spare(id, !load));
       from[id] -= many;
       to[id] += many;
     },
@@ -121,12 +127,12 @@ function buildStore({ game, size, room, near }) {
 }
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
-// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것인지, progress(이름) → 설계도를 얼마나 모았는지, make(이름), drop(물건), moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
+// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것인지, progress(이름) → 설계도를 얼마나 모았는지, make(이름), drop(물건, 개수, 가방인지) 버리기, moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
 // 돌려주는 것: { refresh, toggle, close, enough(이름) }
 function buildPack({ game, size, store, locked, blocked, ride, has, progress, make, drop, moved, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
-  const { carried, have } = store;
+  const { used, have } = store;
   const enough = (id) => Object.entries(RECIPES[id].needs).every(([item, n]) => have(item) >= n);
   const owned = (id) => Boolean(game.tools[id]);
   const add = (list, html) => {
@@ -145,26 +151,64 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
   }));
 
   // 칸 하나에 물건 하나
-  const grid = (list, many) => Array.from({ length: many }, () => add(list, '<button type="button"></button>').firstElementChild);
+  const grid = (list, many) => Array.from({ length: many }, () => add(list, '<button type="button"><i></i><b></b></button>').firstElementChild);
   const cells = grid(find('cells'), size);
   const boxes = grid(find('holdCells'), Math.max(...Object.values(RIDES).map(({ hold }) => hold)));
-  // 배가 가까이 있을 때 물건을 누르면 옮긴다. 버리기를 켜면 버린다.
-  let tossing = false;
-  const press = (load) => (event) => {
+  // 물건을 누르면 고르고, 막대로 개수를 정해서 옮기거나 버린다. own: 가방에 있는 것인지
+  const picked = { item: '', own: true, many: 1 };
+  const stock = () => (picked.own ? game.bag : game.hold)[picked.item] || 0;
+  const press = (own) => (event) => {
     const item = event.target.closest('button')?.dataset.item;
     if (!item) return;
-    if (load && (tossing || !store.open())) drop(item);
-    else {
-      store.move(item, 1, load);
-      moved();
-    }
+    const same = picked.item === item && picked.own === own;
+    Object.assign(picked, { item: same ? '' : item, own, many: 1 });
+    refresh();
+    find('pick').scrollIntoView({ block: 'nearest' });
   };
   find('cells').addEventListener('click', press(true));
   find('holdCells').addEventListener('click', press(false));
-  find('toss').addEventListener('click', () => {
-    tossing = !tossing;
+  const choose = (many) => {
+    picked.many = many;
     refresh();
+  };
+  find('many').addEventListener('input', (event) => choose(Number(event.target.value)));
+  find('many').addEventListener('pointerup', (event) => event.target.blur()); // 손을 떼면 방향키가 다시 걷기에 쓰이게 한다.
+  find('less').addEventListener('click', () => choose(picked.many - 1));
+  find('more').addEventListener('click', () => choose(picked.many + 1));
+  find('every').addEventListener('click', () => choose(stock()));
+  find('send').addEventListener('click', () => {
+    const { many } = picked;
+    picked.many = 1; // 두 번 눌러서 모두 옮기거나 버리는 일이 없게 되돌린다.
+    store.move(picked.item, many, picked.own);
+    moved();
   });
+  find('toss').addEventListener('click', () => {
+    const { many } = picked;
+    picked.many = 1;
+    drop(picked.item, many, picked.own);
+  });
+  function showPick(open) {
+    if (!stock() || (!picked.own && !open)) picked.item = '';
+    const { item, own } = picked;
+    find('pick').hidden = tab !== 'bag' || !item;
+    if (find('pick').hidden) return;
+    const all = stock();
+    picked.many = Math.min(Math.max(picked.many, 1), all);
+    const { many } = picked;
+    const movable = Math.min(many, store.spare(item, !own));
+    find('pickName').textContent = ITEMS[item].name;
+    find('pickOf').textContent = `${own ? '가방' : '짐칸'}에 ${all}개`;
+    Object.assign(find('many'), { max: all, value: many, disabled: all === 1 });
+    find('many').setAttribute('aria-valuetext', `${many}개`);
+    find('manyText').textContent = `${many}개`;
+    find('less').disabled = many === 1;
+    find('more').disabled = many === all;
+    find('every').disabled = many === all;
+    find('send').hidden = !open;
+    find('send').disabled = !movable;
+    find('send').textContent = (!movable && (own ? '짐칸이 꽉 찼어요' : '가방이 꽉 찼어요')) || `${movable}개 ${own ? '싣기' : '꺼내기'}`;
+    find('toss').textContent = `${many}개 버리기`;
+  }
   [['loadAll', true], ['unloadAll', false]].forEach(([id, load]) => find(id).addEventListener('click', () => {
     Object.keys(ITEMS).forEach((item) => store.move(item, Infinity, load));
     moved();
@@ -197,20 +241,22 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
     return [group, button];
   }));
 
-  function fill(list, stuff, verb) {
-    const things = Object.entries(stuff).flatMap(([id, n]) => Array(n).fill(id));
+  function fill(list, stuff, own) {
+    const things = Object.entries(stuff).flatMap(([id, n]) => Array.from({ length: Math.ceil(n / STACK) }, (_, i) => [id, Math.min(n - i * STACK, STACK)]));
     list.forEach((cell, i) => {
-      const id = things[i] || '';
+      const [id, n] = things[i] || ['', 0];
+      const [picture, number] = cell.children;
       cell.disabled = !id;
-      cell.setAttribute('aria-label', id ? `${ITEMS[id].name} ${verb}` : '빈칸');
-      cell.title = id ? `${ITEMS[id].name} ${verb}` : '';
+      cell.setAttribute('aria-label', id ? `${ITEMS[id].name} ${n}개 고르기` : '빈칸');
+      cell.setAttribute('aria-pressed', String(Boolean(id) && picked.item === id && picked.own === own));
+      number.textContent = n || '';
       if (cell.dataset.item === id) return;
       cell.dataset.item = id;
-      cell.innerHTML = id ? svgOf(ITEMS[id].icon) : '';
+      picture.innerHTML = id ? svgOf(ITEMS[id].icon) : '';
     });
   }
   function refresh() {
-    const total = carried();
+    const total = used();
     const full = total >= size;
     const open = store.open();
     Object.entries(counts).forEach(([id, line]) => {
@@ -220,29 +266,27 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
       line.hidden = have(id) === 0 && !['wood', 'stone', 'water'].includes(id);
     });
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id); });
-    find('room').textContent = `${full ? '가방이 꽉 찼어요' : '가방'} ${total}/${size},${open ? ` 짐칸 ${store.held()}/${store.room()},` : ''} 돈 ${game.money}냥`;
+    find('room').textContent = `가방 ${total}/${size}칸,${open ? ` 짐칸 ${store.held()}/${store.room()}칸,` : ''} 돈 ${game.money}냥`;
     find('room').classList.toggle('full', full);
     find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;
 
-    find('packRoom').textContent = `가방 ${total}/${size}`;
+    find('packRoom').textContent = `가방 ${total}/${size}칸`;
     find('cells').hidden = tab !== 'bag';
     find('hold').hidden = tab !== 'bag' || !store.room();
     find('hold').classList.toggle('far', !open);
-    if (!open) tossing = false;
-    find('toss').hidden = tab !== 'bag' || !open;
-    find('toss').setAttribute('aria-pressed', String(tossing));
+    showPick(open);
     if (store.room()) {
       find('holdName').textContent = `${RIDES[ride()].name} 짐칸`;
-      find('holdRoom').textContent = `${store.held()}/${store.room()}`;
+      find('holdRoom').textContent = `${store.held()}/${store.room()}칸`;
       find('holdNote').textContent = open ? '' : '배에 가까이 가면 싣고 내릴 수 있어요';
-      find('loadAll').disabled = !open || !total || store.held() >= store.room();
-      find('unloadAll').disabled = !open || !store.held() || full;
+      find('loadAll').disabled = !open || !Object.keys(ITEMS).some((id) => game.bag[id] && store.spare(id, false));
+      find('unloadAll').disabled = !open || !Object.keys(ITEMS).some((id) => game.hold[id] && store.spare(id, true));
     }
     Object.entries(tabs).forEach(([group, button]) => button.setAttribute('aria-pressed', String(group === tab)));
-    find('packNote').textContent = (tab === 'bag' && open && (tossing ? '가방의 물건을 누르면 하나 버려요' : '물건을 누르면 가방과 짐칸 사이로 옮겨요')) || note(tab);
-    fill(cells, game.bag, open && !tossing ? '짐칸에 싣기' : '하나 버리기');
-    fill(boxes, game.hold, '가방에 넣기');
+    find('packNote').textContent = (tab === 'bag' && `물건을 누르면 개수를 정해서 ${open ? '옮기거나 ' : ''}버릴 수 있어요. 한 칸에 ${STACK}개까지 쌓여요`) || note(tab);
+    fill(cells, game.bag, true);
+    fill(boxes, game.hold, false);
     boxes.forEach((cell, i) => {
       cell.parentElement.hidden = i >= store.room();
       if (!open) cell.disabled = true;

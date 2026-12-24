@@ -82,7 +82,20 @@
         <div class="tabs" id="tabs"></div>
         <p class="note" id="packNote"></p>
         <ul class="cells" id="cells"></ul>
-        <button type="button" class="toss" id="toss" aria-pressed="false">버리기</button>
+        <div class="pick" id="pick" role="group" aria-labelledby="pickName" hidden>
+          <p><b id="pickName"></b> <span id="pickOf"></span></p>
+          <div class="amount">
+            <button type="button" id="less" aria-label="하나 줄이기">−</button>
+            <input type="range" id="many" min="1" step="1" aria-label="개수">
+            <button type="button" id="more" aria-label="하나 늘리기">+</button>
+            <output id="manyText" for="many"></output>
+            <button type="button" id="every">모두</button>
+          </div>
+          <div class="hold-ways">
+            <button type="button" id="send"></button>
+            <button type="button" class="toss" id="toss"></button>
+          </div>
+        </div>
         <div class="hold" id="hold" hidden>
           <h3><span id="holdName"></span> <span id="holdRoom"></span></h3>
           <p id="holdNote"></p>
@@ -104,7 +117,7 @@
         <button type="button" class="main" id="talkGive"></button>
         <p class="help" id="talkPlan"></p>
         <p class="help" id="talkShip"></p>
-        <div class="deal"><h2>사고팔기 <span id="talkMoney"></span></h2><button type="button" class="toss" id="bulk" aria-pressed="false">10개씩</button></div>
+        <div class="deal"><h2>사고팔기 <span id="talkMoney"></span></h2><div class="bulk" id="bulk" role="group" aria-label="한 번에 사고파는 개수"></div></div>
         <ul class="goods" id="goods"></ul>
       </section>
     </div>

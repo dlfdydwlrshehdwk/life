@@ -7,7 +7,7 @@
 // calm 땅에서 이만큼(도) 멀어지면 파도가 세지고, limit 이만큼 멀어지면 더 나아가지 못한다.
 // path가 'sky'면 어디로든 날아간다. wind: 바람에 밀리는 빠르기, high: 땅에서 떠 있는 높이, wide: 내려앉는 데 필요한 자리, limit: 땅에서 이만큼(도) 멀어지면 더 못 간다.
 // sway: 파도에 흔들리는 정도(1이 보통), far: 지도에서 볼 때 덜 커지는 정도(1이 보통)
-// hold 짐칸, view 탔을 때 카메라 거리, pose 타고 있을 때의 동작, trail 물거품이 생기는 자리 [옆, 뒤, 크기]
+// hold 짐칸 수(한 칸에 STACK개), view 탔을 때 카메라 거리, pose 타고 있을 때의 동작, trail 물거품이 생기는 자리 [옆, 뒤, 크기]
 const RIDES = {
   raft: {
     path: 'sea', rank: 1, name: '뗏목', called: '뗏목을', by: '뗏목으로', speed: 3, start: 1.8, stop: 1.1, turn: 2.8, wide: 1.15, deck: 0.27, stand: -0.3, board: 4.4,
@@ -15,11 +15,11 @@ const RIDES = {
   },
   sail: {
     path: 'sea', rank: 2, name: '돛단배', called: '돛단배를', by: '돛단배로', speed: 6.2, start: 0.9, stop: 0.7, turn: 2, wide: 1.6, deck: 0.31, stand: -1.12, board: 5.4,
-    calm: 5, limit: 6.6, hold: 20, view: 27, pose: 'steer', trail: [0.5, 1.7, 0.3],
+    calm: 5, limit: 6.6, hold: 8, view: 27, pose: 'steer', trail: [0.5, 1.7, 0.3],
   },
   galleon: {
     path: 'sea', rank: 3, name: '큰 범선', called: '큰 범선을', by: '큰 범선으로', speed: 9.2, start: 0.55, stop: 0.75, turn: 1.25, wide: 3.2, deck: 1.25, stand: -2.58, board: 8, sway: 0.4, far: 1.8,
-    calm: 26, limit: 40, hold: 60, view: 38, pose: 'helm', trail: [0.95, 3.5, 0.46],
+    calm: 26, limit: 40, hold: 20, view: 38, pose: 'helm', trail: [0.95, 3.5, 0.46],
   },
   balloon: {
     path: 'sky', rank: 1, name: '열기구', called: '열기구를', by: '열기구로', speed: 4.2, wind: 2.8, high: 8, start: 0.8, stop: 0.7, turn: 1.3, wide: 0.85, deck: 0.1, stand: 0, board: 3.6,

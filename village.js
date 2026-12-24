@@ -141,9 +141,16 @@ function buildTalk({ game, store, deal, give, closed }) {
     deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.price));
     refresh();
   });
-  find('bulk').addEventListener('click', () => {
-    bulk = bulk === 1 ? 10 : 1;
-    refresh();
+  const steps = [1, 10, STACK].map((n) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `${n}개`;
+    button.addEventListener('click', () => {
+      bulk = n;
+      refresh();
+    });
+    find('bulk').append(button);
+    return [n, button];
   });
   // 살 수 있는 만큼, 팔 수 있는 만큼으로 줄인다.
   function price(button, id, verb, most) {
@@ -171,10 +178,10 @@ function buildTalk({ game, store, deal, give, closed }) {
     find('talkGive').textContent = store.have(item) < n ? '아직 모자라요' : '건네주기';
     find('talkPlan').textContent = game.plans[house] ? `${RECIPES[house].name} 설계도를 받았어요` : `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`;
     find('talkShip').textContent = game.boat?.kind === 'galleon' ? '' : shipPlanOf(game.villages).text;
-    find('bulk').setAttribute('aria-pressed', String(bulk > 1));
+    steps.forEach(([n, button]) => button.setAttribute('aria-pressed', String(n === bulk)));
     rows.forEach(({ id, line, buy, sell }) => {
       line.querySelector('.own').textContent = `${store.have(id)}개`;
-      price(buy, id, '사기', buy && Math.min(Math.floor(game.money / Number(buy.dataset.price)), store.free()));
+      price(buy, id, '사기', buy && Math.min(Math.floor(game.money / Number(buy.dataset.price)), store.free(id)));
       price(sell, id, '팔기', store.have(id));
     });
   }

@@ -11,7 +11,7 @@ const LIFE = {
   startMonth: 3, // 0이 1월. 봄에 시작한다.
   monthSeconds: 45, // 걷거나 일하는 동안 몇 초에 한 달이 가는지. 가만히 있으면 나이를 먹지 않는다.
   speed: 3.7 * BODY, // 1초에 걷는 거리
-  bag: 20, // 가방에 들어가는 개수
+  bag: 8, // 가방 칸 수. 한 칸에 같은 물건이 STACK개까지 쌓인다.
   swing: 0.52, // 한 번 휘두르는 시간(초)
   look: 14 * BODY, // 처음 카메라 거리
   hail: 60 * BODY, // 배가 이만큼 가까이 있으면 짐칸을 쓸 수 있다.
@@ -202,9 +202,10 @@ async function init() {
     },
     make: (id) => (['tool', 'ride'].includes(RECIPES[id].group) ? startCraft(id) : startPlan(id)),
     note: noteFor,
-    drop(item) {
-      game.bag[item] -= 1;
+    drop(item, n, own) {
+      (own ? game.bag : game.hold)[item] -= n;
       showBag();
+      tell(`${ITEMS[item].name} ${n}개를 버렸어요`);
       save();
     },
     closed: () => canvas.focus({ preventScroll: true }),
@@ -213,7 +214,7 @@ async function init() {
     game,
     store,
     deal(item, n, price) {
-      if (!n || (n > 0 ? game.money < n * price || store.free() < n : store.have(item) < -n)) return;
+      if (!n || (n > 0 ? game.money < n * price || store.free(item) < n : store.have(item) < -n)) return;
       if (n > 0) store.put(item, n);
       else store.take(item, -n);
       game.money -= n * price;
@@ -985,7 +986,6 @@ async function init() {
   const housesIn = (home) => homes.list.filter((item) => item.mine && item.home === home && RECIPES[item.kind].group === 'home').length;
   function noteFor(group) {
     const home = countryAt(me.up);
-    if (group === 'bag') return '물건을 누르면 하나 버려요';
     if (group === 'decor') return '씨앗은 나무를 베면 가끔 나와요';
     if (group === 'ride' && game.sky) return `지금은 ${wind.name}이 불어요. ${wind.to}으로 날아갈 때 빨라요`;
     return group === 'home' && !riding() ? `${home || '이 땅'}에 지은 집 ${housesIn(home)}/${slotsOf(home)}` : '';
@@ -1069,7 +1069,7 @@ async function init() {
     homes.remove(item);
     note('raze', { no: item.no });
     Object.entries(RECIPES[item.kind].needs).forEach(([id, n]) => {
-      if (id !== 'money') store.put(id, Math.min(Math.floor(n / 2), Math.max(store.free(), 0)));
+      if (id !== 'money') store.put(id, Math.min(Math.floor(n / 2), store.free(id)));
     });
     chips.burst({ up: item.up }, me.up, 'leaf');
     showBag();
@@ -1176,8 +1176,8 @@ async function init() {
 
   /* 채집 */
   function startWork(node) {
-    if (store.free() < 1) {
-      tell('가방이 꽉 찼어요. 물건을 만들거나 버리면 자리가 나요');
+    if (store.free(gatherOf(node).item) < 1) {
+      tell('가방에 자리가 없어요. 물건을 만들거나 버리면 자리가 나요');
       return;
     }
     if (me.fall) finishFall();
@@ -1217,9 +1217,9 @@ async function init() {
     job.beat -= 1;
     if (job.hits < hits) return;
     const [least, most] = amount;
-    const got = Math.min(least + Math.round(scatter(node.id + 0.77) * (most - least)) + (handy ? 1 : 0), store.free());
+    const got = Math.min(least + Math.round(scatter(node.id + 0.77) * (most - least)) + (handy ? 1 : 0), store.free(item));
     store.put(item, got);
-    const seed = item === 'wood' && scatter(node.id + 0.31) < 0.6 && store.free() > 0;
+    const seed = item === 'wood' && scatter(node.id + 0.31) < 0.6 && store.free('seed') > 0;
     if (seed) store.put('seed', 1);
     pop(`${name} +${got}${seed ? ', 씨앗 +1' : ''}`, node.up);
     me.work = null;
@@ -1229,7 +1229,7 @@ async function init() {
       else note('cut', { id: node.id });
       game.trees = game.trees.filter((tree) => tree.node !== node);
       me.fall = { node, axis: axis.clone(), time: 0 };
-    } else if (store.free() > 0) startWork(node); // 물은 그만둘 때까지 계속 뜬다.
+    } else if (game.bag[item] % STACK && store.free(item)) startWork(node); // 물은 한 칸이 찰 때까지 계속 뜬다.
     showBag();
     save();
   }
@@ -1436,6 +1436,7 @@ async function init() {
   }, { passive: false });
   window.addEventListener('keydown', (event) => {
     if (!game.playing || story.on || $('ask').open || $('raze').open || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.matches('input') && event.code !== 'Escape') return; // 개수 막대를 움직이는 중
     if (event.repeat && ['KeyE', 'KeyR', 'Escape'].includes(event.code)) return;
     if (event.code === 'KeyR') turn();
     if (event.code === 'Escape') {

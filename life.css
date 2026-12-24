@@ -136,6 +136,10 @@ canvas:focus-visible { outline: none; }
 .needs .short { color: #ffab91; }
 .recipes li > button { grid-column: 2; padding: 6px 14px; border: 0; border-radius: 9px; font-size: 15px; }
 .recipes li > button:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
+.recipes .steps { margin-top: 2px; color: var(--sub); font-size: 13px; }
+.steps:empty, #talkShip:empty { display: none; }
+#talkPlan:has(+ #talkShip:not(:empty)) { margin-bottom: 0; }
+#talkShip { margin-top: 0; }
 .recipes .have { display: none; margin-left: 4px; color: var(--sun); font-size: 14px; font-weight: 500; }
 .recipes .owned .have { display: inline; }
 .recipes .owned .needs, .recipes .owned > button { display: none; }
@@ -194,6 +198,10 @@ canvas:focus-visible { outline: none; }
 .goods small { margin-left: 6px; color: var(--sub); font-size: 13px; }
 .goods button { padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; white-space: nowrap; }
 .goods button:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / .1); }
+.goods button small { display: block; margin: 0; font-size: 12px; }
+.deal { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.deal .toss { flex: none; margin: 0; }
+.deal .toss[aria-pressed="true"] { background: rgb(255 255 255 / .22); }
 .goods button:disabled { opacity: .4; cursor: default; }
 
 /* 지도 위 마을 이름과 부탁 */

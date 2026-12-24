@@ -36,7 +36,7 @@
 | `homes.js` | 집과 꾸밀 거리 모형, 놓기, 멀리서 크게 그리기, 유적 | `HOME_MODELS`, `HOME_SIZE` |
 | `rides.js` | 탈것마다의 값과 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
-| `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf` |
+| `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf`, `SHIP_AFTER` |
 | `making.js` | 물건, 제작법, 가방과 짐칸(`buildStore`), 만들기 화면 | `ITEMS`, `RECIPES` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `HOMES` |
@@ -54,6 +54,8 @@
 **상태.** `game`은 저장되는 것(가방, 돈, 도구, 설계도, 기록), `me`는 캐릭터가 지금 하는 일, `cam`은 카메라, `story`는 되감기다. 지은 집은 `homes.list`에 `mine: true`로 있다.
 
 **배와 짐.** 배는 `game.boat`(`{ kind, up, way }`, 없으면 `null`)이고 값은 `rideOf()`로 읽는다. 모형은 `fleet`이 그린다. 물건을 세거나 쓰거나 넣을 때는 `game.bag`을 바로 고치지 말고 `store`(`have`, `take`, `put`, `free`)를 쓴다. 그래야 짐칸(`game.hold`)까지 같이 센다. 짓다 만 배는 저장하지 않고 앞의 배로 되돌린다.
+
+**큰 범선 설계도.** 따로 저장하지 않는다. `game.villages`(마을마다 들어준 부탁 수)에서 `shipPlanOf`가 그때그때 계산하므로 예전 저장도 이미 도운 만큼 채워져 있다.
 
 **하늘길.** 하늘 탈것은 `game.sky`에 배와 따로 하나 가진다. 모양은 `game.boat`와 같다. `slotOf(이름)`이 어느 칸인지, `has(이름)`이 가졌는지, `riding()`이 무엇이든 타고 있는지 알려준다. `me.flying`이면 나는 중이고 `me.air`는 지구 중심에서 바구니 바닥까지다. 나는 높이는 `airOver`가 산을 보고 정한다. 내리는 곳은 `clearLand`가 빈 땅만 고른다. 바람은 저장하지 않고 `game.months`에서 계산한다.
 
@@ -73,7 +75,7 @@
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다.
 - **집 모형의 틈:** 면은 앞쪽만 그려서, 막히지 않은 모형은 옆이나 뒤에서 뜯겨 보인다. 세모 지붕은 `gable`, 기와지붕은 `kit.tileRoof`를 쓰면 속이 막힌다. 새 모형은 사방에서 돌려 보고 확인한다.
 - **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`, 화면에는 `making.js`의 `marks`에 이름을 넣는다.
-- **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 같은 길에 더 좋은 것이 있으면 앞의 것은 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다.
+- **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 같은 길에 더 좋은 것이 있으면 앞의 것은 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다. 배 옆면은 `hullOf(단면들)`로 만들고, 조각 이름을 `'sail'`, `'flag'`, `'rudder'`, `'cargo'`, `'lamp'`로 주면 돛은 부풀고 깃발은 날리고 짐은 실은 만큼 나타나고 등은 밤에 켜진다. 큰 배는 `wide`(땅에서 떨어지는 거리)보다 `board`가 넉넉히 커야 내리고 탈 수 있다.
 - **하늘길 탈것 추가:** 배와 같고 `path: 'sky'`로 적는다. 값은 `speed`(제힘), `wind`(바람에 밀리는 힘), `high`(나는 높이), `calm`·`limit`(바다로 나갈 수 있는 끝, 도)이다. `speed`가 `wind`보다 커야 맞바람에도 나아간다. 열기구만 아는 글자가 몇 군데 있다(`life.js`의 '열기구가 있는 자리예요', '불씨가 모자라서', 바람 안내). 헬리콥터를 넣을 때 같이 고친다.
 
 ## 확인하는 법

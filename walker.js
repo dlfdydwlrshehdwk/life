@@ -101,7 +101,7 @@ function buildWalker(mergeGeometries, paint) {
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기), holding: 들어 보일 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기), holding: 들어 보일 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간
     animate({ moved, pose, beat, clock, seconds, holding }) {
       const row = pose === 'row';
       const show = pose === 'show';
@@ -151,6 +151,12 @@ function buildWalker(mergeGeometries, paint) {
         // 한 손은 뒤에서 뻗은 키를 잡고, 한 손은 허리에 둔다.
         arms[1].rotation.set(-0.55 + breath, 0, 0.1);
         arms[0].rotation.set(0.2, 0, -0.62 - breath);
+      }
+      if (pose === 'helm') {
+        // 두 손으로 키 바퀴를 잡고 조금씩 돌린다.
+        const spin = Math.sin(clock * 0.9) * 0.16;
+        arms[0].rotation.set(-1.3 + spin, 0, 0.12);
+        arms[1].rotation.set(-1.3 - spin, 0, -0.12);
       }
       if (pose === 'fly') {
         // 한 손은 머리 위의 불 줄을 당기고, 한 손은 바구니를 잡는다.

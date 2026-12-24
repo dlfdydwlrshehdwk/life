@@ -18,6 +18,18 @@ const VILLAGES = {
 const PRICES = { special: 10, abroad: 22, athome: 6, plain: 1, supply: 3 }; // 특산물 사기, 다른 나라 특산물 팔기, 그 나라 특산물 되팔기, 재료 팔기, 재료 사기
 const PLAN_AFTER = 3; // 부탁을 이만큼 들어주면 설계도를 준다.
 
+const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
+
+// 나라마다 큰 범선 설계도를 얼마나 채웠는지. done: 마을마다 들어준 부탁 수 → { ready, text }
+function shipPlanOf(done) {
+  const parts = Object.keys(COUNTRIES).map((home) => {
+    const helps = Object.entries(VILLAGES).reduce((sum, [id, village]) => sum + (village.home === home ? done[id] || 0 : 0), 0);
+    return [home, Math.min(helps, SHIP_AFTER)];
+  });
+  const ready = parts.every(([, n]) => n >= SHIP_AFTER);
+  return { ready, text: ready ? '큰 범선 설계도를 받았어요' : `큰 범선 설계도: ${parts.map(([home, n]) => `${home} ${n}/${SHIP_AFTER}`).join(', ')}` };
+}
+
 // 몇 번째 부탁인지에 따라 정해진다. { item, n, text, pay }
 function requestOf(id, done) {
   const { home } = VILLAGES[id];
@@ -112,12 +124,13 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// store: 가방과 짐칸, deal(물건, 개수, 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기
+// store: 가방과 짐칸, deal(물건, 개수, 하나 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기
 function buildTalk({ game, store, deal, give, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
   let rows = [];
+  let bulk = 1; // 한 번에 사고파는 개수
   find('talkGive').addEventListener('click', () => {
     give(now);
     refresh();
@@ -128,6 +141,20 @@ function buildTalk({ game, store, deal, give, closed }) {
     deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.price));
     refresh();
   });
+  find('bulk').addEventListener('click', () => {
+    bulk = bulk === 1 ? 10 : 1;
+    refresh();
+  });
+  // 살 수 있는 만큼, 팔 수 있는 만큼으로 줄인다.
+  function price(button, id, verb, most) {
+    if (!button) return;
+    const each = Number(button.dataset.price);
+    const n = Math.min(bulk, most);
+    button.disabled = n < 1;
+    button.dataset.n = verb === '사기' ? n : -n;
+    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${each}냥` : `${verb} ${n}개<small>${n * each}냥</small>`;
+    button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${Math.max(n, 1) * each}냥에 ${verb}`);
+  }
   function refresh() {
     if (!now) return;
     const done = game.villages[now.id] || 0;
@@ -135,7 +162,7 @@ function buildTalk({ game, store, deal, give, closed }) {
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
-    find('talkMoney').textContent = `내 돈 ${game.money}냥${store.open() ? ', 배 짐칸도 함께 써요' : ''}`;
+    find('talkMoney').textContent = `내 돈 ${game.money}냥${store.open() ? ', 짐칸도 써요' : ''}`;
     find('talkText').textContent = `${text} ${ITEMS[item].name} ${n}개를 가져다줄래요?`;
     find('talkNeed').innerHTML = `${svgOf(ITEMS[item].icon)}<span>${Math.min(store.have(item), n)}/${n}</span>`;
     find('talkNeed').classList.toggle('short', store.have(item) < n);
@@ -143,10 +170,12 @@ function buildTalk({ game, store, deal, give, closed }) {
     find('talkGive').disabled = store.have(item) < n;
     find('talkGive').textContent = store.have(item) < n ? '아직 모자라요' : '건네주기';
     find('talkPlan').textContent = game.plans[house] ? `${RECIPES[house].name} 설계도를 받았어요` : `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`;
+    find('talkShip').textContent = game.boat?.kind === 'galleon' ? '' : shipPlanOf(game.villages).text;
+    find('bulk').setAttribute('aria-pressed', String(bulk > 1));
     rows.forEach(({ id, line, buy, sell }) => {
       line.querySelector('.own').textContent = `${store.have(id)}개`;
-      if (buy) buy.disabled = game.money < Number(buy.dataset.price) || store.free() < 1;
-      if (sell) sell.disabled = store.have(id) === 0;
+      price(buy, id, '사기', buy && Math.min(Math.floor(game.money / Number(buy.dataset.price)), store.free()));
+      price(sell, id, '팔기', store.have(id));
     });
   }
   function open(village) {
@@ -159,9 +188,9 @@ function buildTalk({ game, store, deal, give, closed }) {
       const worth = (id === special && PRICES.athome) || (abroad && PRICES.abroad) || PRICES.plain;
       const line = document.createElement('li');
       line.innerHTML = `${svgOf(ITEMS[id].icon)}<span>${ITEMS[id].name}<small class="own"></small></span>
-        ${cost ? `<button type="button" data-item="${id}" data-n="1" data-price="${cost}" aria-label="${ITEMS[id].name} ${cost}냥에 사기">사기 ${cost}냥</button>` : '<i></i>'}
-        <button type="button" data-item="${id}" data-n="-1" data-price="${worth}" aria-label="${ITEMS[id].name} ${worth}냥에 팔기">팔기 ${worth}냥</button>`;
-      return { id, line, buy: line.querySelector('[data-n="1"]'), sell: line.querySelector('[data-n="-1"]') };
+        ${cost ? `<button type="button" class="buy" data-item="${id}" data-price="${cost}"></button>` : '<i></i>'}
+        <button type="button" class="sell" data-item="${id}" data-price="${worth}"></button>`;
+      return { id, line, buy: line.querySelector('.buy'), sell: line.querySelector('.sell') };
     });
     find('goods').replaceChildren(...rows.map(({ line }) => line));
     talk.hidden = false;

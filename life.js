@@ -195,6 +195,7 @@ async function init() {
     blocked: whyNot,
     ride: () => game.boat?.kind,
     has,
+    progress: (id) => (id === 'galleon' && !has(id) ? shipPlanOf(game.villages).text : ''),
     moved() {
       showBag();
       save();
@@ -212,11 +213,11 @@ async function init() {
     game,
     store,
     deal(item, n, price) {
-      if (n > 0 ? game.money < price || store.free() < 1 : store.have(item) < 1) return;
+      if (!n || (n > 0 ? game.money < n * price || store.free() < n : store.have(item) < -n)) return;
       if (n > 0) store.put(item, n);
       else store.take(item, -n);
       game.money -= n * price;
-      if (n < 0) game.tally.earned += price;
+      if (n < 0) game.tally.earned -= n * price;
       showBag();
       save();
     },
@@ -228,14 +229,18 @@ async function init() {
       game.tally.earned += pay;
       note('help', { id: village.id }, village.folk.up);
       const done = (game.villages[village.id] || 0) + 1;
+      const ship = shipPlanOf(game.villages).ready;
       game.villages[village.id] = done;
       const { house } = COUNTRIES[village.home];
       const before = village.huts.length;
       villages.show(game.villages, true);
+      const drawn = !ship && shipPlanOf(game.villages).ready;
       if (done >= PLAN_AFTER && !game.plans[house]) {
         game.plans[house] = true;
-        tell(`${RECIPES[house].name} 설계도를 받았어요. 이제 어느 나라에나 지을 수 있어요`);
-      } else tell(village.huts.length > before ? `고마워요! 덕분에 ${village.name}에 새 집이 생겼어요` : '고마워요! 정말 큰 도움이 됐어요');
+        if (drawn) tell(`큰 범선과 ${RECIPES[house].name} 설계도를 받았어요`);
+        else tell(`${RECIPES[house].name} 설계도를 받았어요. 이제 어느 나라에나 지을 수 있어요`);
+      } else if (drawn) tell('세 나라가 힘을 모아 큰 범선 설계도를 줬어요');
+      else tell(village.huts.length > before ? `고마워요! 덕분에 ${village.name}에 새 집이 생겼어요` : '고마워요! 정말 큰 도움이 됐어요');
       showBag();
       save();
     },
@@ -641,7 +646,7 @@ async function init() {
           me.goal = null;
           if (node) startLanding(goal);
         }
-      } else if (node?.kind === 'boat' && left < BODY * 2.4) board();
+      } else if (node?.kind === 'boat' && left < Math.max(BODY * 2.4, reachOf(node))) board();
       else if (node?.kind === 'sky' && left < BODY * 2) boardSky();
       else if (node?.kind === 'folk' && left < BODY * 1.4) openTalk(node);
       else if (me.sailing) {
@@ -717,7 +722,7 @@ async function init() {
   // 폴짝 뛴다. then: 내려앉은 다음 할 일
   function hopTo(up, high, then) {
     stopWork();
-    me.hop = { from: me.up.clone(), up: up.clone(), low: me.ground, high, time: 0, then };
+    me.hop = { from: me.up.clone(), up: up.clone(), low: me.ground, high, time: 0, then, long: Math.max((me.up.distanceTo(up) * RADIUS) / (5 * BODY), 1) };
   }
   function board() {
     const { boat } = game;
@@ -748,11 +753,11 @@ async function init() {
   }
   function hop(seconds) {
     if (!me.hop) return;
-    const { from, up, low, high, then } = me.hop;
-    me.hop.time += seconds / 0.62;
+    const { from, up, low, high, then, long } = me.hop;
+    me.hop.time += seconds / (0.62 * long);
     const k = Math.min(me.hop.time, 1);
     me.up.copy(from).lerp(up, k).normalize();
-    me.ground = mix(low, high, k) + Math.sin(k * Math.PI) * BODY * 1.5;
+    me.ground = mix(low, high, k) + Math.sin(k * Math.PI) * BODY * 1.5 * long;
     if (k < 1) {
       face(flatten(wish.copy(up), me.up), seconds);
       return;
@@ -1083,6 +1088,7 @@ async function init() {
     const { plan } = RECIPES[id];
     if (plan && !game.plans[id]) return `${plan} 마을을 도우면 설계도를 줘요`;
     if (!RIDES[id]) return '';
+    if (id === 'galleon' && !has(id) && !shipPlanOf(game.villages).ready) return '세 나라 마을을 도우면 설계도를 줘요';
     const own = RIDES[game[slotOf(id)]?.kind];
     const mine = own?.rank || 0;
     if (mine > RIDES[id].rank) return `${own.name}${subjectOf(own.name)} 있어요`;
@@ -1107,6 +1113,9 @@ async function init() {
       // 앞쪽이 사람 반대쪽을 보게 놓는다. 배라면 바다 쪽이다.
       game[slotOf(id)] = { kind: id, up: me.craft.up.clone(), way: flatten(me.craft.up.clone().sub(me.up), me.craft.up) };
       fleet.build(id, 0);
+      // 큰 탈것은 다 보이게 조금 물러난다.
+      me.craft.near = cam.goal;
+      cam.goal = Math.max(cam.goal, RIDES[id].view * BODY * 0.62);
     } else beside(me.craft.up, me.up, me.forward, 0, BODY * 0.7);
     pack.close();
   }
@@ -1114,7 +1123,8 @@ async function init() {
   function stopCraft() {
     if (!me.craft) return;
     if (RIDES[me.craft.id]) {
-      const { id: made, old } = me.craft;
+      const { id: made, old, near } = me.craft;
+      if (cam.goal === RIDES[made].view * BODY * 0.62) cam.goal = near;
       game[slotOf(made)] = old;
       fleet.build(made, 1);
       if (old) fleet.build(old.kind, 1);
@@ -1249,7 +1259,7 @@ async function init() {
     if (boat && !me.craft) {
       Object.assign(boatNode, { up: boat.up, size: (BODY * rideOf().wide) / RIDES.raft.wide });
       const distance = boat.up.distanceTo(me.up) * RADIUS;
-      if (!riding() && !me.hop && distance < rideOf().board * BODY) [best, least] = [boatNode, me.fresh === 'boat' ? -1 : distance - BODY * 2];
+      if (!riding() && !me.hop && distance < rideOf().board * BODY) [best, least] = [boatNode, me.fresh === 'boat' ? -1 : distance - BODY * Math.max(rideOf().wide * 1.3, 2)];
       else if (me.fresh === 'boat') me.fresh = '';
     }
     if (game.sky && !me.craft) {
@@ -1341,7 +1351,7 @@ async function init() {
     if (game.boat && !me.sailing && game.boat.up.dot(me.up) > 0.992) {
       const high = seaAt(game.boat.up, clock);
       toScreen(foot.copy(game.boat.up).multiplyScalar(high));
-      toScreen(tip.copy(game.boat.up).multiplyScalar(high + BODY * 1.8));
+      toScreen(tip.copy(game.boat.up).multiplyScalar(high + BODY * 1.8 * Math.max(rideOf().wide / 1.6, 1)));
       const tall = foot.y - tip.y;
       if (Math.abs(foot.x - x) < tall * 0.7 + slack && y > tip.y - slack && y < foot.y + tall * 0.5 + slack) return Object.assign(boatNode, { up: game.boat.up });
     }
@@ -1578,17 +1588,17 @@ async function init() {
   function placeWalker(moved, seconds) {
     const { object } = walker;
     // 멀리서도 어디 있는지 보이게 조금씩 커진다.
-    const scale = BODY * Math.max(1, (cam.away / (32 * BODY)) ** 0.8);
-    object.scale.setScalar(scale);
     const { boat } = game;
     const ride = rideOf();
+    const scale = BODY * Math.max(1, (cam.away / (32 * BODY * ((me.sailing && ride.far) || 1))) ** 0.8);
+    object.scale.setScalar(scale);
     const { sky } = game;
     const light = ease(-0.12, 0.2, uniforms.uSun.value.dot(me.up));
     fleet.show(boat?.kind, sky?.kind);
     if (boat) {
       const rough = reducedMotion ? 0 : ease(ride.calm * 0.44, ride.limit, coastAt(boat.up));
       const [pace, lean] = me.sailing ? [me.pace, me.lean] : [0, 0];
-      fleet.place({ ...boat, clock: reducedMotion ? 0 : clock, rough, scale: me.sailing ? scale : BODY, pace, lean, load: ride.hold && !story.on ? store.held() / ride.hold : 0 });
+      fleet.place({ ...boat, clock: reducedMotion ? 0 : clock, rough, scale: me.sailing ? scale : BODY, pace, lean, load: ride.hold && !story.on ? store.held() / ride.hold : 0, night: 1 - light });
     }
     fleet.wake(boat?.kind, me.up, me.forward, me.sailing ? moved : 0, seconds, clock, light);
     if (sky) {

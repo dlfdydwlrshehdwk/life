@@ -33,6 +33,10 @@ const RECIPES = {
     group: 'ride', name: '돛단배', called: '돛단배를', effect: '먼바다도 빠르게 건너고 짐을 20개 더 실어요', needs: { wood: 14, tatami: 4 }, months: 4, takes: '넉 달', seconds: 6,
     icon: '<path d="M13.500 2v18" stroke="#7a4d2b" stroke-width="2"/><path d="M6 5h15v12H6z" fill="#d8c98f"/><path d="M6 9h15M6 13h15" stroke="#6f8450" stroke-width="1.500"/><path d="M14 1l6 1.500-6 1.500z" fill="#d8443a"/><path d="M2 18l4 2h14l6-3-4 8H7z" fill="#b17b42"/><path d="M2 18l4 2h14l6-3-1 2.500-5 2.500H6l-3.500-2z" fill="#7a4d2b"/>',
   },
+  galleon: {
+    group: 'ride', name: '큰 범선', called: '큰 범선을', effect: '대양을 건너고 짐을 60개 실어요', needs: { wood: 20, silk: 6, tatami: 4, tile: 4 }, months: 8, takes: '여덟 달', seconds: 8,
+    icon: '<path d="M8 3v17M15 1v19M22 5v15" stroke="#6a3f25" stroke-width="1.500"/><path d="M4 8h8v7H4zM10 8h10v8H10zM19 8h6v6h-6z" fill="#f4ead2"/><path d="M5 4h6v3H5zM11.500 3h7v4h-7z" fill="#d8443a"/><path d="M1 17l3 2h19l4-3-3 9H6z" fill="#9d6638"/><path d="M2 20h23.500l-.5 1.500H2.700z" fill="#dba63c"/><path d="M23 13h4l-1 3h-3z" fill="#4a5360"/>',
+  },
   balloon: {
     group: 'ride', name: '열기구', called: '열기구를', effect: '바람을 타고 산과 바다를 넘어요', needs: { silk: 8, wood: 4 }, months: 4, takes: '넉 달', seconds: 6,
     icon: '<path d="M14 1c6 0 9 4 9 9 0 4-3 7-6 9h-6c-3-2-6-5-6-9 0-5 3-9 9-9z" fill="#d8443a"/><path d="M14 1c2.500 0 4 4 4 9s-1.500 7-2.500 9h-3C11.500 17 10 15 10 10s1.500-9 4-9z" fill="#f0c65c"/><path d="M11.500 19.500 12 23M16.500 19.500 16 23" stroke="#8a5c34"/><path d="M11 22.500h6V27h-6z" fill="#b98a4c"/><path d="M11 22.500h6V24h-6z" fill="#8a5c34"/>',
@@ -117,9 +121,9 @@ function buildStore({ game, size, room, near }) {
 }
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
-// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것인지, make(이름), drop(물건), moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
+// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것인지, progress(이름) → 설계도를 얼마나 모았는지, make(이름), drop(물건), moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
 // 돌려주는 것: { refresh, toggle, close, enough(이름) }
-function buildPack({ game, size, store, locked, blocked, ride, has, make, drop, moved, note, closed }) {
+function buildPack({ game, size, store, locked, blocked, ride, has, progress, make, drop, moved, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { carried, have } = store;
@@ -169,7 +173,7 @@ function buildPack({ game, size, store, locked, blocked, ride, has, make, drop, 
   const cards = Object.fromEntries(Object.entries(RECIPES).map(([id, { group, name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
-      <div class="words"><h3>${name} <span class="have">가지고 있어요</span></h3><p>${effect}</p>
+      <div class="words"><h3>${name} <span class="have">가지고 있어요</span></h3><p>${effect}</p><p class="steps"></p>
         <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(iconOf(item))}<span></span></span>`).join('')}<span>${takes}</span></p>
       </div>
       <button type="button"></button>`);
@@ -252,6 +256,7 @@ function buildPack({ game, size, store, locked, blocked, ride, has, make, drop, 
         need.setAttribute('aria-label', `${nameOf(item)} ${n} 중 ${Math.min(have(item), n)}`);
         need.classList.toggle('short', have(item) < n && !owned(id));
       });
+      card.querySelector('.steps').textContent = progress(id);
       const why = owned(id) ? '가지고 있어요' : locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);

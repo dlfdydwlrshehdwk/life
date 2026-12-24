@@ -209,10 +209,6 @@ canvas:focus-visible { outline: none; }
 .goods button { padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; white-space: nowrap; }
 .goods button:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / .1); }
 .goods button small { display: block; margin: 0; font-size: 12px; }
-.deal { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.bulk { flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgb(0 0 0 / .3); }
-.bulk button { min-width: 46px; min-height: 38px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 14px; font-weight: 600; }
-.bulk button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
 .goods button:disabled { opacity: .4; cursor: default; }
 
 /* 지도 위 마을 이름과 부탁 */

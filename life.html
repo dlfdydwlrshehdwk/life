@@ -117,7 +117,13 @@
         <button type="button" class="main" id="talkGive"></button>
         <p class="help" id="talkPlan"></p>
         <p class="help" id="talkShip"></p>
-        <div class="deal"><h2>사고팔기 <span id="talkMoney"></span></h2><div class="bulk" id="bulk" role="group" aria-label="한 번에 사고파는 개수"></div></div>
+        <h2>사고팔기 <span id="talkMoney"></span></h2>
+        <div class="amount" role="group" aria-label="한 번에 사고파는 개수">
+          <button type="button" id="dealLess" aria-label="하나 줄이기">−</button>
+          <input type="range" id="dealMany" min="1" step="1" aria-label="사고팔 개수">
+          <button type="button" id="dealMore" aria-label="하나 늘리기">+</button>
+          <output id="dealText" for="dealMany"></output>
+        </div>
         <ul class="goods" id="goods"></ul>
       </section>
     </div>

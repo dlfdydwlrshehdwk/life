@@ -83,6 +83,22 @@ const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</sv
 
 const STACK = 30; // 한 칸에 같은 물건을 이만큼까지 쌓는다.
 
+// 개수를 정하는 막대와 −, + 단추. change(개수)
+// 돌려주는 것: show(지금 개수, 가장 많은 개수)
+function buildAmount({ range, less, more, text }, change) {
+  range.addEventListener('input', () => change(Number(range.value)));
+  range.addEventListener('pointerup', () => range.blur()); // 손을 떼면 방향키가 다시 걷기에 쓰이게 한다.
+  less.addEventListener('click', () => change(Number(range.value) - 1));
+  more.addEventListener('click', () => change(Number(range.value) + 1));
+  return (many, most) => {
+    Object.assign(range, { max: most, value: many, disabled: most === 1 });
+    range.setAttribute('aria-valuetext', `${many}개`);
+    text.textContent = `${many}개`;
+    less.disabled = many <= 1;
+    more.disabled = many >= most;
+  };
+}
+
 // 가방과 배의 짐칸을 함께 다룬다. size: 가방 칸, room(): 짐칸 수, near(): 배가 가까이 있어서 짐칸을 쓸 수 있는지
 function buildStore({ game, size, room, near }) {
   const used = (things) => Object.values(things).reduce((all, n) => all + Math.ceil(n / STACK), 0); // 물건이 차지한 칸
@@ -171,10 +187,7 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
     picked.many = many;
     refresh();
   };
-  find('many').addEventListener('input', (event) => choose(Number(event.target.value)));
-  find('many').addEventListener('pointerup', (event) => event.target.blur()); // 손을 떼면 방향키가 다시 걷기에 쓰이게 한다.
-  find('less').addEventListener('click', () => choose(picked.many - 1));
-  find('more').addEventListener('click', () => choose(picked.many + 1));
+  const showAmount = buildAmount({ range: find('many'), less: find('less'), more: find('more'), text: find('manyText') }, choose);
   find('every').addEventListener('click', () => choose(stock()));
   find('send').addEventListener('click', () => {
     const { many } = picked;
@@ -198,11 +211,7 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
     const movable = Math.min(many, store.spare(item, !own));
     find('pickName').textContent = ITEMS[item].name;
     find('pickOf').textContent = `${own ? '가방' : '짐칸'}에 ${all}개`;
-    Object.assign(find('many'), { max: all, value: many, disabled: all === 1 });
-    find('many').setAttribute('aria-valuetext', `${many}개`);
-    find('manyText').textContent = `${many}개`;
-    find('less').disabled = many === 1;
-    find('more').disabled = many === all;
+    showAmount(many, all);
     find('every').disabled = many === all;
     find('send').hidden = !open;
     find('send').disabled = !movable;

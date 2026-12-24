@@ -57,7 +57,7 @@ function buildPack({ game, size, blocked, make, drop, closed }) {
   const cards = Object.fromEntries(Object.entries(RECIPES).map(([id, { name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
-      <div class="words"><h3>${name}</h3><p>${effect}</p>
+      <div class="words"><h3>${name} <span class="have">가지고 있어요</span></h3><p>${effect}</p>
         <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(ITEMS[item].icon)}<span></span></span>`).join('')}<span>${takes}</span></p>
       </div>
       <button type="button"></button>`);

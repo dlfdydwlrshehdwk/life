@@ -74,8 +74,9 @@ function buildRaft({ scene, mergeGeometries, paint }) {
 
   // 뒤에 남는 물거품. 퍼졌다가 사라진다.
   const COUNT = 44;
-  const foam = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), COUNT);
+  const foam = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial(), COUNT);
   foam.frustumCulled = false;
+  foam.visible = false; // 자리를 정하기 전에는 지구 한가운데에 커다란 원으로 그려지므로 숨겨둔다.
   scene.add(foam);
   const spots = Array.from({ length: COUNT }, () => ({ left: 0, up: new THREE.Vector3(0, 1, 0), size: 0 }));
   const pose = new THREE.Object3D();
@@ -115,7 +116,9 @@ function buildRaft({ scene, mergeGeometries, paint }) {
     splash(up, way) {
       for (let i = 0; i < 9; i += 1) drip(up, way, Math.cos(i * 0.7) * 1.2, Math.sin(i * 0.7) * 1.3, 0.34);
     },
-    wake(up, way, moved, seconds, clock) {
+    // light: 낮이면 1, 밤이면 0
+    wake(up, way, moved, seconds, clock, light) {
+      foam.material.color.setRGB(mix(0.09, 0.9, light), mix(0.15, 0.97, light), mix(0.32, 1, light));
       trail += moved / BODY;
       if (trail > 0.42) {
         trail = 0;
@@ -132,9 +135,11 @@ function buildRaft({ scene, mergeGeometries, paint }) {
         foam.setMatrixAt(i, pose.matrix);
       });
       foam.instanceMatrix.needsUpdate = true;
+      foam.visible = spots.some(({ left }) => left > 0);
     },
     clear() {
       spots.forEach((spot) => { spot.left = 0; });
+      foam.visible = false;
     },
   };
 }

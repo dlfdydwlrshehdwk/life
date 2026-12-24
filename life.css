@@ -111,11 +111,12 @@ canvas:focus-visible { outline: none; }
 .needs .short { color: #ffab91; }
 .recipes li > button { grid-column: 2; padding: 6px 14px; border: 0; border-radius: 9px; font-size: 15px; }
 .recipes li > button:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
-.recipes .owned .needs { display: none; }
-.recipes .owned p { margin-bottom: 7px; }
+.recipes .have { display: none; margin-left: 4px; color: var(--sun); font-size: 14px; font-weight: 500; }
+.recipes .owned .have { display: inline; }
+.recipes .owned .needs, .recipes .owned > button { display: none; }
 
 .act { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border: 0; border-radius: 10px; background: #fff; color: #191c22; font-size: 16px; font-weight: 700; }
-.act:hover { background: var(--sun); }
+@media (hover: hover) { .act:hover { background: var(--sun); } }
 .act kbd { padding: 1px 7px; border: 1px solid #b9bdc5; border-radius: 5px; font: 500 12px/1.5 inherit; color: #555b66; }
 @media (hover: none) { .act kbd, .open kbd { display: none; } }
 

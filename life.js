@@ -14,6 +14,7 @@ const LIFE = {
   bag: 20, // 가방에 들어가는 개수
   swing: 0.52, // 한 번 휘두르는 시간(초)
   look: 14 * BODY, // 처음 카메라 거리
+  sea: 21 * BODY, // 뗏목을 탈 때 카메라 거리
   nearest: 5.8 * BODY, // 가장 가까이 볼 때
   farthest: 0.95, // 지구 전체를 볼 때
   close: 47 * BODY, // 이보다 멀어지면 지구를 위에서 보는 쪽으로 넘어간다.
@@ -75,7 +76,7 @@ async function init() {
 
   const uniforms = {
     uTime: { value: 0 }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uYear: { value: 0 },
-    uAir: { value: new THREE.Color() }, uHaze: { value: 0 }, uWalker: { value: new THREE.Vector3(0, 1, 0) },
+    uAir: { value: new THREE.Color() }, uHaze: { value: 0 }, uWalker: { value: new THREE.Vector3(0, 1, 0) }, uAfloat: { value: 0 }, // uAfloat: 뗏목을 탄 정도(0~1)
   };
   const earth = buildEarth({ scene, radius: RADIUS, uniforms });
   const { heightAt } = earth;
@@ -102,8 +103,9 @@ async function init() {
   // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, raft: 뗏목 { up 자리, way 앞쪽 }, playing: 시작 화면을 지났는지
   const game = { playing: false, home: '', months: 0, bag: { wood: 0, stone: 0, water: 0 }, tools: {}, raft: null };
   // forward: 바라보는 쪽, goal: 걸어가는 자리 { up, node }, work: 하고 있는 채집 { node, hits, beat }, stuck: 못 나아간 시간
-  // sailing: 뗏목을 타고 있는지, pace: 뗏목이 나아가는 정도(0~1), hop: 뗏목과 땅 사이를 뛰는 중, craft: 만드는 중
-  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, hop: null, craft: null };
+  // sailing: 뗏목을 타고 있는지, pace: 뗏목이 나아가는 정도(0~1), hop: 뗏목과 땅 사이를 뛰는 중, craft: 만드는 중, show: 다 만든 도구를 들어 보이는 중
+  // heading과 best: 지금 가는 goal과 거기에 가장 가까웠던 거리, fresh: 뗏목을 막 만들어서 먼저 타게 할지
+  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: false };
   // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
   const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0 };
   const held = new Set();
@@ -181,7 +183,7 @@ async function init() {
   }
   function showWhere() {
     const name = countryAt(me.up);
-    const text = me.sailing ? `바다, 가까운 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
+    const text = me.sailing ? `바다, 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
     if (text !== shown.whereText) {
       shown.whereText = text;
       $('where').textContent = text;
@@ -212,7 +214,7 @@ async function init() {
     if (me.sailing) me.up.copy(game.raft.up);
     else if (!heightAt(me.up)) me.up.copy(direction(...HOMES[home]));
     flatten(me.forward, me.up);
-    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, pace: 0, ground: 0 });
+    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, show: null, pace: 0, ground: 0 });
     boat.build(1);
     boat.clear();
     walker.carry(game.tools);
@@ -328,6 +330,13 @@ async function init() {
   }
 
   const KEYS = { ArrowUp: [1, 0], KeyW: [1, 0], ArrowDown: [-1, 0], KeyS: [-1, 0], ArrowLeft: [0, -1], KeyA: [0, -1], ArrowRight: [0, 1], KeyD: [0, 1] };
+  // goal에 더 가까워지지 못한 시간을 잰다. 해안을 따라 왔다 갔다 해도 막힌 것으로 친다.
+  function trackGoal(seconds) {
+    const left = me.up.distanceTo(me.goal.up) * RADIUS;
+    if (me.heading !== me.goal) Object.assign(me, { heading: me.goal, best: Infinity, stuck: 0 });
+    if (left < me.best - BODY * 0.04) Object.assign(me, { best: left, stuck: 0 });
+    else me.stuck += seconds;
+  }
   function move(seconds) {
     if (me.hop) return 0;
     const steer = [0, 0];
@@ -357,9 +366,14 @@ async function init() {
     const left = me.goal ? me.up.distanceTo(me.goal.up) * RADIUS : Infinity;
     const moved = walk(wish, Math.min(LIFE.speed * seconds, left));
     if (moved) game.months += seconds / LIFE.monthSeconds;
+    // 방향키로 바다에 막혔을 때 한 번씩 알려준다.
+    me.wall = !me.goal && moved < BODY * 0.2 * seconds ? me.wall + seconds : 0;
+    if (me.wall > 0.8 && coastAt(me.up) > -0.35 && clock - (shown.wall ?? -99) > 12) {
+      shown.wall = clock;
+      tell(game.raft ? '뗏목을 매어둔 곳으로 가면 바다로 나갈 수 있어요' : '나무로 뗏목을 만들면 바다를 건널 수 있어요');
+    }
     // 바다나 산에 막혀 더 못 가면 그만 간다.
-    const nearer = me.goal ? left - me.up.distanceTo(me.goal.up) * RADIUS : 1;
-    me.stuck = nearer < LIFE.speed * seconds * 0.15 ? me.stuck + seconds : 0;
+    if (me.goal) trackGoal(seconds);
     if (me.goal?.node?.kind === 'raft' && me.stuck > 0.15 && left < BODY * RAFT.board) board();
     else if (me.goal && me.stuck > 0.7) {
       const sea = !heightAt(me.goal.up);
@@ -420,12 +434,15 @@ async function init() {
       me.forward.copy(raft.way);
       flatten(me.forward, me.up);
       boat.splash(raft.up, raft.way);
+      // 바다가 넓게 보이게 조금 물러난다.
+      if (cam.goal < LIFE.sea) cam.goal = LIFE.sea;
       save();
     });
   }
   function goAshore(spot) {
     me.sailing = false;
     me.pace = 0;
+    if (cam.goal === LIFE.sea) cam.goal = LIFE.look;
     hopTo(spot, heightAt(spot), () => {
       showWhere();
       save();
@@ -482,16 +499,15 @@ async function init() {
     if (want) game.months += seconds / LIFE.monthSeconds;
     if (!me.goal) return moved;
     // 누른 곳이 땅이면 닿는 데까지 가서 내린다.
-    const nearer = (left - me.up.distanceTo(me.goal.up)) * RADIUS;
-    me.stuck = nearer < RAFT.speed * seconds * 0.12 ? me.stuck + seconds : 0;
-    if (me.stuck < 0.9) return moved;
+    trackGoal(seconds);
+    if (me.stuck < 1.4) return moved;
     const { goal } = me;
     const spot = heightAt(goal.up) && shoreSpot();
     me.goal = null;
     if (spot) {
       goAshore(spot);
       me.goal = goal;
-    }
+    } else if (left * RADIUS > BODY * 4) tell('이쪽으로는 더 갈 수 없어요');
     return moved;
   }
 
@@ -542,8 +558,14 @@ async function init() {
     if (id === 'raft') boat.build(me.craft.time / whole);
     if (me.craft.time < whole) return;
     Object.entries(needs).forEach(([item, n]) => { game.bag[item] -= n; });
-    if (id === 'raft') boat.splash(game.raft.up, game.raft.way);
-    else game.tools[id] = true;
+    if (id === 'raft') {
+      boat.splash(game.raft.up, game.raft.way);
+      me.fresh = true;
+    }
+    else {
+      game.tools[id] = true;
+      me.show = { id, left: 1.1 };
+    }
     me.craft = null;
     told.add(id);
     walker.carry(game.tools);
@@ -630,7 +652,8 @@ async function init() {
     if (raft && !me.craft) {
       Object.assign(raftNode, { up: raft.up });
       const distance = raft.up.distanceTo(me.up) * RADIUS;
-      if (!me.sailing && !me.hop && distance < RAFT.board * BODY) [best, least] = [raftNode, distance - BODY * 2];
+      if (!me.sailing && !me.hop && distance < RAFT.board * BODY) [best, least] = [raftNode, me.fresh ? -1 : distance - BODY * 2];
+      else me.fresh = false;
     }
     if (!me.sailing) nature.around(me.up, BODY * 3.2, (node, distance) => {
       if (node.kind === 'mountain') return;
@@ -857,7 +880,7 @@ async function init() {
       const rough = reducedMotion ? 0 : ease(0.7, RAFT.limit, coastAt(raft.up));
       boat.place({ ...raft, clock: reducedMotion ? 0 : clock, rough, scale: me.sailing ? scale : BODY });
     }
-    boat.wake(me.up, me.forward, me.sailing ? moved : 0, seconds, clock);
+    boat.wake(me.up, me.forward, me.sailing ? moved : 0, seconds, clock, ease(-0.12, 0.2, uniforms.uSun.value.dot(me.up)));
     if (me.sailing) {
       object.position.set(0, RAFT.deck, RAFT.stand).applyMatrix4(boat.object.matrixWorld);
       object.quaternion.copy(boat.object.quaternion);
@@ -868,8 +891,14 @@ async function init() {
       object.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(me.up, me.forward), me.up, me.forward));
     }
     uniforms.uWalker.value.copy(object.position);
-    const pose = (me.work && gatherOf(me.work.node).pose) || (me.craft && 'craft') || (me.sailing && 'row') || null;
-    walker.animate({ moved: (me.sailing ? me.pace * RAFT.speed * seconds : moved) / BODY, pose, beat: me.work?.beat || me.craft?.beat || 0, clock, seconds });
+    const pose = (me.work && gatherOf(me.work.node).pose) || (me.craft && 'craft') || (me.sailing && 'row') || (me.show && 'show') || null;
+    if (me.show) {
+      me.show.left -= seconds;
+      if (me.show.left < 0 || moved) me.show = null;
+    }
+    walker.animate({ moved: (me.sailing ? me.pace * RAFT.speed * seconds : moved) / BODY, pose, beat: me.work?.beat || me.craft?.beat || 0, clock, seconds, holding: me.show?.id });
+    uniforms.uAfloat.value += ((me.sailing ? 1 : 0) - uniforms.uAfloat.value) * follow(6, seconds);
+    if (!me.sailing && uniforms.uAfloat.value < 0.01) uniforms.uAfloat.value = 0;
     const far = cam.away > LIFE.reach * 1.5;
     $('here').hidden = !far;
     if (far) {

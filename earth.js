@@ -57,7 +57,7 @@ const LIGHT_CHUNK = `
 // 멀리 갈수록 하늘색에 묻히는 공기와, 밤에 캐릭터 둘레를 밝히는 횃불
 const AIR_CHUNK = `
   uniform vec3 uAir, uWalker;
-  uniform float uHaze;
+  uniform float uHaze, uAfloat;
   vec3 hazy(vec3 color, vec3 p) { return mix(color, uAir, uHaze * smoothstep(${bodies(16)}, ${bodies(137)}, distance(cameraPosition, p) - distance(cameraPosition, uWalker)) * 0.8); }
   float torchLight(vec3 p) {
     float far = distance(p, uWalker) / ${bodies(4.5)};
@@ -164,12 +164,18 @@ const seaFragment = (light) => `
 
     // 해안에 붙은 거품과, 해안으로 밀려오는 거품 두 줄
     float ragged = noise(n * 90.0 + vec3(t * 0.12));
-    float foam = 1.0 - cut(0.22 + 0.3 * ragged, far, soft);
+    // 가까이서 보면 거품이 한 덩어리 흰 면으로 보이지 않게 가늘고 잘게 부순다.
+    float near = (1.0 - smoothstep(${bodies(25)}, ${bodies(260)}, distance(cameraPosition, vWorld))) * uHaze;
+    float lace = noise(n * ${(0.4624 / BODY * 0.55).toFixed(1)} + vec3(t * 0.35, 0.0, -t * 0.25));
+    float fine = noise(n * ${(0.4624 / BODY * 1.6).toFixed(1)} - vec3(t * 0.3));
+    float foam = 1.0 - cut(mix(0.22 + 0.3 * ragged, 0.02 + 0.2 * lace + 0.07 * fine, near), far, soft);
     for (int i = 0; i < 2; i++) {
       float way = fract(t * 0.055 + float(i) * 0.5 + wobble * 0.25);
       float line = abs(far - mix(2.3, 0.4, way) + (ragged - 0.5) * 0.35);
-      foam = max(foam, (1.0 - cut(0.05 + 0.1 * way, line, soft)) * smoothstep(0.0, 0.35, way) * step(0.42, noise(n * 38.0 + float(i) * 7.0)));
+      foam = max(foam, (1.0 - cut((0.05 + 0.1 * way) * mix(1.0, 0.25 + 0.5 * lace, near), line + (fine - 0.5) * 0.06 * near, soft)) * smoothstep(0.0, 0.35, way) * step(0.42, noise(n * 38.0 + float(i) * 7.0)));
     }
+    // 가까이서만 보이는 잔물결
+    color += vec3(0.05, 0.07, 0.07) * near * cut(0.66, lace * 0.6 + fine * 0.4, 0.03);
     float lit = mix(0.55, 1.0, smoothstep(-0.5, 0.6, dot(n, light)));
     color = mix(color, vec3(0.95, 0.99, 1.0) * lit, foam * 0.9);
 
@@ -201,15 +207,18 @@ function shadeWorld(material, uniforms, kind) {
         ${AIR_CHUNK}
         ${SEASON_CHUNK}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${ground ? '' : `
+        ${ground ? 'if (uAfloat > 0.0) {' : '{'}
+        // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
+        float hole = mix(1.0, 2.6, uAfloat);
         // 카메라와 사람 사이를 가리는 것은 방충망처럼 성기게 비운다.
         vec3 sight = uWalker + normalize(uWalker) * ${bodies(0.53)} - cameraPosition;
         float reach = length(sight);
         vec3 seen = vPlace - cameraPosition;
         float along = dot(seen, sight) / reach;
         float aside = length(seen - sight / reach * along);
-        float veil = uHaze * step(along, reach - ${bodies(0.84)}) * (1.0 - smoothstep(${bodies(0.47)}, ${bodies(1.1)}, aside));
-        if (veil * 1.05 > fract(dot(floor(gl_FragCoord.xy), vec2(0.75, 0.5)) + 0.125)) discard;`}
+        float veil = uHaze * step(along, reach - ${bodies(0.84)}) * (1.0 - smoothstep(${bodies(0.47)} * hole, ${bodies(1.1)} * hole, aside)) * ${ground ? 'uAfloat' : '1.0'};
+        if (veil * 1.05 > fract(dot(floor(gl_FragCoord.xy), vec2(0.75, 0.5)) + 0.125)) discard;
+        }
         vec3 season = seasonAt(vPlace);
         vec3 paint = diffuseColor.rgb;
         float green = smoothstep(0.01, 0.08, paint.g - max(paint.r, paint.b));

@@ -100,13 +100,14 @@ function buildWalker(mergeGeometries, paint) {
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'craft' 만들기, 'row' 노 젓기), beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간
-    animate({ moved, pose, beat, clock, seconds }) {
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'craft' 만들기, 'row' 노 젓기, 'show' 다 만든 도구 들어 보이기), holding: 들어 보일 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간
+    animate({ moved, pose, beat, clock, seconds, holding }) {
       const row = pose === 'row';
+      const show = pose === 'show';
       stride += moved * (row ? 1.5 : 5.6);
       now.walk += ((moved > 0 && !row ? 1 : 0) - now.walk) * follow(12, seconds);
       Object.entries(tools).forEach(([id, { hand, back, owned }]) => {
-        hand.visible = owned && HOLDS[pose] === id;
+        hand.visible = owned && (show ? holding === id : HOLDS[pose] === id);
         back.visible = owned && !hand.visible;
       });
       oar.visible = row;
@@ -115,9 +116,9 @@ function buildWalker(mergeGeometries, paint) {
       legs[0].rotation.x = swing * 0.85;
       legs[1].rotation.x = -swing * 0.85;
       // 천천히 들었다가 빠르게 내리친다. 0.6에서 닿는다.
-      const lift = pose && !row ? ease(0, 0.42, beat) - ease(0.42, 0.6, beat) * 1.15 + ease(0.66, 1, beat) * 0.15 : 0;
+      const lift = pose && !row && !show ? ease(0, 0.42, beat) - ease(0.42, 0.6, beat) * 1.15 + ease(0.66, 1, beat) * 0.15 : 0;
       const high = { chop: -2.1, dig: -2.7, scoop: -0.5, craft: -1.3 }[pose] ?? 0;
-      const rest = { chop: -0.85, dig: -0.75, scoop: -0.6, craft: -0.7, row: -0.95 }[pose] ?? 0;
+      const rest = { chop: -0.85, dig: -0.75, scoop: -0.6, craft: -0.7, row: -0.95, show: -2.75 }[pose] ?? 0;
       const breath = Math.sin(clock * 2) * 0.03;
       arms.forEach((arm, i) => {
         const side = i ? 1 : -1;
@@ -128,6 +129,12 @@ function buildWalker(mergeGeometries, paint) {
       body.rotation.x = now.walk * 0.1 + now.work * (stoop - lift * 0.3);
       body.rotation.y = pose === 'chop' ? now.work * (0.35 - lift * 0.7) : swing * 0.1;
       body.position.y = 0.32 + Math.abs(Math.cos(stride)) * 0.035 * now.walk - now.work * stoop * 0.05;
+      // 다 만든 도구는 오른손으로 번쩍 들고, 날이 옆으로 보이게 돌린다.
+      if (show) {
+        arms[1].rotation.z = 0.42;
+        arms[0].rotation.set(0, 0, -0.5);
+      }
+      Object.values(tools).forEach(({ hand }) => hand.rotation.set(show ? 1.18 : 0, 0, show ? -Math.PI / 2 : 0));
       if (row) {
         // 오른쪽 옆에서 노를 앞에서 뒤로 민다.
         const pull = Math.sin(stride);

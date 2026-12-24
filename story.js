@@ -99,6 +99,22 @@ function lifeOf({ log, home, homes, trees, tally }) {
   return { ...facts, name: `${deed} ${job}` };
 }
 
+// 살아온 기록을 dl에 채운다. 결과 화면과 나이 칸에서 같이 쓴다.
+function showFacts(list, life) {
+  const comma = (n) => Math.round(n).toLocaleString('ko-KR');
+  list.replaceChildren(...[
+    ['지은 집', `${life.houses}채`], ['심은 나무', `${life.trees}그루`], ['들어준 부탁', `${life.helps}번`],
+    ['다녀온 나라', `${life.lands}곳`], ['여행한 거리', `${comma(life.walk + life.sail)}km`], ['번 돈', `${comma(life.earned)}냥`],
+  ].map(([name, value]) => {
+    const cell = document.createElement('div');
+    const [label, number] = [document.createElement('dt'), document.createElement('dd')];
+    label.textContent = name;
+    number.textContent = value;
+    cell.append(label, number);
+    return cell;
+  }));
+}
+
 /* ---------- 되감기 ---------- */
 
 // 긴 인생을 짧은 영화로 줄인다. 큰일은 천천히, 별일 없는 세월은 빠르게.
@@ -166,12 +182,12 @@ function filmOf(log, end) {
 
 // 영화와 결과 화면. set은 지구를 바꾸는 함수들(life.js).
 // 돌려주는 것: { on 보여주는 중인지, card 결과 화면인지, look 카메라가 볼 자리, year 계절, turn 해가 도는 정도, start, update, stop }
-function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, onLeave }) {
+function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave }) {
   const find = (id) => document.getElementById(id);
   const [spot, before] = [new THREE.Vector3(), new THREE.Vector3()];
   let film = null;
   let log = [];
-  let [phase, time, end, over, said] = ['', 0, 0, false, 0];
+  let [phase, time, end, said] = ['', 0, 0, 0];
   let next = 0;
   let turning = [0, 0];
   let changing = []; // 솟아오르거나 사라지는 집 { item, way 1이면 솟는 중 }
@@ -267,9 +283,8 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
     return Math.min(moved, BODY * 8 * seconds);
   }
 
-  // finished: 80살을 다 살았는지. 아니면 잠깐 돌아보는 것이다.
-  function start(finished, { log: told, birth, turn }) {
-    [log, end, over, said, next, picked] = [told, game.months, finished, 0, 0, null];
+  function start({ log: told, birth, turn }) {
+    [log, end, said, next, picked] = [told, game.months, 0, 0, null];
     film = filmOf(log, end);
     built = new Map(log.filter(({ k }) => k === 'home').map(({ no, m }) => [no, m]));
     standing = new Map(homes.list.filter(({ mine }) => mine).map((item) => [item.no, item]));
@@ -285,9 +300,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
     showAge();
     enter('rise');
     if (reducedMotion) finish();
-    else {
-      say(finished ? `${LIFE.endAge}살, 긴 여행이 끝났어요` : '지금까지를 돌아봐요', true);
-    }
+    else say(`${ageAt(end)}살, 긴 여행이 끝났어요`, true);
   }
   function blank() {
     changing = [];
@@ -363,7 +376,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
       if (time > film.whole + 1) {
         enter('pull');
         cam.goal = FILM.card;
-        say(over ? '이렇게 살았어요' : '여기까지 왔어요', true);
+        say('이렇게 살았어요', true);
       }
     } else if (phase === 'pull') {
       story.look.lerp(focus(spot), follow(1.6, seconds)).normalize();
@@ -391,7 +404,6 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
   }
 
   /* 결과 화면 */
-  const comma = (n) => Math.round(n).toLocaleString('ko-KR');
   function showCard() {
     enter('card');
     story.card = true;
@@ -406,26 +418,16 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
     const mine = homes.list.filter((item) => item.mine);
     const life = lifeOf({ log, home: game.home, homes: mine, trees: game.trees.length, tally: game.tally });
     story.name = life.name;
-    find('endAge').textContent = over ? `${game.home}에서 태어나 ${ageAt(end)}살까지` : `${ageAt(end)}살, 지금까지는`;
+    find('endAge').textContent = `${game.home}에서 태어나 ${ageAt(end)}살까지`;
     find('endName').textContent = life.name;
-    find('endFacts').replaceChildren(...[
-      ['지은 집', `${life.houses}채`], ['심은 나무', `${life.trees}그루`], ['들어준 부탁', `${life.helps}번`],
-      ['다녀온 나라', `${life.lands}곳`], ['여행한 거리', `${comma(life.walk + life.sail)}km`], ['번 돈', `${comma(life.earned)}냥`],
-    ].map(([name, value]) => {
-      const cell = document.createElement('div');
-      const [label, number] = [document.createElement('dt'), document.createElement('dd')];
-      label.textContent = name;
-      number.textContent = value;
-      cell.append(label, number);
-      return cell;
-    }));
+    showFacts(find('endFacts'), life);
     // 같은 나라의 같은 건물은 하나로 묶는다. 꽃밭은 오래 남지 않는다.
     const kinds = new Map();
     mine.filter(({ kind }) => kind !== 'flowers').forEach((item) => kinds.set(`${item.kind} ${item.home}`, item));
     const choices = [...kinds.values()].sort((a, b) => a.rank - b.rank);
-    picked = (over && choices[0]) || null;
+    picked = choices[0] || null;
     gazing = true;
-    find('relics').hidden = !over || !choices.length;
+    find('relics').hidden = !choices.length;
     find('relicList').replaceChildren(...choices.map((item) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -437,11 +439,6 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
       });
       return button;
     }));
-    find('ending').classList.toggle('over', over);
-    find('stay').hidden = over && end >= (LIFE.endAge - LIFE.startAge) * 12;
-    find('leave').textContent = over ? '다시 태어나기' : '이 인생 마무리하기';
-    find('stay').classList.toggle('main', !over);
-    find('leave').classList.toggle('main', over);
   }
   function stop() {
     Object.assign(story, { on: false, card: false });
@@ -452,15 +449,6 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, 
   // 스페이스를 누르다가 건너뛰지 않게 단추에 초점을 주지 않는다. 대신 Esc로 건너뛴다.
   find('skip').addEventListener('click', finish);
   window.addEventListener('keydown', (event) => { if (event.code === 'Escape' && story.on && !story.card) finish(); });
-  find('stay').addEventListener('click', () => onStay());
-  find('leave').addEventListener('click', () => {
-    if (!over) {
-      over = true;
-      fillCard();
-      find('endName').focus({ preventScroll: true });
-      return;
-    }
-    onLeave(picked);
-  });
+  find('leave').addEventListener('click', () => onLeave(picked));
   return story;
 }

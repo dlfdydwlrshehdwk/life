@@ -266,6 +266,30 @@ async function init() {
     $('lifeLine').firstElementChild.style.transform = `scaleX(${part})`;
     $('lifeLine').setAttribute('aria-label', `${LIFE.endAge}살까지 ${Math.max(LIFE.endAge - age, 0)}년 남았어요`);
   }
+  // 나이 칸을 누르면 지금까지의 기록을 펼친다.
+  const narrow = () => width <= 700; // 폰에서는 판이 아래에서 올라와 나이 칸과 겹친다.
+  function showMine() {
+    if ($('facts').hidden) return;
+    if (narrow() && (talk.at() || !$('pack').hidden)) {
+      openMine(false);
+      return;
+    }
+    showFacts($('facts'), lifeOf({ log: game.log, home: game.home, homes: homes.list.filter(({ mine, built }) => mine && built === 1), trees: game.trees.length, tally: game.tally }));
+  }
+  function openMine(open) {
+    $('facts').hidden = !open;
+    $('mine').setAttribute('aria-expanded', String(open));
+    showMine();
+  }
+  $('mine').addEventListener('click', (event) => {
+    const open = $('facts').hidden;
+    if (open && narrow()) {
+      talk.close();
+      pack.close();
+    }
+    openMine(open);
+    if (event.detail) canvas.focus({ preventScroll: true }); // 눌러서 열었으면 스페이스가 다시 채집에 쓰이게 한다.
+  });
   function showWhere() {
     const name = countryAt(me.up);
     const text = me.sailing ? `바다, 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
@@ -355,6 +379,7 @@ async function init() {
     if (game.boat) fleet.build(game.boat.kind, 1);
     fleet.clear();
     walker.carry(game.tools);
+    openMine(false);
     told.clear();
     Object.keys(game.tools).forEach((id) => told.add(id));
     cam.from.copy(cam.up);
@@ -440,7 +465,6 @@ async function init() {
 
   /* 되감기와 엔딩 */
   const WHOLE = (LIFE.endAge - LIFE.startAge) * 12;
-  let kept = null; // 돌아보는 동안 맡아두는 지금 인생
   let filmRide = 'raft'; // 되감기에서 지금 타는 배
   const turnsNow = () => clock / NIGHT_LOOK.seconds + sunShift;
   const story = buildStory({
@@ -474,10 +498,6 @@ async function init() {
         game.boat.way.copy(me.forward);
       },
     },
-    onStay() {
-      closeStory();
-      begin(kept.home, kept);
-    },
     onLeave(item) {
       closeStory();
       const relic = item && { kind: item.kind, up: item.up.toArray(), way: item.way.toArray(), home: item.home, by: story.name };
@@ -489,8 +509,8 @@ async function init() {
       }
     },
   });
-  // 80살이 됐으면 finished, 중간에 돌아보는 것이면 false
-  function look(finished) {
+  // 80살이 되면 살아온 인생을 되감아 보여준다.
+  function look() {
     stopWork();
     stopCraft();
     stopPlan();
@@ -504,19 +524,15 @@ async function init() {
     step(1);
     save();
     filmRide = game.boat?.kind || 'raft';
-    kept = JSON.parse(JSON.stringify(packLife()));
     $('hud').hidden = true;
     $('hint').classList.remove('on');
     cam.pitchGoal = 40;
-    story.start(finished, { log: kept.log, birth: direction(...HOMES[game.home]), turn: turnsNow() });
+    story.start({ log: [...game.log], birth: direction(...HOMES[game.home]), turn: turnsNow() });
   }
   function closeStory() {
     sunShift = story.turn - clock / NIGHT_LOOK.seconds;
     story.stop();
   }
-  $('look').addEventListener('click', () => {
-    if (!me.hop) look(false);
-  });
   window.addEventListener('pagehide', save);
 
   /* 걷기 */
@@ -1194,6 +1210,7 @@ async function init() {
       stopPlan();
       talk.close();
       pack.close();
+      openMine(false);
       return;
     }
     if (event.code === 'KeyE') {
@@ -1476,12 +1493,13 @@ async function init() {
         growTrees();
         meetRelic();
         if (!$('pack').hidden) pack.refresh();
+        showMine();
       }
       sinceSave += seconds;
       if (sinceSave > 8) save();
       game.tally[me.sailing ? 'sail' : 'walk'] += (moved / RADIUS) * EARTH_KM;
       if (lastSpot.distanceTo(me.up) * RADIUS > FILM.step) step(0);
-      if (game.months >= WHOLE && cam.start === 1 && !me.craft && !me.work && !me.hop) look(true);
+      if (game.months >= WHOLE && cam.start === 1 && !me.craft && !me.work && !me.hop) look();
     }
     fall(seconds);
     chips.update(seconds);

@@ -146,17 +146,36 @@ function landmarkKit(THREE) {
     },
     // 가운데는 높고 처마 끝이 들리는 기와지붕
     tileRoof(w, d, h, ridge, lift, y, color) {
-      const geometry = new THREE.PlaneGeometry(w, d, 36, 20).rotateX(-Math.PI / 2);
-      const { position } = geometry.attributes;
-      for (let i = 0; i < position.count; i += 1) {
-        const x = Math.abs(position.getX(i));
-        const z = Math.abs(position.getZ(i));
+      const thick = 0.07;
+      const [across, along] = [36, 20];
+      const heightOf = (px, pz) => {
+        const [x, z] = [Math.abs(px), Math.abs(pz)];
         const down = Math.max(z / (d / 2), (x - ridge / 2) / ((w - ridge) / 2), 0);
         const corner = ((x / (w / 2)) * (z / (d / 2))) ** 5;
-        position.setY(i, h * Math.max(1 - down, 0) ** 1.35 + lift * corner);
-      }
-      geometry.computeVertexNormals();
-      kit.add(geometry, color, 0, y, 0);
+        return h * Math.max(1 - down, 0) ** 1.35 + lift * corner;
+      };
+      // 윗면과 밑면
+      [0, thick].forEach((sink) => {
+        const geometry = new THREE.PlaneGeometry(w, d, across, along).rotateX(-Math.PI / 2);
+        const { position } = geometry.attributes;
+        for (let i = 0; i < position.count; i += 1) position.setY(i, heightOf(position.getX(i), position.getZ(i)) - sink);
+        if (sink) geometry.setIndex([...geometry.index.array].reverse()); // 아래에서 보이게 뒤집는다.
+        geometry.computeVertexNormals();
+        kit.add(geometry, color, 0, y, 0);
+      });
+      // 처마 끝을 빙 둘러 막는다.
+      const rim = [];
+      const steps = (n, put) => Array.from({ length: n }, (_, i) => put(i / n - 0.5));
+      const ring = [
+        ...steps(across, (k) => [k * w, d / 2]), ...steps(along, (k) => [w / 2, -k * d]),
+        ...steps(across, (k) => [-k * w, -d / 2]), ...steps(along, (k) => [-w / 2, k * d]),
+      ];
+      ring.forEach(([ax, az], i) => {
+        const [bx, bz] = ring[(i + 1) % ring.length];
+        const [a, b] = [y + heightOf(ax, az), y + heightOf(bx, bz)];
+        rim.push(ax, a - thick, az, bx, b - thick, bz, bx, b, bz, ax, a - thick, az, bx, b, bz, ax, a, az);
+      });
+      kit.triangles(rim, color);
     },
     // 뾰족한 아치 구멍이 뚫린 벽
     archWall(w, h, d, archWidth, archHeight, color, inside, x, y, z) {

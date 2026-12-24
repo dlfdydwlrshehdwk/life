@@ -60,7 +60,7 @@
 
 **기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다.
 
-**되감는 동안(`story.on`).** 실제 `game`과 지구를 바꿔가며 보여주고, 끝나면 맡아둔 저장으로 `begin()`을 불러 되돌린다. 그래서 이때는 저장과 조작을 막는다. 새 조작이나 화면 글자를 더하면 `story.on`일 때 빠지게 한다.
+**되감는 동안(`story.on`).** 실제 `game`과 지구를 바꿔가며 보여준다. 그래서 이때는 저장과 조작을 막는다. 끝나면 다시 태어나는 길뿐이라 되돌리지 않는다. 새 조작이나 화면 글자를 더하면 `story.on`일 때 빠지게 한다.
 
 **그리기.** 같은 모형은 `InstancedMesh`로 한 번에 그린다. 땅 위의 것은 `shadeWorld`를 거쳐야 계절·밤·안개가 맞는다. `LAMP` 색으로 칠한 면은 밤에 빛난다.
 
@@ -68,6 +68,7 @@
 
 - **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만든다.
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다.
+- **집 모형의 틈:** 면은 앞쪽만 그려서, 막히지 않은 모형은 옆이나 뒤에서 뜯겨 보인다. 세모 지붕은 `gable`, 기와지붕은 `kit.tileRoof`를 쓰면 속이 막힌다. 새 모형은 사방에서 돌려 보고 확인한다.
 - **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`, 화면에는 `making.js`의 `marks`에 이름을 넣는다.
 - **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 더 좋은 배가 있으면 앞의 배는 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다.
 - **하늘길 탈것 추가:** `RIDES`의 `path`에 갈래를 적게 해두었지만 지금 있는 값은 `'sea'`뿐이다. 바다인지 보는 곳(`floats`, `launchSpot`, `coastAt`을 쓰는 항해 코드)과 `game.boat`(배 한 척)는 아직 물길만 안다. 하늘길은 배와 함께 가질 수 있어야 하니 따로 자리를 만든다.
@@ -78,11 +79,10 @@
 
 - 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, story, relics, pack, store, fleet, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
-  - 되감기 보기: `L.look(false)`
-  - 80살 엔딩 보기: `L.game.months = 780`
+  - 되감기와 엔딩 보기: `L.look()` 또는 `L.game.months = 780`. 끝까지 보고 '다시 태어나기'를 누르면 하던 인생이 지워진다.
 - 고친 뒤에는 최소한 이것을 본다.
   1. 시작 화면이 깨끗한지(지구 둘레에 이상한 것이 없는지)
   2. 예전 저장이 이어지는지
   3. 고친 기능을 PC 크기와 폰 크기(390×844)에서
-  4. 돌아보기 → 계속 살기로 상태가 그대로 돌아오는지
+  4. 80살 엔딩이 끝까지 나오고 다시 태어날 수 있는지
   5. 속도. 1920×1080에서 60fps가 기준이고, 집 40채를 카메라 거리 0.06에서 볼 때만 55fps쯤이다. 다른 브라우저를 같이 띄우지 않고 잰다.

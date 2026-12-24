@@ -10,27 +10,31 @@ const HOME_LOOK = {
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 문이 +Z ---------- */
 
-// 세모 지붕. 용마루는 X 방향
-function gable(kit, wide, deep, high, y, color, end = color) {
-  const [w, d] = [wide / 2, deep / 2];
-  const t = 0.12;
-  const slope = (side) => {
-    const [z, s] = [side * d, side];
-    const quad = (a, b, c, e) => (s > 0 ? [...a, ...b, ...c, ...a, ...c, ...e] : [...a, ...c, ...b, ...a, ...e, ...c]);
-    kit.triangles(quad([-w, y, z], [w, y, z], [w, y + high, 0], [-w, y + high, 0]), color);
-    kit.triangles(quad([-w, y - t, z], [w, y - t, z], [w, y, z], [-w, y, z]), end);
-    kit.triangles(quad([-w, y - t, z], [-w, y + high - t, 0], [w, y + high - t, 0], [w, y - t, z]), end);
-  };
-  slope(1);
-  slope(-1);
-  [-1, 1].forEach((side) => {
-    const x = side * (w - 0.18);
-    const tri = [[x, y - t, d * 0.86], [x, y - t, -d * 0.86], [x, y + high * 0.9, 0]];
-    kit.triangles((side > 0 ? tri : [tri[1], tri[0], tri[2]]).flat(), end);
+// 단면(z, y)을 X 방향으로 길게 뽑아 속이 막힌 덩어리를 만든다. 단면은 +X 쪽에서 보아 시계 방향으로 적는다.
+function prism(kit, outline, half, colorOf) {
+  const at = (x, [z, y]) => [x, y, z];
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    kit.triangles([at(-half, a), at(half, a), at(half, b), at(-half, a), at(half, b), at(-half, b)].flat(), colorOf(i));
   });
+  for (let i = 1; i < outline.length - 1; i += 1) {
+    const [a, b, c] = [outline[0], outline[i], outline[i + 1]];
+    kit.triangles([at(half, a), at(half, c), at(half, b)].flat(), colorOf(-1));
+    kit.triangles([at(-half, a), at(-half, b), at(-half, c)].flat(), colorOf(-1));
+  }
+}
+// 세모 지붕. 용마루는 X 방향. attic: 지붕 밑을 채우는 벽 [너비, 깊이, 아래 끝 높이]. 벽 윗부분에 겹치게 넣어야 틈이 없다.
+function gable(kit, wide, deep, high, y, color, end, [atticWide, atticDeep, bottom]) {
+  const [d, t] = [deep / 2, 0.12];
+  const under = (z) => y - t + high * (1 - Math.abs(z) / d); // 지붕 밑면의 높이
+  // 앞뒤 지붕판. 순서대로 윗면, 용마루 쪽, 밑면, 처마 끝
+  prism(kit, [[d, y], [0, y + high], [0, y + high - t], [d, y - t]], wide / 2, (i) => (i === 0 ? color : end));
+  prism(kit, [[0, y + high], [-d, y], [-d, y - t], [0, y + high - t]], wide / 2, (i) => (i === 0 ? color : end));
+  const z = atticDeep / 2;
+  prism(kit, [[z, bottom], [z, under(z) + 0.02], [0, under(0) + 0.02], [-z, under(z) + 0.02], [-z, bottom]], atticWide / 2, () => end);
 }
 const windowAt = (kit, x, y, z, w, h, frame, turn = 0) => kit.within([x, y, z], turn, 1, () => {
-  kit.box(w + 0.1, h + 0.1, 0.05, 0, -0.05, 0, frame);
+  kit.box(w + 0.1, h + 0.1, 0.16, 0, -0.05, -0.055, frame); // 울퉁불퉁한 벽에서도 뜨지 않게 벽 속까지 넣는다.
   kit.box(w, h, 0.07, 0, 0, 0, LAMP);
   kit.box(0.04, h, 0.09, 0, 0, 0, frame);
   kit.box(w, 0.04, 0.09, 0, h / 2 - 0.02, 0, frame);
@@ -47,11 +51,12 @@ const HOME_MODELS = {
     const thatch = new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 0.95, 1.32);
     kit.add(thatch, (x, y, z) => ['#d8b264', '#cda455', '#e0bf76'][Math.floor(scatter(x * 9 + z * 5 + y) * 3)], 0, 1.02, 0);
     kit.tube(1.55, 1.6, 0.1, 0, 0.95, 0, '#b58d43', 12);
-    kit.beam([-0.8, 1.93, 0], [0.8, 1.93, 0], 0.13, '#b58d43');
+    [-1, 1].forEach((x) => kit.beam([x * 0.78, 1.83, 0], [x * -0.03, 1.985, 0], 0.13, '#b58d43')); // 둥근 지붕을 따라 가운데가 솟은 용마루
   },
   cabin(kit) {
     kit.box(2.7, 0.5, 2.2, 0, -0.44, 0, '#8d8577');
     const woods = ['#a9763f', '#b98449', '#9c6b38'];
+    kit.box(2.32, 1.5, 1.9, 0, 0, 0, '#6e4a28'); // 통나무 사이로 속이 비치지 않게 채운다.
     for (let i = 0; i < 6; i += 1) {
       const y = 0.18 + i * 0.225;
       [-0.95, 0.95].forEach((z) => kit.add(new THREE.CylinderGeometry(0.125, 0.125, 2.7, 7).rotateZ(Math.PI / 2), woods[i % 3], 0, y, z));
@@ -61,13 +66,14 @@ const HOME_MODELS = {
     kit.ball(0.04, 0.65, 0.55, 1.12, '#e6c48c', 6);
     windowAt(kit, -0.5, 0.55, 1.05, 0.5, 0.42, '#5f4129');
     windowAt(kit, 1.28, 0.55, 0, 0.5, 0.42, '#5f4129', Math.PI / 2);
-    gable(kit, 3.1, 2.8, 1.15, 1.5, '#7f5a3a', '#a57a4a');
+    gable(kit, 3.1, 2.8, 1.15, 1.5, '#7f5a3a', '#a57a4a', [2.4, 2, 1.34]);
     kit.box(0.42, 1.5, 0.42, -0.85, 1.45, -0.45, '#9a9a98');
     kit.box(0.52, 0.12, 0.52, -0.85, 2.92, -0.45, '#7f8082');
     kit.box(0.9, 0.1, 0.5, 0.45, -0.04, 1.35, '#8d8577');
   },
   stone(kit) {
     kit.box(2.8, 0.5, 2.3, 0, -0.44, 0, '#77797b');
+    kit.box(2.5, 1.55, 2, 0, 0, 0, '#7d7e7d'); // 돌 틈으로 속이 비치지 않게 채운다.
     // 크기가 다른 돌을 층층이 쌓은 벽
     const greys = ['#a5a6a5', '#b5b4af', '#969899', '#c0beb6'];
     for (let row = 0; row < 5; row += 1) {
@@ -82,7 +88,7 @@ const HOME_MODELS = {
     kit.box(0.86, 0.16, 0.2, 0, 1.1, 1.06, '#d3cfc3');
     [-0.86, 0.86].forEach((x) => windowAt(kit, x, 0.6, 1.08, 0.36, 0.46, '#4d5156'));
     windowAt(kit, 1.38, 0.6, 0, 0.5, 0.46, '#4d5156', Math.PI / 2);
-    gable(kit, 3.05, 2.75, 1.25, 1.62, '#56708a', '#d3cfc3');
+    gable(kit, 3.05, 2.75, 1.25, 1.62, '#56708a', '#d3cfc3', [2.56, 2.06, 1.5]);
     kit.box(0.46, 1.55, 0.46, 0.85, 1.55, -0.45, '#a5a6a5');
     kit.box(0.58, 0.13, 0.58, 0.85, 3.06, -0.45, '#77797b');
   },
@@ -115,11 +121,11 @@ const HOME_MODELS = {
     kit.box(0.56, 0.92, 0.08, 0.35, 0.1, 1.01, '#5b4636');
     kit.box(3.4, 0.08, 0.55, 0, 0.08, 1.35, '#8a6a4a');
     // 손을 모은 듯 가파른 이엉지붕
-    gable(kit, 3.7, 3.1, 2.15, 1.2, '#a58a5c', '#7d6643');
+    gable(kit, 3.7, 3.1, 2.15, 1.2, '#a58a5c', '#7d6643', [3.34, 2.5, 1.08]);
     kit.beam([-1.75, 3.36, 0], [1.75, 3.36, 0], 0.2, '#6b5538');
     for (let i = 0; i < 5; i += 1) kit.beam([-1.5 + i * 0.75, 3.2, 0.24], [-1.5 + i * 0.75, 3.52, -0.1], 0.07, '#4d3d2a');
     windowAt(kit, 1.72, 1.55, 0, 0.6, 0.45, '#3f3129', Math.PI / 2);
-    windowAt(kit, -1.72, 1.55, 0, 0.6, 0.45, '#3f3129', Math.PI / 2);
+    windowAt(kit, -1.72, 1.55, 0, 0.6, 0.45, '#3f3129', -Math.PI / 2);
   },
   pavilion(kit) {
     kit.box(3.7, 0.66, 2.9, 0, -0.4, 0, '#c9c2b2');

@@ -46,13 +46,16 @@
     </section>
 
     <div id="hud" hidden>
-      <section class="age" aria-label="나이">
-        <p><b id="age"></b> <span id="month"></span></p>
-        <div class="life-line" id="lifeLine" role="img"><i></i></div>
-        <p class="where" id="where"></p>
+      <section class="age" aria-label="내 인생">
+        <button type="button" id="mine" aria-expanded="false" aria-controls="facts">
+          <span class="years"><b id="age"></b> <span id="month"></span></span>
+          <span class="life-line" id="lifeLine" role="img"><i></i></span>
+          <span class="where" id="where"></span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <dl class="mine" id="facts" hidden></dl>
       </section>
       <div class="again">
-        <button type="button" id="look">돌아보기</button>
         <button type="button" id="again">처음부터</button>
       </div>
       <section class="bag" aria-label="가방">
@@ -115,10 +118,7 @@
         <h2>새 지구에 유적으로 남길 건물</h2>
         <div class="relics" id="relicList"></div>
       </div>
-      <div class="ways">
-        <button type="button" id="stay">계속 살기</button>
-        <button type="button" id="leave"></button>
-      </div>
+      <button type="button" class="main" id="leave">다시 태어나기</button>
     </section>
     <p class="hint" id="hint" role="status"></p>
 

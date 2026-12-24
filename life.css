@@ -57,12 +57,22 @@ canvas:focus-visible { outline: none; }
 
 /* 나이 */
 .age, .again button { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.age { position: absolute; top: 16px; left: 16px; width: 216px; padding: 12px 16px 13px; }
+.age { position: absolute; top: 16px; left: 16px; width: 216px; }
+.age button { position: relative; display: block; width: 100%; padding: 12px 16px 13px; border: 0; border-radius: 9px; background: none; text-align: left; }
+.age button:hover { background: rgb(255 255 255 / .08); }
+.age button svg { position: absolute; top: 18px; right: 13px; width: 18px; color: var(--sub); transition: transform .2s; }
+.age button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.years, .where { display: block; }
 .age b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
-.age span { margin-left: 4px; color: var(--sub); font-size: 15px; }
+.age #month { margin-left: 4px; color: var(--sub); font-size: 15px; }
 .where { min-height: 21px; margin-top: 8px; color: var(--sub); font-size: 14px; }
-.life-line { height: 5px; margin-top: 6px; border-radius: 3px; background: rgb(255 255 255 / .18); overflow: hidden; }
+.life-line { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: rgb(255 255 255 / .18); overflow: hidden; }
 .life-line i { display: block; height: 100%; background: var(--sun); transform-origin: left; }
+/* 나이를 누르면 펼쳐지는 지금까지의 기록 */
+.mine { display: grid; gap: 5px; margin: 0 16px; padding: 11px 0 14px; border-top: 1px solid var(--line); font-size: 15px; }
+.mine div { display: flex; justify-content: space-between; gap: 10px; }
+.mine dt { color: var(--sub); }
+.mine dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .again { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
 .again button { padding: 6px 14px; font-size: 15px; }
@@ -239,10 +249,7 @@ canvas:focus-visible { outline: none; }
 .relics svg { width: 34px; }
 .relics b { display: block; font-size: 15px; line-height: 1.3; }
 .relics small { color: var(--sub); font-size: 13px; }
-.ways { display: flex; gap: 8px; }
-.ways button { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 16px; font-weight: 600; white-space: nowrap; }
-.ways button:hover { border-color: #fff; }
-.ways .main, .title .ways .main { margin: 0; border-color: transparent; background: var(--sun); font-weight: 700; }
+.ending .main { margin: 0; }
 
 dialog { margin: auto; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #171c27; color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
@@ -258,9 +265,11 @@ dialog .main { border: 0; background: var(--sun); }
   .title { top: auto; bottom: 32px; left: 24px; transform: none; }
   .title p { margin: 8px 0 20px; font-size: 16px; }
   .title .main { margin-bottom: 18px; }
-  .age { width: 178px; padding: 10px 13px; }
+  .age { width: 190px; }
+  .age button { padding: 10px 13px; }
+  .age button svg { top: 15px; right: 10px; }
+  .mine { margin: 0 13px; font-size: 14px; }
   .age b { font-size: 21px; }
-  .again { flex-direction: column; }
   .film-text { bottom: 190px; width: calc(100% - 32px); white-space: normal; font-size: 21px; }
   .ending::before { inset: -90px -24px -32px; background: linear-gradient(transparent, #0b1230 100px); opacity: .9; }
   .ending h1 { font-size: 36px; }
@@ -274,6 +283,7 @@ dialog .main { border: 0; background: var(--sun); }
   .bar li { min-width: 52px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
   .hint { top: 124px; font-size: 15px; width: max-content; }
+  #hud:has(.age [aria-expanded="true"]) ~ .hint { top: 282px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

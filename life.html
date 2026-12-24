@@ -26,6 +26,7 @@
   <script src="raft.js" defer></script>
   <script src="village.js" defer></script>
   <script src="making.js" defer></script>
+  <script src="story.js" defer></script>
   <script src="life.js" defer></script>
 </head>
 <body>
@@ -38,7 +39,7 @@
 
     <section class="title" id="title" aria-labelledby="name" hidden>
       <h1 id="name">인생지구본</h1>
-      <p>한 번 사는 동안 지구를 마음껏 꾸며보세요.</p>
+      <p id="lead">한 번 사는 동안 지구를 마음껏 꾸며보세요.</p>
       <button type="button" class="main" id="resume" hidden></button>
       <h2>어디에서 태어날까요?</h2>
       <div class="homes" id="homes"></div>
@@ -50,7 +51,10 @@
         <div class="life-line" id="lifeLine" role="img"><i></i></div>
         <p class="where" id="where"></p>
       </section>
-      <button type="button" class="again" id="again">처음부터</button>
+      <div class="again">
+        <button type="button" id="look">돌아보기</button>
+        <button type="button" id="again">처음부터</button>
+      </div>
       <section class="bag" aria-label="가방">
         <p class="why" id="why" role="status" hidden></p>
         <div class="acts">
@@ -87,6 +91,25 @@
         <ul class="goods" id="goods"></ul>
       </section>
     </div>
+    <section class="film" id="film" aria-label="인생 되감기" hidden>
+      <p class="film-age"><b id="filmAge"></b>살</p>
+      <div class="life-line"><i id="filmLine"></i></div>
+      <p class="film-text" id="filmText" role="status"></p>
+      <button type="button" id="skip">건너뛰기<kbd>Esc</kbd></button>
+    </section>
+    <section class="title ending" id="ending" aria-labelledby="endName" hidden>
+      <p id="endAge"></p>
+      <h1 id="endName" tabindex="-1"></h1>
+      <dl class="facts" id="endFacts"></dl>
+      <div id="relics">
+        <h2>새 지구에 유적으로 남길 건물</h2>
+        <div class="relics" id="relicList"></div>
+      </div>
+      <div class="ways">
+        <button type="button" id="stay">계속 살기</button>
+        <button type="button" id="leave"></button>
+      </div>
+    </section>
     <p class="hint" id="hint" role="status"></p>
 
     <dialog id="ask" aria-labelledby="askText">

@@ -97,6 +97,7 @@ function buildWalker(mergeGeometries, paint) {
   return {
     object,
     // owned: { axe, pick }
+    owned: () => Object.fromEntries(Object.entries(tools).map(([id, tool]) => [id, Boolean(tool.owned)])),
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },

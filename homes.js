@@ -220,14 +220,18 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     make(kit);
     const mesh = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST);
     Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
+    mesh.setColorAt(0, new THREE.Color('#ffffff')); // 유적만 이끼 낀 색으로 물들인다.
     scene.add(mesh);
     return [kind, mesh];
   }));
   const [side, fore, matrix, big] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3()];
-  const poseAt = (out, { up, way }, wide, high) => {
+  const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
+  const [fresh, mossy] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c')];
+  const poseAt = (out, { up, way, relic }, wide, high) => {
     fore.copy(way).addScaledVector(up, -way.dot(up)).normalize();
     out.makeBasis(side.crossVectors(up, fore), up, fore).scale(big.set(wide, high, wide));
-    return out.setPosition(side.copy(up).multiplyScalar(heightAt(up) || RADIUS));
+    if (relic) out.multiply(lean);
+    return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) - (relic ? high * 0.16 : 0)));
   };
   const list = [];
   let dirty = true;
@@ -242,10 +246,11 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
   return {
     list,
     kinds,
-    // item: { kind, up, way, mine 내가 지은 것인지, home 나라 }
+    // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라 }
     add(item) {
       const { size, rank } = HOME_SIZE[item.kind];
-      Object.assign(item, { rank, built: item.built ?? 1, shown: 1, node: nature.block(item.up, size * BODY) });
+      // 멀리서는 내가 지은 것이 마을 집보다 먼저 보인다.
+      Object.assign(item, { rank: rank - (item.mine ? 2 : 0) - (item.relic ? 1 : 0), built: item.built ?? 1, shown: 1, node: nature.block(item.up, size * BODY) });
       list.push(item);
       list.sort((a, b) => a.rank - b.rank);
       dirty = true;
@@ -291,12 +296,14 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
         if (item.shown === 0 || item.built === 0 || i >= MOST) return;
         counts[item.kind] = i + 1;
         const wide = BODY * grow * item.shown;
+        kinds[item.kind].setColorAt(i, item.relic ? mossy : fresh);
         kinds[item.kind].setMatrixAt(i, poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * Math.max(item.built, 0.02)));
       });
       Object.entries(kinds).forEach(([kind, mesh]) => {
         mesh.count = counts[kind] || 0;
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
       });
     },
   };

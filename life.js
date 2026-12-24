@@ -1,5 +1,5 @@
 // 인생지구본: 태어날 나라를 고르고, 지구를 걸어 다니며 나무와 돌을 모은다.
-// 땅과 바다는 earth.js, 나무와 돌은 nature.js, 사람은 walker.js, 뗏목은 raft.js, 집은 homes.js, 마을은 village.js, 가방과 만들기는 making.js, 낮밤은 daylight.js, 같이 쓰는 도구는 tools.js에 있다.
+// 땅과 바다는 earth.js, 나무와 돌은 nature.js, 사람은 walker.js, 뗏목은 raft.js, 집은 homes.js, 마을은 village.js, 가방과 만들기는 making.js, 되감기와 엔딩은 story.js, 낮밤은 daylight.js, 같이 쓰는 도구는 tools.js에 있다.
 
 const RADIUS = 0.4624;
 const EARTH_KM = 6371;
@@ -26,6 +26,8 @@ const LIFE = {
 const HOMES = { 대한민국: [36.5, 127.8], 일본: [35.1, 136.6], 중국: [34.2, 112.5] };
 
 const SAVE_KEY = 'life-globe-2'; // 나무와 돌의 자리가 바뀌면(NATURE_LOOK의 개수 등) 번호를 올린다. 벤 나무를 번호로 기억하기 때문이다.
+const RELIC_KEY = 'life-globe-relics'; // 지난 생에서 하나씩 남긴 건물
+const RELICS = 12; // 유적은 이만큼까지. 넘으면 오래된 것부터 사라진다.
 const $ = (id) => document.getElementById(id);
 
 /* ---------- 저장 ---------- */
@@ -44,6 +46,19 @@ function writeSave(save) {
     if (save) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     else localStorage.removeItem(SAVE_KEY);
   } catch { /* 저장 공간이 없으면 이번 판만 이어진다. */ }
+}
+function readRelics() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RELIC_KEY));
+    return Array.isArray(list) ? list.filter(({ kind }) => kind in HOME_SIZE) : [];
+  } catch {
+    return [];
+  }
+}
+function writeRelics(list) {
+  try {
+    localStorage.setItem(RELIC_KEY, JSON.stringify(list));
+  } catch { /* 이번 판에만 남는다. */ }
 }
 
 /* ---------- 게임 ---------- */
@@ -88,6 +103,15 @@ async function init() {
   const homes = buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature });
   const villages = buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, radius: RADIUS });
   villages.show({});
+  // 지난 생의 유적. 자리에 있던 나무와 바위는 치운다.
+  const relics = [];
+  function addRelic({ kind, up, way, home, by }) {
+    const at = new THREE.Vector3().fromArray(up);
+    nature.clear(at, HOME_SIZE[kind].size * BODY);
+    relics.push(homes.add({ kind, up: at, way: new THREE.Vector3().fromArray(way), home, by, relic: true }));
+    if (relics.length > RELICS) homes.remove(relics.shift());
+  }
+  readRelics().forEach(addRelic);
   const coastAt = await buildCoast();
   walker.object.visible = false;
   scene.add(walker.object);
@@ -102,11 +126,13 @@ async function init() {
   let clock = 0;
   let last = performance.now();
   let sinceSave = 0;
+  let sunShift = 0.47; // 태어난 자리에서 아침에 시작한다.
 
   // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, raft: 뗏목 { up 자리, way 앞쪽 }, playing: 시작 화면을 지났는지
-  // money: 돈, villages: 마을마다 들어준 부탁 수, plans: 가진 설계도, trees: 심은 나무 { node, born 심은 때(달) }. 지은 집은 homes.list에 mine으로 있다.
+  // money: 돈, villages: 마을마다 들어준 부탁 수, plans: 가진 설계도, trees: 심은 나무 { node, born 심은 때(달), no 번호 }. 지은 집은 homes.list에 mine으로 있다.
+  // log: 살아온 이야기(story.js), tally: 걸은 거리와 배로 간 거리(km), 번 돈
   const emptyBag = () => Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 0]));
-  const game = { playing: false, home: '', months: 0, bag: emptyBag(), tools: {}, raft: null, money: 0, villages: {}, plans: {}, trees: [] };
+  const game = { playing: false, home: '', months: 0, bag: emptyBag(), tools: {}, raft: null, money: 0, villages: {}, plans: {}, trees: [], log: [], tally: { walk: 0, sail: 0, earned: 0 } };
   // forward: 바라보는 쪽, goal: 걸어가는 자리 { up, node }, work: 하고 있는 채집 { node, hits, beat }, stuck: 못 나아간 시간
   // sailing: 뗏목을 타고 있는지, pace: 뗏목이 나아가는 정도(0~1), hop: 뗏목과 땅 사이를 뛰는 중, craft: 만드는 중, show: 다 만든 도구를 들어 보이는 중
   // heading과 best: 지금 가는 goal과 거기에 가장 가까웠던 거리, fresh: 뗏목을 막 만들어서 먼저 타게 할지
@@ -170,6 +196,7 @@ async function init() {
       if (n > 0 ? game.money < price || carried() >= LIFE.bag : game.bag[item] < 1) return;
       game.bag[item] += n;
       game.money -= n * price;
+      if (n < 0) game.tally.earned += price;
       showBag();
       save();
     },
@@ -178,6 +205,8 @@ async function init() {
       if (game.bag[item] < n) return;
       game.bag[item] -= n;
       game.money += pay;
+      game.tally.earned += pay;
+      note('help', { id: village.id }, village.folk.up);
       const done = (game.villages[village.id] || 0) + 1;
       game.villages[village.id] = done;
       const { house } = COUNTRIES[village.home];
@@ -212,6 +241,12 @@ async function init() {
     if (text === shown.age) return;
     shown.age = text;
     $('age').textContent = `${age}살`;
+    if (shown.years !== undefined && age > shown.years) {
+      const left = LIFE.endAge - age;
+      if (left === 5 || left === 1) tell(`${age}살이 됐어요. 이제 ${left}년 남았어요`);
+      else if (age % 10 === 0 && left > 0) tell(`${age}살이 됐어요`);
+    }
+    shown.years = age;
     $('month').textContent = `${month + 1}월${season && `, ${season}`}`;
     const part = clamp01((game.months / 12 + LIFE.startAge) / LIFE.endAge);
     $('lifeLine').firstElementChild.style.transform = `scaleX(${part})`;
@@ -225,18 +260,47 @@ async function init() {
       $('where').textContent = text;
     }
     if (me.sailing || name === shown.where) return;
+    if (name && name !== game.home && !game.log.some((item) => item.k === 'land' && item.name === name)) note('land', { name }, me.up);
     if (name && shown.where !== undefined) tell(name === game.home ? `고향 ${name}에 돌아왔어요` : `${name}에 왔어요`);
     shown.where = name;
   }
 
+  /* 유적 */
+  const tellRelic = ({ kind, by }) => tell(`지난 생의 ${RECIPES[kind].name}${closedEnd(RECIPES[kind].name) ? '이에요' : '예요'}. ${by}${subjectOf(by)} 남겼어요`);
+  let near = null;
+  // 가까이 다가가면 누가 남겼는지 한 번 알려준다.
+  function meetRelic() {
+    const relic = me.sailing ? null : relics.find(({ up, kind }) => up.distanceTo(me.up) * RADIUS < (HOME_SIZE[kind].size + 2.4) * BODY) || null;
+    if (relic && relic !== near) tellRelic(relic);
+    near = relic;
+  }
+
+  /* 이야기 적기 */
+  const short = (up) => up.toArray().map((v) => +v.toFixed(5));
+  const lastSpot = new THREE.Vector3();
+  function step(at) {
+    lastSpot.copy(me.up);
+    game.log.push({ m: +game.months.toFixed(3), k: 'walk', up: short(me.up), ...(at && { at }) });
+  }
+  // up이 있으면 그때 서 있던 자리도 함께 적는다.
+  function note(k, data, up) {
+    if (up) step(1);
+    game.log.push({ m: +game.months.toFixed(3), k, ...data });
+  }
+  let count = 0; // 집과 심은 나무에 붙이는 번호
+
   /* 시작과 저장 */
   function save() {
-    if (!game.playing) return;
+    if (!game.playing || story.on) return;
     sinceSave = 0;
-    writeSave({ home: game.home, months: game.months, bag: game.bag, tools: game.tools, raft: game.raft && { up: game.raft.up.toArray(), way: game.raft.way.toArray() }, sailing: me.sailing, money: game.money, villages: game.villages, plans: game.plans,
-      homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home }) => ({ kind, up: up.toArray(), way: way.toArray(), home })),
-      trees: game.trees.map(({ node, born }) => ({ kind: node.kind, up: node.up.toArray(), born })),
-      up: me.up.toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone }) => gone).map(({ id }) => id) });
+    writeSave(packLife());
+  }
+  function packLife() {
+    return { home: game.home, months: game.months, bag: game.bag, tools: game.tools, raft: game.raft && { up: game.raft.up.toArray(), way: game.raft.way.toArray() }, sailing: me.sailing, money: game.money, villages: game.villages, plans: game.plans,
+      homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no }) => ({ kind, up: up.toArray(), way: way.toArray(), home, no })),
+      trees: game.trees.map(({ node, born, no }) => ({ kind: node.kind, up: node.up.toArray(), born, no })),
+      log: game.log, tally: game.tally,
+      up: me.up.toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone }) => gone).map(({ id }) => id) };
   }
   function clearHomes() {
     homes.list.filter(({ mine }) => mine).forEach(homes.remove);
@@ -248,11 +312,14 @@ async function init() {
   function begin(home, old) {
     nature.restore();
     Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, tools: { ...old?.tools }, raft: null, money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [] });
+    game.log = old ? storyOf(old, direction(...HOMES[home]).toArray()) : [];
+    game.tally = { ...(old?.tally || tallyOf(game.log, old?.money || 0)) };
+    count = game.log.reduce((most, { no = 0 }) => Math.max(most, no), 0);
     clearHomes();
-    old?.homes?.forEach(({ kind, up, way, home: where }) => homes.add({ kind, up: new THREE.Vector3().fromArray(up), way: new THREE.Vector3().fromArray(way), home: where, mine: true }));
-    old?.trees?.forEach(({ kind, up, born }) => {
+    old?.homes?.forEach(({ kind, up, way, home: where, no }) => homes.add({ no, kind, up: new THREE.Vector3().fromArray(up), way: new THREE.Vector3().fromArray(way), home: where, mine: true }));
+    old?.trees?.forEach(({ kind, up, born, no }) => {
       const node = nature.plant(kind, new THREE.Vector3().fromArray(up));
-      if (node) game.trees.push({ node, born });
+      if (node) game.trees.push({ node, born, no });
     });
     growTrees();
     villages.show(game.villages);
@@ -277,7 +344,9 @@ async function init() {
     cam.from.copy(cam.up);
     Object.assign(cam, { start: reducedMotion ? 1 : 0, goal: LIFE.look, pitchGoal: LIFE.pitch });
     if (reducedMotion) cam.away = LIFE.look;
-    shown.where = undefined;
+    Object.assign(shown, { where: undefined, years: undefined });
+    if (game.log.length) lastSpot.copy(me.up);
+    else step(1);
     walker.object.visible = true;
     $('title').classList.add('gone');
     $('title').inert = true;
@@ -292,7 +361,9 @@ async function init() {
   function openTitle() {
     const old = readSave();
     $('resume').hidden = !old;
-    if (old) $('resume').textContent = `${LIFE.startAge + Math.floor(old.months / 12)}살부터 이어서 살기`;
+    if (old) $('resume').textContent = old.months >= WHOLE ? '지난 인생 돌아보기' : `${LIFE.startAge + Math.floor(old.months / 12)}살부터 이어서 살기`;
+    const relic = relics[relics.length - 1];
+    $('lead').textContent = relic ? `지난 생의 ${RECIPES[relic.kind].name}${subjectOf(RECIPES[relic.kind].name)} ${relic.home || '지구 어딘가'}에 유적으로 남아 있어요.` : '한 번 사는 동안 지구를 마음껏 꾸며보세요.';
     $('title').hidden = false;
     $('title').classList.remove('gone');
     $('title').inert = false;
@@ -322,10 +393,11 @@ async function init() {
   $('again').addEventListener('click', () => ask());
   $('ask').addEventListener('close', () => {
     if ($('ask').returnValue !== 'yes') return;
-    if (next) {
-      begin(next);
-      return;
-    }
+    if (next) begin(next);
+    else leave();
+  });
+  // 이번 생을 비우고 시작 화면으로 간다.
+  function leave() {
     stopWork();
     stopCraft();
     stopPlan();
@@ -348,6 +420,78 @@ async function init() {
     Object.assign(cam, { goal: LIFE.farthest, start: 1 });
     openTitle();
     $('homes').firstElementChild.focus();
+  }
+
+  /* 되감기와 엔딩 */
+  const WHOLE = (LIFE.endAge - LIFE.startAge) * 12;
+  let kept = null; // 돌아보는 동안 맡아두는 지금 인생
+  const turnsNow = () => clock / NIGHT_LOOK.seconds + sunShift;
+  const story = buildStory({
+    game, me, cam, homes, nature, reducedMotion,
+    set: {
+      blank() {
+        nature.restore();
+        clearHomes();
+        villages.show({});
+        Object.assign(game, { trees: [], raft: null });
+        me.sailing = false;
+        walker.carry({});
+      },
+      villages: (done, rise) => villages.show(done, rise),
+      tool(id) {
+        if (id !== 'raft') walker.carry({ ...walker.owned(), [id]: true });
+      },
+      // 바다를 지나는 동안은 뗏목에 태운다.
+      boat() {
+        me.sailing = !heightAt(me.up) && coastAt(me.up) > (me.sailing ? 0 : 0.12);
+        me.pace = me.sailing ? 1 : 0;
+        if (!me.sailing) return;
+        game.raft ||= { up: new THREE.Vector3(), way: new THREE.Vector3() };
+        game.raft.up.copy(me.up);
+        game.raft.way.copy(me.forward);
+      },
+    },
+    onStay() {
+      closeStory();
+      begin(kept.home, kept);
+    },
+    onLeave(item) {
+      closeStory();
+      const relic = item && { kind: item.kind, up: item.up.toArray(), way: item.way.toArray(), home: item.home, by: story.name };
+      leave();
+      if (relic) {
+        addRelic(relic);
+        writeRelics([...readRelics(), relic].slice(-RELICS));
+        openTitle();
+      }
+    },
+  });
+  // 80살이 됐으면 finished, 중간에 돌아보는 것이면 false
+  function look(finished) {
+    stopWork();
+    stopCraft();
+    stopPlan();
+    pack.close();
+    talk.close();
+    if (me.fall) finishFall();
+    held.clear();
+    me.goal = null;
+    me.target = null;
+    me.show = null;
+    step(1);
+    save();
+    kept = JSON.parse(JSON.stringify(packLife()));
+    $('hud').hidden = true;
+    $('hint').classList.remove('on');
+    cam.pitchGoal = 40;
+    story.start(finished, { log: kept.log, birth: direction(...HOMES[game.home]), turn: turnsNow() });
+  }
+  function closeStory() {
+    sunShift = story.turn - clock / NIGHT_LOOK.seconds;
+    story.stop();
+  }
+  $('look').addEventListener('click', () => {
+    if (!me.hop) look(false);
   });
   window.addEventListener('pagehide', save);
 
@@ -646,6 +790,7 @@ async function init() {
     const { plan } = me;
     if (plan.why || !pack.enough(plan.id)) return;
     const { id, up, way } = plan;
+    count += 1;
     let item = null;
     if (RECIPES[id].size) {
       const node = nature.plant(id, up);
@@ -654,8 +799,8 @@ async function init() {
         return;
       }
       nature.grow(node, 0);
-      item = { node };
-    } else item = homes.add({ kind: id, up, way, home: countryAt(up), mine: true, built: 0 });
+      item = { node, no: count };
+    } else item = homes.add({ no: count, kind: id, up, way, home: countryAt(up), mine: true, built: 0 });
     stopPlan();
     me.goal = null;
     me.craft = { id, time: 0, beat: 0, up: up.clone(), item };
@@ -667,6 +812,7 @@ async function init() {
     razed = null;
     if ($('raze').returnValue !== 'yes' || !item) return;
     homes.remove(item);
+    note('raze', { no: item.no });
     Object.entries(RECIPES[item.kind].needs).forEach(([id, n]) => {
       if (id !== 'money') game.bag[id] += Math.min(Math.floor(n / 2), Math.max(LIFE.bag - carried(), 0));
     });
@@ -741,11 +887,14 @@ async function init() {
     if (id === 'raft') {
       boat.splash(game.raft.up, game.raft.way);
       me.fresh = true;
-    } else if (size) game.trees.push({ node: item.node, born: game.months });
+    } else if (size) game.trees.push({ node: item.node, born: game.months, no: item.no });
     else if (group === 'tool') {
       game.tools[id] = true;
       me.show = { id, left: 1.1 };
     }
+    if (size) note('tree', { no: item.no, kind: id, up: short(item.node.up) }, me.up);
+    else if (item) note('home', { no: item.no, kind: id, up: item.up.toArray(), way: item.way.toArray(), land: item.home }, me.up);
+    else note('tool', { id }, me.up);
     me.craft = null;
     told.add(id);
     walker.carry(game.tools);
@@ -805,6 +954,8 @@ async function init() {
     me.work = null;
     if (!endless) {
       nature.remove(node);
+      if (node.planted) note('fell', { no: game.trees.find((tree) => tree.node === node)?.no });
+      else note('cut', { id: node.id });
       game.trees = game.trees.filter((tree) => tree.node !== node);
       me.fall = { node, axis: axis.clone(), time: 0 };
     } else if (carried() < LIFE.bag) startWork(node); // 물은 그만둘 때까지 계속 뜬다.
@@ -945,10 +1096,10 @@ async function init() {
     if (pointers.size === 1) dragged = 0;
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!game.playing) return;
+    if (!game.playing || (story.on && !story.card)) return;
     const old = pointers.get(event.pointerId);
     if (!old) {
-      canvas.classList.toggle('over', Boolean(nodeAt(event.offsetX, event.offsetY)));
+      canvas.classList.toggle('over', !story.on && Boolean(nodeAt(event.offsetX, event.offsetY)));
       return;
     }
     const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
@@ -957,6 +1108,9 @@ async function init() {
     if (other) {
       const [was, now] = [Math.hypot(old.x - other.x, old.y - other.y), Math.hypot(event.clientX - other.x, event.clientY - other.y)];
       zoomBy(Math.max(was, 20) / Math.max(now, 20));
+    } else if (story.card) {
+      const turn = (Math.min(cam.away, 0.7) * 1.3) / height;
+      story.drag(dx * turn, dy * turn);
     } else if (dragged > 6) {
       flatten(cam.north.applyAxisAngle(cam.up, (dx / height) * 3.2), cam.up);
       cam.pitchGoal = Math.min(Math.max(cam.pitchGoal + (dy / height) * 90, 20), 78);
@@ -966,7 +1120,7 @@ async function init() {
   const release = (event) => {
     const single = pointers.size === 1 && pointers.has(event.pointerId);
     pointers.delete(event.pointerId);
-    if (!game.playing || !single || dragged > 6 || event.type === 'pointercancel') return;
+    if (!game.playing || story.on || !single || dragged > 6 || event.type === 'pointercancel') return;
     const node = nodeAt(event.offsetX, event.offsetY);
     const up = node ? node.up : groundAt(event.offsetX, event.offsetY);
     if (!up || me.hop) return;
@@ -975,6 +1129,8 @@ async function init() {
       askRaze(mine);
       return;
     }
+    const relic = !node && !me.plan && cam.away < LIFE.reach && relics.find((item) => hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
+    if (relic) tellRelic(relic);
     if (me.work?.node === node && node) return;
     stopWork();
     stopCraft();
@@ -983,7 +1139,7 @@ async function init() {
   };
   ['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, release));
   function zoomBy(times) {
-    if (!game.playing) return;
+    if (!game.playing || (story.on && !story.card)) return;
     cam.goal = Math.min(Math.max(cam.goal * times, LIFE.nearest), LIFE.farthest);
   }
   canvas.addEventListener('wheel', (event) => {
@@ -992,7 +1148,7 @@ async function init() {
     zoomBy(Math.exp(Math.min(Math.max(amount, -240), 240) * 0.0016));
   }, { passive: false });
   window.addEventListener('keydown', (event) => {
-    if (!game.playing || $('ask').open || $('raze').open || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!game.playing || story.on || $('ask').open || $('raze').open || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.repeat && ['KeyE', 'KeyR', 'Escape'].includes(event.code)) return;
     if (event.code === 'KeyR') turn();
     if (event.code === 'Escape') {
@@ -1046,7 +1202,7 @@ async function init() {
         mark.classList.toggle('ready', ready);
       }
       const spot = far ? up : folk.up;
-      let visible = game.playing && cam.start === 1 && !talk.at() && !me.plan && (far ? up.dot(camera.position) / eye > RADIUS / eye + 0.03 : up.distanceTo(me.up) * RADIUS < 45 * BODY);
+      let visible = game.playing && !story.on && cam.start === 1 && !talk.at() && !me.plan && (far ? up.dot(camera.position) / eye > RADIUS / eye + 0.03 : up.distanceTo(me.up) * RADIUS < 45 * BODY);
       if (visible) {
         spare.copy(spot).multiplyScalar(RADIUS + EARTH_LOOK.land + BODY * (far ? 2 : 1.5)).project(camera);
         const [x, y] = [(spare.x / 2 + 0.5) * width, (0.5 - spare.y / 2) * height - (far ? 14 : 0)];
@@ -1074,15 +1230,18 @@ async function init() {
       cam.up.copy(cam.from).lerp(me.up, k).normalize();
       cam.away = Math.exp(mix(Math.log(LIFE.farthest), Math.log(LIFE.look), ease(0.08, 1, cam.start)));
       cam.north.set(0, 1, 0);
+    } else if (story.on) {
+      cam.up.lerp(story.look, reducedMotion ? 1 : follow(4, seconds)).normalize();
+      cam.north.lerp(axis.set(0, 1, 0), follow(2, seconds));
     } else cam.up.lerp(me.up, reducedMotion ? 1 : follow(9, seconds)).normalize();
     flatten(cam.north, cam.up);
-    if (cam.start === 1) cam.away *= (cam.goal / cam.away) ** (reducedMotion ? 1 : follow(6, seconds));
+    if (cam.start === 1) cam.away *= (cam.goal / cam.away) ** (reducedMotion ? 1 : follow(story.on && !story.card ? 2 : 6, seconds));
     cam.pitch += (cam.pitchGoal - cam.pitch) * follow(9, seconds);
-    cam.title += ((game.playing ? 0 : 1) - cam.title) * (reducedMotion ? 1 : follow(3, seconds));
+    cam.title += ((game.playing && !story.card ? 0 : 1) - cam.title) * (reducedMotion ? 1 : follow(3, seconds));
 
     const far = farness();
     // 절벽을 뛰어내릴 때 화면이 덜컥하지 않게 천천히 따라간다.
-    const level = (game.playing && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
+    const level = (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
     cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
     const { ground } = cam;
     here.copy(cam.up).multiplyScalar(ground + BODY * 0.9);
@@ -1163,14 +1322,14 @@ async function init() {
     uniforms.uAfloat.value += ((me.sailing ? 1 : 0) - uniforms.uAfloat.value) * follow(6, seconds);
     if (!me.sailing && uniforms.uAfloat.value < 0.01) uniforms.uAfloat.value = 0;
     const far = cam.away > LIFE.reach * 1.5;
-    $('here').hidden = !far;
+    $('here').hidden = !far || story.on;
     if (far) {
       spare.copy(me.up).multiplyScalar(me.ground + object.scale.x * 1.1).project(camera);
       $('here').style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height - 8}px) translate(-50%, -100%)`;
     }
     // 매어둔 뗏목. 내 자리와 글자가 겹치면 뺀다.
     let mark = false;
-    if (far && raft && !me.sailing && raft.up.dot(cam.up) > 0.5) {
+    if (far && !story.on && raft && !me.sailing && raft.up.dot(cam.up) > 0.5) {
       const [x, y] = [spare.x, spare.y];
       spare.copy(raft.up).multiplyScalar(RADIUS + BODY * 2).project(camera);
       mark = Math.hypot((spare.x - x) * width, (spare.y - y) * height) > 170;
@@ -1252,7 +1411,10 @@ async function init() {
     last = now;
     clock += seconds;
     let moved = 0;
-    if (game.playing && !$('ask').open && !$('raze').open && cam.start > 0.6) {
+    if (story.on) {
+      moved = story.update(seconds);
+      growTrees();
+    } else if (game.playing && !$('ask').open && !$('raze').open && cam.start > 0.6) {
       moved = move(seconds);
       hop(seconds);
       work(seconds);
@@ -1264,17 +1426,20 @@ async function init() {
       if (Math.floor(clock * 4) !== Math.floor((clock - seconds) * 4)) {
         showWhere();
         growTrees();
+        meetRelic();
         if (!$('pack').hidden) pack.refresh();
       }
       sinceSave += seconds;
       if (sinceSave > 8) save();
+      game.tally[me.sailing ? 'sail' : 'walk'] += (moved / RADIUS) * EARTH_KM;
+      if (lastSpot.distanceTo(me.up) * RADIUS > FILM.step) step(0);
+      if (game.months >= WHOLE && cam.start === 1 && !me.craft && !me.work && !me.hop) look(true);
     }
     fall(seconds);
     chips.update(seconds);
     uniforms.uTime.value = clock;
-    uniforms.uYear.value = ((LIFE.startMonth + game.months) / 12) % 1;
-    // 태어난 자리에서 아침에 시작한다.
-    daylight.point(clock / NIGHT_LOOK.seconds + 0.47, uniforms.uYear.value);
+    uniforms.uYear.value = story.on ? story.year : ((LIFE.startMonth + game.months) / 12) % 1;
+    daylight.point(story.on ? story.turn : turnsNow(), uniforms.uYear.value);
     moveCamera(seconds);
     if (game.playing) placeWalker(moved, seconds);
     placeLights();
@@ -1282,7 +1447,7 @@ async function init() {
     homes.update(cam.away, seconds);
     villages.update({ away: cam.away, me, clock, seconds });
     placeMarks();
-    earth.clouds.update(clock, game.playing ? [{ up: me.up, wide: mix(0.3, 0.05, farness()) }] : [], 1);
+    earth.clouds.update(clock, story.on ? [{ up: story.look, wide: 0.34 }] : (game.playing && [{ up: me.up, wide: mix(0.3, 0.05, farness()) }]) || [], 1);
     renderer.render(scene, camera);
   }
   function resize() {
@@ -1305,7 +1470,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages };
+  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

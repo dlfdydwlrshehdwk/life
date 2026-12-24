@@ -143,6 +143,12 @@ canvas:focus-visible { outline: none; }
 .act { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border: 0; border-radius: 10px; background: #fff; color: #191c22; font-size: 16px; font-weight: 700; }
 @media (hover: hover) { .act:hover { background: var(--sun); } }
 .acts { display: flex; gap: 6px; }
+/* 날고 있을 때 바람. 화살표는 화면에서 바람이 불어가는 쪽 */
+.wind { display: flex; align-items: center; gap: 7px; padding: 5px 13px 5px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.wind svg { width: 20px; }
+.wind b { color: var(--sub); font-weight: 600; }
+.wind.good, .wind.good b { color: var(--sun); }
+.wind.bad b { color: #ffab91; }
 .act.side { background: var(--panel); color: var(--ink); font-weight: 600; }
 .act.side:hover { color: #191c22; }
 .act.side kbd { border-color: currentColor; color: inherit; opacity: .7; }

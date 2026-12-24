@@ -5,6 +5,7 @@
 // speed 1초에 가는 거리, start·stop 빨라지고 멈추는 빠르기, turn 도는 빠르기, wide 땅에서 떨어져 뜨는 거리
 // deck 물에서 바닥까지의 높이, stand 사람이 서는 자리(뒤쪽이 -), board 올라타거나 내릴 수 있는 거리
 // calm 땅에서 이만큼(도) 멀어지면 파도가 세지고, limit 이만큼 멀어지면 더 나아가지 못한다.
+// path가 'sky'면 어디로든 날아간다. wind: 바람에 밀리는 빠르기, high: 땅에서 떠 있는 높이, wide: 내려앉는 데 필요한 자리, limit: 땅에서 이만큼(도) 멀어지면 더 못 간다.
 // hold 짐칸, view 탔을 때 카메라 거리, pose 타고 있을 때의 동작, trail 물거품이 생기는 자리 [옆, 뒤, 크기]
 const RIDES = {
   raft: {
@@ -14,6 +15,10 @@ const RIDES = {
   sail: {
     path: 'sea', rank: 2, name: '돛단배', called: '돛단배를', by: '돛단배로', speed: 6.2, start: 0.9, stop: 0.7, turn: 2, wide: 1.6, deck: 0.31, stand: -1.12, board: 5.4,
     calm: 5, limit: 6.6, hold: 20, view: 27, pose: 'steer', trail: [0.5, 1.7, 0.3],
+  },
+  balloon: {
+    path: 'sky', rank: 1, name: '열기구', called: '열기구를', by: '열기구로', speed: 4.2, wind: 2.8, high: 8, start: 0.8, stop: 0.7, turn: 1.3, wide: 0.85, deck: 0.1, stand: 0, board: 3.6,
+    calm: 3, limit: 4, hold: 0, view: 32, pose: 'fly',
   },
 };
 
@@ -155,16 +160,17 @@ const RIDE_MODELS = {
 
 /* ---------- 바다에 띄우기 ---------- */
 
-function buildFleet({ scene, mergeGeometries, paint }) {
+// glow: 풍선처럼 불빛에 속이 비치는 것에 칠하는 재질
+function buildFleet({ scene, mergeGeometries, paint, glow }) {
   const models = Object.fromEntries(Object.entries(RIDE_MODELS).map(([kind, make]) => {
     const object = new THREE.Group();
     object.visible = false;
     scene.add(object);
-    const model = { object, pieces: [], parts: { cargo: [] } };
+    const model = { object, pieces: [], parts: { cargo: [] }, built: 1 };
     make((shape, part, at) => {
       const kit = landmarkKit(THREE);
       shape(kit);
-      const mesh = new THREE.Mesh(mergeGeometries(kit.parts), paint);
+      const mesh = new THREE.Mesh(mergeGeometries(kit.parts), part === 'envelope' ? glow : paint);
       Object.assign(mesh, { castShadow: true, receiveShadow: true });
       if (at) mesh.position.set(...at);
       object.add(mesh);
@@ -178,6 +184,15 @@ function buildFleet({ scene, mergeGeometries, paint }) {
     });
     return [kind, model];
   }));
+
+  // 열기구의 불꽃
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.62, 7).translate(0, 0.31, 0), new THREE.MeshBasicMaterial({ color: '#ffb03a' }));
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.36, 6).translate(0, 0.18, 0), new THREE.MeshBasicMaterial({ color: '#fff0b0' }));
+  core.scale.setScalar(1.05);
+  flame.add(core);
+  flame.position.set(0, 1.5, 0);
+  models.balloon.object.add(flame);
+  glow.emissive.set('#ff8a30');
 
   // 뒤에 남는 물거품. 퍼졌다가 사라진다.
   const COUNT = 60;
@@ -194,7 +209,6 @@ function buildFleet({ scene, mergeGeometries, paint }) {
   const tilt = new THREE.Euler();
   let next = 0;
   let trail = 0;
-  let built = 1;
   const drip = (up, way, right, back, size) => {
     const spot = spots[next];
     spot.up.copy(up).addScaledVector(side.crossVectors(up, way), (right * BODY) / RADIUS).addScaledVector(way, (back * BODY) / RADIUS).normalize();
@@ -204,13 +218,13 @@ function buildFleet({ scene, mergeGeometries, paint }) {
 
   return {
     objectOf: (kind) => models[kind].object,
-    // kind만 보여준다. null이면 모두 숨긴다.
-    show(kind) {
-      Object.entries(models).forEach(([id, { object }]) => { object.visible = id === kind; });
+    // 적은 것만 보여준다.
+    show(...kinds) {
+      Object.entries(models).forEach(([id, { object }]) => { object.visible = kinds.includes(id); });
     },
     // 0이면 아무것도 없고 1이면 다 만든 것
     build(kind, k) {
-      built = k;
+      models[kind].built = k;
       const { pieces } = models[kind];
       pieces.forEach((mesh, i) => {
         const size = ease(i / pieces.length, (i + 1) / pieces.length, k);
@@ -220,7 +234,7 @@ function buildFleet({ scene, mergeGeometries, paint }) {
     },
     // rough: 파도가 센 정도(0~1), scale: 크기, pace: 나아가는 정도(0~1), lean: 도는 쪽(-1~1), load: 짐칸이 찬 정도(0~1)
     place({ kind, up, way, clock, rough, scale, pace = 0, lean = 0, load = 0 }) {
-      const { object, parts } = models[kind];
+      const { object, parts, built } = models[kind];
       object.position.copy(up).multiplyScalar(seaAt(up, clock) - scale * 0.06);
       object.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(up, way), up, way));
       const swing = 0.035 + 0.16 * rough;
@@ -235,6 +249,20 @@ function buildFleet({ scene, mergeGeometries, paint }) {
         parts.rudder.rotation.y = lean * 0.55;
       }
       parts.cargo.forEach((mesh, i) => { mesh.visible = built === 1 && load > i / parts.cargo.length; });
+      object.updateMatrixWorld();
+    },
+    // 하늘에 뜬 것. high: 지구 중심에서 바구니 바닥까지, fire: 불을 세게 피우는 정도(0~1), wind: 바람 방향, night: 밤이면 1
+    float({ kind, up, way, high, clock, scale, pace = 0, fire = 0, wind, night }) {
+      const { object, parts, built } = models[kind];
+      object.position.copy(up).multiplyScalar(high + (fire ? Math.sin(clock * 1.3) * scale * 0.09 : 0));
+      object.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(up, way), up, way));
+      // 나아갈 때 바구니가 조금 뒤처진다.
+      object.quaternion.multiply(rock.setFromEuler(tilt.set(Math.sin(clock * 1.1) * 0.02 + pace * 0.07, 0, Math.sin(clock * 0.9 + 1) * 0.02)));
+      object.scale.setScalar(scale);
+      parts.flag.rotation.y = Math.atan2(side.dot(wind), way.dot(wind)) + Math.PI + Math.sin(clock * 5) * 0.2;
+      flame.visible = built === 1 && fire > 0;
+      flame.scale.set(1, (0.45 + 0.75 * fire) * (1 + 0.18 * Math.sin(clock * 23) + 0.1 * Math.sin(clock * 37)), 1);
+      glow.emissiveIntensity = night * (0.15 + 0.5 * fire) * (built === 1 && fire > 0 ? 1 + 0.08 * Math.sin(clock * 19) : 0);
       object.updateMatrixWorld();
     },
     splash(up, way) {

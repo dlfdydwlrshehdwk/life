@@ -91,7 +91,7 @@ async function init() {
 
   const uniforms = {
     uTime: { value: 0 }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uYear: { value: 0 },
-    uAir: { value: new THREE.Color() }, uHaze: { value: 0 }, uWalker: { value: new THREE.Vector3(0, 1, 0) }, uAfloat: { value: 0 }, // uAfloat: 배를 탄 정도(0~1)
+    uAir: { value: new THREE.Color() }, uHaze: { value: 0 }, uWalker: { value: new THREE.Vector3(0, 1, 0) }, uAfloat: { value: 0 }, uAloft: { value: 0 }, // uAfloat: 배를 탄 정도(0~1), uAloft: 나는 정도(0~1)
   };
   const earth = buildEarth({ scene, radius: RADIUS, uniforms });
   const { heightAt } = earth;
@@ -99,7 +99,8 @@ async function init() {
   const daylight = buildDaylight({ scene, uniforms });
   const paint = buildPaint(uniforms);
   const walker = buildWalker(mergeGeometries, paint);
-  const fleet = buildFleet({ scene, mergeGeometries, paint });
+  const fleet = buildFleet({ scene, mergeGeometries, paint, glow: buildPaint(uniforms) });
+  const gusts = buildGusts(scene);
   const homes = buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature });
   const villages = buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, radius: RADIUS });
   villages.show({});
@@ -128,17 +129,21 @@ async function init() {
   let sinceSave = 0;
   let sunShift = 0.47; // 태어난 자리에서 아침에 시작한다.
 
-  // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, hold: 배의 짐칸, boat: 바다 탈것 { kind 종류, up 자리, way 앞쪽 }, playing: 시작 화면을 지났는지
+  // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, hold: 배의 짐칸, boat: 바다 탈것 { kind 종류, up 자리, way 앞쪽 }, sky: 하늘 탈것(boat와 같은 모양), playing: 시작 화면을 지났는지
   // money: 돈, villages: 마을마다 들어준 부탁 수, plans: 가진 설계도, trees: 심은 나무 { node, born 심은 때(달), no 번호 }. 지은 집은 homes.list에 mine으로 있다.
-  // log: 살아온 이야기(story.js), tally: 걸은 거리와 배로 간 거리(km), 번 돈
+  // log: 살아온 이야기(story.js), tally: 걷고(walk) 배 타고(sail) 난(fly) 거리(km), 번 돈
   const emptyBag = () => Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 0]));
-  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), tools: {}, boat: null, money: 0, villages: {}, plans: {}, trees: [], log: [], tally: { walk: 0, sail: 0, earned: 0 } };
+  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), tools: {}, boat: null, sky: null, money: 0, villages: {}, plans: {}, trees: [], log: [], tally: { walk: 0, sail: 0, fly: 0, earned: 0 } };
   const rideOf = () => RIDES[game.boat?.kind]; // 지금 가진 배의 성능
+  const slotOf = (id) => (RIDES[id].path === 'sky' ? 'sky' : 'boat'); // 배와 하늘 탈것은 따로 하나씩 가진다.
+  const has = (id) => Boolean(RIDES[id]) && game[slotOf(id)]?.kind === id;
+  const riding = () => me.sailing || me.flying;
   // forward: 바라보는 쪽, goal: 걸어가는 자리 { up, node }, work: 하고 있는 채집 { node, hits, beat }, stuck: 못 나아간 시간
-  // sailing: 배를 타고 있는지, pace: 배가 나아가는 정도(0~1), lean: 배가 도는 쪽(-1~1), hop: 배와 땅 사이를 뛰는 중, craft: 만드는 중, show: 다 만든 도구를 들어 보이는 중
-  // heading과 best: 지금 가는 goal과 거기에 가장 가까웠던 거리, fresh: 배를 막 만들어서 먼저 타게 할지
+  // sailing: 배를 타고 있는지, pace: 배가 나아가는 정도(0~1), lean: 배가 도는 쪽(-1~1), hop: 탈것과 땅 사이를 뛰는 중, craft: 만드는 중, show: 다 만든 도구를 들어 보이는 중
+  // heading과 best: 지금 가는 goal과 거기에 가장 가까웠던 거리, fresh: 막 만들어서 먼저 타게 할 탈것('boat'나 'sky')
+  // flying: 날고 있는지, air: 지구 중심에서 바구니까지, drift: 날아가는 속도, landing: 내려앉는 중 { up 자리, goal 내린 다음 갈 곳 }, landSpot: 지금 내릴 수 있는 자리
   // plan: 지을 자리를 고르는 중 { id, kind, turn, up, way, why 못 짓는 까닭 }
-  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: false, plan: null };
+  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null };
   // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
   const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0, back: 0, wide: 0 };
   const held = new Set();
@@ -189,6 +194,7 @@ async function init() {
     locked: lockOf,
     blocked: whyNot,
     ride: () => game.boat?.kind,
+    has,
     moved() {
       showBag();
       save();
@@ -239,10 +245,10 @@ async function init() {
   function showBag() {
     pack.refresh();
     // 처음으로 재료가 모인 것은 한 번 알려준다.
-    const id = [...Object.keys(RECIPES).filter((name) => ['tool', 'ride'].includes(RECIPES[name].group)), 'cabin'].find((name) => pack.enough(name) && !lockOf(name) && !game.tools[name] && game.boat?.kind !== name && !told.has(name));
+    const id = [...Object.keys(RECIPES).filter((name) => ['tool', 'ride'].includes(RECIPES[name].group)), 'cabin'].find((name) => pack.enough(name) && !lockOf(name) && !game.tools[name] && !has(name) && !told.has(name));
     if (!id) return;
     told.add(id);
-    tell(`이제 ${RECIPES[id].called} ${id === 'cabin' ? '지을' : '만들'} 수 있어요${RIDES[id] ? '. 바닷가로 가보세요' : ''}`);
+    tell(`이제 ${RECIPES[id].called} ${id === 'cabin' ? '지을' : '만들'} 수 있어요${RIDES[id]?.path === 'sea' ? '. 바닷가로 가보세요' : ''}`);
   }
   const shown = {};
   function showAge() {
@@ -292,12 +298,12 @@ async function init() {
   });
   function showWhere() {
     const name = countryAt(me.up);
-    const text = me.sailing ? `바다, 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
+    const text = riding() && !heightAt(me.up) ? `${me.flying ? '하늘' : '바다'}, 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : me.flying ? `하늘, ${name || '이름 없는 땅'} 위` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
     if (text !== shown.whereText) {
       shown.whereText = text;
       $('where').textContent = text;
     }
-    if (me.sailing || name === shown.where) return;
+    if (riding() || name === shown.where) return;
     if (name && name !== game.home && !game.log.some((item) => item.k === 'land' && item.name === name)) note('land', { name }, me.up);
     if (name && shown.where !== undefined) tell(name === game.home ? `고향 ${name}에 돌아왔어요` : `${name}에 왔어요`);
     shown.where = name;
@@ -308,7 +314,7 @@ async function init() {
   let near = null;
   // 가까이 다가가면 누가 남겼는지 한 번 알려준다.
   function meetRelic() {
-    const relic = me.sailing ? null : relics.find(({ up, kind }) => up.distanceTo(me.up) * RADIUS < (HOME_SIZE[kind].size + 2.4) * BODY) || null;
+    const relic = riding() ? null : relics.find(({ up, kind }) => up.distanceTo(me.up) * RADIUS < (HOME_SIZE[kind].size + 2.4) * BODY) || null;
     if (relic && relic !== near) tellRelic(relic);
     near = relic;
   }
@@ -318,7 +324,7 @@ async function init() {
   const lastSpot = new THREE.Vector3();
   function step(at) {
     lastSpot.copy(me.up);
-    game.log.push({ m: +game.months.toFixed(3), k: 'walk', up: short(me.up), ...(at && { at }) });
+    game.log.push({ m: +game.months.toFixed(3), k: 'walk', up: short(me.up), ...(at && { at }), ...(me.flying && { by: game.sky.kind }) });
   }
   // up이 있으면 그때 서 있던 자리도 함께 적는다.
   function note(k, data, up) {
@@ -334,8 +340,10 @@ async function init() {
     writeSave(packLife());
   }
   function packLife() {
-    const boat = me.craft && RIDES[me.craft.id] ? me.craft.old : game.boat; // 짓다 만 배는 저장하지 않는다.
-    return { home: game.home, months: game.months, bag: game.bag, tools: game.tools, hold: game.hold, boat: boat && { kind: boat.kind, up: boat.up.toArray(), way: boat.way.toArray() }, sailing: me.sailing, money: game.money, villages: game.villages, plans: game.plans,
+    // 짓다 만 탈것은 저장하지 않는다.
+    const [boat, sky] = ['boat', 'sky'].map((slot) => (me.craft && RIDES[me.craft.id] && slotOf(me.craft.id) === slot ? me.craft.old : game[slot]))
+      .map((ride) => ride && { kind: ride.kind, up: ride.up.toArray(), way: ride.way.toArray() });
+    return { home: game.home, months: game.months, bag: game.bag, tools: game.tools, hold: game.hold, boat, sky, sailing: me.sailing, flying: me.flying, money: game.money, villages: game.villages, plans: game.plans,
       homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no }) => ({ kind, up: up.toArray(), way: way.toArray(), home, no })),
       trees: game.trees.map(({ node, born, no }) => ({ kind: node.kind, up: node.up.toArray(), born, no })),
       log: game.log, tally: game.tally,
@@ -350,9 +358,9 @@ async function init() {
   }
   function begin(home, old) {
     nature.restore();
-    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, tools: { ...old?.tools }, boat: null, money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [] });
+    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, tools: { ...old?.tools }, boat: null, sky: null, money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [] });
     game.log = old ? storyOf(old, direction(...HOMES[home]).toArray()) : [];
-    game.tally = { ...(old?.tally || tallyOf(game.log, old?.money || 0)) };
+    game.tally = { fly: 0, ...(old?.tally || tallyOf(game.log, old?.money || 0)) };
     count = game.log.reduce((most, { no = 0 }) => Math.max(most, no), 0);
     clearHomes();
     old?.homes?.forEach(({ kind, up, way, home: where, no }) => homes.add({ no, kind, up: new THREE.Vector3().fromArray(up), way: new THREE.Vector3().fromArray(way), home: where, mine: true }));
@@ -366,17 +374,22 @@ async function init() {
     if (old) me.up.fromArray(old.up).normalize();
     else me.up.copy(direction(...HOMES[home]));
     const ship = old?.boat || (old?.raft && { kind: 'raft', ...old.raft }); // raft: 배가 뗏목뿐이던 때의 저장
-    if (ship) {
-      const [up, way] = [ship.up, ship.way].map((list) => new THREE.Vector3().fromArray(list));
-      game.boat = { kind: ship.kind, up: up.normalize(), way: flatten(way, up) };
-    }
+    Object.entries({ boat: ship, sky: old?.sky }).forEach(([slot, ride]) => {
+      if (!ride) return;
+      const [up, way] = [ride.up, ride.way].map((list) => new THREE.Vector3().fromArray(list));
+      game[slot] = { kind: ride.kind, up: up.normalize(), way: flatten(way, up) };
+      fleet.build(ride.kind, 1);
+    });
     me.forward.fromArray(old?.way || [0, -1, 0]);
     me.sailing = Boolean(old?.sailing && game.boat);
+    me.flying = Boolean(old?.flying && game.sky);
     if (me.sailing) me.up.copy(game.boat.up);
+    else if (me.flying) me.up.copy(game.sky.up);
     else if (!heightAt(me.up)) me.up.copy(direction(...HOMES[home]));
     flatten(me.forward, me.up);
-    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, show: null, plan: null, pace: 0, lean: 0, ground: 0 });
-    if (game.boat) fleet.build(game.boat.kind, 1);
+    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, show: null, plan: null, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, fresh: '' });
+    me.drift.set(0, 0, 0);
+    me.air = me.flying ? airOver(me.up) : 0;
     fleet.clear();
     walker.carry(game.tools);
     openMine(false);
@@ -458,6 +471,7 @@ async function init() {
     ring.visible = false;
     $('here').hidden = true;
     $('moored').hidden = true;
+    $('landed').hidden = true;
     Object.assign(cam, { goal: LIFE.farthest, start: 1 });
     openTitle();
     $('homes').firstElementChild.focus();
@@ -466,6 +480,7 @@ async function init() {
   /* 되감기와 엔딩 */
   const WHOLE = (LIFE.endAge - LIFE.startAge) * 12;
   let filmRide = 'raft'; // 되감기에서 지금 타는 배
+  let filmSky = ''; // 되감기에서 지금 타고 나는 것. 날고 있지 않으면 ''
   const turnsNow = () => clock / NIGHT_LOOK.seconds + sunShift;
   const story = buildStory({
     game, me, cam, homes, nature, reducedMotion,
@@ -474,19 +489,36 @@ async function init() {
         nature.restore();
         clearHomes();
         villages.show({});
-        Object.assign(game, { trees: [], boat: null });
-        fleet.show(null);
+        Object.assign(game, { trees: [], boat: null, sky: null });
+        fleet.show();
         filmRide = 'raft';
-        me.sailing = false;
+        filmSky = '';
+        Object.assign(me, { sailing: false, flying: false, landing: null });
         walker.carry({});
       },
       villages: (done, rise) => villages.show(done, rise),
       tool(id) {
         if (!RIDES[id]) walker.carry({ ...walker.owned(), [id]: true });
-        else filmRide = id;
+        else if (RIDES[id].path === 'sea') filmRide = id;
+      },
+      fly(id) {
+        filmSky = id || '';
       },
       // 바다를 지나는 동안은 그때 가지고 있던 배에 태운다.
-      boat() {
+      boat(seconds) {
+        me.flying = Boolean(filmSky);
+        if (me.flying) {
+          if (game.sky?.kind !== filmSky) {
+            game.sky = { kind: filmSky, up: new THREE.Vector3(), way: new THREE.Vector3() };
+            fleet.build(filmSky, 1);
+            me.air = heightAt(me.up) || RADIUS;
+          }
+          me.air += (airOver(me.up) - me.air) * follow(3, seconds);
+          game.sky.up.copy(me.up);
+          game.sky.way.copy(me.forward);
+          Object.assign(me, { sailing: false, pace: 1 });
+          return;
+        }
         me.sailing = !heightAt(me.up) && coastAt(me.up) > (me.sailing ? 0 : 0.12);
         me.pace = me.sailing ? 1 : 0;
         if (!me.sailing) return;
@@ -524,6 +556,8 @@ async function init() {
     step(1);
     save();
     filmRide = game.boat?.kind || 'raft';
+    filmSky = me.flying ? game.sky.kind : '';
+    me.landing = null;
     $('hud').hidden = true;
     $('hint').classList.remove('on');
     cam.pitchGoal = 40;
@@ -538,7 +572,7 @@ async function init() {
   /* 걷기 */
   const [ahead, axis, push, wish] = Array.from({ length: 4 }, () => new THREE.Vector3());
   // 얼마나 다가서야 손이 닿는지, 얼마나 가까이는 못 가는지
-  const girth = ({ kind, size }) => size * ({ mountain: 0.8, rock: 0.55, spring: 0.78, boat: 1.3, house: 1, folk: 0.2 }[kind] ?? 0.08);
+  const girth = ({ kind, size }) => size * ({ mountain: 0.8, rock: 0.55, spring: 0.78, boat: 1.3, sky: 0.9, house: 1, folk: 0.2 }[kind] ?? 0.08);
   const reachOf = (node) => girth(node) + BODY * 0.42;
 
   // way 쪽으로 far만큼 걷는다. 바다면 해안을 따라 비켜 가고, 걸은 거리를 돌려준다.
@@ -558,6 +592,8 @@ async function init() {
           push.subVectors(ahead, node.up).normalize();
           ahead.copy(node.up).addScaledVector(push, room / RADIUS).normalize();
         });
+        // 세워둔 열기구 바구니도 비켜 간다.
+        if (game.sky && ahead.distanceTo(game.sky.up) * RADIUS < BODY * 0.85) ahead.copy(game.sky.up).addScaledVector(push.subVectors(ahead, game.sky.up).normalize(), (BODY * 0.85) / RADIUS).normalize();
         if (heightAt(ahead)) {
           const moved = ahead.distanceTo(me.up) * RADIUS;
           me.up.copy(ahead);
@@ -589,6 +625,7 @@ async function init() {
     wish.set(0, 0, 0);
     if (steer[0] || steer[1]) {
       me.goal = null;
+      me.landing = null;
       stopWork();
       stopCraft();
       wish.copy(cam.north).multiplyScalar(steer[0]).addScaledVector(axis.crossVectors(cam.north, me.up), steer[1]).normalize();
@@ -596,7 +633,16 @@ async function init() {
       const { up, node } = me.goal;
       const left = me.up.distanceTo(up) * RADIUS;
       if (node?.gone) me.goal = null;
-      else if (node?.kind === 'boat' && left < BODY * 2.4) board();
+      else if (me.flying) {
+        // 누른 자리 위까지 날아간다. 나무나 사람을 눌렀으면 가까이 내려서 걸어간다.
+        if (left > BODY * (node ? 3 : 0.8)) flatten(wish.copy(up), me.up);
+        else {
+          const { goal } = me;
+          me.goal = null;
+          if (node) startLanding(goal);
+        }
+      } else if (node?.kind === 'boat' && left < BODY * 2.4) board();
+      else if (node?.kind === 'sky' && left < BODY * 2) boardSky();
       else if (node?.kind === 'folk' && left < BODY * 1.4) openTalk(node);
       else if (me.sailing) {
         if (left < BODY) me.goal = null;
@@ -606,6 +652,7 @@ async function init() {
         if (node) startWork(node);
       } else flatten(wish.copy(up), me.up);
     }
+    if (me.flying) return fly(seconds);
     if (me.sailing) return sail(seconds);
     if (me.hop || !wish.lengthSq()) return 0;
     face(wish, seconds);
@@ -766,6 +813,159 @@ async function init() {
     return moved;
   }
 
+  /* 하늘 */
+  const wind = { way: new THREE.Vector3(1, 0, 0), ...windAt(0) };
+  // 떠 있을 높이. 산이 가까우면 산을 넘을 만큼 올라간다.
+  function airOver(up) {
+    let high = (heightAt(up) || RADIUS) + RIDES[game.sky?.kind || 'balloon'].high * BODY;
+    nature.around(up, 0.018, (node, distance) => {
+      if (node.kind !== 'mountain') return;
+      const slope = 0.94 * (1 - Math.max(distance - 7 * BODY, 0) / (1.05 * node.size));
+      if (slope > 0) high = Math.max(high, heightAt(node.up) + node.size * slope + 2.5 * BODY);
+    });
+    return high;
+  }
+  // 둘레 gap(사람 키의 몇 배) 안에 걸리는 것이 없는 땅인지
+  function clearLand(up, gap) {
+    if (!heightAt(up)) return false;
+    let free = true;
+    nature.around(up, 0.02, (node, distance) => { free &&= distance > (TREE_KINDS.includes(node.kind) ? (node.full || node.size) * 0.2 : girth(node)) + gap * BODY; });
+    if (!free || villages.list.some(({ folk }) => folk.up.distanceTo(up) * RADIUS < (gap + 0.6) * BODY)) return false;
+    flatten(north.set(0, 1, 0.01), up);
+    for (let i = 0; i < 8; i += 1) if (!heightAt(beside(probe, up, north, i * 0.7854, (gap + 0.3) * BODY))) return false;
+    return true;
+  }
+  const inflateSpot = (id) => search(2, RIDES[id].board - 0.4, (up) => clearLand(up, RIDES[id].wide));
+  const landingSpot = () => search(0, 6, (up) => clearLand(up, RIDES[game.sky.kind].wide));
+
+  function boardSky() {
+    const { sky } = game;
+    me.goal = null;
+    if (!sky) return;
+    const ride = RIDES[sky.kind];
+    const ground = heightAt(sky.up);
+    hopTo(sky.up, ground + ride.deck * BODY, () => {
+      me.up.copy(sky.up);
+      Object.assign(me, { flying: true, air: ground, pace: 0, landing: null, landSpot: null });
+      me.drift.set(0, 0, 0);
+      const view = ride.view * BODY;
+      if (cam.goal < view) cam.goal = view;
+      step(1);
+      tell(`${wind.name}이 불어요. ${wind.to}으로 갈 때 빨라요`);
+      save();
+    });
+  }
+  // goal: 내린 다음 이어서 갈 곳
+  function startLanding(goal = null) {
+    const spot = landingSpot();
+    if (spot) me.landing = { up: spot.clone(), goal };
+    else tell('여기에는 내릴 자리가 없어요');
+  }
+  function touchDown() {
+    const { goal } = me.landing;
+    const { sky } = game;
+    const ride = RIDES[sky.kind];
+    Object.assign(me, { flying: false, landing: null, landSpot: null, pace: 0 });
+    me.drift.set(0, 0, 0);
+    if (cam.goal === ride.view * BODY) cam.goal = LIFE.look;
+    const spot = search(1.4, 3, (up) => clearLand(up, 0.8)) || search(1.4, 3.2, (up) => clearLand(up, 0.2)) || search(1.2, 3.2, (up) => heightAt(up) > 0);
+    const done = () => {
+      step(1);
+      showWhere();
+      me.goal = goal;
+      me.stuck = 0;
+      save();
+    };
+    if (spot) hopTo(spot, heightAt(spot), done);
+    else done();
+  }
+  // 불을 피워 떠 있고, 바람에 밀리면서 나아간다.
+  function fly(seconds) {
+    const { sky, landing } = { sky: game.sky, landing: me.landing };
+    const ride = RIDES[sky.kind];
+    const ground = heightAt(me.up) || RADIUS;
+    const want = !landing && wish.lengthSq() > 0;
+    const tail = want ? wish.dot(wind.way) : 0;
+    if (want) {
+      // 누른 곳으로 갈 때는 옆으로 밀리는 만큼 비스듬히 나아가서 똑바로 간다. 방향키로는 바람에 밀린다.
+      const steady = Boolean(me.goal);
+      push.copy(wind.way).addScaledVector(wish, -tail).multiplyScalar(ride.wind); // 옆바람
+      const ahead1 = steady ? Math.sqrt(ride.speed ** 2 - push.lengthSq()) : ride.speed;
+      spare.copy(wish).multiplyScalar(ahead1 + tail * ride.wind);
+      if (!steady) spare.add(push);
+      const angle = Math.atan2(axis.crossVectors(me.forward, wish).dot(me.up), me.forward.dot(wish));
+      me.forward.applyAxisAngle(me.up, angle * follow(ride.turn, seconds));
+      flatten(me.forward, me.up);
+    } else spare.set(0, 0, 0);
+    if (landing) {
+      const left = (landing.up.distanceTo(me.up) * RADIUS) / BODY;
+      flatten(spare.copy(landing.up), me.up).multiplyScalar(left > 0.02 ? Math.min(left * 1.6 + 0.1, 3) : 0);
+    }
+    me.drift.addScaledVector(me.up, -me.drift.dot(me.up)).lerp(spare, follow(landing ? 6 : want ? ride.start : ride.stop, seconds));
+    me.pace = clamp01(me.drift.length() / ride.speed);
+
+    // 뜨고 내리기. 충분히 떠오르기 전에는 천천히 나아가서 나무나 산에 걸리지 않는다.
+    const goalAir = landing && landing.up.distanceTo(me.up) * RADIUS < BODY * 0.7 ? ground : airOver(me.up);
+    const gap = (goalAir - me.air) / BODY;
+    const rate = Math.min(Math.abs(gap) * 1.5 + 0.25, gap > 0 ? 5 : 3.2);
+    me.air += Math.sign(gap) * Math.min(rate * seconds, Math.abs(gap)) * BODY;
+    me.air = Math.max(me.air, ground);
+    const risen = landing ? 1 : Math.min(ease(1.6, 5, (me.air - ground) / BODY), 1 - ease(4, 9, gap));
+
+    // 땅에서 너무 멀면 불씨가 모자란다. 돌아오는 쪽으로는 막지 않는다.
+    let moved = 0;
+    const speed = me.drift.length();
+    if (speed > 0.01) {
+      axis.copy(me.drift).divideScalar(speed);
+      push.copy(axis);
+      const out = coastAt(me.up);
+      ahead.copy(me.up).multiplyScalar(Math.cos((3 * BODY) / RADIUS)).addScaledVector(push, Math.sin((3 * BODY) / RADIUS)).normalize();
+      const against = coastAt(ahead) > out ? ease(ride.calm, ride.limit, out) : 0;
+      if (against > 0.6 && want && clock - (shown.warned ?? -99) > 7) {
+        shown.warned = clock;
+        tell(`불씨가 모자라서 ${ride.by}는 더 멀리 못 가요`);
+      }
+      const far = (speed * BODY * risen * (1 - against) * seconds) / RADIUS;
+      ahead.copy(me.up).multiplyScalar(Math.cos(far)).addScaledVector(push, Math.sin(far)).normalize();
+      moved = ahead.distanceTo(me.up) * RADIUS;
+      me.up.copy(ahead);
+      flatten(me.forward, me.up);
+    }
+    sky.up.copy(me.up);
+    sky.way.copy(me.forward);
+    if (want || landing) game.months += seconds / LIFE.monthSeconds;
+    if (landing && goalAir === ground && me.air - ground < BODY * 0.03) {
+      touchDown();
+      return moved;
+    }
+    if (me.goal && want) {
+      trackGoal(seconds);
+      if (me.stuck > 4) {
+        me.goal = null;
+        tell('이쪽으로는 더 갈 수 없어요');
+      }
+    }
+    if (Math.floor(clock * 4) !== Math.floor((clock - seconds) * 4)) me.landSpot = landing ? null : landingSpot()?.clone() || null;
+    return moved;
+  }
+  // 바람 방향을 계절에 맞추고, 날고 있으면 화면에 보여준다.
+  function blow() {
+    Object.assign(wind, windAt(game.months));
+    windWay(wind.way, me.up, wind);
+    $('wind').hidden = !me.flying;
+    if (!me.flying) return;
+    const right = axis.crossVectors(cam.north, cam.up).dot(wind.way);
+    $('wind').firstElementChild.style.transform = `rotate(${Math.atan2(right, cam.north.dot(wind.way))}rad)`;
+    const tail = wish.lengthSq() && !me.landing ? wish.dot(wind.way) : 0;
+    const feel = me.landing || !wish.lengthSq() ? '' : (tail > 0.5 && '순풍') || (tail < -0.5 && '맞바람') || '옆바람';
+    if (shown.wind === wind.name + feel) return;
+    shown.wind = wind.name + feel;
+    $('windName').textContent = wind.name;
+    $('windFeel').textContent = feel;
+    $('wind').classList.toggle('good', feel === '순풍');
+    $('wind').classList.toggle('bad', feel === '맞바람');
+  }
+
   /* 마을 */
   function openTalk(node) {
     me.goal = null;
@@ -782,7 +982,8 @@ async function init() {
     const home = countryAt(me.up);
     if (group === 'bag') return '물건을 누르면 하나 버려요';
     if (group === 'decor') return '씨앗은 나무를 베면 가끔 나와요';
-    return group === 'home' && !me.sailing ? `${home || '이 땅'}에 지은 집 ${housesIn(home)}/${slotsOf(home)}` : '';
+    if (group === 'ride' && game.sky) return `지금은 ${wind.name}이 불어요. ${wind.to}으로 날아갈 때 빨라요`;
+    return group === 'home' && !riding() ? `${home || '이 땅'}에 지은 집 ${housesIn(home)}/${slotsOf(home)}` : '';
   }
   const BLOCKS = { rock: '바위를 캐면 자리가 나요', spring: '샘이 있어서 안 돼요', mountain: '산이 있어서 안 돼요', house: '다른 집과 너무 붙어 있어요' };
   function whyPlan({ id, up }) {
@@ -798,6 +999,7 @@ async function init() {
     });
     if (why) return why;
     if (villages.list.some(({ folk }) => folk.up.distanceTo(up) * RADIUS < (size + 1) * BODY)) return '마을 사람이 다니는 자리예요';
+    if (game.sky && game.sky.up.distanceTo(up) * RADIUS < (size + 1) * BODY) return '열기구가 있는 자리예요';
     const home = countryAt(up);
     return RECIPES[id].group === 'home' && housesIn(home) >= slotsOf(home) ? `${home || '이 땅'}에는 집을 더 지을 수 없어요` : '';
   }
@@ -881,26 +1083,29 @@ async function init() {
     const { plan } = RECIPES[id];
     if (plan && !game.plans[id]) return `${plan} 마을을 도우면 설계도를 줘요`;
     if (!RIDES[id]) return '';
-    const mine = rideOf()?.rank || 0;
-    if (mine > RIDES[id].rank) return `${rideOf().name}${subjectOf(rideOf().name)} 있어요`;
+    const own = RIDES[game[slotOf(id)]?.kind];
+    const mine = own?.rank || 0;
+    if (mine > RIDES[id].rank) return `${own.name}${subjectOf(own.name)} 있어요`;
     const before = Object.keys(RIDES).find((name) => RIDES[name].path === RIDES[id].path && RIDES[name].rank === RIDES[id].rank - 1);
     return before && mine < RIDES[id].rank - 1 ? `먼저 ${RECIPES[before].called} 만들어요` : '';
   }
   // 지금 이 자리에서 만들 수 없는 까닭
   function whyNot(id) {
-    if (me.sailing || me.hop) return '땅에 내려서 만들 수 있어요';
+    if (riding() || me.hop) return '땅에 내려서 만들 수 있어요';
     if (me.craft) return '만드는 중이에요';
-    return lockOf(id) || (RIDES[id] && !launchSpot(id) ? '바닷가에서 만들 수 있어요' : '');
+    if (lockOf(id) || !RIDES[id]) return lockOf(id);
+    if (RIDES[id].path === 'sky') return inflateSpot(id) ? '' : '넓은 빈터에서 만들 수 있어요';
+    return launchSpot(id) ? '' : '바닷가에서 만들 수 있어요';
   }
   function startCraft(id) {
     if (!pack.enough(id) || whyNot(id)) return;
     stopWork();
     me.goal = null;
-    me.craft = { id, time: 0, beat: 0, up: new THREE.Vector3(), old: game.boat };
+    me.craft = { id, time: 0, beat: 0, up: new THREE.Vector3(), old: RIDES[id] && game[slotOf(id)] };
     if (RIDES[id]) {
-      me.craft.up.copy(launchSpot(id));
-      // 돛이 바다 쪽을 보게 띄운다.
-      game.boat = { kind: id, up: me.craft.up.clone(), way: flatten(me.craft.up.clone().sub(me.up), me.craft.up) };
+      me.craft.up.copy(RIDES[id].path === 'sky' ? inflateSpot(id) : launchSpot(id));
+      // 앞쪽이 사람 반대쪽을 보게 놓는다. 배라면 바다 쪽이다.
+      game[slotOf(id)] = { kind: id, up: me.craft.up.clone(), way: flatten(me.craft.up.clone().sub(me.up), me.craft.up) };
       fleet.build(id, 0);
     } else beside(me.craft.up, me.up, me.forward, 0, BODY * 0.7);
     pack.close();
@@ -909,9 +1114,10 @@ async function init() {
   function stopCraft() {
     if (!me.craft) return;
     if (RIDES[me.craft.id]) {
-      game.boat = me.craft.old;
-      fleet.build(me.craft.id, 1);
-      if (game.boat) fleet.build(game.boat.kind, 1);
+      const { id: made, old } = me.craft;
+      game[slotOf(made)] = old;
+      fleet.build(made, 1);
+      if (old) fleet.build(old.kind, 1);
     }
     const { id, item } = me.craft;
     if (RECIPES[id].size) nature.uproot(item.node);
@@ -939,9 +1145,9 @@ async function init() {
     if (me.craft.time < whole) return;
     Object.entries(needs).forEach(([need, n]) => store.take(need, n));
     if (RIDES[id]) {
-      fleet.splash(game.boat.up, game.boat.way);
+      if (RIDES[id].path === 'sea') fleet.splash(game.boat.up, game.boat.way);
       if (RIDES[id].hold) tell(`${RIDES[id].name}에 짐칸 ${RIDES[id].hold}칸이 있어요. 배가 가까이 있으면 가방처럼 써요`);
-      me.fresh = true;
+      me.fresh = slotOf(id);
     } else if (size) game.trees.push({ node: item.node, born: game.months, no: item.no });
     else if (group === 'tool') {
       game.tools[id] = true;
@@ -1034,7 +1240,8 @@ async function init() {
   }
   // 손이 닿을 만한 것 중에 앞에 있는 것을 먼저 고른다.
   const boatNode = { kind: 'boat', up: null, size: BODY };
-  const verbOf = (node) => ({ boat: `${rideOf()?.name} 타기`, folk: '이야기하기' }[node.kind] || gatherOf(node).verb);
+  const skyNode = { kind: 'sky', up: null, size: BODY };
+  const verbOf = (node) => ({ boat: `${rideOf()?.name} 타기`, sky: `${RIDES[game.sky?.kind]?.name} 타기`, folk: '이야기하기' }[node.kind] || gatherOf(node).verb);
   function findTarget() {
     let best = null;
     let least = Infinity;
@@ -1042,23 +1249,31 @@ async function init() {
     if (boat && !me.craft) {
       Object.assign(boatNode, { up: boat.up, size: (BODY * rideOf().wide) / RIDES.raft.wide });
       const distance = boat.up.distanceTo(me.up) * RADIUS;
-      if (!me.sailing && !me.hop && distance < rideOf().board * BODY) [best, least] = [boatNode, me.fresh ? -1 : distance - BODY * 2];
-      else me.fresh = false;
+      if (!riding() && !me.hop && distance < rideOf().board * BODY) [best, least] = [boatNode, me.fresh === 'boat' ? -1 : distance - BODY * 2];
+      else if (me.fresh === 'boat') me.fresh = '';
     }
-    if (!me.sailing) villages.list.forEach(({ node }) => {
+    if (game.sky && !me.craft) {
+      skyNode.up = game.sky.up;
+      const distance = game.sky.up.distanceTo(me.up) * RADIUS;
+      const score = me.fresh === 'sky' ? -1 : distance - BODY * 1.6;
+      if (!riding() && !me.hop && distance < RIDES[game.sky.kind].board * BODY) {
+        if (score < least) [best, least] = [skyNode, score];
+      } else if (me.fresh === 'sky') me.fresh = '';
+    }
+    if (!riding()) villages.list.forEach(({ node }) => {
       const score = node.up.distanceTo(me.up) * RADIUS - BODY * 2.2;
       if (score < BODY && score < least) [best, least] = [node, score];
     });
-    if (!me.sailing) nature.around(me.up, BODY * 3.2, (node, distance) => {
+    if (!riding()) nature.around(me.up, BODY * 3.2, (node, distance) => {
       if (node.kind === 'mountain' || node.kind === 'house' || (node.planted && !node.grown)) return;
       push.subVectors(node.up, me.up).normalize();
       const score = distance - girth(node) - push.dot(me.forward) * BODY * 0.8;
       if (score < least) [best, least] = [node, score];
     });
-    me.target = me.plan ? null : me.work?.node || me.goal?.node || best;
+    me.target = me.plan ? null : me.work?.node || me.goal?.node || me.landing?.goal?.node || best;
     const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
     if (me.sailing) me.shore = Boolean(shoreSpot());
-    const verb = (me.plan && (RECIPES[me.plan.id].size ? '여기에 심기' : '여기에 짓기')) || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
+    const verb = (me.plan && (RECIPES[me.plan.id].size ? '여기에 심기' : '여기에 짓기')) || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
     if (verb !== shown.verb) {
       shown.verb = verb;
       $('act').hidden = !verb.trim();
@@ -1084,6 +1299,11 @@ async function init() {
       const spot = shoreSpot();
       me.goal = null;
       if (spot) goAshore(spot);
+      return;
+    }
+    if (me.flying) {
+      me.goal = null;
+      if (!me.landing) startLanding();
       return;
     }
     if (!me.target) return;
@@ -1125,6 +1345,7 @@ async function init() {
       const tall = foot.y - tip.y;
       if (Math.abs(foot.x - x) < tall * 0.7 + slack && y > tip.y - slack && y < foot.y + tall * 0.5 + slack) return Object.assign(boatNode, { up: game.boat.up });
     }
+    if (game.sky && !me.flying && game.sky.up.dot(me.up) > 0.992 && hits(game.sky.up, 5.6, 1.5, x, y, slack)) return Object.assign(skyNode, { up: game.sky.up });
     const folk = villages.list.find(({ node }) => node.up.dot(me.up) > 0.992 && hits(node.up, 1.1, 0.5, x, y, slack));
     if (folk) return folk.node;
     let best = null;
@@ -1179,7 +1400,7 @@ async function init() {
     const node = nodeAt(event.offsetX, event.offsetY);
     const up = node ? node.up : groundAt(event.offsetX, event.offsetY);
     if (!up || me.hop) return;
-    const mine = !node && !me.plan && !me.sailing && cam.away < LIFE.reach && homes.list.find((item) => item.mine && item.built === 1 && item.up.distanceTo(me.up) * RADIUS < 12 * BODY && hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
+    const mine = !node && !me.plan && !riding() && cam.away < LIFE.reach && homes.list.find((item) => item.mine && item.built === 1 && item.up.distanceTo(me.up) * RADIUS < 12 * BODY && hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
     if (mine) {
       askRaze(mine);
       return;
@@ -1189,6 +1410,7 @@ async function init() {
     if (me.work?.node === node && node) return;
     stopWork();
     stopCraft();
+    me.landing = null;
     me.goal = { up, node };
     me.stuck = 0;
   };
@@ -1303,10 +1525,10 @@ async function init() {
 
     const far = farness();
     // 절벽을 뛰어내릴 때 화면이 덜컥하지 않게 천천히 따라간다.
-    const level = (launching && mix(me.ground, seaAt(me.craft.up, clock), 0.6)) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
+    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
     cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
     const { ground } = cam;
-    here.copy(cam.up).multiplyScalar(ground + BODY * 0.9);
+    here.copy(cam.up).multiplyScalar(ground + BODY * (0.9 + 1.5 * uniforms.uAloft.value));
     const pitch = THREE.MathUtils.degToRad(mix(cam.pitch, 89.9, ease(0, 0.75, far)));
     camera.position.copy(here).addScaledVector(cam.up, Math.sin(pitch) * cam.away).addScaledVector(cam.north, -Math.cos(pitch) * cam.away);
     camera.up.copy(cam.north).multiplyScalar(Math.sin(pitch)).addScaledVector(cam.up, Math.cos(pitch));
@@ -1360,14 +1582,27 @@ async function init() {
     object.scale.setScalar(scale);
     const { boat } = game;
     const ride = rideOf();
-    fleet.show(boat?.kind);
+    const { sky } = game;
+    const light = ease(-0.12, 0.2, uniforms.uSun.value.dot(me.up));
+    fleet.show(boat?.kind, sky?.kind);
     if (boat) {
       const rough = reducedMotion ? 0 : ease(ride.calm * 0.44, ride.limit, coastAt(boat.up));
       const [pace, lean] = me.sailing ? [me.pace, me.lean] : [0, 0];
       fleet.place({ ...boat, clock: reducedMotion ? 0 : clock, rough, scale: me.sailing ? scale : BODY, pace, lean, load: ride.hold && !story.on ? store.held() / ride.hold : 0 });
     }
-    fleet.wake(boat?.kind, me.up, me.forward, me.sailing ? moved : 0, seconds, clock, ease(-0.12, 0.2, uniforms.uSun.value.dot(me.up)));
-    if (me.sailing) {
+    fleet.wake(boat?.kind, me.up, me.forward, me.sailing ? moved : 0, seconds, clock, light);
+    if (sky) {
+      fleet.float({
+        ...sky, high: me.flying ? me.air : heightAt(sky.up), clock: reducedMotion ? 0 : clock, scale: me.flying ? scale : BODY, wind: wind.way, night: 1 - light,
+        pace: me.flying ? me.pace : 0, fire: me.flying ? (me.landing ? 0.25 : 0.55 + 0.45 * clamp01((airOver(me.up) - me.air) / (4 * BODY))) : 0,
+      });
+    }
+    if (me.flying) {
+      const basket = fleet.objectOf(sky.kind);
+      object.position.set(0, RIDES[sky.kind].deck, RIDES[sky.kind].stand).applyMatrix4(basket.matrixWorld);
+      object.quaternion.copy(basket.quaternion);
+      me.ground = object.position.length();
+    } else if (me.sailing) {
       object.position.set(0, ride.deck, ride.stand).applyMatrix4(fleet.objectOf(boat.kind).matrixWorld);
       object.quaternion.copy(fleet.objectOf(boat.kind).quaternion);
       me.ground = object.position.length();
@@ -1377,30 +1612,35 @@ async function init() {
       object.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(me.up, me.forward), me.up, me.forward));
     }
     uniforms.uWalker.value.copy(object.position);
-    const pose = (me.work && gatherOf(me.work.node).pose) || (me.craft && 'craft') || (me.sailing && ride.pose) || (me.show && 'show') || null;
+    const pose = (me.work && gatherOf(me.work.node).pose) || (me.craft && 'craft') || (me.sailing && ride.pose) || (me.flying && RIDES[sky.kind].pose) || (me.show && 'show') || null;
     if (me.show) {
       me.show.left -= seconds;
       if (me.show.left < 0 || moved) me.show = null;
     }
-    walker.animate({ moved: me.sailing ? me.pace * ride.speed * seconds : moved / BODY, pose, beat: me.work?.beat || me.craft?.beat || 0, clock, seconds, holding: me.show?.id });
+    walker.animate({ moved: (me.sailing && me.pace * ride.speed * seconds) || (me.flying ? 0 : moved / BODY), pose, beat: me.work?.beat || me.craft?.beat || 0, clock, seconds, holding: me.show?.id });
     uniforms.uAfloat.value += ((me.sailing ? 1 : 0) - uniforms.uAfloat.value) * follow(6, seconds);
     if (!me.sailing && uniforms.uAfloat.value < 0.01) uniforms.uAfloat.value = 0;
+    uniforms.uAloft.value += ((me.flying ? 1 : 0) - uniforms.uAloft.value) * follow(2.5, seconds);
+    gusts.update({ at: object.position, up: me.up, way: wind.way, on: me.flying && !me.landing && !story.on && !reducedMotion && cam.away < LIFE.reach, light, seconds });
     const far = cam.away > LIFE.reach * 1.5;
     $('here').hidden = !far || story.on;
     if (far) {
       spare.copy(me.up).multiplyScalar(me.ground + object.scale.x * 1.1).project(camera);
       $('here').style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height - 8}px) translate(-50%, -100%)`;
     }
-    // 매어둔 뗏목. 내 자리와 글자가 겹치면 뺀다.
-    let mark = false;
-    if (far && !story.on && boat && !me.sailing && boat.up.dot(cam.up) > 0.5) {
-      $('moored').textContent = `내 ${ride.name}`;
-      const [x, y] = [spare.x, spare.y];
-      spare.copy(boat.up).multiplyScalar(RADIUS + BODY * 2).project(camera);
-      mark = Math.hypot((spare.x - x) * width, (spare.y - y) * height) > 170;
-      $('moored').style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height - 8}px) translate(-50%, -100%)`;
-    }
-    $('moored').hidden = !mark;
+    // 두고 온 탈것. 내 자리나 다른 탈것과 글자가 겹치면 뺀다.
+    const taken = [[spare.x, spare.y]];
+    [['moored', boat, me.sailing], ['landed', sky, me.flying]].forEach(([id, parked, used]) => {
+      let mark = false;
+      if (far && !story.on && parked && !used && parked.up.dot(cam.up) > 0.5) {
+        $(id).textContent = `내 ${RIDES[parked.kind].name}`;
+        spare.copy(parked.up).multiplyScalar(RADIUS + BODY * 2).project(camera);
+        mark = taken.every(([x, y]) => Math.hypot((spare.x - x) * width, (spare.y - y) * height) > 170);
+        if (mark) taken.push([spare.x, spare.y]);
+        $(id).style.transform = `translate(${(spare.x / 2 + 0.5) * width}px, ${(0.5 - spare.y / 2) * height - 8}px) translate(-50%, -100%)`;
+      }
+      $(id).hidden = !mark;
+    });
     ring.material.color.set(me.plan?.why ? '#ff7a68' : '#fff6d8');
     if (me.plan) {
       const { id, up } = me.plan;
@@ -1481,6 +1721,7 @@ async function init() {
       growTrees();
     } else if (game.playing && !$('ask').open && !$('raze').open && cam.start > 0.6) {
       moved = move(seconds);
+      blow();
       hop(seconds);
       work(seconds);
       craft(seconds);
@@ -1497,7 +1738,7 @@ async function init() {
       }
       sinceSave += seconds;
       if (sinceSave > 8) save();
-      game.tally[me.sailing ? 'sail' : 'walk'] += (moved / RADIUS) * EARTH_KM;
+      game.tally[(me.sailing && 'sail') || (me.flying && 'fly') || 'walk'] += (moved / RADIUS) * EARTH_KM;
       if (lastSpot.distanceTo(me.up) * RADIUS > FILM.step) step(0);
       if (game.months >= WHOLE && cam.start === 1 && !me.craft && !me.work && !me.hop) look();
     }
@@ -1536,7 +1777,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet };
+  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wind };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

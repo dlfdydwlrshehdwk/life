@@ -33,6 +33,10 @@ const RECIPES = {
     group: 'ride', name: '돛단배', called: '돛단배를', effect: '먼바다도 빠르게 건너고 짐을 20개 더 실어요', needs: { wood: 14, tatami: 4 }, months: 4, takes: '넉 달', seconds: 6,
     icon: '<path d="M13.500 2v18" stroke="#7a4d2b" stroke-width="2"/><path d="M6 5h15v12H6z" fill="#d8c98f"/><path d="M6 9h15M6 13h15" stroke="#6f8450" stroke-width="1.500"/><path d="M14 1l6 1.500-6 1.500z" fill="#d8443a"/><path d="M2 18l4 2h14l6-3-4 8H7z" fill="#b17b42"/><path d="M2 18l4 2h14l6-3-1 2.500-5 2.500H6l-3.500-2z" fill="#7a4d2b"/>',
   },
+  balloon: {
+    group: 'ride', name: '열기구', called: '열기구를', effect: '바람을 타고 산과 바다를 넘어요', needs: { silk: 8, wood: 4 }, months: 4, takes: '넉 달', seconds: 6,
+    icon: '<path d="M14 1c6 0 9 4 9 9 0 4-3 7-6 9h-6c-3-2-6-5-6-9 0-5 3-9 9-9z" fill="#d8443a"/><path d="M14 1c2.500 0 4 4 4 9s-1.500 7-2.500 9h-3C11.500 17 10 15 10 10s1.500-9 4-9z" fill="#f0c65c"/><path d="M11.500 19.500 12 23M16.500 19.500 16 23" stroke="#8a5c34"/><path d="M11 22.500h6V27h-6z" fill="#b98a4c"/><path d="M11 22.500h6V24h-6z" fill="#8a5c34"/>',
+  },
   cabin: {
     group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
     icon: '<path d="M5 13h18v11H5z" fill="#b98449"/><path d="M5 17h18M5 20.500h18" stroke="#8a5c34"/><path d="M2 14 14 4l12 10z" fill="#7f5a3a"/><path d="M12 17h5v7h-5z" fill="#5f4129"/>',
@@ -113,9 +117,9 @@ function buildStore({ game, size, room, near }) {
 }
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
-// ride() → 지금 가진 배의 종류, make(이름), drop(물건), moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
+// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것인지, make(이름), drop(물건), moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
 // 돌려주는 것: { refresh, toggle, close, enough(이름) }
-function buildPack({ game, size, store, locked, blocked, ride, make, drop, moved, note, closed }) {
+function buildPack({ game, size, store, locked, blocked, ride, has, make, drop, moved, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { carried, have } = store;
@@ -214,7 +218,7 @@ function buildPack({ game, size, store, locked, blocked, ride, make, drop, moved
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id); });
     find('room').textContent = `${full ? '가방이 꽉 찼어요' : '가방'} ${total}/${size},${open ? ` 짐칸 ${store.held()}/${store.room()},` : ''} 돈 ${game.money}냥`;
     find('room').classList.toggle('full', full);
-    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && ride() !== id));
+    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;
 
     find('packRoom').textContent = `가방 ${total}/${size}`;
@@ -252,7 +256,7 @@ function buildPack({ game, size, store, locked, blocked, ride, make, drop, moved
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);
       button.classList.toggle('main', !why);
-      button.textContent = why || (['home', 'decor'].includes(group) && '자리 고르기') || (ride() === id ? '새로 만들기' : '만들기');
+      button.textContent = why || (['home', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
     });
   }

@@ -1,7 +1,7 @@
 // 인생 이야기: 살아온 일을 적어두고, 되감아 보여주고, 칭호를 붙인다.
 //
 // 이야기(log)는 일어난 순서대로 { m 시작하고 지난 달, k 무슨 일, … }를 쌓은 목록이다.
-//   walk 지나간 자리 { up, at 일을 한 자리면 1 }   cut 베거나 캔 것 { id }      tool 만든 도구 { id }
+//   walk 지나간 자리 { up, at 일을 한 자리면 1, by 날고 있었으면 그 탈것 }   cut 베거나 캔 것 { id }      tool 만든 도구 { id }
 //   home 지은 것 { no, kind, up, way, land }        raze 허문 것 { no }          land 처음 간 나라 { name }
 //   tree 심은 나무 { no, kind, up }                  fell 다시 벤 심은 나무 { no }  help 들어준 부탁 { id 마을 }
 
@@ -79,7 +79,7 @@ function lifeOf({ log, home, homes, trees, tally }) {
   const houses = homes.filter(({ kind }) => RECIPES[kind].group === 'home');
   const count = (kind) => homes.filter((item) => item.kind === kind).length;
   const facts = {
-    houses: houses.length, trees, helps: many('help'), cuts: many('cut'), earned: tally.earned, walk: tally.walk, sail: tally.sail,
+    houses: houses.length, trees, helps: many('help'), cuts: many('cut'), earned: tally.earned, walk: tally.walk, sail: tally.sail, fly: tally.fly || 0,
     lands: new Set([home, ...log.filter(({ k }) => k === 'land').map(({ name }) => name)]).size,
     abroad: new Set(houses.map((item) => item.home).filter((name) => name !== home)).size,
     flowers: count('flowers'), towers: count('tower'),
@@ -94,7 +94,7 @@ function lifeOf({ log, home, homes, trees, tally }) {
     [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '이웃을 도운'],
   ], (facts.houses && '보금자리를 지은') || (facts.trees && '나무를 심은') || '바람처럼 산');
   const job = best([
-    [facts.sail / 15000, '항해사'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'],
+    [facts.sail / 15000, '항해사'], [facts.fly / 15000, '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'],
   ], (facts.lands > 1 && '나그네') || '몽상가');
   return { ...facts, name: `${deed} ${job}` };
 }
@@ -104,7 +104,7 @@ function showFacts(list, life) {
   const comma = (n) => Math.round(n).toLocaleString('ko-KR');
   list.replaceChildren(...[
     ['지은 집', `${life.houses}채`], ['심은 나무', `${life.trees}그루`], ['들어준 부탁', `${life.helps}번`],
-    ['다녀온 나라', `${life.lands}곳`], ['여행한 거리', `${comma(life.walk + life.sail)}km`], ['번 돈', `${comma(life.earned)}냥`],
+    ['다녀온 나라', `${life.lands}곳`], ['여행한 거리', `${comma(life.walk + life.sail + life.fly)}km`], ['번 돈', `${comma(life.earned)}냥`],
   ].map(([name, value]) => {
     const cell = document.createElement('div');
     const [label, number] = [document.createElement('dt'), document.createElement('dd')];
@@ -258,6 +258,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       game.villages[item.id] = (game.villages[item.id] || 0) + 1;
       set.villages(game.villages, !now);
     } else if (item.k === 'tool') set.tool(item.id);
+    else if (item.k === 'walk') set.fly(item.by || null);
     if (!now) sayBeat(beat);
   }
   function change(seconds) {
@@ -279,7 +280,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       me.forward.copy(before);
       me.forward.addScaledVector(me.up, -me.forward.dot(me.up)).normalize();
     }
-    set.boat();
+    set.boat(seconds);
     return Math.min(moved, BODY * 8 * seconds);
   }
 
@@ -321,7 +322,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     changing = [];
     for (; next < film.beats.length; next += 1) play(film.beats[next], true);
     film.placeAt(film.whole, me.up);
-    set.boat();
+    set.boat(1);
     game.months = end;
     story.turn = turning[1];
     story.year = LIFE.startMonth / 12;

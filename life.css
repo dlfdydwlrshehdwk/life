@@ -143,11 +143,12 @@ canvas:focus-visible { outline: none; }
 .amount button:disabled { opacity: .4; cursor: default; }
 .amount input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--sun); cursor: pointer; }
 .amount output { min-width: 46px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
-/* 배의 짐칸 */
+/* 배의 짐칸과 창고 */
 .hold { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .hold h3 { font-size: 16px; font-weight: 700; }
-.hold h3 #holdRoom { margin-left: 2px; color: var(--sub); font-size: 15px; font-weight: 500; }
+.hold h3 span { margin-left: 2px; color: var(--sub); font-size: 15px; font-weight: 500; }
 .hold p { color: var(--sub); font-size: 14px; }
+.hold p:empty { display: none; }
 .hold.far .cells { opacity: .45; }
 .hold-ways { display: flex; gap: 6px; margin-top: 10px; }
 .hold-ways button { flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 15px; font-weight: 600; }

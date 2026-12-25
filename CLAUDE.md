@@ -39,11 +39,12 @@
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
 | `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf`, `SHIP_AFTER` |
 | `making.js` | 물건, 제작법, 가방과 짐칸(`buildStore`), 만들기 화면 | `ITEMS`, `RECIPES` |
+| `town.js` | 내 마을: 이웃이 이사 오기, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `NAMES`, `chatOf` |
 | `todos.js` | 다음 할 일: 무엇을 어떤 순서로 권할지 | `TODOS`, `ENDLESS` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `SHARP`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 말 → 철산과 초원 → 마을 → 일터 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 말 → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터 이름표 → 카메라와 빛 → `frame`.
 
 ## 알아둘 것
 
@@ -53,7 +54,9 @@
 
 **동물과 말.** 들판의 동물은 `beasts.list`에 있고 저장하지 않는다. 채집은 나무와 같은 길을 지나고, `beast: true`면 `keeperOf(node)`가 `nature` 대신 `beasts`를 준다(`pick`, `bend`, `drop`, `remove` 이름이 같다). `GATHER`의 `must`는 없으면 아예 못 하는 도구다. 내 말은 `game.horse`(`{ up, way, aboard }`)이고 `RIDES`에는 없다. 타고 있으면 `me.mounted`, 배에 실었으면 `aboard`다. `riding()`은 배와 하늘만 뜻하고 말은 들어가지 않는다. 다른 탈것으로 옮겨 탈 때는 `leaveHorse`, 내려서 할 일은 `dismount(그다음 할 일)`을 쓴다.
 
-**일터.** `RECIPES`의 `group: 'work'`인 건물이다(지금은 대장간뿐). `homes.list`에 집과 같이 있고 집터로는 세지 않는다. 곁에서만 만드는 것은 `at: 'forge'`처럼 적는다. `workOf(종류)`가 가장 가까운 일터, `leftAt(종류)`이 거기서 만들 것이 남았는지, `goToWork(일터, 다음 할 일)`가 일하는 자리까지 돌아서 걸어가기다. `me.goal`에 `then`을 넣으면 다 걸어간 다음 그것을 한다.
+**일터.** `RECIPES`의 `group: 'work'`인 건물이다. 대장간(곁에서 만들기), 재료가 쌓이는 일터(`yields`), 창고(`keeps`) 세 갈래다. `homes.list`에 집과 같이 있고 집터로는 세지 않는다. 곁에서 하는 일은 `useOf(건물)`가 단추 글자를, `useWork(건물)`가 할 일을 정한다. 곁에서만 만드는 것은 `at: 'forge'`처럼 적는다. `workOf(종류)`가 가장 가까운 일터, `leftAt(종류)`이 거기서 만들 것이 남았는지, `goToWork(일터, 다음 할 일)`가 일하는 자리까지 돌아서 걸어가기다. `me.goal`에 `then`을 넣으면 다 걸어간 다음 그것을 한다.
+
+**이웃과 창고.** 목록을 따로 두지 않고 `homes.list`의 건물에 붙여 적는다. 집에는 `folk`(`{ name, from 살던 마을, at 이사 온 때 }`), 일터에는 `stock`(쌓인 개수)과 `part`(만들다 만 것), 창고에는 `bag`. 건물과 같이 저장되고 허물면 같이 사라진다. 다음 이웃이 오는 달만 `game.coming`에 있다. `town.grow(지금 달)`이 흐른 시간만큼 이웃을 부르고 재료를 쌓는다(1초에 네 번, 건물을 다 지었을 때). 누가 어디서 일하는지는 저장하지 않고 이사 온 차례로 그때그때 정한다: `town.crewOf(일터)` → 이웃 집, `town.workBy(집)` → 일터. `walk`와 `door`는 실행 중에만 쓰는 것이라 저장하지 않는다.
 
 **다음 할 일.** `todos.js`에는 순서와 끝나는 조건만 있고, 모자란 재료와 얻는 곳, 화살표는 `life.js`의 `howTo`와 `whereIs`가 정한다. 끝난 일을 따로 저장하지 않고 지금 상태를 보고 그때그때 계산하므로 예전 저장도 맞는다. 저장하는 것은 골라둔 일 `game.pin`뿐이다. `me.goal`(걸어가는 자리)과 헷갈리지 않게 할 일은 `todo`라고 부른다.
 
@@ -61,7 +64,7 @@
 
 **상태.** `game`은 저장되는 것(가방, 돈, 도구, 설계도, 기록), `me`는 캐릭터가 지금 하는 일, `cam`은 카메라, `story`는 되감기다. 지은 집은 `homes.list`에 `mine: true`로 있다.
 
-**배와 짐.** 배는 `game.boat`(`{ kind, up, way }`, 없으면 `null`)이고 값은 `rideOf()`로 읽는다. 모형은 `fleet`이 그린다. 물건을 세거나 쓰거나 넣을 때는 `game.bag`을 바로 고치지 말고 `store`(`have`, `take`, `put`, `free`)를 쓴다. 그래야 짐칸(`game.hold`)까지 같이 센다. `game.bag`에는 물건마다 개수만 적고, 칸은 `STACK`(한 칸에 30개)으로 그때그때 나눠 센다. 남은 자리는 물건마다 다르니 `store.free(물건)`처럼 꼭 물건을 넘긴다. 짓다 만 배는 저장하지 않고 앞의 배로 되돌린다.
+**배와 짐.** 배는 `game.boat`(`{ kind, up, way }`, 없으면 `null`)이고 값은 `rideOf()`로 읽는다. 모형은 `fleet`이 그린다. 물건을 세거나 쓰거나 넣을 때는 `game.bag`을 바로 고치지 말고 `store`(`have`, `take`, `put`, `free`)를 쓴다. 그래야 짐칸(`game.hold`)과 가까운 창고까지 같이 센다. 한 곳만 볼 때는 `'bag'`, `'hold'`, `'depot'`을 넘긴다(`count`, `used`, `room`, `open`, `spare`, `drop`, `move`). 담는 곳을 더하려면 `buildStore`에 넘기는 `boxes()`와 `making.js`의 `BOXES`, `FILL`, `SPEND`에 넣는다. `game.bag`에는 물건마다 개수만 적고, 칸은 `STACK`(한 칸에 30개)으로 그때그때 나눠 센다. 남은 자리는 물건마다 다르니 `store.free(물건)`처럼 꼭 물건을 넘긴다. 짓다 만 배는 저장하지 않고 앞의 배로 되돌린다.
 
 **큰 범선 설계도.** 따로 저장하지 않는다. `game.villages`(마을마다 들어준 부탁 수)에서 `shipPlanOf`가 그때그때 계산하므로 예전 저장도 이미 도운 만큼 채워져 있다.
 
@@ -86,8 +89,8 @@
 
 ## 자주 하는 일
 
-- **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만들고, 특산물이 아니면 `life.js`의 `whereIs`에 얻는 곳을 적는다.
-- **일터 추가:** 건물 추가와 같고 `group: 'work'`로 적는다. `HOME_SIZE`에 `stand`(서는 자리), `craft`(두드리는 자리), 연기가 나면 `smoke`(연기 자리)도 적는다. `stand`는 가운데에서 `size`보다 0.16 넘게 떨어져야 닿는다.
+- **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만들고, 특산물이 아니면 `life.js`의 `whereIs`에 얻는 곳을, `PRICES.worth`에 파는 값을 적는다.
+- **일터 추가:** 건물 추가와 같고 `group: 'work'`로 적는다. `HOME_SIZE`에 `stand`(서는 자리), `craft`(두드리는 자리), 연기가 나면 `smoke`(연기 자리)도 적는다. `stand`는 가운데에서 `size`보다 0.16 넘게 떨어져야 닿는다. 이웃이 일하는 곳이면 `yields`를 적고 `HOME_SIZE`에 `post`(이웃이 서는 자리), `craft`(바라보고 두드리는 자리), `pile`(쌓이는 자리들)을, `town.js`의 `PILE_MODELS`에 쌓이는 모형을, `chatOf`에 이웃이 할 말을 넣는다.
 - **할 일 추가:** `TODOS`에 권할 순서대로 넣는다. 만드는 일은 `make`만 적으면 이름, 재료, 끝나는 조건이 저절로 나온다. 집이나 도구를 새로 넣으면 여기에도 넣는다.
 - **동물 추가:** `BEASTS`에 값, `BEAST_MODELS`에 모형(`neck`과 `hips`가 관절), `GATHER`에 같은 이름으로 얻는 것을 넣고 `beastAt`에 사는 곳을 적는다.
 - **먼 나라 마을 추가:** `COUNTRIES`에 `far: true`로 특산물·값·집, `VILLAGES`의 맨 뒤에 자리, `ITEMS`에 특산물, `homes.js`의 `FOLK`와 `HATS`에 옷, 그리고 아래의 건물 추가를 한다. 나라 이름은 `COUNTRY_SHAPES`에 있는 15곳이어야 화면에 나온다. 순서를 바꾸면 부탁이 바뀐다. 큰 범선은 땅에서 22km쯤 떨어져야 지나가서 홍해로는 못 들어간다.
@@ -101,8 +104,9 @@
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, story, relics, pack, store, fleet, beasts, wind, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, town, story, relics, pack, store, fleet, beasts, wind, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
+  - 이웃 부르기: 집 두 채와 일터를 지은 뒤 `L.game.months += 1.6`. 쌓인 것 보기: `L.town.works().map((w) => w.stock)`
   - 되감기와 엔딩 보기: `L.look()` 또는 `L.game.months = 780`. 끝까지 보고 '다시 태어나기'를 누르면 하던 인생이 지워진다.
 - 고친 뒤에는 최소한 이것을 본다.
   1. 시작 화면이 깨끗한지(지구 둘레에 이상한 것이 없는지)

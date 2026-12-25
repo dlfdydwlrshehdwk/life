@@ -29,7 +29,7 @@ const VILLAGES = {
 };
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
-const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7 } };
+const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7, cloth: 6 } };
 const PLAN_AFTER = 3; // 부탁을 이만큼 들어주면 설계도를 준다.
 const FAR_PLAN_AFTER = 2; // 먼 나라는 한 번 가서 받아 올 수 있게 덜 시킨다.
 const planAfter = (home) => (COUNTRIES[home].far ? FAR_PLAN_AFTER : PLAN_AFTER);
@@ -203,7 +203,7 @@ function buildTalk({ game, store, deal, give, closed }) {
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
-    find('talkMoney').textContent = `내 돈 ${game.money}냥${store.open() ? ', 짐칸도 써요' : ''}`;
+    find('talkMoney').textContent = `내 돈 ${game.money}냥${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
     find('talkText').textContent = `${text} ${ITEMS[item].name} ${n}개를 가져다줄래요?`;
     find('talkNeed').innerHTML = `${svgOf(ITEMS[item].icon)}<span>${Math.min(store.have(item), n)}/${n}</span>`;
     find('talkNeed').classList.toggle('short', store.have(item) < n);

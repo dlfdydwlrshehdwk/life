@@ -31,8 +31,9 @@
 | `daylight.js` | 낮밤, 해와 달 | `NIGHT_LOOK` |
 | `clouds.js` | 구름 | `CLOUD_LOOK` |
 | `earth.js` | 땅, 바다, 땅 높이(`heightAt`), 해안까지 거리(`coastAt`), 계절과 안개 셰이더(`shadeWorld`) | `EARTH_LOOK` |
-| `nature.js` | 나무·바위·샘·산, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER` |
-| `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS` |
+| `nature.js` | 나무·바위·샘·산·철광맥, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER`, `IRON` |
+| `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
+| `beasts.js` | 동물 모형과 움직임, 야생마 초원, 내 말 | `HERD_LOOK`, `BEASTS`, `PLAINS`, `HORSE` |
 | `homes.js` | 집과 꾸밀 거리 모형, 놓기, 멀리서 크게 그리기, 유적 | `HOME_MODELS`, `HOME_SIZE` |
 | `rides.js` | 탈것마다의 값과 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
@@ -41,13 +42,15 @@
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 마을 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 말 → 철산과 초원 → 마을 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
 
 ## 알아둘 것
 
 **크기.** 지구 반지름은 `RADIUS`(0.4624), 사람 키는 `BODY`(0.0005). 새 모형은 사람 키를 1로, 바닥을 원점으로, 앞(문)을 +Z로 만들고 게임에서 `BODY`를 곱한다. 산만 예외다. 키 1은 실제 지구로 약 6.9km다.
 
 **자리.** 위치는 지구 중심에서 그 자리를 향하는 길이 1짜리 벡터 `up`으로 적는다. `direction(위도, 경도)`로 만들고 `spotOf(up)`으로 되돌린다. `heightAt(up)`이 0이면 바다다.
+
+**동물과 말.** 들판의 동물은 `beasts.list`에 있고 저장하지 않는다. 채집은 나무와 같은 길을 지나고, `beast: true`면 `keeperOf(node)`가 `nature` 대신 `beasts`를 준다(`pick`, `bend`, `drop`, `remove` 이름이 같다). `GATHER`의 `must`는 없으면 아예 못 하는 도구다. 내 말은 `game.horse`(`{ up, way, aboard }`)이고 `RIDES`에는 없다. 타고 있으면 `me.mounted`, 배에 실었으면 `aboard`다. `riding()`은 배와 하늘만 뜻하고 말은 들어가지 않는다. 다른 탈것으로 옮겨 탈 때는 `leaveHorse`, 내려서 할 일은 `dismount(그다음 할 일)`을 쓴다.
 
 **시간.** `game.months`가 태어난 뒤 지난 달 수다. 걷거나 배나 열기구로 움직이거나 일할 때만 흐른다. 큰일은 `RECIPES`의 `months`만큼 한꺼번에 흐른다.
 
@@ -61,9 +64,10 @@
 
 **저장.** `localStorage`의 `life-globe-2`(지금 인생)와 `life-globe-relics`(유적). 저장할 내용은 `packLife()`가 모으고 `begin(나라, 저장)`이 되살린다.
 - 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다.
+- 철광맥은 번호가 밀리지 않게 맨 뒤에 놓는다. 새 자연물도 이렇게 뒤에 붙이면 예전 저장이 이어진다. `IRON`의 자리나 개수, 순서를 바꾸면 캔 광맥이 어긋난다(나무는 괜찮다).
 - 벤 나무는 번호로 저장한다. `NATURE_LOOK`의 개수, 나무를 놓는 순서, `RANGES`를 바꾸면 번호가 달라지므로 `SAVE_KEY`의 숫자를 올려야 하고, 그러면 하던 인생이 사라진다. 꼭 필요할 때만, 먼저 물어보고 한다.
 
-**기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다. 날아간 걸음(`walk`)에는 `by: 'balloon'`처럼 탈것 이름이 붙는다.
+**기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다. 날아간 걸음(`walk`)에는 `by: 'balloon'`처럼 탈것 이름이, 말을 탄 걸음에는 `by: 'horse'`가 붙는다.
 
 **되감는 동안(`story.on`).** 실제 `game`과 지구를 바꿔가며 보여준다. 그래서 이때는 저장과 조작을 막는다. 끝나면 다시 태어나는 길뿐이라 되돌리지 않는다. 새 조작이나 화면 글자를 더하면 `story.on`일 때 빠지게 한다.
 
@@ -72,9 +76,11 @@
 ## 자주 하는 일
 
 - **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만든다.
+- **동물 추가:** `BEASTS`에 값, `BEAST_MODELS`에 모형(`neck`과 `hips`가 관절), `GATHER`에 같은 이름으로 얻는 것을 넣고 `beastAt`에 사는 곳을 적는다.
+- **먼 나라 마을 추가:** `COUNTRIES`에 `far: true`로 특산물·값·집, `VILLAGES`의 맨 뒤에 자리, `ITEMS`에 특산물, `homes.js`의 `FOLK`와 `HATS`에 옷, 그리고 아래의 건물 추가를 한다. 나라 이름은 `COUNTRY_SHAPES`에 있는 15곳이어야 화면에 나온다. 순서를 바꾸면 부탁이 바뀐다. 큰 범선은 땅에서 22km쯤 떨어져야 지나가서 홍해로는 못 들어간다.
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다.
 - **집 모형의 틈:** 면은 앞쪽만 그려서, 막히지 않은 모형은 옆이나 뒤에서 뜯겨 보인다. 세모 지붕은 `gable`, 기와지붕은 `kit.tileRoof`를 쓰면 속이 막힌다. 새 모형은 사방에서 돌려 보고 확인한다.
-- **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`, 화면에는 `making.js`의 `marks`에 이름을 넣는다.
+- **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`, 몸에 지니는 자리는 `TOOL_REST`에 넣는다. 아래 줄에는 저절로 나온다.
 - **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 같은 길에 더 좋은 것이 있으면 앞의 것은 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다. 배 옆면은 `hullOf(단면들)`로 만들고, 조각 이름을 `'sail'`, `'flag'`, `'rudder'`, `'cargo'`, `'lamp'`로 주면 돛은 부풀고 깃발은 날리고 짐은 실은 만큼 나타나고 등은 밤에 켜진다. 큰 배는 `wide`(땅에서 떨어지는 거리)보다 `board`가 넉넉히 커야 내리고 탈 수 있다.
 - **하늘길 탈것 추가:** 배와 같고 `path: 'sky'`로 적는다. 값은 `speed`(제힘), `wind`(바람에 밀리는 힘), `high`(나는 높이), `calm`·`limit`(바다로 나갈 수 있는 끝, 도)이다. `speed`가 `wind`보다 커야 맞바람에도 나아간다. 열기구만 아는 글자가 몇 군데 있다(`life.js`의 '열기구가 있는 자리예요', '불씨가 모자라서', 바람 안내). 헬리콥터를 넣을 때 같이 고친다.
 
@@ -82,7 +88,7 @@
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, story, relics, pack, store, fleet, wind, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, story, relics, pack, store, fleet, beasts, wind, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
   - 되감기와 엔딩 보기: `L.look()` 또는 `L.game.months = 780`. 끝까지 보고 '다시 태어나기'를 누르면 하던 인생이 지워진다.
 - 고친 뒤에는 최소한 이것을 본다.

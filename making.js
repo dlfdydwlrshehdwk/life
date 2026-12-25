@@ -8,7 +8,14 @@ const ITEMS = {
   seed: { name: '씨앗', icon: '<ellipse cx="14" cy="18" rx="6" ry="7" fill="#9b7650"/><ellipse cx="12" cy="16" rx="2" ry="3.500" fill="#c4a074"/><path d="M14 12c0-6 4-8 9-8 0 6-4 9-9 8z" fill="#6fb04f"/>' },
   tile: { name: '기와', icon: '<path d="M4 20c0-8 4-13 10-13s10 5 10 13h-4c0-5-2-8-6-8s-6 3-6 8z" fill="#5d6876"/><path d="M4 20c0-8 4-13 10-13v5c-4 0-6 3-6 8z" fill="#7d8998"/>' },
   tatami: { name: '다다미', icon: '<path d="m3 15 12-8 10 6-12 9z" fill="#c9cf86"/><path d="m3 15 10 7v3L3 18z" fill="#4f7d4a"/><path d="m25 13-12 9v3l12-9z" fill="#3f6a3d"/><path d="m8 12 10 6" stroke="#a9b065"/>' },
+  iron: { name: '철광석', icon: '<path d="m3 20 4-10 8-4 8 5 2 8-5 6H8z" fill="#7d4a37"/><path d="m7 10 8-4 8 5-9 4z" fill="#a8664a"/><path d="m9 17 4-3 3 4-4 3z" fill="#8d9cb0"/><path d="m17 14 4-1 1 4-4 1z" fill="#5c6676"/>' },
+  hide: { name: '가죽', icon: '<path d="M8 3c2 2 10 2 12 0l1 5 4 1-2 5 2 6-5 1-2 4c-2-1-6-1-8 0l-2-4-5-1 2-6-2-5 4-1z" fill="#b5793f"/><path d="M10 7c2 1 6 1 8 0l1 6-1 7c-2-1-6-1-8 0l-1-7z" fill="#d6a567"/>' },
   silk: { name: '비단', icon: '<path d="M6 6h13v14H6z" fill="#d8443a"/><path d="M6 6h4v14H6z" fill="#b8332b"/><path d="M19 9c4 0 5 3 4 6s0 6 2 8c-5 1-9-1-9-6z" fill="#ee6a55"/><path d="M12 10h5M12 14h5" stroke="#ffd45e" stroke-width="1.500"/>' },
+  carpet: { name: '융단', icon: '<path d="M4 6h20v16H4z" fill="#a8323a"/><path d="M6.500 8.500h15v11h-15z" fill="none" stroke="#f0c65c" stroke-width="1.500"/><path d="m14 9.500 5 4.500-5 4.500L9 14z" fill="#2f7fa8"/><path d="m14 12 2 2-2 2-2-2z" fill="#f3e3c0"/><path d="M4 6v16M24 6v16" stroke="#f3e3c0" stroke-width="2" stroke-dasharray="1.500 1.500"/>' },
+  marble: { name: '대리석', icon: '<path d="m3 11 11-6 11 5-11 6z" fill="#ffffff"/><path d="m3 11 11 5v8L3 18z" fill="#d9d5cc"/><path d="m25 10-11 6v8l11-7z" fill="#bcb8b0"/><path d="M8 10c3-1 5 1 9-1M6 15c2 1 3 3 6 4M17 19c2-2 4-2 6-5" fill="none" stroke="#8f9aa8"/>' },
+  papyrus: { name: '파피루스', icon: '<path d="M7 5h13v17H7z" fill="#e2cd8f"/><path d="M9 5v17M12 5v17M15 5v17M18 5v17" stroke="#cbb271"/><path d="M5 3h17a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4zM5 21h17a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4z" fill="#b89a55"/><path d="M10 11h7M10 14h5M10 17h7" stroke="#7a4d2b" stroke-width="1.500"/>' },
+  glass: { name: '색유리', icon: '<path d="M5 25V13a9 9 0 0 1 18 0v12z" fill="#3d3a40"/><path d="M7 23v-6h6v6z" fill="#3f7fc4"/><path d="M15 23v-6h6v6z" fill="#d8443a"/><path d="M7 15v-2a7 7 0 0 1 6-7v9z" fill="#e8a83a"/><path d="M21 15v-2a7 7 0 0 0-6-7v9z" fill="#46a06a"/>' },
+  alpaca: { name: '알파카 털', icon: '<circle cx="14" cy="15" r="10" fill="#e9d3ae"/><path d="M5 12c5-3 13-3 18 1M4.500 17c6-4 14-3 19 1M8 23c1-7 4-13 9-17M15 25c0-7 2-12 6-16" fill="none" stroke="#c79f6a" stroke-width="1.500"/><path d="M21 22c2 2 4 1 5-1" fill="none" stroke="#c79f6a" stroke-width="2" stroke-linecap="round"/>' },
 };
 const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="14" cy="14" r="8" fill="#f0c65c"/><path d="M11 11h6v6h-6z" fill="#8a6420"/>';
 const nameOf = (id) => ITEMS[id]?.name || '돈';
@@ -24,6 +31,14 @@ const RECIPES = {
   pick: {
     group: 'tool', name: '돌곡괭이', called: '돌곡괭이를', effect: '돌을 더 빨리 캐고 하나 더 얻어요', needs: { wood: 3, stone: 3 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<path d="M5 24 17 9l3 2L8 26z" fill="#a9763f"/><path d="M6 6c8-4 17 1 19 12-4-6-8-9-13-9z" fill="#a4a7ab"/><path d="M6 6c8-4 17 1 19 12-3-7-9-11-19-12z" fill="#d3d6d9"/>',
+  },
+  knife: {
+    group: 'tool', name: '쇠칼', called: '쇠칼을', effect: '동물을 잡아 가죽을 얻어요', needs: { iron: 3, wood: 2 }, months: 1, takes: '한 달', seconds: 3,
+    icon: '<path d="M4 25 10 17l3 3-7 6z" fill="#8a5c34"/><path d="m9 15 6 6-2 1-5-5z" fill="#e6d3a4"/><path d="M11 17C14 10 19 5 25 3c0 7-4 13-11 17z" fill="#a9b4c0"/><path d="M11 17C14 10 19 5 25 3 21 9 18 14 12.500 18.500z" fill="#e3e8ec"/>',
+  },
+  saddle: {
+    group: 'tool', name: '안장', called: '안장을', effect: '들판의 야생마를 길들여 탈 수 있어요', needs: { hide: 6, wood: 2, iron: 2 }, months: 1.5, takes: '한 달 반', seconds: 3.4,
+    icon: '<path d="M3 9c4 5 14 5 19-2 2 0 3 2 2 4-2 3-3 5-3 8H8c0-4-3-6-5-7z" fill="#9a5a2c"/><path d="M3 9c4 5 14 5 19-2l1 1c-5 7-16 7-20 3z" fill="#c98548"/><path d="M12 18h5l-1 5h-3z" fill="#7a4322"/><path d="M11.500 23h6v3h-6z" fill="none" stroke="#a9b4c0" stroke-width="1.500"/>',
   },
   raft: {
     group: 'ride', name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,
@@ -60,6 +75,26 @@ const RECIPES = {
   pavilion: {
     group: 'home', name: '중국 전통집', called: '중국 전통집을', effect: '붉은 기둥에 이층 지붕', needs: { wood: 8, silk: 6, money: 60 }, months: 6, takes: '여섯 달', seconds: 5.6, plan: '중국',
     icon: '<path d="M6 17h16v7H6z" fill="#c2543c"/><path d="M1 15c4 0 5-2 6-4h14c1 2 2 4 6 4l-2 3H3z" fill="#c98f33"/><path d="M9 8h10v3H9z" fill="#c2543c"/><path d="M5 7c3 0 4-2 5-4h8c1 2 2 4 5 4l-1 2H6z" fill="#dda640"/><path d="M12 19h4v5h-4z" fill="#6e2219"/>',
+  },
+  madrasa: {
+    group: 'home', name: '우즈베크 전통집', called: '우즈베크 전통집을', effect: '하늘색 타일과 둥근 지붕', needs: { stone: 8, carpet: 6, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '우즈베키스탄',
+    icon: '<path d="M3 14h22v11H3z" fill="#dcb97f"/><path d="M8 13c-2-5 3-7 6-11 3 4 8 6 6 11z" fill="#2f9fae"/><path d="M3 13h22v2H3z" fill="#24608f"/><path d="M9 25v-6c0-3 3-4 5-5 2 1 5 2 5 5v6z" fill="#ecd3a0"/><path d="M11 25v-5c0-2 2-3 3-3.500 1 .5 3 1.500 3 3.500v5z" fill="#6b4c34"/>',
+  },
+  haveli: {
+    group: 'home', name: '인도 전통집', called: '인도 전통집을', effect: '정자를 얹은 흰 대리석 이층집', needs: { stone: 6, marble: 8, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '인도',
+    icon: '<path d="M3 16h22v9H3z" fill="#f3eee4"/><path d="M6 10h16v5H6z" fill="#e2d8c6"/><path d="M2 15h24v1.500H2zM5 9h18v1.500H5z" fill="#c97b5c"/><path d="M10 8c0-3 3-3 4-6 1 3 4 3 4 6z" fill="#ffffff"/><path d="M6 25v-4a2 2 0 0 1 4 0v4zM12 25v-5a2 2 0 0 1 4 0v5zM18 25v-4a2 2 0 0 1 4 0v4z" fill="#8a4a38"/>',
+  },
+  nile: {
+    group: 'home', name: '이집트 전통집', called: '이집트 전통집을', effect: '파피루스 기둥과 지붕 위 그늘막', needs: { stone: 8, papyrus: 6, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '이집트',
+    icon: '<path d="m4 25 2-14h16l2 14z" fill="#cf9f66"/><path d="M5 9h18v2H5z" fill="#2f8f8a"/><path d="M8 4h12v2H8z" fill="#c9b974"/><path d="M9 6v3M19 6v3" stroke="#8a5c34" stroke-width="1.500"/><path d="M11.500 17h5v8h-5z" fill="#6b4c34"/><path d="M8 25v-8M20 25v-8" stroke="#6f9a58" stroke-width="2"/>',
+  },
+  maison: {
+    group: 'home', name: '프랑스 전통집', called: '프랑스 전통집을', effect: '색유리 창에 가파른 지붕', needs: { wood: 10, glass: 6, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '프랑스',
+    icon: '<path d="M5 14h18v11H5z" fill="#f2e6cf"/><path d="m2 15 6-12h12l6 12z" fill="#5a6480"/><path d="M5 15v10M23 15v10M5 19h18M5 25l5-6M23 25l-5-6" stroke="#6a4630" stroke-width="1.500"/><path d="M11 19h3v6h-3z" fill="#3f7fc4"/><path d="M14 19h3v6h-3z" fill="#d8443a"/>',
+  },
+  andes: {
+    group: 'home', name: '페루 전통집', called: '페루 전통집을', effect: '맞물린 돌벽과 알록달록한 천', needs: { stone: 12, alpaca: 6, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '페루',
+    icon: '<path d="M5 15h18v10H5z" fill="#a29a8c"/><path d="M5 18.500h18M5 22h18M10 15v3.500M17 18.500V22M9 22v3" stroke="#7d7568"/><path d="M2 16 14 4l12 12z" fill="#c2a05a"/><path d="M12 25l.6-7h3l.6 7z" fill="#4d3524"/><path d="M18 18h4v5h-4z" fill="#c8323c"/><path d="M18 20h4" stroke="#e8a02e" stroke-width="1.500"/>',
   },
   round: {
     group: 'decor', name: '벚나무', called: '벚나무를', effect: '봄에 꽃이 피고 가을에 물들어요', needs: { seed: 1, water: 1 }, months: 0.1, takes: '며칠', seconds: 1.6, size: 0.6,
@@ -160,7 +195,7 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
 
   // 아래에 늘 보이는 줄
   const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name} <b></b><small></small></span>`)]));
-  const marks = Object.fromEntries(['axe', 'pick'].map((id) => {
+  const marks = Object.fromEntries(Object.keys(RECIPES).filter((id) => RECIPES[id].group === 'tool').map((id) => {
     const line = add(find('items'), `${svgOf(RECIPES[id].icon)}<span>${RECIPES[id].name}</span>`);
     line.className = 'tool';
     return [id, line];

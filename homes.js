@@ -148,6 +148,171 @@ const HOME_MODELS = {
       kit.beam([x, 1.2, 1.42], [x, 1.5, 1.3], 0.03, '#5b2a1c');
     });
   },
+  // 우즈베크 전통집: 모랫빛 벽에 하늘색 타일과 둥근 지붕
+  madrasa(kit) {
+    const [sand, pale, blue, deep] = ['#dcb97f', '#ecd3a0', '#2f9fae', '#24608f'];
+    kit.box(3.7, 0.5, 3, 0, -0.4, 0, '#b39b74');
+    kit.box(3.2, 1.35, 2.3, 0, 0.1, -0.15, sand);
+    kit.box(3.3, 0.14, 2.4, 0, 1.42, -0.15, blue);
+    // 앞에 높이 선 아치문
+    kit.box(1.62, 2.02, 0.34, 0, 0.1, 0.98, pale);
+    kit.archWall(1.62, 2.02, 0.16, 0.94, 1.5, pale, '#6b4c34', 0, 0.1, 1.15);
+    kit.box(1.72, 0.12, 0.56, 0, 2.1, 1.07, blue);
+    for (let i = 0; i < 7; i += 1) {
+      [-1, 1].forEach((side) => kit.box(0.17, 0.17, 0.04, side * 0.65, 0.24 + i * 0.255, 1.31, i % 2 ? deep : blue));
+      kit.box(0.17, 0.17, 0.04, (i - 3) * 0.217, 1.86, 1.31, i % 2 ? blue : deep);
+    }
+    kit.box(0.5, 0.86, 0.05, 0, 0.1, 1.2, '#4d3524');
+    [-1.18, 1.18].forEach((x) => windowAt(kit, x, 0.5, 1.02, 0.4, 0.56, deep));
+    [1, -1].forEach((side) => windowAt(kit, side * 1.62, 0.5, -0.15, 0.5, 0.56, deep, (side * Math.PI) / 2));
+    // 하늘색 둥근 지붕
+    kit.tube(0.84, 0.88, 0.36, 0, 1.52, -0.3, pale, 16);
+    for (let i = 0; i < 16; i += 1) kit.box(0.17, 0.17, 0.05, Math.sin(i * 0.3927) * 0.86, 1.62, -0.3 + Math.cos(i * 0.3927) * 0.86, i % 2 ? deep : blue, i * 0.3927);
+    kit.spun([[0.84, 0], [0.98, 0.26], [0.9, 0.66], [0.5, 1.06], [0.12, 1.3], [0.001, 1.4]], 0, 1.86, -0.3, (x, y, z) => (Math.floor((Math.atan2(z, x) / (Math.PI * 2) + 1) * 20) % 2 ? '#38b0bb' : '#2b93a8'), 20, 12);
+    kit.ball(0.07, 0, 3.3, -0.3, '#e8b94a', 7);
+    // 양쪽 탑
+    [-1.5, 1.5].forEach((x) => {
+      kit.tube(0.17, 0.24, 2.3, x, 0.1, 0.95, sand, 10);
+      [0.7, 1.4, 2.1].forEach((y) => kit.tube(0.235 - y * 0.026, 0.245 - y * 0.026, 0.1, x, y, 0.95, blue, 10));
+      kit.tube(0.27, 0.19, 0.16, x, 2.38, 0.95, pale, 10);
+      kit.spun([[0.2, 0], [0.22, 0.1], [0.12, 0.28], [0.001, 0.38]], x, 2.54, 0.95, '#38b0bb', 10, 8);
+    });
+  },
+  // 인도 전통집: 흰 대리석 이층집, 지붕 귀퉁이마다 작은 정자
+  haveli(kit) {
+    const [white, cream, rose, gold] = ['#f3eee4', '#e2d8c6', '#c97b5c', '#d9a53a'];
+    kit.box(3.9, 0.55, 3.1, 0, -0.4, 0, cream);
+    kit.box(1.1, 0.14, 0.45, 0, -0.02, 1.7, '#cfc4b0');
+    kit.box(3.1, 1.12, 2.3, 0, 0.15, 0, white);
+    kit.box(3.4, 0.12, 2.6, 0, 1.25, 0, rose);
+    kit.box(2.6, 0.92, 1.8, 0, 1.36, 0, white);
+    kit.box(3.02, 0.12, 2.2, 0, 2.26, 0, rose);
+    // 아치가 늘어선 앞쪽 회랑
+    [-1.02, 0, 1.02].forEach((x, i) => kit.archWall(1.02, 1.12, 0.13, 0.66, 0.96, white, i === 1 ? '#6e2f22' : '#d8c7a8', x, 0.15, 1.16));
+    [-1.53, -0.51, 0.51, 1.53].forEach((x) => kit.tube(0.075, 0.095, 1.12, x, 0.15, 1.32, cream, 8));
+    [-0.12, 0.12].forEach((x) => kit.ball(0.035, x, 0.62, 1.22, gold, 6));
+    [-0.82, 0, 0.82].forEach((x) => windowAt(kit, x, 1.56, 0.92, 0.42, 0.52, rose));
+    [1, -1].forEach((side) => {
+      windowAt(kit, side * 1.57, 0.5, 0, 0.55, 0.5, rose, (side * Math.PI) / 2);
+      windowAt(kit, side * 1.32, 1.56, 0, 0.5, 0.48, rose, (side * Math.PI) / 2);
+    });
+    // 베란다 난간
+    for (let i = 0; i < 9; i += 1) kit.box(0.07, 0.24, 0.07, (i - 4) * 0.38, 1.37, 1.2, white);
+    kit.box(3.2, 0.06, 0.1, 0, 1.6, 1.2, rose);
+    // 지붕 위의 정자. 가운데가 가장 크다.
+    const kiosk = (x, z, r) => {
+      kit.tube(r * 1.06, r * 1.06, 0.06, x, 2.37, z, cream, 8);
+      for (let i = 0; i < 6; i += 1) kit.tube(0.035, 0.035, r * 1.35, x + Math.cos(i * 1.047) * r * 0.82, 2.42, z + Math.sin(i * 1.047) * r * 0.82, white, 5);
+      const top = 2.42 + r * 1.35;
+      kit.tube(r * 1.16, r * 1.24, 0.06, x, top, z, rose, 12);
+      kit.spun([[r, 0], [r * 1.08, r * 0.3], [r * 0.8, r * 0.78], [r * 0.2, r * 1.12], [0.001, r * 1.25]], x, top + 0.06, z, white, 12, 9);
+      kit.ball(r * 0.13, x, top + 0.08 + r * 1.28, z, gold, 6);
+    };
+    kiosk(0, 0, 0.52);
+    [[-1.12, 0.72], [1.12, 0.72], [-1.12, -0.72], [1.12, -0.72]].forEach(([x, z]) => kiosk(x, z, 0.27));
+  },
+  // 이집트 전통집: 비스듬한 흙벽과 평평한 지붕, 파피루스 기둥
+  nile(kit) {
+    const [mud, light, reed, red, teal] = ['#cf9f66', '#e2bb83', '#c9b974', '#b8492f', '#2f8f8a'];
+    const slope = (w, d, h, x, y, z, color) => kit.add(new THREE.CylinderGeometry(Math.SQRT1_2 * 0.88, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0).scale(w, h, d).toNonIndexed(), color, x, y, z);
+    kit.box(3.9, 0.5, 3.1, 0, -0.4, 0, '#a98a5e');
+    slope(3.4, 2.2, 1.45, 0, 0.1, -0.3, mud);
+    [[0.12, red], [0.1, light], [0.12, teal]].reduce((y, [h, color], i) => {
+      kit.box(3.02 + i * 0.09, h, 1.98 + i * 0.09, 0, y, -0.3, color);
+      return y + h;
+    }, 1.53);
+    kit.box(2.92, 0.03, 1.88, 0, 1.865, -0.3, '#d9b07a');
+    // 지붕 위의 작은 방과 그늘막
+    slope(1.3, 1.1, 0.8, -0.72, 1.86, -0.45, light);
+    kit.box(1.24, 0.1, 1.06, -0.72, 2.66, -0.45, red);
+    windowAt(kit, -0.72, 2.08, 0.03, 0.3, 0.34, teal);
+    [[0.3, 0.42], [1.25, 0.42], [0.3, -0.95], [1.25, -0.95]].forEach(([x, z]) => kit.beam([x, 1.8, z], [x, 2.58, z], 0.07, '#8a5c34'));
+    kit.within([0.78, 2.56, -0.26], 0, 1, () => { for (let i = 0; i < 8; i += 1) kit.box(0.16, 0.07, 1.62, (i - 3.5) * 0.155, 0, 0, i % 2 ? reed : '#b3a25e'); });
+    // 문 앞의 파피루스 기둥과 처마
+    [-1.35, -0.55, 0.55, 1.35].forEach((x) => {
+      kit.tube(0.09, 0.12, 0.92, x, 0.1, 1.2, '#6f9a58', 8);
+      kit.tube(0.115, 0.115, 0.06, x, 0.86, 1.2, red, 8);
+      kit.tube(0.2, 0.09, 0.26, x, 1, 1.2, '#7fae62', 8);
+    });
+    kit.box(3.3, 0.14, 0.72, 0, 1.25, 1, light);
+    for (let i = 0; i < 11; i += 1) kit.box(0.16, 0.1, 0.03, (i - 5) * 0.29, 1.27, 1.37, i % 2 ? teal : red);
+    kit.box(0.62, 0.95, 0.1, 0, 0.1, 0.8, '#6b4c34');
+    kit.box(0.82, 0.12, 0.14, 0, 1.05, 0.79, teal);
+    [-1.02, 1.02].forEach((x) => windowAt(kit, x, 0.55, 0.77, 0.38, 0.42, '#8a5c34'));
+    [1, -1].forEach((side) => windowAt(kit, side * 1.6, 0.6, -0.3, 0.42, 0.42, '#8a5c34', (side * Math.PI) / 2));
+    // 물항아리
+    [[1.72, 0.72, 1], [1.5, 1.42, 0.8]].forEach(([x, z, k]) => kit.spun([[0.09 * k, 0], [0.19 * k, 0.16 * k], [0.17 * k, 0.32 * k], [0.08 * k, 0.42 * k], [0.11 * k, 0.48 * k]], x, 0.06, z, '#a8542f', 10, 8));
+  },
+  // 프랑스 전통집: 나무 뼈대가 드러난 벽, 가파른 지붕, 색유리 창
+  maison(kit) {
+    const [plaster, timber, slate] = ['#f2e6cf', '#6a4630', '#5a6480'];
+    kit.box(3, 0.5, 2.4, 0, -0.42, 0, '#9a9a98');
+    kit.box(2.6, 1.15, 2, 0, 0.08, 0, '#b9b3a5');
+    kit.box(2.78, 0.98, 2.2, 0, 1.2, 0, plaster);
+    [1.18, 2.1].forEach((y) => kit.box(2.88, 0.12, 2.3, 0, y, 0, timber));
+    // 드러난 나무 뼈대
+    [1, -1].forEach((side) => {
+      [-1.38, -0.46, 0.46, 1.38].forEach((x) => kit.box(0.1, 0.94, 0.08, x, 1.22, side * 1.1, timber));
+      [-1, 1].forEach((hand) => kit.beam([hand * 1.32, 1.28, side * 1.11], [hand * 0.54, 2.08, side * 1.11], 0.08, timber));
+      [-1.02, 0, 1.02].forEach((z) => kit.box(0.08, 0.94, 0.1, side * 1.39, 1.22, z, timber));
+      kit.beam([side * 1.4, 1.28, 0.94], [side * 1.4, 2.08, 0.1], 0.08, timber);
+      kit.beam([side * 1.4, 1.28, -0.94], [side * 1.4, 2.08, -0.1], 0.08, timber);
+    });
+    // 색유리: 가운데는 밤에 빛나고 둘레는 알록달록하다.
+    const glass = ['#d8443a', '#3f7fc4', '#46a06a', '#e0a83a', '#9a5fc0'];
+    const pane = (x, y, z, w, h, turn = 0) => kit.within([x, y, z], turn, 1, () => {
+      kit.box(w + 0.12, h + 0.12, 0.14, 0, -0.06, -0.045, timber);
+      kit.box(w * 0.5, h * 0.56, 0.075, 0, h * 0.22, 0, LAMP);
+      for (let i = 0; i < 4; i += 1) {
+        kit.box(w * 0.23, h * 0.24, 0.07, (i - 1.5) * w * 0.25, 0, 0, glass[i]);
+        kit.box(w * 0.23, h * 0.2, 0.07, (i - 1.5) * w * 0.25, h * 0.8, 0, glass[(i + 2) % 5]);
+      }
+      [-1, 1].forEach((side) => [0, 1].forEach((row) => kit.box(w * 0.22, h * 0.26, 0.07, side * w * 0.385, h * (0.24 + row * 0.28), 0, glass[(row + side + 3) % 5])));
+    });
+    pane(0, 1.42, 1.12, 0.6, 0.58);
+    pane(-0.75, 0.42, 1.02, 0.56, 0.6);
+    [1, -1].forEach((side) => pane(side * 1.31, 0.42, 0, 0.6, 0.56, (side * Math.PI) / 2));
+    kit.box(0.6, 0.98, 0.1, 0.62, 0.08, 1.01, '#3f6a5a');
+    kit.ball(0.04, 0.8, 0.55, 1.08, '#e8b94a', 6);
+    kit.box(0.84, 0.12, 0.2, 0.62, 1.04, 1.02, '#d3cfc3');
+    // 창 밑의 꽃 상자
+    kit.box(0.84, 0.12, 0.2, 0, 1.26, 1.24, timber);
+    for (let i = 0; i < 6; i += 1) kit.ball(0.07, (i - 2.5) * 0.135, 1.42, 1.26, ['#f2718c', '#ffffff', '#e8455a'][i % 3], 5);
+    gable(kit, 3.3, 2.95, 1.75, 2.06, slate, timber, [2.74, 2.2, 1.98]);
+    windowAt(kit, 1.38, 2.42, 0, 0.36, 0.42, timber, Math.PI / 2);
+    windowAt(kit, -1.38, 2.42, 0, 0.36, 0.42, timber, -Math.PI / 2);
+    kit.box(0.4, 1.5, 0.4, -0.8, 2.5, -0.5, '#a8604a');
+    kit.box(0.5, 0.12, 0.5, -0.8, 3.98, -0.5, '#8a4c3a');
+  },
+  // 페루 전통집: 큰 돌을 맞물려 쌓은 벽, 두꺼운 이엉지붕, 무늬를 짠 천
+  andes(kit) {
+    const stones = ['#a29a8c', '#b3aa9a', '#958d80', '#bdb5a5'];
+    kit.box(3.4, 0.5, 2.7, 0, -0.42, 0, '#857d70');
+    kit.box(2.7, 1.3, 2, 0, 0.04, 0, '#8d8577');
+    for (let row = 0; row < 4; row += 1) {
+      const lean = 0.05 * (3 - row); // 위로 갈수록 좁아진다.
+      [[2.8, 0, 1.04 + lean, 0], [2.8, 0, -1.04 - lean, Math.PI], [2.2, 1.38 + lean, 0, Math.PI / 2], [2.2, -1.38 - lean, 0, -Math.PI / 2]].forEach(([long, x, z, turn], side) => kit.within([x, 0.06 + row * 0.33, z], turn, 1, () => {
+        const many = row % 2 ? 4 : 5;
+        for (let i = 0; i < many; i += 1) kit.box(long / many - 0.02, 0.32, 0.22 + 0.06 * scatter(row * 11 + i + side * 29), -long / 2 + (long / many) * (i + 0.5), 0, -0.07, stones[Math.floor(scatter(row * 5 + i * 3 + side * 17) * 4)]);
+      }));
+    }
+    // 위가 좁은 문
+    kit.beam([-0.42, 0.04, 1.24], [-0.3, 1.1, 1.24], 0.14, '#cfc6b4');
+    kit.beam([0.42, 0.04, 1.24], [0.3, 1.1, 1.24], 0.14, '#cfc6b4');
+    kit.box(0.86, 0.16, 0.18, 0, 1.08, 1.24, '#cfc6b4');
+    kit.box(0.66, 1.04, 0.1, 0, 0.05, 1.19, '#4d3524');
+    [-0.92, 0.92].forEach((x) => windowAt(kit, x, 0.62, 1.18, 0.3, 0.38, '#5f4129'));
+    gable(kit, 3.5, 3.1, 1.65, 1.36, '#c2a05a', '#9a7a42', [2.72, 2.1, 1.24]);
+    [0.34, 0.68].forEach((k) => [-1, 1].forEach((side) => kit.beam([-1.72, 1.39 + 1.65 * (1 - k), side * 1.55 * k], [1.72, 1.39 + 1.65 * (1 - k), side * 1.55 * k], 0.06, '#8a6a34')));
+    kit.beam([-1.72, 3.02, 0], [1.72, 3.02, 0], 0.18, '#8a6a34');
+    // 알파카 털로 짠 천: 지그재그 무늬
+    const cloths = ['#c8323c', '#e8a02e', '#2f8f8a', '#7a3f9a', '#f0e2c4'];
+    [[-0.92, 1.33, 0], [0.92, 1.33, 0]].forEach(([x, z]) => {
+      kit.beam([x - 0.34, 0.56, z], [x + 0.34, 0.56, z], 0.05, '#6b4c34');
+      for (let i = 0; i < 5; i += 1) for (let k = 0; k < 5; k += 1) kit.box(0.13, 0.11, 0.03, x + (i - 2) * 0.13, k * 0.1 + 0.03, z + 0.02, cloths[(k + Math.abs(i - 2)) % 5]);
+    });
+    [1.42, -1.42].forEach((x) => kit.ball(0.1, x, 1.3, 1.62, cloths[0], 6));
+  },
   flowers(kit) {
     kit.tube(0.78, 0.84, 0.16, 0, -0.1, 0, '#7a5a3c', 11);
     for (let i = 0; i < 9; i += 1) kit.ball(0.12, Math.cos(i * 0.698) * 0.8, 0.02, Math.sin(i * 0.698) * 0.8, i % 2 ? '#b4b6b8' : '#9a9a98', 6);
@@ -181,9 +346,50 @@ const FOLK = {
   대한민국: { coat: '#f3efe4', skirt: '#4f7fb5', trim: '#d2554b', hat: '#2f2a28' },
   일본: { coat: '#4a5a8c', skirt: '#33406b', trim: '#e9e2d0', hat: '#c9a566' },
   중국: { coat: '#c23f35', skirt: '#7d2a26', trim: '#e8b94a', hat: '#33302f' },
+  우즈베키스탄: { coat: '#2f7fa8', skirt: '#7a3f9a', trim: '#e8a02e', hat: '#26344f' },
+  인도: { coat: '#f3e3c0', skirt: '#d9782e', trim: '#b8332b', hat: '#c8323c', skin: '#b97f54' },
+  이집트: { coat: '#f5efe0', skirt: '#efe6d0', trim: '#2f8f8a', hat: '#f8f3e6', skin: '#c08a5a' },
+  프랑스: { coat: '#3f5f9a', skirt: '#5a4a3f', trim: '#f3efe4', hat: '#b8332b' },
+  페루: { coat: '#c8323c', skirt: '#3a3340', trim: '#e8a02e', hat: '#2f8f8a', skin: '#c48c5e' },
+};
+// 머리에 쓴 것. 바닥은 머리 꼭대기쯤
+const HATS = {
+  대한민국(kit, hat) {
+    kit.tube(0.28, 0.28, 0.02, 0, 0.98, 0, hat, 14);
+    kit.tube(0.11, 0.13, 0.16, 0, 0.98, 0, hat, 10);
+  },
+  일본: (kit, hat) => kit.tube(0.001, 0.32, 0.17, 0, 0.93, 0, hat, 12),
+  중국(kit, hat, trim) {
+    kit.tube(0.12, 0.17, 0.1, 0, 0.95, 0, hat, 10);
+    kit.ball(0.04, 0, 1.07, 0, trim, 6);
+  },
+  우즈베키스탄(kit, hat, trim) {
+    kit.tube(0.13, 0.175, 0.13, 0, 0.91, 0, hat, 4);
+    kit.tube(0.178, 0.182, 0.035, 0, 0.905, 0, trim, 4);
+  },
+  인도(kit, hat, trim) {
+    kit.add(new THREE.TorusGeometry(0.135, 0.062, 6, 12).rotateX(Math.PI / 2), hat, 0, 0.945, 0);
+    kit.ball(0.13, 0, 0.965, 0, hat, 8);
+    kit.ball(0.035, 0, 0.98, 0.18, trim, 6);
+  },
+  이집트(kit, hat, trim) {
+    kit.add(new THREE.SphereGeometry(0.195, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.3), hat, 0, 0.84, -0.02);
+    kit.box(0.34, 0.26, 0.05, 0, 0.62, -0.16, hat);
+    kit.tube(0.187, 0.192, 0.03, 0, 0.93, -0.02, trim, 12);
+  },
+  프랑스(kit, hat) {
+    kit.add(new THREE.SphereGeometry(0.2, 10, 6).scale(1, 0.34, 1).rotateZ(0.18), hat, 0.03, 0.985, 0);
+    kit.beam([0.03, 1.02, 0], [0.04, 1.09, 0], 0.025, hat);
+  },
+  페루(kit, hat, trim) {
+    kit.tube(0.05, 0.178, 0.22, 0, 0.88, 0, hat, 9);
+    kit.tube(0.172, 0.182, 0.045, 0, 0.88, 0, trim, 9);
+    kit.ball(0.05, 0, 1.12, 0, trim, 6);
+    [-1, 1].forEach((side) => kit.box(0.05, 0.2, 0.1, side * 0.165, 0.7, 0, hat));
+  },
 };
 function buildFolk(mergeGeometries, paint, country) {
-  const { coat, skirt, trim, hat } = FOLK[country];
+  const { coat, skirt, trim, hat, skin = '#e9b98f' } = FOLK[country];
   const kit = landmarkKit(THREE);
   kit.tube(0.14, 0.24, 0.42, 0, 0, 0, skirt, 9);
   kit.tube(0.11, 0.165, 0.3, 0, 0.36, 0, coat, 9);
@@ -191,19 +397,12 @@ function buildFolk(mergeGeometries, paint, country) {
   kit.beam([-0.09, 0.64, 0.08], [0.05, 0.42, 0.165], 0.035, trim);
   [-1, 1].forEach((side) => {
     kit.beam([side * 0.12, 0.62, 0], [side * 0.2, 0.42, 0.1], 0.085, coat);
-    kit.ball(0.04, side * 0.2, 0.4, 0.12, '#e9b98f', 6);
+    kit.ball(0.04, side * 0.2, 0.4, 0.12, skin, 6);
     kit.ball(0.02, side * 0.06, 0.83, 0.152, '#2b211c', 6);
   });
-  kit.ball(0.165, 0, 0.82, 0, '#e9b98f', 12);
+  kit.ball(0.165, 0, 0.82, 0, skin, 12);
   kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), '#3a2b24', 0, 0.835, -0.012);
-  if (country === '대한민국') {
-    kit.tube(0.28, 0.28, 0.02, 0, 0.98, 0, hat, 14);
-    kit.tube(0.11, 0.13, 0.16, 0, 0.98, 0, hat, 10);
-  } else if (country === '일본') kit.tube(0.001, 0.32, 0.17, 0, 0.93, 0, hat, 12);
-  else {
-    kit.tube(0.12, 0.17, 0.1, 0, 0.95, 0, hat, 10);
-    kit.ball(0.04, 0, 1.07, 0, trim, 6);
-  }
+  HATS[country](kit, hat, trim);
   const mesh = new THREE.Mesh(mergeGeometries(kit.parts), paint);
   Object.assign(mesh, { castShadow: true, visible: false });
   return mesh;
@@ -215,6 +414,7 @@ function buildFolk(mergeGeometries, paint, country) {
 const HOME_SIZE = {
   hut: { size: 1.45, tall: 2, rank: 3 }, cabin: { size: 1.7, tall: 2.9, rank: 1 }, stone: { size: 1.75, tall: 3, rank: 1 },
   hanok: { size: 2.2, tall: 2.5, rank: 0 }, minka: { size: 2, tall: 3.5, rank: 0 }, pavilion: { size: 2.15, tall: 3.4, rank: 0 },
+  madrasa: { size: 2.1, tall: 3.3, rank: 0 }, haveli: { size: 2.2, tall: 3.7, rank: 0 }, nile: { size: 2.2, tall: 2.8, rank: 0 }, maison: { size: 1.85, tall: 4, rank: 0 }, andes: { size: 2, tall: 3.1, rank: 0 },
   flowers: { size: 0.85, tall: 0.6, rank: 4 }, tower: { size: 0.75, tall: 1.5, rank: 4 }, fire: { size: 0.6, tall: 0.7, rank: 5 },
 };
 

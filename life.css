@@ -80,9 +80,9 @@ canvas:focus-visible { outline: none; }
 
 /* 아래 줄: 가진 것과 할 일 */
 .bag { position: absolute; bottom: 16px; left: 50%; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); }
-.bar { display: flex; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.bar ul { display: flex; gap: 4px; padding: 0; list-style: none; }
-.bar li { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 62px; padding: 5px 4px 3px; font-size: 13px; white-space: nowrap; }
+.bar { max-width: calc(100vw - 32px); display: flex; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.bar ul { display: flex; gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.bar li { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 62px; padding: 5px 4px 3px; font-size: 13px; white-space: nowrap; }
 .bar li.none { opacity: .45; }
 .bar svg { width: 28px; height: 28px; }
 .bar b { font-size: 15px; }
@@ -216,6 +216,7 @@ canvas:focus-visible { outline: none; }
 .mark { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 7px; background: rgb(16 20 28 / .84); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .mark svg { width: 18px; height: 18px; }
 .mark i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
+.mark.site { background: rgb(74 42 30 / .9); }
 .mark.ready { background: var(--sun); color: #2b2107; }
 
 /* 매어둔 뗏목 */
@@ -300,7 +301,6 @@ dialog .main { border: 0; background: var(--sun); }
   .relics { margin-bottom: 14px; }
   .bar .tool { display: none; }
   .bar { max-width: calc(100vw - 16px); }
-  .bar ul { overflow-x: auto; scrollbar-width: none; }
   .bar li { min-width: 52px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
   .hint { top: 124px; font-size: 15px; width: max-content; }

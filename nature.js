@@ -1,9 +1,10 @@
-// 땅 위에 자라는 것: 나무, 바위, 옹달샘, 산. 멀리서 보이는 나무와 캐릭터가 베는 나무가 같은 나무라서, 베면 지구에서 사라진다.
+// 땅 위에 자라는 것: 나무, 바위, 옹달샘, 산, 철광맥. 멀리서 보이는 나무와 캐릭터가 베는 나무가 같은 나무라서, 베면 지구에서 사라진다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const NATURE_LOOK = {
   tree: 2.15 * BODY, // 나무 키
   rock: 0.9 * BODY, // 바위 크기
+  iron: 1.05 * BODY, // 철광맥 크기
   spring: 1.1 * BODY, // 옹달샘 크기
   mountain: 0.0085, // 산 높이. 산은 땅의 일부라 사람 키를 따라가지 않는다.
   // 사람 키를 한 변으로 하는 네모 땅 하나에 몇 개씩 있는지
@@ -17,12 +18,31 @@ const NATURE_LOOK = {
   clump: 0.4, // 뭉쳤을 때 남기는 나무의 비율
 };
 
+// 철광석이 나는 곳. 실제로 이름난 철산 자리이고, 이 밖의 땅에서는 한 덩이도 나지 않는다. many: 광맥 수. 캐면 다시 생기지 않는다.
+// 가까운 랴오둥은 쇠칼과 안장을 만들 만큼만 있고, 넉넉히 캐려면 멀리 가야 한다.
+const IRON = [
+  { name: '랴오둥 철산', at: [41, 123], many: 6 },
+  { name: '싱부름 철산', at: [22.3, 85.6], many: 10 }, // 인도
+  { name: '필바라 철산', at: [-22.6, 118.4], many: 16 }, // 호주
+  { name: '쿠르스크 철산', at: [51.5, 37], many: 10 }, // 러시아
+  { name: '키루나 철산', at: [67.8, 20.3], many: 12 }, // 스웨덴
+  { name: '메사비 철산', at: [47.4, -92.6], many: 12 }, // 미국
+  { name: '이타비라 철산', at: [-19.8, -43.5], many: 14 }, // 브라질
+];
+
 // 모으는 것마다: 무엇이 나오는지, 몇 번 휘둘러야 하는지, 몇 개가 나오는지. tool이 있으면 quick번만 휘두르고 하나 더 나온다.
+// must: 이 도구가 없으면 아예 못 한다. 동물의 움직임과 모형은 beasts.js에 있다.
 const GATHER = {
   tree: { item: 'wood', name: '나무', verb: '나무 베기', hits: 5, amount: [2, 3], tool: 'axe', quick: 3, pose: 'chop' },
   rock: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 6, amount: [2, 3], tool: 'pick', quick: 3, pose: 'dig' },
   spring: { item: 'water', name: '물', verb: '물 뜨기', hits: 2, amount: [1, 1], pose: 'scoop', endless: true },
+  iron: { item: 'iron', name: '철광석', verb: '철광석 캐기', hits: 5, amount: [2, 3], must: 'pick', pose: 'dig' },
+  deer: { item: 'hide', name: '가죽', verb: '사슴 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
+  antelope: { item: 'hide', name: '가죽', verb: '영양 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
+  bison: { item: 'hide', name: '가죽', verb: '들소 잡기', hits: 4, amount: [3, 4], must: 'knife', pose: 'stab' },
+  horse: { name: '말', verb: '말 길들이기', hits: 4, must: 'saddle', pose: 'tame' },
 };
+const MUST = { pick: '돌곡괭이가 있어야 철광석을 캘 수 있어요', knife: '쇠칼이 있어야 동물을 잡을 수 있어요', saddle: '안장이 있어야 말을 길들일 수 있어요' };
 const TREE_KINDS = ['pine', 'snowy', 'round', 'palm'];
 const gatherOf = (node) => GATHER[TREE_KINDS.includes(node.kind) ? 'tree' : node.kind];
 
@@ -75,6 +95,15 @@ function natureModels(mergeGeometries) {
       lump(kit, 0.32, 0.5, 0.15, 0.2, '#8a8b8c', 8, 0.8);
       lump(kit, 0.22, -0.42, 0.1, 0.34, '#adaca7', 11, 0.8);
     }),
+    // 붉게 녹슨 바위 사이로 검은 쇳덩이가 번쩍인다.
+    iron: model((kit) => {
+      lump(kit, 0.52, 0, 0.3, 0, '#7d4a37', 31, 0.95);
+      lump(kit, 0.36, 0.46, 0.18, 0.16, '#9a5a3f', 34, 0.85);
+      lump(kit, 0.3, -0.42, 0.16, 0.2, '#6a3f33', 37, 0.85);
+      [[0.1, 0.72, 0.16, 0.17], [-0.26, 0.55, 0.3, 0.14], [0.3, 0.5, 0.36, 0.13], [0.52, 0.42, 0.24, 0.12], [-0.05, 0.34, 0.5, 0.14], [-0.34, 0.5, -0.24, 0.14], [0.26, 0.56, -0.34, 0.14]].forEach(([x, y, z, r], i) => {
+        kit.add(new THREE.OctahedronGeometry(r, 0), i % 2 ? '#3c4452' : '#8d9cb0', x, y, z, i);
+      });
+    }),
     spring: model((kit) => {
       kit.tube(0.62, 0.62, 0.05, 0, 0, 0, '#4fb4d8', 14);
       kit.tube(0.4, 0.4, 0.054, 0.05, 0, 0.03, '#7fd0e8', 12);
@@ -111,6 +140,10 @@ function farModels(mergeGeometries) {
       kit.add(new THREE.IcosahedronGeometry(0.34, 0), '#4f8f46', 0, 0.64, 0);
     }),
     rock: model((kit) => kit.add(new THREE.OctahedronGeometry(0.62, 0), '#98989a', 0, 0.2, 0)),
+    iron: model((kit) => {
+      kit.add(new THREE.OctahedronGeometry(0.62, 0), '#7d4a37', 0, 0.22, 0);
+      kit.add(new THREE.OctahedronGeometry(0.3, 0), '#5c6676', 0.1, 0.66, 0.2);
+    }),
     spring: model((kit) => kit.tube(0.7, 0.8, 0.08, 0, 0, 0, '#5fbcdc', 6)),
   };
 }
@@ -169,10 +202,10 @@ function groveAt({ x, y, z }) {
 }
 
 // 언제나 같은 순서로 만들어서, 번호만 저장해도 어느 나무를 벴는지 알 수 있다.
-function plantNodes({ land, points }, radius) {
+function plantNodes({ land, points }, radius, heightAt) {
   const nodes = [];
   const buckets = buildBuckets(0.02);
-  const room = { tree: 0.62 * NATURE_LOOK.tree, rock: 0.7 * NATURE_LOOK.tree, spring: 1.1 * NATURE_LOOK.tree };
+  const room = { tree: 0.62 * NATURE_LOOK.tree, rock: 0.7 * NATURE_LOOK.tree, iron: 0.8 * NATURE_LOOK.tree, spring: 1.1 * NATURE_LOOK.tree };
   const put = (kind, up, size, wide) => {
     let free = true;
     buckets.each(up, (other) => { free &&= other.up.distanceTo(up) * radius > (wide + other.wide) / 2; });
@@ -220,6 +253,21 @@ function plantNodes({ land, points }, radius) {
       });
     }
   });
+  // 철광맥은 맨 뒤에 놓는다. 그래야 앞의 나무와 바위 번호가 그대로라서 예전 저장이 이어진다.
+  IRON.forEach(({ at, many }, site) => {
+    const start = direction(...at);
+    side.set(0, 1, 0).cross(start).normalize();
+    other.crossVectors(start, side);
+    const last = nodes.length + many;
+    for (let i = 0; i < 700 && nodes.length < last; i += 1) {
+      const far = (2.7 * Math.sqrt(i) * BODY) / radius;
+      const up = start.clone().addScaledVector(side, Math.cos(i * 2.4) * far).addScaledVector(other, Math.sin(i * 2.4) * far).normalize();
+      if (!heightAt(up)) continue;
+      const before = nodes.length;
+      put('iron', up, NATURE_LOOK.iron * (0.85 + 0.35 * scatter(i + site * 50)), room.iron);
+      if (nodes.length > before) nodes[before].site = site;
+    }
+  });
   return { nodes, buckets };
 }
 
@@ -231,8 +279,8 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
   const simple = farModels(mergeGeometries);
   const dots = dotModels(mergeGeometries);
   const paints = Object.fromEntries(['leafy', 'green', 'stone'].map((kind) => [kind, shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), uniforms, kind)]));
-  const paintOf = { round: paints.leafy, pine: paints.green, snowy: paints.green, palm: paints.green, stump: paints.stone, rock: paints.stone, spring: paints.stone, mountain: paints.stone };
-  const { nodes, buckets } = plantNodes(map, radius);
+  const paintOf = { round: paints.leafy, pine: paints.green, snowy: paints.green, palm: paints.green, stump: paints.stone, rock: paints.stone, iron: paints.stone, spring: paints.stone, mountain: paints.stone };
+  const { nodes, buckets } = plantNodes(map, radius, heightAt);
   const skyward = new THREE.Vector3(0, 1, 0);
   const pose = new THREE.Object3D();
   const nothing = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -280,7 +328,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
   }));
 
   // 지금 손대고 있는 것은 따로 그려서 흔들고 쓰러뜨린다.
-  const actors = Object.fromEntries([...TREE_KINDS, 'rock'].map((kind) => {
+  const actors = Object.fromEntries([...TREE_KINDS, 'rock', 'iron'].map((kind) => {
     const mesh = new THREE.InstancedMesh(models[kind], paintOf[kind], 1);
     Object.assign(mesh, { castShadow: true, frustumCulled: false, visible: false });
     scene.add(mesh);
@@ -307,9 +355,12 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
   const squash = new THREE.Vector3();
   const spot = new THREE.Vector3();
 
+  const veins = nodes.filter(({ kind }) => kind === 'iron');
   const nature = {
     nodes,
     planted,
+    // 철산마다 남은 광맥 수
+    veinsAt: (site) => veins.filter((node) => node.site === site && !node.gone).length,
     // 집이 선 자리를 못 지나가게 막는다.
     block(up, size) {
       const node = { id: -1, kind: 'house', up, size, wide: size * 2 };

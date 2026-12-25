@@ -1,10 +1,16 @@
 // 마을: 자리와 집 배치, 부탁, 사고팔기, 이야기 화면
 
-// special: 특산물, house: 마을을 도우면 설계도를 받는 집, slots: 그 나라에 지을 수 있는 집의 수
+// special: 특산물, cost: 그 특산물을 사는 값, house: 마을을 도우면 설계도를 받는 집, slots: 그 나라에 지을 수 있는 집의 수
+// far: 먼 나라. 부탁이 다르고, 큰 범선 설계도에는 들어가지 않는다.
 const COUNTRIES = {
-  대한민국: { special: 'tile', house: 'hanok', slots: 12 },
-  일본: { special: 'tatami', house: 'minka', slots: 16 },
-  중국: { special: 'silk', house: 'pavilion', slots: 40 },
+  대한민국: { special: 'tile', cost: 10, house: 'hanok', slots: 12 },
+  일본: { special: 'tatami', cost: 10, house: 'minka', slots: 16 },
+  중국: { special: 'silk', cost: 10, house: 'pavilion', slots: 40 },
+  우즈베키스탄: { special: 'carpet', cost: 18, house: 'madrasa', slots: 14, far: true },
+  인도: { special: 'marble', cost: 18, house: 'haveli', slots: 24, far: true },
+  이집트: { special: 'papyrus', cost: 22, house: 'nile', slots: 14, far: true },
+  프랑스: { special: 'glass', cost: 26, house: 'maison', slots: 14, far: true },
+  페루: { special: 'alpaca', cost: 30, house: 'andes', slots: 16, far: true },
 };
 const OTHER_SLOTS = 10; // 마을이 없는 나라
 const VILLAGES = {
@@ -14,15 +20,25 @@ const VILLAGES = {
   kyushu: { name: '규슈 마을', home: '일본', at: [32.8, 131] },
   hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1] },
   janggang: { name: '창장 마을', home: '중국', at: [31.2, 119.3] },
+  // 먼 나라. 사마르칸트만 바다가 없어서 걷거나 말이나 열기구로 간다.
+  samarkand: { name: '사마르칸트 마을', home: '우즈베키스탄', at: [39.7, 67] },
+  gujarat: { name: '구자라트 마을', home: '인도', at: [22.3, 71] },
+  nile: { name: '나일 마을', home: '이집트', at: [30.2, 31] },
+  bordeaux: { name: '보르도 마을', home: '프랑스', at: [45, 0] },
+  nazca: { name: '나스카 마을', home: '페루', at: [-15, -74.5] },
 };
-const PRICES = { special: 10, abroad: 22, athome: 6, plain: 1, supply: 3 }; // 특산물 사기, 다른 나라 특산물 팔기, 그 나라 특산물 되팔기, 재료 팔기, 재료 사기
+// abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
+// plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
+const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7 } };
 const PLAN_AFTER = 3; // 부탁을 이만큼 들어주면 설계도를 준다.
+const FAR_PLAN_AFTER = 2; // 먼 나라는 한 번 가서 받아 올 수 있게 덜 시킨다.
+const planAfter = (home) => (COUNTRIES[home].far ? FAR_PLAN_AFTER : PLAN_AFTER);
 
 const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
 
 // 나라마다 큰 범선 설계도를 얼마나 채웠는지. done: 마을마다 들어준 부탁 수 → { ready, text }
 function shipPlanOf(done) {
-  const parts = Object.keys(COUNTRIES).map((home) => {
+  const parts = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far).map((home) => {
     const helps = Object.entries(VILLAGES).reduce((sum, [id, village]) => sum + (village.home === home ? done[id] || 0 : 0), 0);
     return [home, Math.min(helps, SHIP_AFTER)];
   });
@@ -30,12 +46,37 @@ function shipPlanOf(done) {
   return { ready, text: ready ? '큰 범선 설계도를 받았어요' : `큰 범선 설계도: ${parts.map(([home, n]) => `${home} ${n}/${SHIP_AFTER}`).join(', ')}` };
 }
 
+// 특산물이 나는 나라. 특산물이 아니면 undefined
+const sourceOf = (item) => Object.keys(COUNTRIES).find((name) => COUNTRIES[name].special === item);
+// 그 나라의 첫 마을까지 몇 km인지
+const routeOf = (id, home) => direction(...VILLAGES[id].at).angleTo(direction(...Object.values(VILLAGES).find((village) => village.home === home).at)) * EARTH_KM;
+// 그 마을에 팔 때 하나 값
+function worthOf(item, id) {
+  const from = sourceOf(item);
+  if (!from) return PRICES.worth[item] || PRICES.plain;
+  const { cost } = COUNTRIES[from];
+  if (from === VILLAGES[id].home) return Math.round(cost * PRICES.athome);
+  return Math.round(cost * (routeOf(id, from) > PRICES.route ? PRICES.distant : PRICES.abroad));
+}
+
 // 몇 번째 부탁인지에 따라 정해진다. { item, n, text, pay }
 function requestOf(id, done) {
   const { home } = VILLAGES[id];
-  const abroad = Object.keys(COUNTRIES).filter((name) => name !== home).map((name) => COUNTRIES[name].special);
-  if (Object.values(VILLAGES).findIndex(({ name }) => name === VILLAGES[id].name) % 2) abroad.reverse();
-  const list = [
+  const others = (far) => Object.keys(COUNTRIES).filter((name) => name !== home && Boolean(COUNTRIES[name].far) === far).map((name) => COUNTRIES[name].special);
+  const abroad = others(false); // 가까운 세 나라의 특산물
+  const order = Object.keys(VILLAGES).indexOf(id);
+  if (order % 2) abroad.reverse();
+  const rare = others(true);
+  const list = COUNTRIES[home].far ? [
+    [abroad[0], 4, '동쪽 끝 나라의 물건은 처음 봐요. 하나쯤 갖고 싶어요.'],
+    ['wood', 10, '여기는 나무가 귀해서 문짝도 못 달아요.'],
+    [abroad[1], 6, '지난번 물건 이야기에 온 마을이 들떴어요.'],
+    ['hide', 6, '가죽신이 다 해졌어요.'],
+    ['iron', 4, '쟁기 날을 새로 벼려야 해요.'],
+    [abroad[2], 8, '큰 잔치에 쓸 귀한 물건을 찾고 있어요.'],
+    ['stone', 14, '무너진 다리를 다시 놓고 싶어요.'],
+    [rare[order % rare.length], 5, '먼 나라 장사꾼들이 자랑하던 물건이 있어요.'],
+  ] : [
     ['wood', 8, '겨울을 나려면 장작이 모자라요.'],
     ['stone', 8, '무너진 담을 다시 쌓고 싶어요.'],
     [abroad[0], 3, '바다 건너 물건을 꼭 한번 써보고 싶어요.'],
@@ -46,7 +87,7 @@ function requestOf(id, done) {
     ['stone', 12, '마을 길을 돌로 깔고 싶어요.'],
   ];
   const [item, n, text] = list[done < list.length ? done : 3 + ((done - 3) % 5)];
-  return { item, n, text, pay: { wood: 3, stone: 4, water: 3 }[item] * n + 4 || 32 * n };
+  return { item, n, text, pay: { wood: 3, stone: 4, water: 3, hide: 12, iron: 16 }[item] * n + 4 || Math.round(worthOf(item, id) * 1.45) * n };
 }
 
 /* ---------- 마을을 땅에 놓기 ---------- */
@@ -169,8 +210,8 @@ function buildTalk({ game, store, deal, give, closed }) {
     find('talkPay').textContent = `${pay}냥을 드릴게요`;
     find('talkGive').disabled = store.have(item) < n;
     find('talkGive').textContent = store.have(item) < n ? '아직 모자라요' : '건네주기';
-    find('talkPlan').textContent = game.plans[house] ? `${RECIPES[house].name} 설계도를 받았어요` : `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`;
-    find('talkShip').textContent = game.boat?.kind === 'galleon' ? '' : shipPlanOf(game.villages).text;
+    find('talkPlan').textContent = game.plans[house] ? `${RECIPES[house].name} 설계도를 받았어요` : `${Math.max(planAfter(now.home) - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`;
+    find('talkShip').textContent = game.boat?.kind === 'galleon' || COUNTRIES[now.home].far ? '' : shipPlanOf(game.villages).text;
     showAmount(bulk, STACK);
     rows.forEach(({ id, line, buy, sell }) => {
       line.querySelector('.own').textContent = `${store.have(id)}개`;
@@ -181,11 +222,10 @@ function buildTalk({ game, store, deal, give, closed }) {
   function open(village) {
     now = village;
     const { special } = COUNTRIES[village.home];
-    const all = Object.values(COUNTRIES).map((country) => country.special);
-    rows = Object.keys(ITEMS).filter((id) => id === special || id === 'wood' || id === 'stone' || store.have(id) > 0 || all.includes(id)).sort((a, b) => (b === special) - (a === special)).map((id) => {
-      const abroad = all.includes(id) && id !== special;
-      const cost = (id === special && PRICES.special) || (['wood', 'stone'].includes(id) && PRICES.supply) || 0;
-      const worth = (id === special && PRICES.athome) || (abroad && PRICES.abroad) || PRICES.plain;
+    const known = Object.values(COUNTRIES).filter(({ far }) => !far).map((country) => country.special); // 없어도 값을 보여주는 것
+    rows = Object.keys(ITEMS).filter((id) => id === special || id === 'wood' || id === 'stone' || store.have(id) > 0 || known.includes(id)).sort((a, b) => (b === special) - (a === special)).map((id) => {
+      const cost = (id === special && COUNTRIES[village.home].cost) || (['wood', 'stone'].includes(id) && PRICES.supply) || 0;
+      const worth = worthOf(id, village.id);
       const line = document.createElement('li');
       line.innerHTML = `${svgOf(ITEMS[id].icon)}<span>${ITEMS[id].name}<small class="own"></small></span>
         ${cost ? `<button type="button" class="buy" data-item="${id}" data-price="${cost}"></button>` : '<i></i>'}

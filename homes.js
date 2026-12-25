@@ -313,6 +313,62 @@ const HOME_MODELS = {
     });
     [1.42, -1.42].forEach((x) => kit.ball(0.1, x, 1.3, 1.62, cloths[0], 6));
   },
+  // 앞이 트인 대장간. 왼쪽 안에 화덕이 있고, 모루는 앞마당에 있다.
+  forge(kit) {
+    const [wood, dark] = ['#8a5c34', '#5f4129'];
+    const greys = ['#a5a6a5', '#b5b4af', '#969899', '#8a8b8c'];
+    kit.box(3.1, 0.5, 2.6, 0, -0.44, -0.1, '#77797b');
+    // 뒤와 왼쪽만 돌벽이다.
+    kit.box(2.76, 1.5, 0.22, 0, 0, -1.2, '#6f7070');
+    kit.box(0.22, 1.5, 1.7, -1.28, 0, -0.4, '#6f7070');
+    for (let row = 0; row < 5; row += 1) {
+      const shift = row % 2 ? 0.1 : -0.1;
+      for (let i = 0; i < 6; i += 1) kit.box(0.43, 0.27, 0.3, -1.15 + i * 0.46 + shift * 0.6, 0.07 + row * 0.29, -1.2, greys[(i * 3 + row * 2) % 4]);
+      for (let i = 0; i < 4; i += 1) kit.box(0.3, 0.27, 0.42, -1.28, 0.07 + row * 0.29, -1 + i * 0.45 + shift * 0.6, greys[(i + row * 3) % 4]);
+    }
+    // 기둥과 들보
+    [[-1.28, 0.95], [1.28, 0.95], [1.28, -1.12]].forEach(([x, z]) => kit.box(0.17, 1.55, 0.17, x, 0.05, z, wood));
+    [[1.28, 0.95, -0.5], [-1.28, 0.95, 0.5]].forEach(([x, z, lean]) => kit.beam([x, 1.05, z], [x + lean, 1.52, z], 0.09, dark));
+    gable(kit, 3.3, 2.9, 0.95, 1.62, '#5a4a44', wood, [2.76, 2.1, 1.5]);
+    // 화덕과 굴뚝
+    kit.box(1.06, 0.82, 0.86, -0.66, 0.05, -0.66, '#8a8b8c');
+    kit.box(1.16, 0.1, 0.96, -0.66, 0.82, -0.66, '#a5a6a5');
+    kit.box(0.8, 0.06, 0.6, -0.66, 0.9, -0.62, '#ff8a2e');
+    [[-0.86, -0.7, 0.13], [-0.62, -0.52, 0.15], [-0.44, -0.72, 0.12]].forEach(([x, z, r], i) => kit.add(new THREE.OctahedronGeometry(r, 0), LAMP, x, 0.99, z, i));
+    kit.box(0.52, 0.36, 0.05, -0.66, 0.24, -0.24, LAMP);
+    kit.tube(0.36, 0.72, 0.4, -0.66, 1.24, -0.7, '#6a6c6e', 4, Math.PI / 4);
+    kit.box(0.5, 1.5, 0.5, -0.66, 1.5, -0.7, '#9a9a98');
+    kit.box(0.62, 0.12, 0.62, -0.66, 3, -0.7, '#7f8082');
+    // 숫돌
+    kit.box(0.09, 0.62, 0.09, 0.62, 0.05, -0.7, wood);
+    kit.box(0.09, 0.62, 0.09, 1, 0.05, -0.7, wood);
+    kit.add(new THREE.CylinderGeometry(0.3, 0.3, 0.13, 14).rotateZ(Math.PI / 2), '#c0beb6', 0.81, 0.62, -0.7);
+    kit.beam([0.55, 0.62, -0.7], [1.08, 0.62, -0.7], 0.05, dark);
+    // 벽에 건 연장
+    kit.box(1.3, 0.07, 0.06, 0.6, 1.22, -1.03, dark);
+    [[0.1, 0.42], [0.42, 0.5], [0.78, 0.36], [1.1, 0.46]].forEach(([x, long], i) => {
+      kit.box(0.05, long, 0.05, x, 1.24 - long, -1, i % 2 ? '#8d9cb0' : wood);
+      kit.box(0.17, 0.09, 0.08, x, 1.2 - long, -1, '#4a5360');
+    });
+    // 나무 밑동에 올린 모루
+    kit.tube(0.19, 0.23, 0.42, 0.4, 0, 1.45, wood, 9);
+    kit.tube(0.15, 0.15, 0.425, 0.4, 0, 1.45, '#c99a62', 9);
+    kit.box(0.32, 0.08, 0.2, 0.4, 0.42, 1.45, '#4a5360');
+    kit.box(0.17, 0.12, 0.14, 0.4, 0.5, 1.45, '#4a5360');
+    kit.box(0.46, 0.13, 0.22, 0.36, 0.61, 1.45, '#5c6676');
+    kit.box(0.46, 0.02, 0.22, 0.36, 0.74, 1.45, '#a9b4c0');
+    kit.add(new THREE.ConeGeometry(0.09, 0.26, 8).rotateZ(-Math.PI / 2), '#5c6676', 0.71, 0.68, 1.45);
+    kit.box(0.3, 0.03, 0.07, 0.34, 0.76, 1.45, LAMP);
+    // 물통
+    kit.tube(0.24, 0.21, 0.5, 1.12, 0, 1.2, wood, 10);
+    [0.08, 0.36].forEach((y) => kit.tube(0.245, 0.24, 0.05, 1.12, y, 1.2, '#4a5360', 10));
+    kit.tube(0.2, 0.2, 0.02, 1.12, 0.49, 1.2, '#4fb4d8', 10);
+    // 처마에 건 간판
+    [0.58, 0.98].forEach((x) => kit.box(0.03, 0.2, 0.03, x, 1.34, 1.06, '#4a5360'));
+    kit.box(0.56, 0.34, 0.06, 0.78, 1.02, 1.06, '#e6d3a4');
+    kit.box(0.3, 0.09, 0.03, 0.78, 1.2, 1.1, '#4a5360');
+    kit.box(0.06, 0.16, 0.03, 0.78, 1.06, 1.1, '#7a4d2b');
+  },
   flowers(kit) {
     kit.tube(0.78, 0.84, 0.16, 0, -0.1, 0, '#7a5a3c', 11);
     for (let i = 0; i < 9; i += 1) kit.ball(0.12, Math.cos(i * 0.698) * 0.8, 0.02, Math.sin(i * 0.698) * 0.8, i % 2 ? '#b4b6b8' : '#9a9a98', 6);
@@ -411,12 +467,54 @@ function buildFolk(mergeGeometries, paint, country) {
 /* ---------- 놓기 ---------- */
 
 // size: 차지하는 반지름(사람 키의 몇 배), tall: 높이, rank: 멀리서 볼 때 먼저 보이는 순서
+// 일터에는 stand: 일할 때 서는 자리 [옆, 앞], craft: 두드리는 자리 [옆, 앞], smoke: 연기가 나는 자리 [옆, 위, 앞]도 있다.
 const HOME_SIZE = {
   hut: { size: 1.45, tall: 2, rank: 3 }, cabin: { size: 1.7, tall: 2.9, rank: 1 }, stone: { size: 1.75, tall: 3, rank: 1 },
   hanok: { size: 2.2, tall: 2.5, rank: 0 }, minka: { size: 2, tall: 3.5, rank: 0 }, pavilion: { size: 2.15, tall: 3.4, rank: 0 },
   madrasa: { size: 2.1, tall: 3.3, rank: 0 }, haveli: { size: 2.2, tall: 3.7, rank: 0 }, nile: { size: 2.2, tall: 2.8, rank: 0 }, maison: { size: 1.85, tall: 4, rank: 0 }, andes: { size: 2, tall: 3.1, rank: 0 },
+  forge: { size: 1.9, tall: 3.1, rank: 1, stand: [0.4, 2.08], craft: [0.4, 1.45], smoke: [-0.66, 3.15, -0.7] },
   flowers: { size: 0.85, tall: 0.6, rank: 4 }, tower: { size: 0.75, tall: 1.5, rank: 4 }, fire: { size: 0.6, tall: 0.7, rank: 5 },
 };
+
+// 건물에 붙은 자리를 땅 위의 자리로 바꾼다. x: 옆, z: 앞
+function spotBy(out, { up, way }, [x, z]) {
+  const side = new THREE.Vector3().crossVectors(up, way).normalize();
+  return out.copy(up).addScaledVector(side, (x * BODY) / RADIUS).addScaledVector(way, (z * BODY) / RADIUS).normalize();
+}
+
+// 일터의 굴뚝에서 오르는 연기
+function buildSmoke(scene, heightAt) {
+  const [MOST, PUFFS] = [4, 12]; // 한꺼번에 연기가 나는 굴뚝 수, 굴뚝마다 덩이 수
+  const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8, flatShading: true }), MOST * PUFFS);
+  Object.assign(mesh, { count: 0, frustumCulled: false, visible: false });
+  scene.add(mesh);
+  const [side, spot, pose] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Object3D()];
+  return {
+    // list: 연기가 날 건물, wind: 바람이 불어가는 쪽, light: 낮이면 1
+    update({ list, wind, clock, light }) {
+      const works = list.slice(0, MOST);
+      mesh.count = works.length * PUFFS;
+      mesh.visible = mesh.count > 0;
+      if (!mesh.visible) return;
+      mesh.material.color.setRGB(mix(0.2, 0.75, light), mix(0.23, 0.75, light), mix(0.34, 0.77, light));
+      mesh.material.emissive.setRGB(mix(0.05, 0.42, light), mix(0.06, 0.42, light), mix(0.12, 0.44, light)); // 그늘진 쪽도 연기답게 옅다.
+      works.forEach(({ kind, up, way }, w) => {
+        const [x, y, z] = HOME_SIZE[kind].smoke;
+        side.crossVectors(up, way).normalize();
+        for (let i = 0; i < PUFFS; i += 1) {
+          const k = (clock * 0.16 + i / PUFFS + scatter(w + 0.4)) % 1;
+          spot.copy(up).multiplyScalar(heightAt(up) + BODY * (y + 2.6 * k)).addScaledVector(side, BODY * (x + 0.16 * Math.sin(i * 2.3 + k * 5))).addScaledVector(way, BODY * z).addScaledVector(wind, BODY * 1.5 * k * k);
+          pose.position.copy(spot);
+          pose.rotation.set(i, clock * 0.3 + i * 2, 0);
+          pose.scale.setScalar(BODY * (0.1 + 0.26 * k) * (0.75 + 0.5 * scatter(i + 0.3)) * ease(0, 0.12, k) * (1 - ease(0.55, 1, k)));
+          pose.updateMatrix();
+          mesh.setMatrixAt(w * PUFFS + i, pose.matrix);
+        }
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
 
 function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');

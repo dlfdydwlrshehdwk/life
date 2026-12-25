@@ -21,23 +21,31 @@ const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="1
 const nameOf = (id) => ITEMS[id]?.name || '돈';
 const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 
-// 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
-// plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE)
+// 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'work' 일터, 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
+// plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 const RECIPES = {
   axe: {
-    group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '나무를 더 빨리 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
+    group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '나무를 세 번 만에 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<path d="M6 25 17 9l3 2L9 26z" fill="#a9763f"/><path d="M13 4c5-2 10 0 12 5l-5 5-8-6z" fill="#a4a7ab"/><path d="M13 4c5-2 10 0 12 5l-3 1c-2-3-5-4-9-3z" fill="#d3d6d9"/>',
   },
   pick: {
-    group: 'tool', name: '돌곡괭이', called: '돌곡괭이를', effect: '돌을 더 빨리 캐고 하나 더 얻어요', needs: { wood: 3, stone: 3 }, months: 0.5, takes: '보름', seconds: 2.6,
+    group: 'tool', name: '돌곡괭이', called: '돌곡괭이를', effect: '돌을 세 번 만에 캐고 하나 더 얻어요', needs: { wood: 3, stone: 3 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<path d="M5 24 17 9l3 2L8 26z" fill="#a9763f"/><path d="M6 6c8-4 17 1 19 12-4-6-8-9-13-9z" fill="#a4a7ab"/><path d="M6 6c8-4 17 1 19 12-3-7-9-11-19-12z" fill="#d3d6d9"/>',
   },
+  ironaxe: {
+    group: 'tool', name: '쇠도끼', called: '쇠도끼를', effect: '나무를 두 번 만에 베고 둘 더 얻어요', needs: { iron: 3, wood: 3 }, months: 1, takes: '한 달', seconds: 3.4, after: 'axe', at: 'forge',
+    icon: '<path d="M5 26 16 8l3 2L8 27z" fill="#8a5c34"/><path d="M12 3c6-2 12 1 14 7l-6 6-9-7z" fill="#5c6676"/><path d="M12 3c6-2 12 1 14 7l-3 1c-2-4-6-6-11-5z" fill="#e3e8ec"/><path d="m14 8 4 3-1.500 2.500-4-3z" fill="#c8323c"/>',
+  },
+  ironpick: {
+    group: 'tool', name: '쇠곡괭이', called: '쇠곡괭이를', effect: '돌은 두 번, 철광석은 세 번 만에 캐고 더 얻어요', needs: { iron: 3, wood: 3 }, months: 1, takes: '한 달', seconds: 3.4, after: 'pick', at: 'forge',
+    icon: '<path d="M5 25 16 9l3 2L8 27z" fill="#8a5c34"/><path d="M4 6C13 1 24 7 26 20 21 13 16 9 10 9z" fill="#5c6676"/><path d="M4 6C13 1 24 7 26 20 22 11 15 6 4 6z" fill="#e3e8ec"/><path d="m14.500 8 4 3-1.500 2.500-4-3z" fill="#c8323c"/>',
+  },
   knife: {
-    group: 'tool', name: '쇠칼', called: '쇠칼을', effect: '동물을 잡아 가죽을 얻어요', needs: { iron: 3, wood: 2 }, months: 1, takes: '한 달', seconds: 3,
+    group: 'tool', name: '쇠칼', called: '쇠칼을', effect: '동물을 잡아 가죽을 얻어요', needs: { iron: 3, wood: 2 }, months: 1, takes: '한 달', seconds: 3, at: 'forge',
     icon: '<path d="M4 25 10 17l3 3-7 6z" fill="#8a5c34"/><path d="m9 15 6 6-2 1-5-5z" fill="#e6d3a4"/><path d="M11 17C14 10 19 5 25 3c0 7-4 13-11 17z" fill="#a9b4c0"/><path d="M11 17C14 10 19 5 25 3 21 9 18 14 12.500 18.500z" fill="#e3e8ec"/>',
   },
   saddle: {
-    group: 'tool', name: '안장', called: '안장을', effect: '들판의 야생마를 길들여 탈 수 있어요', needs: { hide: 6, wood: 2, iron: 2 }, months: 1.5, takes: '한 달 반', seconds: 3.4,
+    group: 'tool', name: '안장', called: '안장을', effect: '들판의 야생마를 길들여 탈 수 있어요', needs: { hide: 6, wood: 2, iron: 2 }, months: 1.5, takes: '한 달 반', seconds: 3.4, at: 'forge',
     icon: '<path d="M3 9c4 5 14 5 19-2 2 0 3 2 2 4-2 3-3 5-3 8H8c0-4-3-6-5-7z" fill="#9a5a2c"/><path d="M3 9c4 5 14 5 19-2l1 1c-5 7-16 7-20 3z" fill="#c98548"/><path d="M12 18h5l-1 5h-3z" fill="#7a4322"/><path d="M11.500 23h6v3h-6z" fill="none" stroke="#a9b4c0" stroke-width="1.500"/>',
   },
   raft: {
@@ -55,6 +63,10 @@ const RECIPES = {
   balloon: {
     group: 'ride', name: '열기구', called: '열기구를', effect: '바람을 타고 산과 바다를 넘어요', needs: { silk: 8, wood: 4 }, months: 4, takes: '넉 달', seconds: 6,
     icon: '<path d="M14 1c6 0 9 4 9 9 0 4-3 7-6 9h-6c-3-2-6-5-6-9 0-5 3-9 9-9z" fill="#d8443a"/><path d="M14 1c2.500 0 4 4 4 9s-1.500 7-2.500 9h-3C11.500 17 10 15 10 10s1.500-9 4-9z" fill="#f0c65c"/><path d="M11.500 19.500 12 23M16.500 19.500 16 23" stroke="#8a5c34"/><path d="M11 22.500h6V27h-6z" fill="#b98a4c"/><path d="M11 22.500h6V24h-6z" fill="#8a5c34"/>',
+  },
+  forge: {
+    group: 'work', name: '대장간', called: '대장간을', effect: '곁에서 쇠도구를 만들 수 있어요', needs: { stone: 14, wood: 8, iron: 2 }, months: 4, takes: '넉 달', seconds: 5.2,
+    icon: '<path d="M5 13h3v12H5zM21 13h3v12h-3z" fill="#8a5c34"/><path d="M8 13h13v12H8z" fill="#6a6c6e"/><path d="M6 2h5v9H6z" fill="#a5a6a5"/><path d="M1 14 14 5l13 9z" fill="#5a4a44"/><path d="M9.500 17h5v6h-5z" fill="#ff8a2e"/><path d="M11 19.500h2V23h-2z" fill="#ffd98a"/><path d="M14 17h10l-2 2.500h-2V22h2v3h-6v-3h2v-2.500c-2 0-4-1-4-2.500z" fill="#c9d0d8"/>',
   },
   cabin: {
     group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
@@ -113,7 +125,7 @@ const RECIPES = {
     icon: '<ellipse cx="14" cy="22" rx="9" ry="3.500" fill="#8d8f8f"/><ellipse cx="14" cy="17" rx="7" ry="3.200" fill="#a5a6a5"/><ellipse cx="14" cy="12.500" rx="5" ry="2.700" fill="#b9b7b0"/><ellipse cx="14" cy="8.500" rx="3.300" ry="2.200" fill="#97999a"/><ellipse cx="14" cy="5.300" rx="2" ry="1.700" fill="#c3c1ba"/>',
   },
 };
-const GROUPS = { tool: '도구', ride: '탈것', home: '집', decor: '꾸미기', bag: '가방' };
+const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', decor: '꾸미기', bag: '가방' };
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
 
 const STACK = 30; // 한 칸에 같은 물건을 이만큼까지 쌓는다.
@@ -178,14 +190,15 @@ function buildStore({ game, size, room, near }) {
 }
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
-// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것인지, progress(이름) → 설계도를 얼마나 모았는지, make(이름), drop(물건, 개수, 가방인지) 버리기, moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
-// 돌려주는 것: { refresh, toggle, close, enough(이름) }
-function buildPack({ game, size, store, locked, blocked, ride, has, progress, make, drop, moved, note, closed }) {
+// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, first() → 열 때 먼저 보여줄 묶음(없으면 보던 것), progress(이름) → 설계도를 얼마나 모았는지, make(이름), drop(물건, 개수, 가방인지) 버리기, moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
+// 돌려주는 것: { refresh, toggle, open(묶음), close, enough(이름) }
+function buildPack({ game, size, store, locked, blocked, ride, has, first, progress, make, drop, moved, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { used, have } = store;
   const enough = (id) => Object.entries(RECIPES[id].needs).every(([item, n]) => have(item) >= n);
   const owned = (id) => Boolean(game.tools[id]);
+  const replaced = (id) => Object.keys(RECIPES).some((other) => RECIPES[other].after === id && owned(other)); // 더 좋은 도구가 생겼는지
   const add = (list, html) => {
     const line = document.createElement('li');
     line.innerHTML = html;
@@ -309,10 +322,10 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
       line.classList.toggle('none', have(id) === 0);
       line.hidden = have(id) === 0 && !['wood', 'stone', 'water'].includes(id);
     });
-    Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id); });
+    Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id) || replaced(id); });
     find('room').textContent = `가방 ${total}/${size}칸,${open ? ` 짐칸 ${store.held()}/${store.room()}칸,` : ''} 돈 ${game.money}냥`;
     find('room').classList.toggle('full', full);
-    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
+    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride', 'work'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;
 
     find('packRoom').textContent = `가방 ${total}/${size}칸`;
@@ -349,7 +362,7 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);
       button.classList.toggle('main', !why);
-      button.textContent = why || (['home', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
+      button.textContent = why || (['work', 'home', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
     });
   }
@@ -359,17 +372,19 @@ function buildPack({ game, size, store, locked, blocked, ride, has, progress, ma
     find('open').setAttribute('aria-expanded', 'false');
     closed();
   }
-  function toggle() {
-    if (!pack.hidden) {
-      close();
-      return;
-    }
+  function open(group) {
+    tab = group || tab;
     pack.hidden = false;
+    pack.scrollTop = 0;
     find('open').setAttribute('aria-expanded', 'true');
     refresh();
     find('packTitle').focus({ preventScroll: true });
   }
+  function toggle() {
+    if (pack.hidden) open(first());
+    else close();
+  }
   find('open').addEventListener('click', toggle);
   find('packClose').addEventListener('click', close);
-  return { refresh, toggle, close, enough };
+  return { refresh, toggle, open, close, enough };
 }

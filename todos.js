@@ -1,0 +1,66 @@
+// 다음 할 일: 지금 해볼 만한 일을 골라 왼쪽 위에 보여준다.
+// 여기에는 무엇을 어떤 순서로 보여줄지만 있다. 재료를 어디서 구하고 어디로 가야 하는지는 life.js의 '다음 할 일'에서 정한다.
+
+const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
+
+// 앞에 적은 것일수록 먼저 권한다.
+// make: 만들면 끝나는 일(RECIPES의 이름), name: 할 일(make면 없어도 된다), why: 하면 좋은 점, after: 먼저 끝나야 하는 일, done(지금): 끝났는지
+// help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
+// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도 }
+const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
+const NEAR_HOMES = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far);
+const planTodos = (home, after) => {
+  const { house } = COUNTRIES[home];
+  return [
+    { id: `plan ${home}`, name: `${RECIPES[house].name} 설계도 받기`, why: `${home} 마을을 도우면 줘요`, help: [home], after, done: ({ plans }) => Boolean(plans[house]) },
+    { id: house, make: house, after: () => [`plan ${home}`] },
+  ];
+};
+const TODOS = [
+  { id: 'axe', make: 'axe' },
+  { id: 'pick', make: 'pick', after: () => ['axe'] },
+  { id: 'cabin', make: 'cabin', name: '내 집 짓기', after: () => ['axe'], done: ({ houses }) => houses > 0 },
+  { id: 'help', name: '마을 사람 도와주기', why: '돈을 벌고 마을도 커져요', help: '', after: () => ['axe'], done: ({ helps }) => helps > 0 },
+  // 일본에서는 바다를 건너야 철산에 갈 수 있다.
+  { id: 'forge', make: 'forge', after: ({ home }) => ['pick', 'cabin', ...(home === '일본' ? ['raft'] : [])], done: ({ made }) => made('forge') || Object.keys(RECIPES).every((id) => RECIPES[id].at !== 'forge' || made(id)) },
+  { id: 'ironpick', make: 'ironpick', after: () => ['forge'] },
+  { id: 'ironaxe', make: 'ironaxe', after: () => ['forge'] },
+  { id: 'knife', make: 'knife', after: () => ['forge'] },
+  { id: 'saddle', make: 'saddle', after: () => ['knife'] },
+  { id: 'horse', name: '야생마 길들이기', why: '걷는 것보다 두 배 넘게 빨라요', site: 'saddle', after: () => ['saddle'], done: ({ horse }) => horse },
+  { id: 'raft', make: 'raft', after: () => ['cabin'] },
+  { id: 'sail', make: 'sail', after: () => ['raft'] },
+  ...NEAR_HOMES.flatMap((home) => planTodos(home, (now) => ['help', ...(home === now.home ? [] : ['raft'])])),
+  { id: 'balloon', make: 'balloon', after: () => ['raft', 'help'] },
+  { id: 'ship', name: '큰 범선 설계도 받기', why: '세 나라 마을을 두 번씩 도우면 줘요', help: NEAR_HOMES, after: () => ['sail'], done: ({ ship }) => ship },
+  { id: 'galleon', make: 'galleon', after: () => ['ship'] },
+  ...FAR_HOMES.flatMap((home) => planTodos(home, () => [home === '우즈베키스탄' ? 'balloon' : 'galleon'])),
+];
+// 끝없이 이어지는 일. steps: 다음 목표 수, count(지금): 지금까지 한 수
+const ENDLESS = [
+  { id: 'houses', steps: [3, 5, 8, 12, 16, 20, 30, 40, 60], count: ({ houses }) => houses, name: (n) => `집 ${n}채 짓기`, why: '멀리서도 보이는 내 마을을 만들어요', after: 'cabin' },
+  { id: 'trees', steps: [3, 10, 20, 40, 70, 100, 150, 200, 300], count: ({ trees }) => trees, name: (n) => `나무 ${n}그루 심기`, why: '베어낸 자리에 숲을 돌려줘요', after: 'axe' },
+  { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
+];
+
+// 지금 할 수 있는 일을 앞의 것부터 돌려준다. { open 할 수 있는 일 모두, short 펼쳤을 때 보여줄 것, finished(이름) 끝난 일인지 }
+// 이어지는 일은 이름에 목표 수가 붙는다: 'trees 10'
+function todosOf(now) {
+  const done = Object.fromEntries(TODOS.map((todo) => [todo.id, todo.done ? todo.done(now) : now.made(todo.make)]));
+  const chain = TODOS.filter((todo) => !done[todo.id] && (todo.after?.(now) || []).every((id) => done[id]))
+    .map((todo) => ({ ...todo, name: todo.name || `${RECIPES[todo.make].name} ${['work', 'home'].includes(RECIPES[todo.make].group) ? '짓기' : '만들기'}`, why: todo.why || RECIPES[todo.make].effect }));
+  const more = ENDLESS.filter(({ after }) => done[after]).map((todo) => {
+    const many = todo.count(now);
+    const goal = todo.steps.find((n) => n > many);
+    return { ...todo, kind: todo.id, id: `${todo.id} ${goal}`, name: goal && todo.name(goal), many, goal };
+  }).filter(({ goal }) => goal).sort((a, b) => b.many / b.goal - a.many / a.goal);
+  return {
+    open: [...chain, ...more],
+    short: [...chain.slice(0, TODO_SHOWN - Math.min(more.length, 1)), ...more].slice(0, TODO_SHOWN),
+    finished(id) {
+      const [kind, goal] = id.split(' ');
+      const endless = ENDLESS.find((todo) => todo.id === kind);
+      return endless ? endless.count(now) >= Number(goal) : Boolean(done[id]);
+    },
+  };
+}

@@ -13,7 +13,7 @@ function buildPaint(uniforms) {
   return paint;
 }
 
-// 손잡이는 +Z로 뻗고, 쥐는 곳이 원점
+// 손잡이는 +Z로 뻗고, 쥐는 곳이 원점. 쇠도구는 돌도구보다 날이 크고 날 끝이 번쩍인다.
 const TOOL_MODELS = {
   axe(kit) {
     kit.beam([0, 0, -0.1], [0, 0, 0.42], 0.04, '#8a5c34');
@@ -26,6 +26,23 @@ const TOOL_MODELS = {
     kit.beam([0, 0.02, 0.4], [0, -0.24, 0.31], 0.06, '#9fa3a7');
     kit.beam([0, -0.02, 0.4], [0, 0.2, 0.33], 0.055, '#b4b7ba');
     kit.box(0.075, 0.07, 0.08, 0, -0.035, 0.38, '#e6d3a4');
+  },
+  ironaxe(kit) {
+    kit.beam([0, 0, -0.12], [0, 0, 0.46], 0.042, '#6b4428');
+    kit.box(0.06, 0.12, 0.12, 0, -0.1, 0.36, '#4a5360');
+    kit.box(0.045, 0.1, 0.2, 0, -0.19, 0.36, '#6f7b8a');
+    kit.box(0.028, 0.055, 0.27, 0, -0.235, 0.36, '#e9eef2');
+    kit.box(0.055, 0.06, 0.08, 0, 0.02, 0.36, '#4a5360');
+    kit.box(0.056, 0.05, 0.06, 0, -0.025, 0.24, '#c8323c');
+  },
+  ironpick(kit) {
+    kit.beam([0, 0, -0.12], [0, 0, 0.48], 0.042, '#6b4428');
+    kit.box(0.08, 0.1, 0.1, 0, -0.05, 0.42, '#4a5360');
+    kit.beam([0, 0.02, 0.45], [0, -0.2, 0.39], 0.06, '#6f7b8a');
+    kit.beam([0, -0.18, 0.4], [0, -0.32, 0.31], 0.04, '#e9eef2');
+    kit.beam([0, -0.02, 0.45], [0, 0.18, 0.39], 0.06, '#6f7b8a');
+    kit.beam([0, 0.16, 0.4], [0, 0.28, 0.32], 0.04, '#e9eef2');
+    kit.box(0.056, 0.05, 0.06, 0, -0.025, 0.28, '#c8323c');
   },
   knife(kit) {
     kit.beam([0, 0, -0.09], [0, 0, 0.07], 0.045, '#8a5c34');
@@ -47,6 +64,7 @@ const TOOL_REST = {
   pick: [[0.13, 0.03, -0.27], [-Math.PI / 2, 0, 0.55]],
   knife: [[0.175, 0.07, 0.05], [1.25, 0, 0]], // 허리춤
 };
+Object.assign(TOOL_REST, { ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick });
 
 function buildWalker(mergeGeometries, paint) {
   const [skin, hair, hide, dark, rope] = ['#e9b98f', '#4a3226', '#b9824a', '#8a5c34', '#e6d3a4'];
@@ -111,12 +129,13 @@ function buildWalker(mergeGeometries, paint) {
     kit.beam([0, 0.55, 0], [0, -0.75, 0], 0.035, '#8a5c34');
     kit.box(0.13, 0.3, 0.03, 0, -1, 0, '#b98449');
   });
-  const HOLDS = { chop: 'axe', dig: 'pick', stab: 'knife' };
+  const HOLDS = { chop: ['ironaxe', 'axe'], dig: ['ironpick', 'pick'], stab: ['knife'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다.
+  const replaced = (id) => Object.values(HOLDS).some((list) => list.slice(0, Math.max(list.indexOf(id), 0)).some((better) => tools[better].owned)); // 더 좋은 것이 있으면 앞의 것은 지니지 않는다.
   let stride = 0;
   const now = { walk: 0, work: 0 };
   return {
     object,
-    // owned: { axe, pick, knife, saddle }
+    // owned: 가진 도구 { axe: true, … }
     owned: () => Object.fromEntries(Object.entries(tools).map(([id, tool]) => [id, Boolean(tool.owned)])),
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
@@ -127,9 +146,10 @@ function buildWalker(mergeGeometries, paint) {
       const show = pose === 'show';
       stride += moved * (row ? 1.5 : 5.6);
       now.walk += ((moved > 0 && !row ? 1 : 0) - now.walk) * follow(12, seconds);
+      const inHand = show ? holding : HOLDS[pose]?.find((id) => tools[id].owned);
       Object.entries(tools).forEach(([id, { hand, back, owned }]) => {
-        hand.visible = owned && (show ? holding === id : HOLDS[pose] === id);
-        back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]);
+        hand.visible = owned && inHand === id;
+        back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]) && !replaced(id);
       });
       oar.visible = row;
       now.work += ((pose ? 1 : 0) - now.work) * follow(14, seconds);

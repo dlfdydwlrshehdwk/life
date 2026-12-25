@@ -34,15 +34,16 @@
 | `nature.js` | 나무·바위·샘·산·철광맥, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER`, `IRON` |
 | `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
 | `beasts.js` | 동물 모형과 움직임, 야생마 초원, 내 말 | `HERD_LOOK`, `BEASTS`, `PLAINS`, `HORSE` |
-| `homes.js` | 집과 꾸밀 거리 모형, 놓기, 멀리서 크게 그리기, 유적 | `HOME_MODELS`, `HOME_SIZE` |
+| `homes.js` | 집, 일터, 꾸밀 거리 모형, 놓기, 멀리서 크게 그리기, 굴뚝 연기(`buildSmoke`), 유적 | `HOME_MODELS`, `HOME_SIZE` |
 | `rides.js` | 탈것마다의 값과 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
 | `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf`, `SHIP_AFTER` |
 | `making.js` | 물건, 제작법, 가방과 짐칸(`buildStore`), 만들기 화면 | `ITEMS`, `RECIPES` |
+| `todos.js` | 다음 할 일: 무엇을 어떤 순서로 권할지 | `TODOS`, `ENDLESS` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 말 → 철산과 초원 → 마을 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 말 → 철산과 초원 → 마을 → 일터 → 집 자리 고르기 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 카메라와 빛 → `frame`.
 
 ## 알아둘 것
 
@@ -51,6 +52,10 @@
 **자리.** 위치는 지구 중심에서 그 자리를 향하는 길이 1짜리 벡터 `up`으로 적는다. `direction(위도, 경도)`로 만들고 `spotOf(up)`으로 되돌린다. `heightAt(up)`이 0이면 바다다.
 
 **동물과 말.** 들판의 동물은 `beasts.list`에 있고 저장하지 않는다. 채집은 나무와 같은 길을 지나고, `beast: true`면 `keeperOf(node)`가 `nature` 대신 `beasts`를 준다(`pick`, `bend`, `drop`, `remove` 이름이 같다). `GATHER`의 `must`는 없으면 아예 못 하는 도구다. 내 말은 `game.horse`(`{ up, way, aboard }`)이고 `RIDES`에는 없다. 타고 있으면 `me.mounted`, 배에 실었으면 `aboard`다. `riding()`은 배와 하늘만 뜻하고 말은 들어가지 않는다. 다른 탈것으로 옮겨 탈 때는 `leaveHorse`, 내려서 할 일은 `dismount(그다음 할 일)`을 쓴다.
+
+**일터.** `RECIPES`의 `group: 'work'`인 건물이다(지금은 대장간뿐). `homes.list`에 집과 같이 있고 집터로는 세지 않는다. 곁에서만 만드는 것은 `at: 'forge'`처럼 적는다. `workOf(종류)`가 가장 가까운 일터, `leftAt(종류)`이 거기서 만들 것이 남았는지, `goToWork(일터, 다음 할 일)`가 일하는 자리까지 돌아서 걸어가기다. `me.goal`에 `then`을 넣으면 다 걸어간 다음 그것을 한다.
+
+**다음 할 일.** `todos.js`에는 순서와 끝나는 조건만 있고, 모자란 재료와 얻는 곳, 화살표는 `life.js`의 `howTo`와 `whereIs`가 정한다. 끝난 일을 따로 저장하지 않고 지금 상태를 보고 그때그때 계산하므로 예전 저장도 맞는다. 저장하는 것은 골라둔 일 `game.pin`뿐이다. `me.goal`(걸어가는 자리)과 헷갈리지 않게 할 일은 `todo`라고 부른다.
 
 **시간.** `game.months`가 태어난 뒤 지난 달 수다. 걷거나 배나 열기구로 움직이거나 일할 때만 흐른다. 큰일은 `RECIPES`의 `months`만큼 한꺼번에 흐른다.
 
@@ -75,12 +80,14 @@
 
 ## 자주 하는 일
 
-- **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만든다.
+- **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만들고, 특산물이 아니면 `life.js`의 `whereIs`에 얻는 곳을 적는다.
+- **일터 추가:** 건물 추가와 같고 `group: 'work'`로 적는다. `HOME_SIZE`에 `stand`(서는 자리), `craft`(두드리는 자리), 연기가 나면 `smoke`(연기 자리)도 적는다. `stand`는 가운데에서 `size`보다 0.16 넘게 떨어져야 닿는다.
+- **할 일 추가:** `TODOS`에 권할 순서대로 넣는다. 만드는 일은 `make`만 적으면 이름, 재료, 끝나는 조건이 저절로 나온다. 집이나 도구를 새로 넣으면 여기에도 넣는다.
 - **동물 추가:** `BEASTS`에 값, `BEAST_MODELS`에 모형(`neck`과 `hips`가 관절), `GATHER`에 같은 이름으로 얻는 것을 넣고 `beastAt`에 사는 곳을 적는다.
 - **먼 나라 마을 추가:** `COUNTRIES`에 `far: true`로 특산물·값·집, `VILLAGES`의 맨 뒤에 자리, `ITEMS`에 특산물, `homes.js`의 `FOLK`와 `HATS`에 옷, 그리고 아래의 건물 추가를 한다. 나라 이름은 `COUNTRY_SHAPES`에 있는 15곳이어야 화면에 나온다. 순서를 바꾸면 부탁이 바뀐다. 큰 범선은 땅에서 22km쯤 떨어져야 지나가서 홍해로는 못 들어간다.
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다.
 - **집 모형의 틈:** 면은 앞쪽만 그려서, 막히지 않은 모형은 옆이나 뒤에서 뜯겨 보인다. 세모 지붕은 `gable`, 기와지붕은 `kit.tileRoof`를 쓰면 속이 막힌다. 새 모형은 사방에서 돌려 보고 확인한다.
-- **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`, 몸에 지니는 자리는 `TOOL_REST`에 넣는다. 아래 줄에는 저절로 나온다.
+- **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`(더 좋은 것은 `best`, `swift`, `more`), 몸에 지니는 자리는 `TOOL_REST`에 넣는다. 앞의 도구를 대신하면 `after: 'axe'`처럼 적고 `HOLDS`에서 앞에 둔다. 아래 줄에는 저절로 나온다. 철이 들면 랴오둥에서 나오는 양(DESIGN.md)을 넘지 않는지 본다.
 - **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 같은 길에 더 좋은 것이 있으면 앞의 것은 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다. 배 옆면은 `hullOf(단면들)`로 만들고, 조각 이름을 `'sail'`, `'flag'`, `'rudder'`, `'cargo'`, `'lamp'`로 주면 돛은 부풀고 깃발은 날리고 짐은 실은 만큼 나타나고 등은 밤에 켜진다. 큰 배는 `wide`(땅에서 떨어지는 거리)보다 `board`가 넉넉히 커야 내리고 탈 수 있다.
 - **하늘길 탈것 추가:** 배와 같고 `path: 'sky'`로 적는다. 값은 `speed`(제힘), `wind`(바람에 밀리는 힘), `high`(나는 높이), `calm`·`limit`(바다로 나갈 수 있는 끝, 도)이다. `speed`가 `wind`보다 커야 맞바람에도 나아간다. 열기구만 아는 글자가 몇 군데 있다(`life.js`의 '열기구가 있는 자리예요', '불씨가 모자라서', 바람 안내). 헬리콥터를 넣을 때 같이 고친다.
 

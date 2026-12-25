@@ -56,12 +56,12 @@ canvas:focus-visible { outline: none; }
 .main:hover { background: #ffe08a; }
 
 /* 나이 */
+.corner { position: absolute; top: 16px; left: 16px; display: grid; gap: 8px; width: 232px; }
 .age, .again button { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.age { position: absolute; top: 16px; left: 16px; width: 216px; }
-.age button { position: relative; display: block; width: 100%; padding: 12px 16px 13px; border: 0; border-radius: 9px; background: none; text-align: left; }
-.age button:hover { background: rgb(255 255 255 / .08); }
-.age button svg { position: absolute; top: 18px; right: 13px; width: 18px; color: var(--sub); transition: transform .2s; }
-.age button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.age > button { position: relative; display: block; width: 100%; padding: 12px 16px 13px; border: 0; border-radius: 9px; background: none; text-align: left; }
+.age > button:hover { background: rgb(255 255 255 / .08); }
+.age > button > svg { position: absolute; top: 18px; right: 13px; width: 18px; color: var(--sub); transition: transform .2s; }
+.age > button[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .years, .where { display: block; }
 .age b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
 .age #month { margin-left: 4px; color: var(--sub); font-size: 15px; }
@@ -73,6 +73,27 @@ canvas:focus-visible { outline: none; }
 .mine div { display: flex; justify-content: space-between; gap: 10px; }
 .mine dt { color: var(--sub); }
 .mine dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 다음 할 일 */
+.todo > button { padding: 10px 16px 12px; }
+.todo > button > svg { top: 11px; }
+.todo-label, .todo b, #todoText { display: block; }
+.todo-label { color: var(--sub); font-size: 13px; }
+.todo b { font-size: 17px; line-height: 1.4; letter-spacing: 0; }
+.todo small { margin-left: 2px; color: var(--sub); font-size: 14px; font-weight: 600; }
+.todo .needs { display: flex; flex-wrap: wrap; gap: 0 11px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.todo .needs svg { width: 20px; height: 20px; }
+#todoText { color: var(--sub); font-size: 14px; }
+.todo-far { display: flex; align-items: center; gap: 5px; margin-top: 1px; font-size: 15px; font-weight: 700; }
+.todo-far svg { width: 19px; }
+.todo.done { background: var(--sun); color: #2b2107; animation: cheer .5s ease-out; }
+.todo.done #todoText, .todo.done span, .todo.done > button > svg { color: inherit; }
+@keyframes cheer { 40% { transform: scale(1.05); } }
+.todo ul { display: grid; gap: 4px; padding: 0 8px 8px; list-style: none; }
+.todo li button { display: block; width: 100%; padding: 6px 9px 7px; border: 1px solid transparent; border-radius: 8px; background: rgb(255 255 255 / .08); text-align: left; }
+.todo li button:hover { border-color: #fff; }
+.todo li button[aria-pressed="true"] { border-color: var(--sun); }
+.todo li b { font-size: 15px; }
+.todo li span { display: block; color: var(--sub); font-size: 13px; line-height: 1.4; }
 
 .again { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
 .again button { padding: 6px 14px; font-size: 15px; }
@@ -135,6 +156,7 @@ canvas:focus-visible { outline: none; }
 .hold-ways button:disabled { opacity: .45; cursor: default; }
 .help { margin: 7px 0 18px; color: var(--sub); font-size: 13px; }
 .recipes { display: grid; gap: 14px; margin-top: 12px; }
+.recipes .owned { order: 1; } /* 이미 있는 것은 아래로 */
 .recipes li { display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; }
 .recipes .face { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: rgb(255 255 255 / .1); }
 .recipes .face svg { width: 38px; }
@@ -187,8 +209,8 @@ canvas:focus-visible { outline: none; }
 .here::after { content: ""; position: absolute; top: 100%; left: 50%; border: 6px solid transparent; border-top-color: var(--sun); transform: translateX(-50%); }
 
 /* 집을 고르는 단추 */
-.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
-.tabs button { min-height: 40px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
+.tabs { display: grid; grid-template-columns: repeat(6, auto); gap: 2px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
+.tabs button { min-height: 40px; padding: 0 4px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
 .tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
 .note { margin-top: 10px; color: var(--sub); font-size: 14px; }
 .note:empty { display: none; }
@@ -287,9 +309,18 @@ dialog .main { border: 0; background: var(--sun); }
   .title { top: auto; bottom: 32px; left: 24px; transform: none; }
   .title p { margin: 8px 0 20px; font-size: 16px; }
   .title .main { margin-bottom: 18px; }
-  .age { width: 190px; }
-  .age button { padding: 10px 13px; }
-  .age button svg { top: 15px; right: 10px; }
+  dialog button { padding: 8px 12px; white-space: nowrap; }
+  .corner { gap: 6px; width: 190px; }
+  .age > button { padding: 10px 13px; }
+  .age > button > svg { top: 15px; right: 10px; }
+  .todo > button { padding: 8px 13px 9px; }
+  .todo > button > svg { top: 8px; }
+  .todo-label { display: none; }
+  .todo b { padding-right: 18px; font-size: 16px; }
+  .todo .needs { font-size: 14px; }
+  #todoText { font-size: 13px; line-height: 1.4; }
+  /* 아래 판이 올라오면 할 일은 잠시 접는다. */
+  #hud:has(.pack:not([hidden])) .todo { display: none; }
   .mine { margin: 0 13px; font-size: 14px; }
   .age b { font-size: 21px; }
   .film-text { bottom: 190px; width: calc(100% - 32px); white-space: normal; font-size: 21px; }
@@ -303,8 +334,9 @@ dialog .main { border: 0; background: var(--sun); }
   .bar { max-width: calc(100vw - 16px); }
   .bar li { min-width: 52px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
-  .hint { top: 124px; font-size: 15px; width: max-content; }
-  #hud:has(.age [aria-expanded="true"]) ~ .hint { top: 282px; }
+  .hint { top: 250px; font-size: 15px; width: max-content; }
+  #hud:has(.pack:not([hidden])) ~ .hint, #hud[hidden] ~ .hint { top: 124px; }
+  #hud:has(.corner [aria-expanded="true"]) ~ .hint { top: 500px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -28,6 +28,7 @@
   <script src="sky.js" defer></script>
   <script src="village.js" defer></script>
   <script src="making.js" defer></script>
+  <script src="todos.js" defer></script>
   <script src="story.js" defer></script>
   <script src="life.js" defer></script>
 </head>
@@ -50,15 +51,28 @@
     </section>
 
     <div id="hud" hidden>
-      <section class="age" aria-label="내 인생">
-        <button type="button" id="mine" aria-expanded="false" aria-controls="facts">
-          <span class="years"><b id="age"></b> <span id="month"></span></span>
-          <span class="life-line" id="lifeLine" role="img"><i></i></span>
-          <span class="where" id="where"></span>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <dl class="mine" id="facts" hidden></dl>
-      </section>
+      <div class="corner">
+        <section class="age" aria-label="내 인생">
+          <button type="button" id="mine" aria-expanded="false" aria-controls="facts">
+            <span class="years"><b id="age"></b> <span id="month"></span></span>
+            <span class="life-line" id="lifeLine" role="img"><i></i></span>
+            <span class="where" id="where"></span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <dl class="mine" id="facts" hidden></dl>
+        </section>
+        <section class="age todo" id="todo" aria-label="다음 할 일" hidden>
+          <button type="button" id="todoNow" aria-expanded="false" aria-controls="todoList">
+            <span class="todo-label">다음 할 일</span>
+            <b id="todoName"></b>
+            <span class="needs" id="todoNeeds"></span>
+            <span id="todoText"></span>
+            <span class="todo-far" id="todoFar" hidden><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="todoKm"></span></span>
+            <svg class="fold" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <ul id="todoList" hidden></ul>
+        </section>
+      </div>
       <div class="again">
         <button type="button" id="again">처음부터</button>
       </div>
@@ -159,7 +173,8 @@
       <p id="razeText"></p>
       <form method="dialog">
         <button value="yes">허물기</button>
-        <button value="no" class="main" autofocus>그대로 두기</button>
+        <button value="no" class="main" id="razeKeep" autofocus>그대로 두기</button>
+        <button value="use" class="main" id="razeUse" hidden></button>
       </form>
     </dialog>
     <p class="status" id="status" role="status">지구를 만드는 중이에요</p>

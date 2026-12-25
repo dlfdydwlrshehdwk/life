@@ -71,6 +71,7 @@ function tallyOf(log, money) {
 // 받침이 있는지에 따라 붙는 말이 달라진다.
 const closedEnd = (word) => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
 const subjectOf = (word) => (closedEnd(word) ? '이' : '가');
+const objectOf = (word) => (closedEnd(word) ? '을' : '를');
 
 /* ---------- 칭호 ---------- */
 

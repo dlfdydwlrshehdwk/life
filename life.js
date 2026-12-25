@@ -16,6 +16,7 @@ const LIFE = {
   look: 14 * BODY, // 처음 카메라 거리
   hail: 60 * BODY, // 배가 이만큼 가까이 있으면 짐칸을 쓸 수 있다.
   work: 14 * BODY, // 일터가 이만큼 가까이 있으면 그곳에서 만들 수 있다.
+  plan: 40 * BODY, // 지을 자리는 이만큼 떨어진 데까지 고를 수 있다.
   nearest: 5.8 * BODY, // 가장 가까이 볼 때
   farthest: 0.95, // 지구 전체를 볼 때
   close: 47 * BODY, // 이보다 멀어지면 지구를 위에서 보는 쪽으로 넘어간다.
@@ -161,7 +162,7 @@ async function init() {
   // mounted: 말을 타고 있는지, brisk: 길 위라서 빨라진 정도(1이면 그대로)
   // pave: 길을 까는 중 { road 지금 깔고 있는 길, last 마지막으로 깐 자리, laid 이번에 깐 길들, used 이번에 쓴 돌, half 돌 하나로 한 토막 더 깔 수 있는지 }, 걷어내는 중이면 { lift: true, got 이번에 돌려받은 돌 }
   // odd: 걷어낸 토막이 홀수인지. 두 토막에 돌 하나를 돌려받는다.
-  // plan: 지을 자리를 고르는 중 { id, kind, turn, up, way, why 못 짓는 까닭 }
+  // plan: 지을 자리를 고르는 중 { id, kind, up, way, pinned 누른 자리에 놓였는지(아니면 내 앞을 따라다닌다), grab 끌고 있으면 손끝에서 모형까지, why 못 짓는 까닭 }. 이때 goal이 있으면 지으러 걸어가는 중이다.
   const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null, mounted: false, brisk: 1, pave: null };
   // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
   const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0, back: 0, wide: 0 };
@@ -448,7 +449,7 @@ async function init() {
       const far = farFrom(house) > (wish === 'well' ? TOWN.near : TOWN.garden) * 0.8;
       if (paving) return { needs, text: `${whose}에서 ${RECIPES[work.kind].name}까지 걸어요`, at: farFrom(house) < 5 * BODY ? work.up : null };
       if (far) return { needs, text: wish === 'road' ? `${whose} 앞에서 깔기 시작해요` : `${whose} 가까이에 있어야 해요`, at: house.up };
-      return { needs, text: (me.plan?.id === wish && '걸어 다니면서 자리를 골라요') || `다 모았어요. 만들기의 ${GROUPS[RECIPES[wish].group]}에 있어요` };
+      return { needs, text: placing(wish) || `다 모았어요. 만들기의 ${GROUPS[RECIPES[wish].group]}에 있어요` };
     }
     if (folk) {
       const left = town.coming();
@@ -464,7 +465,7 @@ async function init() {
       const why = whyNot(make);
       const place = RECIPES[make].at && workOf(RECIPES[make].at);
       const far = (place && farFrom(place) > LIFE.work && place.up) || (why && !riding() && RIDES[make]?.path === 'sea' && !me.craft && shoreNear());
-      return { needs, text: (me.plan?.id === make && '걸어 다니면서 자리를 골라요') || why || '다 모았어요. 만들기를 눌러요', at: far || null };
+      return { needs, text: placing(make) || why || '다 모았어요. 만들기를 눌러요', at: far || null };
     }
     if (help !== undefined) {
       const village = villageFor(help);
@@ -940,6 +941,7 @@ async function init() {
       me.landing = null;
       stopWork();
       stopCraft();
+      if (me.plan) me.plan.pinned = false; // 걸어 다니면 모형이 다시 내 앞으로 온다.
       wish.copy(cam.north).multiplyScalar(steer[0]).addScaledVector(axis.crossVectors(cam.north, me.up), steer[1]).normalize();
     } else if (me.goal) {
       const { up, node, then } = me.goal;
@@ -1571,20 +1573,32 @@ async function init() {
     }
     stopWork();
     me.goal = null;
-    me.plan = { id, kind: id, turn: 0, up: new THREE.Vector3(), way: new THREE.Vector3(), why: '' };
+    me.plan = { id, kind: id, up: new THREE.Vector3(), way: cam.north.clone().negate(), pinned: false, grab: null, why: '' };
     // 화면이 좁으면 모형이 옆으로 잘리지 않게 조금 물러난다. 다 짓고 걷기 시작하면 aim이 되돌린다.
     const wide = ((sizeOf(id) * 2 + 1.9) * BODY) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     if (cam.goal < wide) Object.assign(cam, { back: (cam.goal === cam.wide && cam.back) || cam.goal, wide, goal: wide });
     pack.close();
-    tell('걸어 다니면서 자리를 골라요');
+    tell(`${placing(id)}${RECIPES[id].size ? '' : '. 모형을 끌어도 돼요'}`);
   }
+  // 그것을 지을 자리를 고르는 중이면 보여줄 말
+  const placing = (id) => me.plan?.id === id && (RECIPES[id].size ? '심을 자리를 눌러요' : '지을 자리를 눌러요');
   function stopPlan() {
     stopPave();
     if (!me.plan) return;
     me.plan = null;
+    me.goal = null;
     homes.ghost(null);
   }
-  // 모형은 늘 캐릭터 앞에 있고, 문이 화면 쪽을 본다.
+  // 모형을 그 자리로 옮긴다. 못 옮기면 까닭을 돌려준다.
+  function pinPlan(up) {
+    if (!heightAt(up)) return '땅 위에만 할 수 있어요';
+    if (up.distanceTo(me.up) * RADIUS > LIFE.plan) return '너무 멀어요. 더 가까운 자리를 골라요';
+    me.goal = null;
+    me.plan.up.copy(up);
+    me.plan.pinned = true;
+    return '';
+  }
+  // 문은 처음에 화면 쪽을 보고, 그다음에는 '돌리기'로만 돌아간다.
   function aim(moved) {
     const { plan } = me;
     ['turn', 'cancel', 'why'].forEach((id) => { $(id).hidden = !plan || (id === 'turn' && Boolean(RECIPES[plan.id].size)) || (id === 'why' && !plan.why); });
@@ -1595,14 +1609,42 @@ async function init() {
       }
       return;
     }
-    beside(plan.up, me.up, me.forward, 0, (sizeOf(plan.id) + 1.1) * BODY);
-    flatten(plan.way.copy(cam.north).negate(), plan.up).applyAxisAngle(plan.up, plan.turn * Math.PI * 0.25);
+    if (!plan.pinned) beside(plan.up, me.up, me.forward, 0, (sizeOf(plan.id) + 1.1) * BODY);
+    flatten(plan.way, plan.up);
     plan.why = whyPlan(plan);
     if (plan.why) $('why').textContent = plan.why;
     homes.ghost(plan);
   }
+  // 지을 때 서는 자리. 내 쪽에서 가까운 데부터 빈 땅을 찾는다.
+  function standBy({ id, up, way }) {
+    push.subVectors(me.up, up);
+    if (push.length() * RADIUS < 0.2 * BODY) push.copy(way);
+    flatten(push, up);
+    const spots = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI].map((angle) => beside(new THREE.Vector3(), up, push, angle, (sizeOf(id) + 1.1) * BODY));
+    return spots.find((spot) => {
+      let free = heightAt(spot) > 0;
+      nature.around(spot, NATURE_LOOK.mountain * 1.3, (node, distance) => { if (distance < girth(node) + BODY * 0.16) free = false; });
+      return free;
+    }) || spots[0];
+  }
+  // 고른 자리 곁까지 걸어가서 짓는다. 무엇에 막히면 옆으로 비켜서 다시 가본다.
   function confirmPlan() {
     const { plan } = me;
+    if (plan.why || me.goal || !pack.enough(plan.id)) return;
+    const left = () => (plan.up.distanceTo(me.up) * RADIUS) / BODY - sizeOf(plan.id);
+    const detours = [1.3, -1.3, 2, -2];
+    const go = () => { me.goal = { up: standBy(plan), then: arrive }; };
+    const arrive = () => {
+      if (left() < 2.2) raise();
+      else if (detours.length) me.goal = { up: beside(new THREE.Vector3(), me.up, flatten(push.subVectors(plan.up, me.up), me.up), detours.shift(), 5 * BODY), then: go };
+      else tell('거기까지 걸어갈 수 없어요. 다른 자리를 골라요');
+    };
+    if (left() > 0.3 && left() < 2.2) raise();
+    else go();
+  }
+  function raise() {
+    const { plan } = me;
+    plan.why = whyPlan(plan); // 걸어오는 동안 달라졌을 수 있다.
     if (plan.why || !pack.enough(plan.id)) return;
     const { id, up, way } = plan;
     count += 1;
@@ -1617,7 +1659,6 @@ async function init() {
       item = { node, no: count };
     } else item = homes.add({ no: count, kind: id, up, way, home: countryAt(up), mine: true, built: 0, stock: 0, part: 0 });
     stopPlan();
-    me.goal = null;
     me.craft = { id, time: 0, beat: 0, up: up.clone(), item };
   }
 
@@ -2098,13 +2139,14 @@ async function init() {
     me.target = me.plan || me.pave ? null : me.work?.node || me.goal?.node || me.landing?.goal?.node || best;
     const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
     if (me.sailing) me.shore = Boolean(shoreSpot());
-    const verb = (me.plan && (RECIPES[me.plan.id].size ? '여기에 심기' : '여기에 짓기')) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
+    const planting = me.plan && RECIPES[me.plan.id].size;
+    const verb = (me.plan && (me.goal ? `${planting ? '심으러' : '지으러'} 가는 중` : `여기에 ${planting ? '심기' : '짓기'}`)) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
     if (verb !== shown.verb) {
       shown.verb = verb;
       $('act').hidden = !verb.trim();
       $('verb').textContent = verb;
     }
-    $('act').disabled = Boolean(me.plan?.why);
+    $('act').disabled = Boolean(me.plan && (me.plan.why || me.goal));
   }
   function act() {
     if (me.plan) {
@@ -2140,7 +2182,7 @@ async function init() {
     me.stuck = 0;
   }
   $('act').addEventListener('click', act);
-  const turn = () => { if (me.plan) me.plan.turn += 1; };
+  const turn = () => { me.plan?.way.applyAxisAngle(me.plan.up, Math.PI * 0.25); };
   $('turn').addEventListener('click', turn);
   $('cancel').addEventListener('click', stopPlan);
 
@@ -2166,7 +2208,7 @@ async function init() {
   // 화면의 그 자리에 있는 나무나 돌
   function nodeAt(x, y) {
     if (cam.away > LIFE.reach) return null;
-    const slack = window.matchMedia('(hover: none)').matches ? 16 : 5;
+    const slack = isTouch() ? 16 : 5;
     if (game.boat && !me.sailing && game.boat.up.dot(me.up) > 0.992) {
       const high = seaAt(game.boat.up, clock);
       toScreen(foot.copy(game.boat.up).multiplyScalar(high));
@@ -2204,16 +2246,25 @@ async function init() {
     ray.setFromCamera(point.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
     return ray.ray.intersectSphere(ball, new THREE.Vector3())?.normalize();
   }
+  const isTouch = () => window.matchMedia('(hover: none)').matches;
+  // 짓는 자리의 모형을 잡았으면 손끝에서 모형 바닥까지 얼마나 떨어졌는지, 아니면 null
+  function grabAt(x, y) {
+    const { id, up } = me.plan;
+    if (!heightAt(up) || !hits(up, HOME_SIZE[id]?.tall ?? 0.4, sizeOf(id) * 0.9, x, y, isTouch() ? 14 : 4)) return null;
+    toScreen(foot.copy(up).multiplyScalar(ball.radius));
+    return { x: foot.x - x, y: foot.y - y };
+  }
   canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1) dragged = 0;
+    if (me.plan) me.plan.grab = pointers.size === 1 ? grabAt(event.offsetX, event.offsetY) : null;
   });
   canvas.addEventListener('pointermove', (event) => {
     if (!game.playing || (story.on && !story.card)) return;
     const old = pointers.get(event.pointerId);
     if (!old) {
-      canvas.classList.toggle('over', !story.on && !me.pave && Boolean(nodeAt(event.offsetX, event.offsetY)));
+      canvas.classList.toggle('over', !story.on && !me.pave && Boolean((me.plan ? grabAt : nodeAt)(event.offsetX, event.offsetY)));
       return;
     }
     const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
@@ -2225,6 +2276,9 @@ async function init() {
     } else if (story.card) {
       const turn = (Math.min(cam.away, 0.7) * 1.3) / height;
       story.drag(dx * turn, dy * turn);
+    } else if (dragged > 6 && me.plan?.grab) {
+      const up = groundAt(event.offsetX + me.plan.grab.x, event.offsetY + me.plan.grab.y);
+      if (up) pinPlan(up);
     } else if (dragged > 6) {
       flatten(cam.north.applyAxisAngle(cam.up, (dx / height) * 3.2), cam.up);
       cam.pitchGoal = Math.min(Math.max(cam.pitchGoal + (dy / height) * 90, 20), 78);
@@ -2234,10 +2288,18 @@ async function init() {
   const release = (event) => {
     const single = pointers.size === 1 && pointers.has(event.pointerId);
     pointers.delete(event.pointerId);
+    if (me.plan) me.plan.grab = null;
     if (!game.playing || story.on || !single || dragged > 6 || event.type === 'pointercancel') return;
+    // 지을 자리를 고르는 동안에는 무엇을 누르든 모형이 그 자리로 간다.
+    if (me.plan) {
+      const spot = groundAt(event.offsetX, event.offsetY);
+      const why = spot && pinPlan(spot);
+      if (why) tell(why);
+      return;
+    }
     // 길을 까는 동안에는 무엇을 누르든 그 자리로 걸어가기만 한다.
     const found = me.pave ? null : nodeAt(event.offsetX, event.offsetY);
-    const mine = !me.plan && !me.pave && !riding() && cam.away < LIFE.reach && homes.list.find((item) => item.mine && item.built === 1 && item.up.distanceTo(me.up) * RADIUS < 12 * BODY && hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
+    const mine = !me.pave && !riding() && cam.away < LIFE.reach && homes.list.find((item) => item.mine && item.built === 1 && item.up.distanceTo(me.up) * RADIUS < 12 * BODY && hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
     // 건물 뒤에 가려진 동물이나 나무는 누르지 않은 것으로 친다.
     const eyeTo = (spot) => foot.copy(spot).multiplyScalar(heightAt(spot) || RADIUS).distanceTo(camera.position);
     const node = found && mine && eyeTo(mine.up) < eyeTo(found.up) ? null : found;
@@ -2247,7 +2309,7 @@ async function init() {
       askRaze(mine);
       return;
     }
-    const relic = !node && !me.plan && !me.pave && cam.away < LIFE.reach && relics.find((item) => hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
+    const relic = !node && !me.pave && cam.away < LIFE.reach && relics.find((item) => hits(item.up, HOME_SIZE[item.kind].tall, HOME_SIZE[item.kind].size * 0.7, event.offsetX, event.offsetY, 0));
     if (relic) tellRelic(relic);
     if (me.work?.node === node && node) return;
     stopWork();
@@ -2450,7 +2512,10 @@ async function init() {
       // 배를 짓는 동안에는 배가 화면에 들어오게 사람과 배 사이를 본다.
       axis.copy(me.up);
       if (launching) axis.lerp(me.craft.up, 0.6).normalize();
-      cam.up.lerp(axis, reducedMotion ? 1 : follow(launching ? 4 : 9, seconds)).normalize();
+      // 지을 자리를 누르면 그 자리를 본다. 모형을 끄는 동안에는 화면이 따라 움직이지 않는다.
+      const aiming = me.plan?.pinned && !me.goal;
+      if (aiming) axis.copy(me.plan.grab ? cam.up : me.plan.up);
+      cam.up.lerp(axis, reducedMotion ? 1 : follow(launching || aiming ? 4 : 9, seconds)).normalize();
     }
     flatten(cam.north, cam.up);
     if (cam.start === 1) cam.away *= (cam.goal / cam.away) ** (reducedMotion ? 1 : follow(story.on && !story.card ? 2 : 6, seconds));
@@ -2459,7 +2524,7 @@ async function init() {
 
     const far = farness();
     // 절벽을 뛰어내릴 때 화면이 덜컥하지 않게 천천히 따라간다.
-    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
+    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || (me.plan?.pinned && heightAt(cam.up)) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
     cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
     const { ground } = cam;
     here.copy(cam.up).multiplyScalar(ground + BODY * (0.9 + 1.5 * uniforms.uAloft.value));

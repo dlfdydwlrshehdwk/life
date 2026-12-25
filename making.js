@@ -16,6 +16,7 @@ const ITEMS = {
   papyrus: { name: '파피루스', icon: '<path d="M7 5h13v17H7z" fill="#e2cd8f"/><path d="M9 5v17M12 5v17M15 5v17M18 5v17" stroke="#cbb271"/><path d="M5 3h17a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4zM5 21h17a2 2 0 0 1 0 4H5a2 2 0 0 1 0-4z" fill="#b89a55"/><path d="M10 11h7M10 14h5M10 17h7" stroke="#7a4d2b" stroke-width="1.500"/>' },
   glass: { name: '색유리', icon: '<path d="M5 25V13a9 9 0 0 1 18 0v12z" fill="#3d3a40"/><path d="M7 23v-6h6v6z" fill="#3f7fc4"/><path d="M15 23v-6h6v6z" fill="#d8443a"/><path d="M7 15v-2a7 7 0 0 1 6-7v9z" fill="#e8a83a"/><path d="M21 15v-2a7 7 0 0 0-6-7v9z" fill="#46a06a"/>' },
   cloth: { name: '옷감', icon: '<path d="M5 8h15a3 3 0 0 1 0 6H5z" fill="#c8443a"/><path d="M5 14h15v9H5z" fill="#d9584c"/><path d="M5 17h15v2.500H5z" fill="#f0c65c"/><circle cx="20" cy="11" r="3" fill="#f7f0de"/><circle cx="20" cy="11" r="1.200" fill="#c8443a"/><path d="M5 23h15" stroke="#f7f0de" stroke-width="1.500" stroke-dasharray="1.500 1.500"/>' },
+  brick: { name: '벽돌', icon: '<path d="m3 15 13-6 9 4-13 7z" fill="#d97f5c"/><path d="m3 15 9 5v6l-9-5z" fill="#b5513a"/><path d="m12 20 13-7v6l-13 7z" fill="#9c4330"/><path d="m8 7 9-4 7 3-9 4z" fill="#e39a78"/><path d="m8 7 7 3v4L8 11z" fill="#b5513a"/><path d="m15 10 9-4v4l-9 4z" fill="#9c4330"/>' },
   alpaca: { name: '알파카 털', icon: '<circle cx="14" cy="15" r="10" fill="#e9d3ae"/><path d="M5 12c5-3 13-3 18 1M4.500 17c6-4 14-3 19 1M8 23c1-7 4-13 9-17M15 25c0-7 2-12 6-16" fill="none" stroke="#c79f6a" stroke-width="1.500"/><path d="M21 22c2 2 4 1 5-1" fill="none" stroke="#c79f6a" stroke-width="2" stroke-linecap="round"/>' },
 };
 const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="14" cy="14" r="8" fill="#f0c65c"/><path d="M11 11h6v6h-6z" fill="#8a6420"/>';
@@ -155,6 +156,37 @@ const RECIPES = {
     icon: '<ellipse cx="14" cy="22" rx="9" ry="3.500" fill="#8d8f8f"/><ellipse cx="14" cy="17" rx="7" ry="3.200" fill="#a5a6a5"/><ellipse cx="14" cy="12.500" rx="5" ry="2.700" fill="#b9b7b0"/><ellipse cx="14" cy="8.500" rx="3.300" ry="2.200" fill="#97999a"/><ellipse cx="14" cy="5.300" rx="2" ry="1.700" fill="#c3c1ba"/>',
   },
 };
+
+// 지은 건물을 키우는 차례. 내 건물을 누르면 뜨는 창에서 키운다. 몇 번 키웠는지는 건물의 tier에 있다(없으면 0). 모습은 homes.js의 lookOf가 고른다.
+// needs, months, takes, seconds는 RECIPES와 같다. gift: 좋아지는 점, verb: 하는 일, name(건물): 바뀌는 이름(verb가 없으면 '…로 키우기'가 된다)
+// icon: 모습이 바뀌면 새 그림, rooms: 함께 살 수 있는 이웃 수, quick: 둘레 일터가 몇 배로 모으는지, yields: 이웃이 만드는 것
+const GROWS = {
+  home: [
+    { verb: '한 층 올리기', gift: '이웃이 한 집 더 살 수 있어요', needs: { wood: 20, stone: 14 }, months: 3, takes: '석 달', seconds: 4.6, rooms: 2 },
+    { verb: '한 층 더 올리기', gift: '이웃이 한 집 더 살 수 있어요', needs: { wood: 30, stone: 24, cloth: 6 }, months: 4, takes: '넉 달', seconds: 5.2, rooms: 3 },
+    { name: ({ home }) => FLAT_NAMES[home] || '아파트', gift: '이웃이 여섯 집까지 살 수 있어요', needs: { brick: 60, wood: 40, money: 100 }, months: 8, takes: '여덟 달', seconds: 7, rooms: 6,
+      icon: '<path d="M6 5h16v21H6z" fill="#ece7da"/><path d="M5 3h18v3H5z" fill="#4f8fb0"/><path d="M9 8h4v3H9zM15 8h4v3h-4zM9 13h4v3H9zM15 13h4v3h-4zM9 18h4v3H9zM15 18h4v3h-4z" fill="#ffd98a"/><path d="M9 11h4v1H9zM15 11h4v1h-4zM9 16h4v1H9zM15 16h4v1h-4z" fill="#a9aeb0"/><path d="M12 22h4v4h-4z" fill="#5f4129"/>' },
+  ],
+  forge: [
+    { name: () => '철공소', gift: '가까운 일터가 재료를 1.5배로 모아요', needs: { stone: 30, wood: 24, iron: 3 }, months: 5, takes: '다섯 달', seconds: 5.6, quick: 1.5,
+      icon: '<path d="M5 14h18v11H5z" fill="#b5513a"/><path d="M5 18h18M5 21.500h18" stroke="#8c3a28"/><path d="M6 2h3v10H6zM10.500 5h3v7h-3z" fill="#8c4433"/><path d="M2 15 14 7l12 8z" fill="#5d6876"/><path d="M10 17h8v8h-8z" fill="#3a3f4a"/><path d="M12 20h4v5h-4z" fill="#ff8a2e"/>' },
+    { name: () => '공장', gift: '가까운 일터가 두 배로 모으고, 이웃이 벽돌을 만들어요', needs: { stone: 50, wood: 40, iron: 8, cloth: 8 }, months: 8, takes: '여덟 달', seconds: 7, quick: 2, yields: { item: 'brick', month: 8, keep: 40 },
+      icon: '<path d="M20 2h4v20h-4z" fill="#a2503c"/><path d="M20 5h4v1.500h-4z" fill="#d3bf98"/><path d="M3 25V14l6-5v5l6-5v5l6-5v16z" fill="#b5513a"/><path d="m3 14 6-5v5l6-5v5l6-5v2l-6 5v-3l-6 5v-3l-6 4z" fill="#4a5360"/><path d="M5 18h4v3H5zM16 18h4v3h-4z" fill="#ffd98a"/><path d="M10.500 18h4v7h-4z" fill="#ff8a2e"/>' },
+  ],
+};
+const stepsOf = (kind) => GROWS[kind] || GROWS[RECIPES[kind].group] || [];
+const stepOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier - 1]; // 지금 단계. 키운 적이 없으면 undefined
+const nextOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier]; // 다음 단계. 다 키웠으면 undefined
+const titleOf = (item) => stepOf(item)?.name?.(item) || RECIPES[item.kind].name;
+const pictureOf = (item) => stepOf(item)?.icon || RECIPES[item.kind].icon;
+const yieldsOf = (item) => stepOf(item)?.yields || RECIPES[item.kind].yields; // 이웃이 거기서 모으는 것
+const timesOf = (n) => (n === 2 ? '두 배' : `${n}배`);
+const roomsOf = (item) => stepOf(item)?.rooms || 1;
+function verbOfGrow(item) {
+  const { verb, name } = nextOf(item);
+  return verb || `${name(item)}${intoOf(name(item))} 키우기`;
+}
+
 const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', decor: '꾸미기', bag: '가방' };
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
 
@@ -232,12 +264,13 @@ const BOXES = {
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸과 창고, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
 // ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, first() → 열 때 먼저 보여줄 묶음(없으면 보던 것), progress(이름) → 설계도를 얼마나 모았는지, make(이름), lift() 깐 길 걷어내기, whyLift() → 걷어낼 수 없는 까닭(깐 길이 없으면 null), drop(물건, 개수, 어디서) 버리기, moved() 짐을 옮긴 다음 할 일, note(묶음) → 목록 위에 적을 말, closed()
-// 돌려주는 것: { refresh, toggle, open(묶음), close, enough(이름) }
+// 돌려주는 것: { refresh, toggle, open(묶음), close, enough(이름), affords(드는 재료) }
 function buildPack({ game, store, locked, blocked, ride, has, first, progress, make, lift, whyLift, drop, moved, note, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { used, have } = store;
-  const enough = (id) => Object.entries(RECIPES[id].needs).every(([item, n]) => have(item) >= n);
+  const affords = (needs) => Object.entries(needs).every(([item, n]) => have(item) >= n);
+  const enough = (id) => affords(RECIPES[id].needs);
   const owned = (id) => Boolean(game.tools[id]);
   const replaced = (id) => Object.keys(RECIPES).some((other) => RECIPES[other].after === id && owned(other)); // 더 좋은 도구가 생겼는지
   const add = (list, html) => {
@@ -469,5 +502,5 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
   }
   find('open').addEventListener('click', toggle);
   find('packClose').addEventListener('click', close);
-  return { refresh, toggle, open, close, enough };
+  return { refresh, toggle, open, close, enough, affords };
 }

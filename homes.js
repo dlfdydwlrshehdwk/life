@@ -40,6 +40,17 @@ const windowAt = (kit, x, y, z, w, h, frame, turn = 0) => kit.within([x, y, z], 
   kit.box(w, 0.04, 0.09, 0, h / 2 - 0.02, 0, frame);
 });
 
+// 위층 앞에 난간을 두른 마루. 앞쪽 벽(z)에서 deep만큼 나온다.
+function galleryOf(kit, y, z, wide, deep, floor, rail, bars) {
+  kit.box(wide, 0.07, deep, 0, y - 0.05, z + deep / 2, floor);
+  kit.box(wide, 0.05, 0.05, 0, y + 0.3, z + deep - 0.03, rail);
+  for (let i = 0; i < bars; i += 1) kit.box(0.045, 0.32, 0.045, (i / (bars - 1) - 0.5) * (wide - 0.05), y, z + deep - 0.03, rail);
+}
+
+// 사람이 사는 집은 kit.part로 네 부분을 나눠 적는다. 그러면 층을 올린 모습이 저절로 나온다.
+//   ground 1층에만 있는 것(적지 않으면 이것)   each 층마다 되풀이되는 것
+//   above 2층부터 있는 것(1층 자리에 맞춰 적는다)   top 지붕처럼 맨 위로 올라가는 것
+// 크게 키운 아파트와 공장은 flats.js에 있다.
 const HOME_MODELS = {
   // 초가집: 마을 사람들이 사는 집
   hut(kit) {
@@ -55,6 +66,10 @@ const HOME_MODELS = {
   },
   cabin(kit) {
     kit.box(2.7, 0.5, 2.2, 0, -0.44, 0, '#8d8577');
+    kit.box(0.6, 1, 0.12, 0.45, 0.06, 1.04, '#5f4129');
+    kit.ball(0.04, 0.65, 0.55, 1.12, '#e6c48c', 6);
+    kit.box(0.9, 0.1, 0.5, 0.45, -0.04, 1.35, '#8d8577');
+    kit.part('each');
     const woods = ['#a9763f', '#b98449', '#9c6b38'];
     kit.box(2.32, 1.5, 1.9, 0, 0, 0, '#6e4a28'); // 통나무 사이로 속이 비치지 않게 채운다.
     for (let i = 0; i < 6; i += 1) {
@@ -62,17 +77,21 @@ const HOME_MODELS = {
       [-0.95, 0.95].forEach((z) => kit.add(new THREE.CylinderGeometry(0.125, 0.125, 2.7, 7).rotateZ(Math.PI / 2), woods[i % 3], 0, y, z));
       [-1.16, 1.16].forEach((x) => kit.add(new THREE.CylinderGeometry(0.125, 0.125, 2.2, 7).rotateX(Math.PI / 2), woods[(i + 1) % 3], x, y + 0.11, 0));
     }
-    kit.box(0.6, 1, 0.12, 0.45, 0.06, 1.04, '#5f4129');
-    kit.ball(0.04, 0.65, 0.55, 1.12, '#e6c48c', 6);
     windowAt(kit, -0.5, 0.55, 1.05, 0.5, 0.42, '#5f4129');
     windowAt(kit, 1.28, 0.55, 0, 0.5, 0.42, '#5f4129', Math.PI / 2);
+    kit.part('above');
+    windowAt(kit, 0.5, 0.55, 1.05, 0.5, 0.42, '#5f4129');
+    galleryOf(kit, 0.06, 1.06, 2.5, 0.38, '#8a5c34', '#6b4c34', 9);
+    kit.part('top');
     gable(kit, 3.1, 2.8, 1.15, 1.5, '#7f5a3a', '#a57a4a', [2.4, 2, 1.34]);
     kit.box(0.42, 1.5, 0.42, -0.85, 1.45, -0.45, '#9a9a98');
     kit.box(0.52, 0.12, 0.52, -0.85, 2.92, -0.45, '#7f8082');
-    kit.box(0.9, 0.1, 0.5, 0.45, -0.04, 1.35, '#8d8577');
   },
   stone(kit) {
     kit.box(2.8, 0.5, 2.3, 0, -0.44, 0, '#77797b');
+    kit.box(0.66, 1.05, 0.12, 0, 0.06, 1.07, '#5f4129');
+    kit.box(0.86, 0.16, 0.2, 0, 1.1, 1.06, '#d3cfc3');
+    kit.part('each');
     kit.box(2.5, 1.55, 2, 0, 0, 0, '#7d7e7d'); // 돌 틈으로 속이 비치지 않게 채운다.
     // 크기가 다른 돌을 층층이 쌓은 벽
     const greys = ['#a5a6a5', '#b5b4af', '#969899', '#c0beb6'];
@@ -84,10 +103,12 @@ const HOME_MODELS = {
         }
       }));
     }
-    kit.box(0.66, 1.05, 0.12, 0, 0.06, 1.07, '#5f4129');
-    kit.box(0.86, 0.16, 0.2, 0, 1.1, 1.06, '#d3cfc3');
     [-0.86, 0.86].forEach((x) => windowAt(kit, x, 0.6, 1.08, 0.36, 0.46, '#4d5156'));
     windowAt(kit, 1.38, 0.6, 0, 0.5, 0.46, '#4d5156', Math.PI / 2);
+    kit.part('above');
+    kit.box(2.84, 0.12, 2.34, 0, -0.03, 0, '#d3cfc3');
+    windowAt(kit, 0, 0.6, 1.08, 0.36, 0.46, '#4d5156');
+    kit.part('top');
     gable(kit, 3.05, 2.75, 1.25, 1.62, '#56708a', '#d3cfc3', [2.56, 2.06, 1.5]);
     kit.box(0.46, 1.55, 0.46, 0.85, 1.55, -0.45, '#a5a6a5');
     kit.box(0.58, 0.13, 0.58, 0.85, 3.06, -0.45, '#77797b');
@@ -95,31 +116,41 @@ const HOME_MODELS = {
   hanok(kit) {
     kit.box(4, 0.62, 2.5, 0, -0.4, 0, '#b9b3a5');
     kit.box(1, 0.12, 0.4, 0, -0.02, 1.4, '#a39d90');
+    kit.box(0.68, 0.95, 0.05, 0, 0.24, 0.88, '#8d6239');
+    kit.box(0.62, 0.9, 0.07, 0, 0.26, 0.86, '#59402b');
+    kit.part('each');
     kit.box(3.3, 1.12, 1.75, 0, 0.22, 0, '#f1eadb');
     for (let i = 0; i < 5; i += 1) [-1, 1].forEach((z) => kit.box(0.14, 1.2, 0.14, -1.64 + i * 0.82, 0.22, z * 0.88, '#7c4a2c'));
     kit.box(3.45, 0.13, 0.12, 0, 1.28, 0.9, '#7c4a2c');
     // 창호지 문
-    [-0.82, 0, 0.82].forEach((x, i) => {
-      if (i === 1) {
-        kit.box(0.68, 0.95, 0.05, x, 0.24, 0.88, '#8d6239');
-        kit.box(0.62, 0.9, 0.07, x, 0.26, 0.86, '#59402b');
-        return;
-      }
-      windowAt(kit, x, 0.42, 0.89, 0.52, 0.72, '#7c4a2c');
-    });
+    [-0.82, 0.82].forEach((x) => windowAt(kit, x, 0.42, 0.89, 0.52, 0.72, '#7c4a2c'));
     windowAt(kit, 1.66, 0.5, 0, 0.6, 0.6, '#7c4a2c', Math.PI / 2);
+    // 위층은 누각처럼 처마 위에 난간을 두른다.
+    kit.part('above');
+    windowAt(kit, 0, 0.42, 0.89, 0.52, 0.72, '#7c4a2c');
+    kit.tileRoof(4.3, 3, 0.36, 3.1, 0.3, -0.14, '#4a5360');
+    kit.box(3.9, 0.1, 2.5, 0, -0.17, 0, '#7c4a2c');
+    galleryOf(kit, 0.2, 0.96, 3.3, 0.2, '#8d6239', '#7c4a2c', 11);
+    kit.part('top');
     kit.tileRoof(4.5, 3.2, 1.05, 2.5, 0.34, 1.36, '#4a5360');
     kit.box(4.1, 0.1, 2.7, 0, 1.33, 0, '#7c4a2c');
     kit.beam([-1.3, 2.42, 0], [1.3, 2.42, 0], 0.15, '#39414c');
   },
   minka(kit) {
     kit.box(3.3, 0.5, 2.5, 0, -0.4, 0, '#8d8577');
+    kit.box(0.56, 0.92, 0.08, 0.35, 0.1, 1.01, '#5b4636');
+    kit.box(3.4, 0.08, 0.55, 0, 0.08, 1.35, '#8a6a4a');
+    kit.part('each');
     kit.box(2.9, 1.05, 2, 0, 0.1, 0, '#efe8d8');
     for (let i = 0; i < 5; i += 1) [-1, 1].forEach((z) => kit.box(0.1, 1.05, 0.1, -1.42 + i * 0.71, 0.1, z * 1, '#3f3129'));
     kit.box(3, 0.12, 2.1, 0, 0.1, 0, '#3f3129');
     [-1.06, -0.35, 1.06].forEach((x) => windowAt(kit, x, 0.34, 1.01, 0.5, 0.66, '#3f3129'));
-    kit.box(0.56, 0.92, 0.08, 0.35, 0.1, 1.01, '#5b4636');
-    kit.box(3.4, 0.08, 0.55, 0, 0.08, 1.35, '#8a6a4a');
+    windowAt(kit, 1.46, 0.4, 0, 0.6, 0.5, '#3f3129', Math.PI / 2);
+    kit.part('above');
+    windowAt(kit, 0.35, 0.34, 1.01, 0.5, 0.66, '#3f3129');
+    galleryOf(kit, 0.1, 1.02, 3, 0.36, '#8a6a4a', '#5b4636', 13);
+    [-1, 1].forEach((side) => kit.beam([-1.6, 0.02, side * 1.3], [1.6, 0.02, side * 1.3], 0.1, '#7d6643'));
+    kit.part('top');
     // 손을 모은 듯 가파른 이엉지붕
     gable(kit, 3.7, 3.1, 2.15, 1.2, '#a58a5c', '#7d6643', [3.34, 2.5, 1.08]);
     kit.beam([-1.75, 3.36, 0], [1.75, 3.36, 0], 0.2, '#6b5538');
@@ -130,30 +161,34 @@ const HOME_MODELS = {
   pavilion(kit) {
     kit.box(3.7, 0.66, 2.9, 0, -0.4, 0, '#c9c2b2');
     kit.box(1.1, 0.14, 0.45, 0, -0.02, 1.62, '#b3ac9c');
-    kit.box(2.7, 1.2, 1.9, 0, 0.26, 0, '#c2543c');
-    [-1.45, -0.5, 0.5, 1.45].forEach((x) => [-1.08, 1.08].forEach((z) => kit.tube(0.075, 0.085, 1.25, x, 0.26, z, '#a32f22', 8)));
-    [-0.92, 0.92].forEach((x) => windowAt(kit, x, 0.5, 0.96, 0.56, 0.62, '#8a2a1e'));
     kit.box(0.72, 1.02, 0.1, 0, 0.26, 0.94, '#6e2219');
     [-0.12, 0.12].forEach((x) => kit.ball(0.035, x, 0.78, 1.01, '#e8b94a', 6));
-    kit.box(3.3, 0.12, 2.5, 0, 1.48, 0, '#3f7d6a');
-    kit.tileRoof(4.1, 3.3, 0.72, 2.1, 0.46, 1.56, '#c98f33');
-    kit.box(1.75, 0.6, 1.15, 0, 1.98, 0, '#c2543c');
-    [-0.45, 0.45].forEach((x) => windowAt(kit, x, 2.12, 0.58, 0.42, 0.32, '#8a2a1e'));
-    kit.tileRoof(2.7, 2.1, 0.72, 1.2, 0.36, 2.56, '#c98f33');
-    kit.beam([-0.65, 3.3, 0], [0.65, 3.3, 0], 0.13, '#e0b04c');
     // 붉은 등
     [-1.45, 1.45].forEach((x) => {
       kit.ball(0.17, x, 1.06, 1.42, '#d8372a', 8);
       kit.tube(0.05, 0.05, 0.36, x, 0.88, 1.42, LAMP, 6);
       kit.beam([x, 1.2, 1.42], [x, 1.5, 1.3], 0.03, '#5b2a1c');
     });
+    kit.part('each');
+    kit.box(2.7, 1.2, 1.9, 0, 0.26, 0, '#c2543c');
+    [-1.45, -0.5, 0.5, 1.45].forEach((x) => [-1.08, 1.08].forEach((z) => kit.tube(0.075, 0.085, 1.25, x, 0.26, z, '#a32f22', 8)));
+    [-0.92, 0.92].forEach((x) => windowAt(kit, x, 0.5, 0.96, 0.56, 0.62, '#8a2a1e'));
+    kit.box(3.3, 0.12, 2.5, 0, 1.48, 0, '#3f7d6a');
+    kit.part('above');
+    windowAt(kit, 0, 0.5, 0.96, 0.56, 0.62, '#8a2a1e');
+    kit.tileRoof(4, 3.2, 0.38, 2.9, 0.42, -0.1, '#c98f33');
+    galleryOf(kit, 0.24, 1.0, 2.9, 0.2, '#a32f22', '#e0b04c', 9);
+    kit.part('top');
+    kit.tileRoof(4.1, 3.3, 0.72, 2.1, 0.46, 1.56, '#c98f33');
+    kit.box(1.75, 0.6, 1.15, 0, 1.98, 0, '#c2543c');
+    [-0.45, 0.45].forEach((x) => windowAt(kit, x, 2.12, 0.58, 0.42, 0.32, '#8a2a1e'));
+    kit.tileRoof(2.7, 2.1, 0.72, 1.2, 0.36, 2.56, '#c98f33');
+    kit.beam([-0.65, 3.3, 0], [0.65, 3.3, 0], 0.13, '#e0b04c');
   },
   // 우즈베크 전통집: 모랫빛 벽에 하늘색 타일과 둥근 지붕
   madrasa(kit) {
     const [sand, pale, blue, deep] = ['#dcb97f', '#ecd3a0', '#2f9fae', '#24608f'];
     kit.box(3.7, 0.5, 3, 0, -0.4, 0, '#b39b74');
-    kit.box(3.2, 1.35, 2.3, 0, 0.1, -0.15, sand);
-    kit.box(3.3, 0.14, 2.4, 0, 1.42, -0.15, blue);
     // 앞에 높이 선 아치문
     kit.box(1.62, 2.02, 0.34, 0, 0.1, 0.98, pale);
     kit.archWall(1.62, 2.02, 0.16, 0.94, 1.5, pale, '#6b4c34', 0, 0.1, 1.15);
@@ -163,17 +198,30 @@ const HOME_MODELS = {
       kit.box(0.17, 0.17, 0.04, (i - 3) * 0.217, 1.86, 1.31, i % 2 ? blue : deep);
     }
     kit.box(0.5, 0.86, 0.05, 0, 0.1, 1.2, '#4d3524');
+    // 양쪽 탑
+    [-1.5, 1.5].forEach((x) => {
+      kit.tube(0.17, 0.24, 2.3, x, 0.1, 0.95, sand, 10);
+      [0.7, 1.4, 2.1].forEach((y) => kit.tube(0.235 - y * 0.026, 0.245 - y * 0.026, 0.1, x, y, 0.95, blue, 10));
+    });
+    kit.part('each');
+    kit.box(3.2, 1.35, 2.3, 0, 0.1, -0.15, sand);
+    kit.box(3.3, 0.14, 2.4, 0, 1.42, -0.15, blue);
     [-1.18, 1.18].forEach((x) => windowAt(kit, x, 0.5, 1.02, 0.4, 0.56, deep));
     [1, -1].forEach((side) => windowAt(kit, side * 1.62, 0.5, -0.15, 0.5, 0.56, deep, (side * Math.PI) / 2));
+    // 위층 가운데는 타일을 붙인 띠
+    kit.part('above');
+    for (let i = 0; i < 7; i += 1) [0, 1, 2].forEach((row) => kit.box(0.2, 0.2, 0.04, (i - 3) * 0.21, 0.74 + row * 0.21, 1.01, [deep, blue, '#e8b94a'][(i + row) % 3]));
+    [-1.5, 1.5].forEach((x) => {
+      kit.tube(0.17, 0.17, 1.48, x, 0.92, 0.95, sand, 10);
+      kit.tube(0.185, 0.185, 0.1, x, 1.5, 0.95, blue, 10);
+    });
+    kit.part('top');
     // 하늘색 둥근 지붕
     kit.tube(0.84, 0.88, 0.36, 0, 1.52, -0.3, pale, 16);
     for (let i = 0; i < 16; i += 1) kit.box(0.17, 0.17, 0.05, Math.sin(i * 0.3927) * 0.86, 1.62, -0.3 + Math.cos(i * 0.3927) * 0.86, i % 2 ? deep : blue, i * 0.3927);
     kit.spun([[0.84, 0], [0.98, 0.26], [0.9, 0.66], [0.5, 1.06], [0.12, 1.3], [0.001, 1.4]], 0, 1.86, -0.3, (x, y, z) => (Math.floor((Math.atan2(z, x) / (Math.PI * 2) + 1) * 20) % 2 ? '#38b0bb' : '#2b93a8'), 20, 12);
     kit.ball(0.07, 0, 3.3, -0.3, '#e8b94a', 7);
-    // 양쪽 탑
     [-1.5, 1.5].forEach((x) => {
-      kit.tube(0.17, 0.24, 2.3, x, 0.1, 0.95, sand, 10);
-      [0.7, 1.4, 2.1].forEach((y) => kit.tube(0.235 - y * 0.026, 0.245 - y * 0.026, 0.1, x, y, 0.95, blue, 10));
       kit.tube(0.27, 0.19, 0.16, x, 2.38, 0.95, pale, 10);
       kit.spun([[0.2, 0], [0.22, 0.1], [0.12, 0.28], [0.001, 0.38]], x, 2.54, 0.95, '#38b0bb', 10, 8);
     });
@@ -185,20 +233,20 @@ const HOME_MODELS = {
     kit.box(1.1, 0.14, 0.45, 0, -0.02, 1.7, '#cfc4b0');
     kit.box(3.1, 1.12, 2.3, 0, 0.15, 0, white);
     kit.box(3.4, 0.12, 2.6, 0, 1.25, 0, rose);
-    kit.box(2.6, 0.92, 1.8, 0, 1.36, 0, white);
-    kit.box(3.02, 0.12, 2.2, 0, 2.26, 0, rose);
     // 아치가 늘어선 앞쪽 회랑
     [-1.02, 0, 1.02].forEach((x, i) => kit.archWall(1.02, 1.12, 0.13, 0.66, 0.96, white, i === 1 ? '#6e2f22' : '#d8c7a8', x, 0.15, 1.16));
     [-1.53, -0.51, 0.51, 1.53].forEach((x) => kit.tube(0.075, 0.095, 1.12, x, 0.15, 1.32, cream, 8));
     [-0.12, 0.12].forEach((x) => kit.ball(0.035, x, 0.62, 1.22, gold, 6));
+    [1, -1].forEach((side) => windowAt(kit, side * 1.57, 0.5, 0, 0.55, 0.5, rose, (side * Math.PI) / 2));
+    kit.part('each');
+    kit.box(2.6, 0.92, 1.8, 0, 1.36, 0, white);
+    kit.box(3.02, 0.12, 2.2, 0, 2.26, 0, rose);
     [-0.82, 0, 0.82].forEach((x) => windowAt(kit, x, 1.56, 0.92, 0.42, 0.52, rose));
-    [1, -1].forEach((side) => {
-      windowAt(kit, side * 1.57, 0.5, 0, 0.55, 0.5, rose, (side * Math.PI) / 2);
-      windowAt(kit, side * 1.32, 1.56, 0, 0.5, 0.48, rose, (side * Math.PI) / 2);
-    });
+    [1, -1].forEach((side) => windowAt(kit, side * 1.32, 1.56, 0, 0.5, 0.48, rose, (side * Math.PI) / 2));
     // 베란다 난간
-    for (let i = 0; i < 9; i += 1) kit.box(0.07, 0.24, 0.07, (i - 4) * 0.38, 1.37, 1.2, white);
-    kit.box(3.2, 0.06, 0.1, 0, 1.6, 1.2, rose);
+    for (let i = 0; i < 9; i += 1) kit.box(0.07, 0.24, 0.07, (i - 4) * 0.36, 1.37, 1.04, white);
+    kit.box(3, 0.06, 0.1, 0, 1.6, 1.04, rose);
+    kit.part('top');
     // 지붕 위의 정자. 가운데가 가장 크다.
     const kiosk = (x, z, r) => {
       kit.tube(r * 1.06, r * 1.06, 0.06, x, 2.37, z, cream, 8);
@@ -217,6 +265,13 @@ const HOME_MODELS = {
     const slope = (w, d, h, x, y, z, color) => kit.add(new THREE.CylinderGeometry(Math.SQRT1_2 * 0.88, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0).scale(w, h, d).toNonIndexed(), color, x, y, z);
     kit.box(3.9, 0.5, 3.1, 0, -0.4, 0, '#a98a5e');
     slope(3.4, 2.2, 1.45, 0, 0.1, -0.3, mud);
+    // 위층
+    kit.part('above');
+    slope(3, 1.96, 1.32, 0, 0.5, -0.3, light);
+    kit.box(3.04, 0.1, 2, 0, 0.47, -0.3, red);
+    [-0.86, 0, 0.86].forEach((x) => windowAt(kit, x, 0.88, 0.61, 0.38, 0.42, '#8a5c34'));
+    [1, -1].forEach((side) => windowAt(kit, side * 1.42, 0.9, -0.3, 0.42, 0.42, '#8a5c34', (side * Math.PI) / 2));
+    kit.part('top');
     [[0.12, red], [0.1, light], [0.12, teal]].reduce((y, [h, color], i) => {
       kit.box(3.02 + i * 0.09, h, 1.98 + i * 0.09, 0, y, -0.3, color);
       return y + h;
@@ -228,6 +283,7 @@ const HOME_MODELS = {
     windowAt(kit, -0.72, 2.08, 0.03, 0.3, 0.34, teal);
     [[0.3, 0.42], [1.25, 0.42], [0.3, -0.95], [1.25, -0.95]].forEach(([x, z]) => kit.beam([x, 1.8, z], [x, 2.58, z], 0.07, '#8a5c34'));
     kit.within([0.78, 2.56, -0.26], 0, 1, () => { for (let i = 0; i < 8; i += 1) kit.box(0.16, 0.07, 1.62, (i - 3.5) * 0.155, 0, 0, i % 2 ? reed : '#b3a25e'); });
+    kit.part('ground');
     // 문 앞의 파피루스 기둥과 처마
     [-1.35, -0.55, 0.55, 1.35].forEach((x) => {
       kit.tube(0.09, 0.12, 0.92, x, 0.1, 1.2, '#6f9a58', 8);
@@ -248,6 +304,7 @@ const HOME_MODELS = {
     const [plaster, timber, slate] = ['#f2e6cf', '#6a4630', '#5a6480'];
     kit.box(3, 0.5, 2.4, 0, -0.42, 0, '#9a9a98');
     kit.box(2.6, 1.15, 2, 0, 0.08, 0, '#b9b3a5');
+    kit.part('each');
     kit.box(2.78, 0.98, 2.2, 0, 1.2, 0, plaster);
     [1.18, 2.1].forEach((y) => kit.box(2.88, 0.12, 2.3, 0, y, 0, timber));
     // 드러난 나무 뼈대
@@ -270,14 +327,16 @@ const HOME_MODELS = {
       [-1, 1].forEach((side) => [0, 1].forEach((row) => kit.box(w * 0.22, h * 0.26, 0.07, side * w * 0.385, h * (0.24 + row * 0.28), 0, glass[(row + side + 3) % 5])));
     });
     pane(0, 1.42, 1.12, 0.6, 0.58);
+    // 창 밑의 꽃 상자
+    kit.box(0.84, 0.12, 0.2, 0, 1.26, 1.24, timber);
+    for (let i = 0; i < 6; i += 1) kit.ball(0.07, (i - 2.5) * 0.135, 1.42, 1.26, ['#f2718c', '#ffffff', '#e8455a'][i % 3], 5);
+    kit.part('ground');
     pane(-0.75, 0.42, 1.02, 0.56, 0.6);
     [1, -1].forEach((side) => pane(side * 1.31, 0.42, 0, 0.6, 0.56, (side * Math.PI) / 2));
     kit.box(0.6, 0.98, 0.1, 0.62, 0.08, 1.01, '#3f6a5a');
     kit.ball(0.04, 0.8, 0.55, 1.08, '#e8b94a', 6);
     kit.box(0.84, 0.12, 0.2, 0.62, 1.04, 1.02, '#d3cfc3');
-    // 창 밑의 꽃 상자
-    kit.box(0.84, 0.12, 0.2, 0, 1.26, 1.24, timber);
-    for (let i = 0; i < 6; i += 1) kit.ball(0.07, (i - 2.5) * 0.135, 1.42, 1.26, ['#f2718c', '#ffffff', '#e8455a'][i % 3], 5);
+    kit.part('top');
     gable(kit, 3.3, 2.95, 1.75, 2.06, slate, timber, [2.74, 2.2, 1.98]);
     windowAt(kit, 1.38, 2.42, 0, 0.36, 0.42, timber, Math.PI / 2);
     windowAt(kit, -1.38, 2.42, 0, 0.36, 0.42, timber, -Math.PI / 2);
@@ -288,6 +347,7 @@ const HOME_MODELS = {
   andes(kit) {
     const stones = ['#a29a8c', '#b3aa9a', '#958d80', '#bdb5a5'];
     kit.box(3.4, 0.5, 2.7, 0, -0.42, 0, '#857d70');
+    kit.part('each');
     kit.box(2.7, 1.3, 2, 0, 0.04, 0, '#8d8577');
     for (let row = 0; row < 4; row += 1) {
       const lean = 0.05 * (3 - row); // 위로 갈수록 좁아진다.
@@ -296,22 +356,28 @@ const HOME_MODELS = {
         for (let i = 0; i < many; i += 1) kit.box(long / many - 0.02, 0.32, 0.22 + 0.06 * scatter(row * 11 + i + side * 29), -long / 2 + (long / many) * (i + 0.5), 0, -0.07, stones[Math.floor(scatter(row * 5 + i * 3 + side * 17) * 4)]);
       }));
     }
+    [-0.92, 0.92].forEach((x) => windowAt(kit, x, 0.62, 1.18, 0.3, 0.38, '#5f4129'));
+    kit.part('above');
+    kit.box(3.16, 0.1, 2.5, 0, 0, 0, '#cfc6b4');
+    windowAt(kit, 0, 0.5, 1.2, 0.34, 0.5, '#5f4129');
+    kit.part('ground');
     // 위가 좁은 문
     kit.beam([-0.42, 0.04, 1.24], [-0.3, 1.1, 1.24], 0.14, '#cfc6b4');
     kit.beam([0.42, 0.04, 1.24], [0.3, 1.1, 1.24], 0.14, '#cfc6b4');
     kit.box(0.86, 0.16, 0.18, 0, 1.08, 1.24, '#cfc6b4');
     kit.box(0.66, 1.04, 0.1, 0, 0.05, 1.19, '#4d3524');
-    [-0.92, 0.92].forEach((x) => windowAt(kit, x, 0.62, 1.18, 0.3, 0.38, '#5f4129'));
+    kit.part('top');
     gable(kit, 3.5, 3.1, 1.65, 1.36, '#c2a05a', '#9a7a42', [2.72, 2.1, 1.24]);
     [0.34, 0.68].forEach((k) => [-1, 1].forEach((side) => kit.beam([-1.72, 1.39 + 1.65 * (1 - k), side * 1.55 * k], [1.72, 1.39 + 1.65 * (1 - k), side * 1.55 * k], 0.06, '#8a6a34')));
     kit.beam([-1.72, 3.02, 0], [1.72, 3.02, 0], 0.18, '#8a6a34');
+    [1.42, -1.42].forEach((x) => kit.ball(0.1, x, 1.3, 1.62, '#c8323c', 6));
+    kit.part('ground');
     // 알파카 털로 짠 천: 지그재그 무늬
     const cloths = ['#c8323c', '#e8a02e', '#2f8f8a', '#7a3f9a', '#f0e2c4'];
     [[-0.92, 1.33, 0], [0.92, 1.33, 0]].forEach(([x, z]) => {
       kit.beam([x - 0.34, 0.56, z], [x + 0.34, 0.56, z], 0.05, '#6b4c34');
       for (let i = 0; i < 5; i += 1) for (let k = 0; k < 5; k += 1) kit.box(0.13, 0.11, 0.03, x + (i - 2) * 0.13, k * 0.1 + 0.03, z + 0.02, cloths[(k + Math.abs(i - 2)) % 5]);
     });
-    [1.42, -1.42].forEach((x) => kit.ball(0.1, x, 1.3, 1.62, cloths[0], 6));
   },
   // 앞이 트인 대장간. 왼쪽 안에 화덕이 있고, 모루는 앞마당에 있다.
   forge(kit) {
@@ -610,6 +676,44 @@ function buildFolk(mergeGeometries, paint, country) {
 
 /* ---------- 놓기 ---------- */
 
+// 집마다 한 층의 높이. 층을 올리면 이만큼씩 높아진다.
+const STOREY = { cabin: 1.35, stone: 1.55, hanok: 1.5, minka: 1.1, pavilion: 1.66, madrasa: 1.46, haveli: 1.02, nile: 1.3, maison: 0.92, andes: 1.32 };
+// 대장간이 자란 모습
+const FORGES = ['forge', 'smithy', 'factory'];
+// 그 건물을 어떤 모형으로 그리는지. tier: 몇 번 키웠는지. 집은 두 층까지 올리고, 그다음은 나라마다 다른 아파트가 된다.
+function lookOf({ kind, home, tier = 0 }, more = 0) {
+  const now = tier + more;
+  if (!now) return kind;
+  if (kind === 'forge') return FORGES[now];
+  if (now < 3) return `${kind} ${now}`;
+  return `flat ${home}` in HOME_MODELS ? `flat ${home}` : 'flat';
+}
+// 그 건물의 크기와 자리들(HOME_SIZE). 키워도 차지하는 땅(size)은 그대로다.
+const shapes = new Map();
+function shapeOf(item, more = 0) {
+  const look = lookOf(item, more);
+  const key = `${item.kind} ${look}`;
+  if (!shapes.has(key)) {
+    const base = HOME_SIZE[item.kind];
+    shapes.set(key, { ...base, ...(HOME_SIZE[look] || { tall: base.tall + ((item.tier || 0) + more) * STOREY[item.kind] }), size: base.size });
+  }
+  return shapes.get(key);
+}
+// 모형 조각들. 층을 올린 집은 each와 above를 한 층씩 쌓고 그 위에 top을 얹는다.
+function piecesOf(look) {
+  const [kind, added] = look in HOME_MODELS ? [look, 0] : [look.split(' ')[0], Number(look.split(' ')[1])];
+  const kit = landmarkKit(THREE);
+  const cuts = [['ground', 0]];
+  kit.part = (name) => cuts.push([name, kit.parts.length]);
+  HOME_MODELS[kind](kit);
+  const floors = Array.from({ length: added + 1 }, (_, i) => i);
+  const spread = { ground: [0], each: floors, above: floors.slice(1), top: [added] };
+  return cuts.flatMap(([name, from], i) => {
+    const pieces = kit.parts.slice(from, cuts[i + 1]?.[1]);
+    return spread[name].flatMap((floor) => pieces.map((piece) => (floor ? piece.clone().translate(0, floor * STOREY[kind], 0) : piece)));
+  });
+}
+
 // size: 차지하는 반지름(사람 키의 몇 배), tall: 높이, rank: 멀리서 볼 때 먼저 보이는 순서
 // 일터에는 stand: 일할 때 서는 자리 [옆, 앞], craft: 두드리는 자리 [옆, 앞], smoke: 연기가 나는 자리 [옆, 위, 앞], post: 이웃이 일하는 자리 [옆, 앞]도 있다.
 // pile: 쌓인 만큼 하나씩 나타나는 더미의 자리들 [옆, 위, 앞]. 무엇이 쌓이는지는 town.js의 PILE_MODELS
@@ -648,8 +752,9 @@ function buildSmoke(scene, heightAt) {
       if (!mesh.visible) return;
       mesh.material.color.setRGB(mix(0.2, 0.75, light), mix(0.23, 0.75, light), mix(0.34, 0.77, light));
       mesh.material.emissive.setRGB(mix(0.05, 0.42, light), mix(0.06, 0.42, light), mix(0.12, 0.44, light)); // 그늘진 쪽도 연기답게 옅다.
-      works.forEach(({ kind, up, way }, w) => {
-        const [x, y, z] = HOME_SIZE[kind].smoke;
+      works.forEach((item, w) => {
+        const { up, way } = item;
+        const [x, y, z] = shapeOf(item).smoke;
         side.crossVectors(up, way).normalize();
         for (let i = 0; i < PUFFS; i += 1) {
           const k = (clock * 0.16 + i / PUFFS + scatter(w + 0.4)) % 1;
@@ -669,15 +774,18 @@ function buildSmoke(scene, heightAt) {
 function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
   const MOST = 160;
-  const kinds = Object.fromEntries(Object.entries(HOME_MODELS).map(([kind, make]) => {
-    const kit = landmarkKit(THREE);
-    make(kit);
-    const mesh = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST);
-    Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
-    mesh.setColorAt(0, new THREE.Color('#ffffff')); // 유적만 이끼 낀 색으로 물들인다.
-    scene.add(mesh);
-    return [kind, mesh];
-  }));
+  // 모형은 처음 그릴 때 만든다. 한 번도 안 지은 것까지 미리 만들지 않는다.
+  const meshes = {};
+  function meshOf(look) {
+    if (!meshes[look]) {
+      const mesh = new THREE.InstancedMesh(mergeGeometries(piecesOf(look)), paint, MOST);
+      Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
+      mesh.setColorAt(0, new THREE.Color('#ffffff')); // 유적만 이끼 낀 색으로 물들인다.
+      scene.add(mesh);
+      meshes[look] = mesh;
+    }
+    return meshes[look];
+  }
   const [side, fore, matrix, big] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3()];
   const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
   const [fresh, mossy] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c')];
@@ -690,24 +798,26 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
   const list = [];
   let dirty = true;
   let lastGrow = 0;
+  // 멀리서는 내가 지은 것이 마을 집보다 먼저, 크게 키운 것이 더 먼저 보인다.
+  const sortByRank = (item) => {
+    item.rank = HOME_SIZE[item.kind].rank - (item.mine ? 2 : 0) - (item.relic ? 1 : 0) - (item.tier || 0) * 0.2;
+    list.sort((a, b) => a.rank - b.rank);
+    dirty = true;
+  };
 
   // 지을 자리를 보여주는 반투명한 모형
-  const ghost = new THREE.Mesh(kinds.cabin.geometry, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false }));
+  const ghost = new THREE.Mesh(meshOf('cabin').geometry, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false }));
   ghost.matrixAutoUpdate = false;
   ghost.visible = false;
   scene.add(ghost);
 
   return {
     list,
-    kinds,
-    // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라 }
+    // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0) }
     add(item) {
-      const { size, rank } = HOME_SIZE[item.kind];
-      // 멀리서는 내가 지은 것이 마을 집보다 먼저 보인다.
-      Object.assign(item, { rank: rank - (item.mine ? 2 : 0) - (item.relic ? 1 : 0), built: item.built ?? 1, shown: 1, node: nature.block(item.up, size * BODY) });
+      Object.assign(item, { built: item.built ?? 1, shown: 1, node: nature.block(item.up, HOME_SIZE[item.kind].size * BODY) });
       list.push(item);
-      list.sort((a, b) => a.rank - b.rank);
-      dirty = true;
+      sortByRank(item);
       return item;
     },
     remove(item) {
@@ -721,10 +831,20 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
       item.built = k;
       dirty = true;
     },
+    // 다음 단계로 자라는 모습. k: 0이면 그대로, 1에 가까울수록 다 자란 것. 그동안에도 사는 이웃과 쌓인 것은 그대로다.
+    raise(item, k) {
+      item.rise = k;
+      dirty = true;
+    },
+    // 다 자라면 단계를 바꾼다.
+    grown(item, tier) {
+      Object.assign(item, { tier, rise: 0 });
+      sortByRank(item);
+    },
     ghost(plan) {
-      ghost.visible = Boolean(plan) && Boolean(kinds[plan.kind]);
+      ghost.visible = Boolean(plan) && plan.kind in HOME_MODELS;
       if (!ghost.visible) return;
-      ghost.geometry = kinds[plan.kind].geometry;
+      ghost.geometry = meshOf(plan.kind).geometry;
       ghost.material.color.set(plan.why ? '#ff6a5a' : '#c8ffd0');
       poseAt(ghost.matrix, plan, BODY, BODY);
       ghost.matrixWorldNeedsUpdate = true;
@@ -746,15 +866,20 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
         if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
         else dirty = true;
         if (!covered) seen.push(item);
-        const i = counts[item.kind] || 0;
+        const more = item.rise ? 1 : 0;
+        const look = lookOf(item, more);
+        const i = counts[look] || 0;
         if (item.shown === 0 || item.built === 0 || i >= MOST) return;
-        counts[item.kind] = i + 1;
+        counts[look] = i + 1;
         const wide = BODY * grow * item.shown;
-        kinds[item.kind].setColorAt(i, item.relic ? mossy : fresh);
-        kinds[item.kind].setMatrixAt(i, poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * Math.max(item.built, 0.02)));
+        // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
+        const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
+        const mesh = meshOf(look);
+        mesh.setColorAt(i, item.relic ? mossy : fresh);
+        mesh.setMatrixAt(i, poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high));
       });
-      Object.entries(kinds).forEach(([kind, mesh]) => {
-        mesh.count = counts[kind] || 0;
+      Object.entries(meshes).forEach(([look, mesh]) => {
+        mesh.count = counts[look] || 0;
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = true;
         mesh.instanceColor.needsUpdate = true;

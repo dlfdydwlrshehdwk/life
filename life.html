@@ -25,6 +25,7 @@
   <script src="lands.js" defer></script>
   <script src="beasts.js" defer></script>
   <script src="homes.js" defer></script>
+  <script src="flats.js" defer></script>
   <script src="rides.js" defer></script>
   <script src="sky.js" defer></script>
   <script src="village.js" defer></script>
@@ -164,12 +165,18 @@
         <button value="no" class="main" autofocus>계속하기</button>
       </form>
     </dialog>
-    <dialog id="raze" aria-labelledby="razeText">
-      <p id="razeText"></p>
+    <dialog id="building" aria-labelledby="buildingName">
+      <h2 id="buildingName"></h2>
+      <p id="buildingText"></p>
       <form method="dialog">
-        <button value="yes">허물기</button>
-        <button value="no" class="main" id="razeKeep" autofocus>그대로 두기</button>
-        <button value="use" class="main" id="razeUse" hidden></button>
+        <div class="grow" id="grow">
+          <div><h3 id="growName"></h3><p id="growGift"></p><p class="needs" id="growNeeds"></p></div>
+          <button value="grow" class="main" id="growGo"></button>
+        </div>
+        <button type="button" id="buildingAsk">허물기</button>
+        <button value="yes" id="buildingYes">허물기</button>
+        <button value="no" id="buildingKeep"></button>
+        <button value="use" class="main" id="buildingUse"></button>
       </form>
     </dialog>
     <p class="status" id="status" role="status">지구를 만드는 중이에요</p>

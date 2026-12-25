@@ -6,6 +6,7 @@
 //   tree 심은 나무 { no, kind, up }                  fell 다시 벤 심은 나무 { no }  help 들어준 부탁 { id 마을 }
 //   hunt 잡은 동물 { id 종류, name 이름 }             tame 길들인 말               move 이사 온 이웃 { no 사는 집, name, from 살던 마을 }
 //   road 깐 길 { no }                                town 커진 내 마을 { stage 단계(town.js의 STAGES) }
+//   grow 키운 건물 { no, kind, land, tier 몇 번째 키운 것인지(making.js의 GROWS) }
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 단위는 초.
 const FILM = {
@@ -23,7 +24,7 @@ const FILM = {
   step: 25 * BODY, // 이만큼 움직일 때마다 지나간 자리를 적는다.
 };
 // 일마다 보여주는 시간 [처음일 때, 그다음부터]
-const FILM_HOLD = { home: [1.9, 1.1], tool: [1, 0.15], land: [1.4, 1.4], help: [1.1, 0.4], tree: [1.4, 0.22], hunt: [1, 0.05], tame: [1.4, 0.3], move: [1.7, 0.3], road: [1.2, 0.12], town: [1.9, 1.9], cut: [0.4, 0.03], raze: [0.3, 0.3], fell: [0.05, 0.05], walk: [0.04, 0.04] };
+const FILM_HOLD = { home: [1.9, 1.1], tool: [1, 0.15], land: [1.4, 1.4], help: [1.1, 0.4], tree: [1.4, 0.22], hunt: [1, 0.05], tame: [1.4, 0.3], move: [1.7, 0.3], road: [1.2, 0.12], town: [1.9, 1.9], grow: [1.7, 0.4], cut: [0.4, 0.03], raze: [0.3, 0.3], fell: [0.05, 0.05], walk: [0.04, 0.04] };
 
 const inOrder = (log) => log.map((item, i) => [item, i]).sort(([a, i], [b, k]) => a.m - b.m || i - k).map(([item]) => item);
 
@@ -73,6 +74,7 @@ function tallyOf(log, money) {
 const closedEnd = (word) => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
 const subjectOf = (word) => (closedEnd(word) ? '이' : '가');
 const objectOf = (word) => (closedEnd(word) ? '을' : '를');
+const intoOf = (word) => (closedEnd(word) && (word.charCodeAt(word.length - 1) - 0xac00) % 28 !== 8 ? '으로' : '로'); // 받침이 ㄹ이면 '로'
 
 /* ---------- 칭호 ---------- */
 
@@ -81,11 +83,12 @@ function lifeOf({ log, home, homes, trees, tally }) {
   const many = (k) => log.filter((item) => item.k === k).length;
   const houses = homes.filter(({ kind }) => RECIPES[kind].group === 'home');
   const count = (kind) => homes.filter((item) => item.kind === kind).length;
+  const grown = (kind) => homes.filter((item) => stepsOf(item.kind) === GROWS[kind] && item.tier === GROWS[kind].length).length; // 끝까지 키운 것
   const facts = {
     houses: houses.length, trees, helps: many('help'), cuts: many('cut'), earned: tally.earned, walk: tally.walk, sail: tally.sail, fly: tally.fly || 0, ride: tally.ride || 0, hunts: many('hunt'),
     lands: new Set([home, ...log.filter(({ k }) => k === 'land').map(({ name }) => name)]).size,
     abroad: new Set(houses.map((item) => item.home).filter((name) => name !== home)).size,
-    flowers: count('flowers'), towers: count('tower'), folks: houses.filter(({ folk }) => folk).length,
+    flowers: count('flowers'), towers: count('tower'), folks: houses.reduce((sum, { folks = [] }) => sum + folks.length, 0), flats: grown('home'), plants: grown('forge'),
     stage: Math.max(...log.filter(({ k }) => k === 'town').map(({ stage }) => stage), 0),
     works: homes.filter(({ kind }) => RECIPES[kind].group === 'work').length, tools: new Set(log.filter(({ k, id }) => k === 'tool' && RECIPES[id].group === 'tool').map(({ id }) => id)).size,
   };
@@ -96,10 +99,10 @@ function lifeOf({ log, home, homes, trees, tally }) {
   };
   const deed = best([
     [facts.trees / 8, '숲을 남긴'], [facts.flowers / 4, '꽃길을 만든'], [facts.towers / 4, '소원을 쌓은'],
-    [facts.stage === STAGES.length - 1 ? facts.folks / 3 : 0, '도시를 일군'], [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '마을을 도운'], [facts.folks / 5, '이웃과 어울려 산'],
+    [facts.stage > 2 ? facts.folks / 3 : 0, '도시를 일군'], [facts.flats / 3, '하늘 높이 집을 올린'], [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '마을을 도운'], [facts.folks / 8, '이웃과 어울려 산'],
   ], (facts.houses && '보금자리를 지은') || (facts.trees && '나무를 심은') || '바람처럼 산');
   const job = best([
-    [facts.sail / 15000, '항해사'], [facts.fly / 15000, '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.hunts / 30, '사냥꾼'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'],
+    [facts.sail / 15000, '항해사'], [facts.fly / 15000, '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.hunts / 30, '사냥꾼'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'], [facts.plants / 2, '공장장'],
   ], (facts.lands > 1 && '나그네') || '몽상가');
   return { ...facts, name: `${deed} ${job}` };
 }
@@ -136,7 +139,7 @@ function filmOf(log, end) {
   });
   const met = new Set();
   const beats = list.map((item) => {
-    const kind = item.k === 'tool' ? `tool ${item.id}` : item.k;
+    const kind = (item.k === 'tool' && `tool ${item.id}`) || (item.k === 'grow' && `grow ${RECIPES[item.kind].group} ${item.tier}`) || item.k;
     const first = !met.has(kind);
     met.add(kind);
     return { item, first, hold: FILM_HOLD[item.k][first ? 0 : 1] };
@@ -196,10 +199,11 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
   let [phase, time, end, said] = ['', 0, 0, 0];
   let next = 0;
   let turning = [0, 0];
-  let changing = []; // 솟아오르거나 사라지는 집 { item, way 1이면 솟는 중 }
+  let changing = []; // 솟아오르거나 사라지거나 자라는 집 { item, way 1이면 솟는 중, grow 다음 단계로 자라는 중인지 }
   let standing = new Map(); // 번호 → 지금 서 있는 집
   let growing = new Map(); // 번호 → 심은 나무
   let built = new Map(); // 번호 → 지은 때(달)
+  let raised = new Map(); // 번호 → 키운 때(달)들
   let paved = new Map(); // 번호 → 길을 깐 때(달)
   let [picked, gazing] = [null, false]; // 유적으로 고른 건물, 카메라가 그것을 보고 있는지
 
@@ -236,7 +240,11 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     else if (k === 'tame') say('야생마를 길들였어요', first);
     else if (k === 'move') say(`${VILLAGES[item.from].name}에서 ${item.name}${subjectOf(item.name)} 이사 왔어요`, first);
     else if (k === 'road' && first) say('첫 길을 깔았어요', true);
-    else if (k === 'town') say(`${STAGES[item.stage].called} 됐어요`, true);
+    else if (k === 'grow') {
+      const title = titleOf({ kind: item.kind, home: item.land, tier: item.tier });
+      const { name } = RECIPES[item.kind];
+      say(stepOf(item).name ? `${name}${objectOf(name)} ${title}${intoOf(title)} 키웠어요` : `${name}에 한 층을 ${item.tier > 1 ? '더 ' : ''}올렸어요`, first);
+    } else if (k === 'town') say(`${STAGES[item.stage].called} 됐어요`, true);
     else if (k === 'cut' && first) say('처음으로 재료를 모았어요', true);
   }
   // 한 가지 일을 지구에 보여준다. now면 움직임 없이 바로
@@ -248,6 +256,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       if (!now) changing.push({ item: home, way: 1 });
     } else if (item.k === 'raze' && standing.has(item.no)) {
       const home = standing.get(item.no);
+      settle(home);
       standing.delete(item.no);
       changing = changing.filter((other) => other.item !== home);
       if (now) homes.remove(home);
@@ -269,14 +278,29 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     } else if (item.k === 'help') {
       game.villages[item.id] = (game.villages[item.id] || 0) + 1;
       set.villages(game.villages, !now);
-    } else if (item.k === 'move' && standing.has(item.no)) standing.get(item.no).folk = { name: item.name, from: item.from };
+    } else if (item.k === 'grow' && standing.has(item.no)) {
+      const home = standing.get(item.no);
+      settle(home);
+      homes.grown(home, now ? item.tier : item.tier - 1);
+      if (!now) changing.push({ item: home, way: 1, grow: true });
+    } else if (item.k === 'move' && standing.has(item.no)) (standing.get(item.no).folks ||= []).push({ name: item.name, from: item.from });
     else if (item.k === 'road') set.road(item.no);
     else if (item.k === 'tool') set.tool(item.id);
     else if (item.k === 'walk') set.ride(item.by || '');
     if (!now) sayBeat(beat);
   }
+  // 솟거나 자라던 집을 그 자리에서 다 된 모습으로 만든다.
+  function settle(home) {
+    changing.filter(({ item, way }) => item === home && way > 0).forEach(({ grow }) => { if (grow) homes.grown(home, home.tier + 1); else homes.build(home, 1); });
+    changing = changing.filter(({ item, way }) => item !== home || way < 0);
+  }
   function change(seconds) {
-    changing = changing.filter(({ item, way }) => {
+    changing = changing.filter(({ item, way, grow }) => {
+      if (grow) {
+        homes.raise(item, clamp01((item.rise || 0) + seconds / 0.7));
+        if (item.rise === 1) homes.grown(item, item.tier + 1);
+        return item.rise > 0;
+      }
       const k = clamp01(item.built + (way * seconds) / 0.7);
       homes.build(item, k);
       if (way < 0 && k === 0) homes.remove(item);
@@ -302,6 +326,8 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     [log, end, said, next, picked] = [told, game.months, 0, 0, null];
     film = filmOf(log, end);
     built = new Map(log.filter(({ k }) => k === 'home').map(({ no, m }) => [no, m]));
+    raised = new Map();
+    log.filter(({ k }) => k === 'grow').forEach(({ no, m }) => raised.set(no, [...(raised.get(no) || []), m]));
     paved = new Map(log.filter(({ k }) => k === 'road').map(({ no, m }) => [no, m]));
     standing = new Map(homes.list.filter(({ mine }) => mine).map((item) => [item.no, item]));
     [growing, changing] = [new Map(), []];
@@ -333,7 +359,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       blank();
       next = 0;
     }
-    changing.forEach(({ item, way }) => (way > 0 ? homes.build(item, 1) : homes.remove(item)));
+    [...changing].forEach(({ item, way }) => (way > 0 ? settle(item) : homes.remove(item)));
     changing = [];
     for (; next < film.beats.length; next += 1) play(film.beats[next], true);
     film.placeAt(film.whole, me.up);
@@ -360,6 +386,8 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       lead(at, seconds);
       story.look.lerp(story.birth, follow(1.5, seconds)).normalize();
       standing.forEach((item, no) => {
+        const tier = (raised.get(no) || []).filter((m) => m <= game.months).length;
+        if ((item.tier || 0) > tier) homes.grown(item, tier);
         if (built.get(no) <= game.months && k < 1) return;
         standing.delete(no);
         changing.push({ item, way: -1 });
@@ -440,7 +468,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     showFacts(find('endFacts'), life);
     // 같은 나라의 같은 건물은 하나로 묶는다. 꽃밭은 오래 남지 않는다.
     const kinds = new Map();
-    mine.filter(({ kind }) => kind !== 'flowers').forEach((item) => kinds.set(`${item.kind} ${item.home}`, item));
+    mine.filter(({ kind }) => kind !== 'flowers').sort((a, b) => (a.tier || 0) - (b.tier || 0)).forEach((item) => kinds.set(`${titleOf(item)} ${item.home}`, item)); // 이름이 같으면 가장 많이 키운 것
     const choices = [...kinds.values()].sort((a, b) => a.rank - b.rank);
     picked = choices[0] || null;
     gazing = true;
@@ -448,7 +476,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     find('relicList').replaceChildren(...choices.map((item) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.innerHTML = `${svgOf(RECIPES[item.kind].icon)}<span><b>${RECIPES[item.kind].name}</b><small>${item.home || '이름 없는 땅'}</small></span>`;
+      button.innerHTML = `${svgOf(pictureOf(item))}<span><b>${titleOf(item)}</b><small>${item.home || '이름 없는 땅'}</small></span>`;
       button.setAttribute('aria-pressed', String(item === picked));
       button.addEventListener('click', () => {
         [picked, gazing] = [item, true];

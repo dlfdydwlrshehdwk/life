@@ -6,8 +6,9 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 // 앞에 적은 것일수록 먼저 권한다.
 // make: 만들면 끝나는 일(RECIPES의 이름), name: 할 일(make면 없어도 된다), why: 하면 좋은 점, after: 먼저 끝나야 하는 일, done(지금): 끝났는지
 // beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 소원(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
+// grow: 키울 건물(making.js의 GROWS), tier: 몇 번째까지 키울지
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
-// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도 }
+// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간을 가장 많이 키운 횟수 { home, forge }, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
 const NEAR_HOMES = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far);
 const planTodos = (home, after) => {
@@ -18,6 +19,7 @@ const planTodos = (home, after) => {
   ];
 };
 const stageTodo = (stage, after) => ({ id: `town ${stage}`, name: `${STAGES[stage].name}로 키우기`, why: STAGES[stage].gift, stage, after, done: (now) => now.stage >= stage });
+const growTodo = (id, name, grow, tier, after) => ({ id, name, why: GROWS[grow][tier - 1].gift, grow, tier, after, done: ({ tiers }) => tiers[grow] >= tier });
 const TODOS = [
   { id: 'axe', make: 'axe' },
   { id: 'pick', make: 'pick', after: () => ['axe'] },
@@ -31,6 +33,7 @@ const TODOS = [
   { id: 'flowers', name: '이웃 집 앞에 꽃밭 가꾸기', why: '소원을 들어주면 재료를 더 많이 모아요', wish: 'flowers', after: () => ['folk'], done: ({ glad }) => glad.flowers > 0 },
   { id: 'road', name: '집에서 일터까지 길 깔기', why: '길 위에서는 이웃도 나도 빨라져요', wish: 'road', after: () => ['folk'], done: ({ glad }) => glad.road > 0 },
   stageTodo(1, () => ['depot', 'well', 'flowers', 'road']),
+  growTodo('floor', '집에 한 층 올리기', 'home', 1, () => ['town 1']),
   // 일본에서는 바다를 건너야 철산에 갈 수 있다.
   { id: 'forge', make: 'forge', after: ({ home }) => ['pick', 'cabin', ...(home === '일본' ? ['raft'] : [])], done: ({ made }) => made('forge') || Object.keys(RECIPES).every((id) => RECIPES[id].at !== 'forge' || made(id)) },
   { id: 'ironpick', make: 'ironpick', after: () => ['forge'] },
@@ -42,6 +45,7 @@ const TODOS = [
   { id: 'saddle', make: 'saddle', after: () => ['knife'] },
   { id: 'horse', name: '야생마 길들이기', why: '걷는 것보다 두 배 넘게 빨라요', site: 'saddle', after: () => ['saddle'], done: ({ horse }) => horse },
   stageTodo(2, () => ['town 1', 'quarry', 'loom']),
+  growTodo('smithy', '대장간을 철공소로 키우기', 'forge', 1, () => ['forge', 'town 2']),
   { id: 'raft', make: 'raft', after: () => ['cabin'] },
   { id: 'sail', make: 'sail', after: () => ['raft'] },
   ...NEAR_HOMES.flatMap((home) => planTodos(home, (now) => ['help', ...(home === now.home ? [] : ['raft'])])),
@@ -49,12 +53,15 @@ const TODOS = [
   { id: 'ship', name: '큰 범선 설계도 받기', why: '세 나라 마을을 두 번씩 도우면 줘요', help: NEAR_HOMES, after: () => ['sail'], done: ({ ship }) => ship },
   { id: 'galleon', make: 'galleon', after: () => ['ship'] },
   stageTodo(3, () => ['town 2']),
+  growTodo('factory', '철공소를 공장으로 키우기', 'forge', 2, () => ['smithy']),
+  growTodo('flat', '집을 아파트로 키우기', 'home', 3, () => ['factory', 'floor']),
+  stageTodo(4, () => ['town 3', 'flat']),
   ...FAR_HOMES.flatMap((home) => planTodos(home, () => [home === '우즈베키스탄' ? 'balloon' : 'galleon'])),
 ];
 // 끝없이 이어지는 일. steps: 다음 목표 수, count(지금): 지금까지 한 수
 const ENDLESS = [
   { id: 'houses', steps: [3, 5, 8, 12, 16, 20, 30, 40, 60], count: ({ houses }) => houses, name: (n) => `집 ${n}채 짓기`, why: '멀리서도 보이는 내 마을을 만들어요', after: 'cabin' },
-  { id: 'folks', steps: [2, 3, 5, 8, 12, 16, 20, 30], count: ({ folks }) => folks, name: (n) => `이웃 ${n}명과 살기`, why: '집과 일터가 있으면 계속 모여들어요', after: 'folk' },
+  { id: 'folks', steps: [2, 3, 5, 8, 12, 16, 20, 30, 40, 60], count: ({ folks }) => folks, name: (n) => `이웃 ${n}명과 살기`, why: '집과 일터가 있으면 계속 모여들어요', after: 'folk' },
   { id: 'trees', steps: [3, 10, 20, 40, 70, 100, 150, 200, 300], count: ({ trees }) => trees, name: (n) => `나무 ${n}그루 심기`, why: '베어낸 자리에 숲을 돌려줘요', after: 'axe' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];

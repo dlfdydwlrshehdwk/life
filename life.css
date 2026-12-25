@@ -304,9 +304,20 @@ canvas:focus-visible { outline: none; }
 dialog { margin: auto; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #171c27; color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog p { font-size: 18px; font-weight: 600; }
-dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 dialog button { padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 dialog .main { border: 0; background: var(--sun); }
+dialog button:disabled { opacity: .45; }
+/* 내가 지은 건물을 누르면 뜨는 창 */
+#building { width: min(440px, calc(100% - 32px)); }
+#building h2 { margin: 0 0 6px; font-size: 20px; }
+#building > p { font-size: 16px; font-weight: 400; color: var(--sub); }
+.grow { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 14px 0; border-block: 1px solid var(--line); }
+.grow > div { flex: 1; }
+.grow h3 { margin: 0; font-size: 17px; }
+.grow p { font-size: 15px; font-weight: 400; color: var(--sub); }
+.grow .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.grow button { flex: none; }
 
 .status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: #0b1230; font-size: 17px; text-align: center; transition: opacity .7s, visibility .7s; }
 .status.done { opacity: 0; visibility: hidden; }

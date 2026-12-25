@@ -50,7 +50,7 @@ function galleryOf(kit, y, z, wide, deep, floor, rail, bars) {
 // 사람이 사는 집은 kit.part로 네 부분을 나눠 적는다. 그러면 층을 올린 모습이 저절로 나온다.
 //   ground 1층에만 있는 것(적지 않으면 이것)   each 층마다 되풀이되는 것
 //   above 2층부터 있는 것(1층 자리에 맞춰 적는다)   top 지붕처럼 맨 위로 올라가는 것
-// 크게 키운 아파트와 공장은 flats.js에 있다.
+// 크게 키운 아파트와 공장은 flats.js에, 목장과 마구간은 ranch.js에 있다.
 const HOME_MODELS = {
   // 초가집: 마을 사람들이 사는 집
   hut(kit) {
@@ -678,13 +678,13 @@ function buildFolk(mergeGeometries, paint, country) {
 
 // 집마다 한 층의 높이. 층을 올리면 이만큼씩 높아진다.
 const STOREY = { cabin: 1.35, stone: 1.55, hanok: 1.5, minka: 1.1, pavilion: 1.66, madrasa: 1.46, haveli: 1.02, nile: 1.3, maison: 0.92, andes: 1.32 };
-// 대장간이 자란 모습
-const FORGES = ['forge', 'smithy', 'factory'];
+// 일터가 자란 모습. 처음 것부터
+const GROWN = { forge: ['forge', 'smithy', 'factory'], ranch: ['ranch', 'farm'], stable: ['stable', 'stud'] };
 // 그 건물을 어떤 모형으로 그리는지. tier: 몇 번 키웠는지. 집은 두 층까지 올리고, 그다음은 나라마다 다른 아파트가 된다.
 function lookOf({ kind, home, tier = 0 }, more = 0) {
   const now = tier + more;
   if (!now) return kind;
-  if (kind === 'forge') return FORGES[now];
+  if (GROWN[kind]) return GROWN[kind][now];
   if (now < 3) return `${kind} ${now}`;
   return `flat ${home}` in HOME_MODELS ? `flat ${home}` : 'flat';
 }

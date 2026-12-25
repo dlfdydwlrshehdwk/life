@@ -30,6 +30,7 @@
   <script src="sky.js" defer></script>
   <script src="village.js" defer></script>
   <script src="making.js" defer></script>
+  <script src="ranch.js" defer></script>
   <script src="roads.js" defer></script>
   <script src="town.js" defer></script>
   <script src="todos.js" defer></script>
@@ -44,6 +45,7 @@
     <p class="here moored" id="moored" aria-hidden="true" hidden>내 뗏목</p>
     <p class="here moored" id="landed" aria-hidden="true" hidden>내 열기구</p>
     <p class="here moored" id="tied" aria-hidden="true" hidden>내 말</p>
+    <p class="here moored" id="leash" aria-hidden="true" hidden>묶어둔 동물</p>
     <p class="here" id="here" aria-hidden="true" hidden>나 여기</p>
 
     <section class="title" id="title" aria-labelledby="name" hidden>
@@ -85,6 +87,7 @@
         <p class="wind" id="wind" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="windName"></span><b id="windFeel"></b></p>
         <div class="acts">
           <button type="button" class="act" id="act" hidden><span id="verb"></span><kbd>Space</kbd></button>
+          <button type="button" class="act side" id="tether" hidden>데려가기<kbd>Q</kbd></button>
           <button type="button" class="act side" id="horse" hidden><span id="horseVerb"></span><kbd>F</kbd></button>
           <button type="button" class="act side" id="turn" hidden>돌리기<kbd>R</kbd></button>
           <button type="button" class="act side" id="lift" hidden></button>
@@ -168,6 +171,7 @@
     <dialog id="building" aria-labelledby="buildingName">
       <h2 id="buildingName"></h2>
       <p id="buildingText"></p>
+      <ul id="herd" hidden></ul>
       <form method="dialog">
         <div class="grow" id="grow">
           <div><h3 id="growName"></h3><p id="growGift"></p><p class="needs" id="growNeeds"></p></div>

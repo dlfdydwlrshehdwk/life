@@ -26,6 +26,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'work' 일터와 창고, 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 // yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 것, room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
+// first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수. yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '나무를 세 번 만에 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -54,6 +55,10 @@ const RECIPES = {
   sack: {
     group: 'tool', name: '큰 가방', called: '큰 가방을', effect: '가방이 12칸으로 늘어요', needs: { cloth: 10, hide: 2 }, months: 1, takes: '한 달', seconds: 3, room: 4,
     icon: '<path d="M7 9c0-5 3-7 7-7s7 2 7 7l2 14c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#b5793f"/><path d="M8 9c1-3 3-4 6-4s5 1 6 4l1 3c-4 2-10 2-14 0z" fill="#d6a567"/><path d="M9 16h10v7H9z" fill="#c8443a"/><path d="M9 18h10v2H9z" fill="#f0c65c"/><path d="M12.500 11h3v4h-3z" fill="#5f4129"/>',
+  },
+  rope: {
+    group: 'tool', name: '밧줄', called: '밧줄을', effect: '들판의 동물을 묶어서 데려올 수 있어요', needs: { hide: 4 }, months: 0.5, takes: '보름', seconds: 2.6,
+    icon: '<ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#a9803a" stroke-width="3.500"/><ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#e6c98a" stroke-width="1.500" stroke-dasharray="2.500 1.500"/><ellipse cx="13" cy="15.500" rx="6" ry="5" fill="none" stroke="#c79f5a" stroke-width="3"/><path d="M20 21c2 2 4 2 6 1M9 8l8-3 1 4-8 2z" fill="none" stroke="#a9803a" stroke-width="2.500" stroke-linecap="round"/><path d="m10 7 7-2 1 4-7 2z" fill="#8a4f28"/>',
   },
   raft: {
     group: 'ride', name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,
@@ -94,6 +99,14 @@ const RECIPES = {
   well: {
     group: 'work', name: '우물', called: '우물을', effect: '물이 저절로 고이고, 가까이 사는 이웃이 좋아해요', needs: { stone: 10, wood: 4 }, months: 2, takes: '두 달', seconds: 4, yields: { item: 'water', month: 3, keep: 30, alone: true },
     icon: '<path d="M4 11v13M24 11v13" stroke="#8a5c34" stroke-width="2"/><path d="M1 11 14 2l13 9z" fill="#b5694a"/><path d="M14 11v5" stroke="#e6d3a4" stroke-width="1.500"/><path d="M11.500 15h5l-.8 4h-3.400z" fill="#8a5c34"/><path d="M5 19h18v7H5z" fill="#a5a6a5"/><path d="M5 22.500h18M10 19v3.500M18 19v3.500M14 22.500V26" stroke="#7d7e7d"/><path d="M7 18h14v2H7z" fill="#4fb4d8"/>',
+  },
+  ranch: {
+    group: 'work', name: '목장', called: '목장을', effect: '동물을 데려다 놓으면 가죽이 저절로 모여요', needs: { wood: 24, stone: 8 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, yields: { item: 'hide', keep: 20, herd: true },
+    icon: '<path d="M8 10 15 4l7 6v7H8z" fill="#a9743f"/><path d="M6 11 15 3l9 8-1.500 1.500L15 6 7.500 12.500z" fill="#9c4432"/><path d="M12.500 11h5v6h-5z" fill="#3a2a20"/><path d="M1 19h26M1 23h26" stroke="#d3a869" stroke-width="2"/><path d="M3 15v11M10 15v11M18 15v11M25 15v11" stroke="#8a5c34" stroke-width="2"/>',
+  },
+  stable: {
+    group: 'work', name: '마구간', called: '마구간을', effect: '말을 세 마리까지 두고, 쉬는 말이 가까운 일터를 도와요', needs: { wood: 20, stone: 10 }, months: 4, takes: '넉 달', seconds: 5, first: 'saddle', stalls: 3,
+    icon: '<path d="M3 12h22v14H3z" fill="#b98449"/><path d="M1 13 6 5h16l5 8z" fill="#c2a05a"/><path d="M5 14h8v12H5zM15 14h8v12h-8z" fill="#3a2a20"/><path d="M5 21h8v5H5zM15 21h8v5h-8z" fill="#a9743f"/><path d="M8 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21zM18 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21z" fill="#c98548"/>',
   },
   cabin: {
     group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
@@ -159,7 +172,7 @@ const RECIPES = {
 
 // 지은 건물을 키우는 차례. 내 건물을 누르면 뜨는 창에서 키운다. 몇 번 키웠는지는 건물의 tier에 있다(없으면 0). 모습은 homes.js의 lookOf가 고른다.
 // needs, months, takes, seconds는 RECIPES와 같다. gift: 좋아지는 점, verb: 하는 일, name(건물): 바뀌는 이름(verb가 없으면 '…로 키우기'가 된다)
-// icon: 모습이 바뀌면 새 그림, rooms: 함께 살 수 있는 이웃 수, quick: 둘레 일터가 몇 배로 모으는지, yields: 이웃이 만드는 것
+// icon: 모습이 바뀌면 새 그림, rooms: 함께 살 수 있는 이웃 수, quick: 둘레 일터가 몇 배로 모으는지, yields: 이웃이 만드는 것, pens와 stalls: 둘 수 있는 동물과 말의 수
 const GROWS = {
   home: [
     { verb: '한 층 올리기', gift: '이웃이 한 집 더 살 수 있어요', needs: { wood: 20, stone: 14 }, months: 3, takes: '석 달', seconds: 4.6, rooms: 2 },
@@ -172,6 +185,14 @@ const GROWS = {
       icon: '<path d="M5 14h18v11H5z" fill="#b5513a"/><path d="M5 18h18M5 21.500h18" stroke="#8c3a28"/><path d="M6 2h3v10H6zM10.500 5h3v7h-3z" fill="#8c4433"/><path d="M2 15 14 7l12 8z" fill="#5d6876"/><path d="M10 17h8v8h-8z" fill="#3a3f4a"/><path d="M12 20h4v5h-4z" fill="#ff8a2e"/>' },
     { name: () => '공장', gift: '가까운 일터가 두 배로 모으고, 이웃이 벽돌을 만들어요', needs: { stone: 50, wood: 40, iron: 8, cloth: 8 }, months: 8, takes: '여덟 달', seconds: 7, quick: 2, yields: { item: 'brick', month: 8, keep: 40 },
       icon: '<path d="M20 2h4v20h-4z" fill="#a2503c"/><path d="M20 5h4v1.500h-4z" fill="#d3bf98"/><path d="M3 25V14l6-5v5l6-5v5l6-5v16z" fill="#b5513a"/><path d="m3 14 6-5v5l6-5v5l6-5v2l-6 5v-3l-6 5v-3l-6 4z" fill="#4a5360"/><path d="M5 18h4v3H5zM16 18h4v3h-4z" fill="#ffd98a"/><path d="M10.500 18h4v7h-4z" fill="#ff8a2e"/>' },
+  ],
+  ranch: [
+    { name: () => '큰 목장', gift: '동물을 12마리까지 기르고, 가죽을 40개까지 쌓아둬요', needs: { wood: 40, stone: 20, hide: 8 }, months: 5, takes: '다섯 달', seconds: 5.6, pens: 12, yields: { item: 'hide', keep: 40, herd: true },
+      icon: '<path d="M6 17V9l3-4 5-2 5 2 3 4v8z" fill="#b23a2e"/><path d="M4.500 10 8.500 4 14 1.500 19.500 4l4 6-1.500 1-3.500-5.500L14 3.500 9.500 5.500 6 11z" fill="#5d6876"/><path d="M10.500 10h7v7h-7z" fill="#f3eee4"/><path d="m11 10.500 6 6M17 10.500l-6 6" stroke="#b23a2e" stroke-width="1.200"/><path d="M1 19h26M1 23h26" stroke="#f3eee4" stroke-width="2"/><path d="M3 15v11M10 16v10M18 16v10M25 15v11" stroke="#c9c0ac" stroke-width="2"/>' },
+  ],
+  stable: [
+    { name: () => '큰 마구간', gift: '말을 여섯 마리까지 둘 수 있어요', needs: { wood: 36, stone: 20, cloth: 6 }, months: 5, takes: '다섯 달', seconds: 5.6, stalls: 6,
+      icon: '<path d="M3 13h22v13H3z" fill="#efe6d2"/><path d="M1 14 6 7h16l5 7z" fill="#4f6f8a"/><path d="M9 3h10v4H9z" fill="#efe6d2"/><path d="M7.500 4 14 .5 20.500 4z" fill="#4f6f8a"/><path d="M11 4h2v2h-2zM15 4h2v2h-2z" fill="#ffd98a"/><path d="M4.500 16h5v10h-5zM11.500 16h5v10h-5zM18.500 16h5v10h-5z" fill="#4f3a2a"/><path d="M4.500 22h5v4h-5zM11.500 22h5v4h-5zM18.500 22h5v4h-5z" fill="#a9743f"/><path d="M6 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22zM13 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22zM20 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22z" fill="#c98548"/>' },
   ],
 };
 const stepsOf = (kind) => GROWS[kind] || GROWS[RECIPES[kind].group] || [];

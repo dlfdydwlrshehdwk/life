@@ -48,11 +48,13 @@ const ISLES = LANDS.filter(({ oval }) => oval[2] < 0.3); // 작은 섬
 const LAND_SHARE = 0.78; // 그 고장에서는 이만큼이 그 동물이고, 나머지는 원래 들짐승이다.
 // 소를 신성하게 여기는 고장들. 다가가서 볼 수만 있다.
 const SACRED = ['기르', '하리아나', '옹골'];
-// 야생마가 사는 초원 [위도, 경도, 남북 반지름, 동서 반지름]
+// 야생마가 사는 초원 [위도, 경도, 남북 반지름, 동서 반지름]. breed: 거기 사는 말, look: 모습(beasts.js의 BEAST_MODELS), swift: 몇 배 빠른지. 먼 초원의 말일수록 조금 더 빠르다.
 const PLAINS = [
-  { name: '몽골 초원', oval: [45.5, 114, 5.5, 13] }, { name: '카자흐 초원', oval: [48.5, 64, 6, 15] }, { name: '우크라이나 초원', oval: [48, 33, 4, 11] },
-  { name: '북아메리카 대평원', oval: [41, -100, 8, 7] }, { name: '팜파스 초원', oval: [-35, -62, 5, 5] },
+  { name: '몽골 초원', breed: '몽골말', look: 'dun', swift: 1, oval: [45.5, 114, 5.5, 13] }, { name: '카자흐 초원', breed: '카자흐말', look: 'horse', swift: 1.05, oval: [48.5, 64, 6, 15] },
+  { name: '우크라이나 초원', breed: '타르판', look: 'tarpan', swift: 1.1, oval: [48, 33, 4, 11] }, // 지금은 사라진 유럽의 야생마
+  { name: '북아메리카 대평원', breed: '무스탕', look: 'paint', swift: 1.15, oval: [41, -100, 8, 7] }, { name: '팜파스 초원', breed: '크리오요', look: 'buckskin', swift: 1.2, oval: [-35, -62, 5, 5] },
 ];
+const swiftOf = (horse) => PLAINS.find(({ breed }) => breed === horse?.breed)?.swift || 1;
 const PLAIN_SHARE = 0.62; // 초원에서 야생마가 나올 몫
 
 // 그 자리가 어느 고장인지. 없으면 undefined
@@ -78,9 +80,10 @@ function wildAt(lat, lon, pick) {
 // 그 자리에서 나올 동물 { kind, breed 부르는 이름, look 모습, sacred 잡지 않는 곳인지 }. 없으면 null. pick: 0~1
 // land: 그 자리가 어느 고장인지 벌써 알면 넘긴다.
 function beastAt(lat, lon, pick, land = landAt(lat, lon)) {
-  const plain = !land && PLAINS.some(({ oval }) => insideOval(lat, lon, oval));
+  const plain = !land && PLAINS.find(({ oval }) => insideOval(lat, lon, oval));
   const share = (land && LAND_SHARE) || (plain && PLAIN_SHARE) || 0;
   if (land && pick < share) return { ...land, sacred: SACRED.includes(land.name) };
-  const kind = pick < share ? 'horse' : wildAt(lat, lon, (pick - share) / (1 - share));
+  if (pick < share) return { kind: 'horse', breed: plain.breed, look: plain.look };
+  const kind = wildAt(lat, lon, (pick - share) / (1 - share));
   return kind ? { kind, breed: BEASTS[kind].name, look: kind === 'cow' ? 'red' : kind } : null;
 }

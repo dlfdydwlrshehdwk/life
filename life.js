@@ -1,5 +1,5 @@
 // 인생지구본: 태어날 나라를 고르고, 지구를 걸어 다니며 나무와 돌을 모은다.
-// 땅과 바다는 earth.js, 나무와 돌은 nature.js, 사람은 walker.js, 동물과 말은 beasts.js, 동물이 사는 고장은 lands.js, 탈것은 rides.js, 집은 homes.js, 아파트와 공장 모형은 flats.js, 내가 깐 길은 roads.js, 내 마을은 town.js, 마을은 village.js, 가방과 만들기는 making.js, 다음 할 일은 todos.js, 되감기와 엔딩은 story.js, 낮밤은 daylight.js, 같이 쓰는 도구는 tools.js에 있다.
+// 땅과 바다는 earth.js, 나무와 돌은 nature.js, 사람은 walker.js, 동물과 말은 beasts.js, 동물이 사는 고장은 lands.js, 탈것은 rides.js, 집은 homes.js, 아파트와 공장 모형은 flats.js, 목장과 마구간과 묶은 동물은 ranch.js, 내가 깐 길은 roads.js, 내 마을은 town.js, 마을은 village.js, 가방과 만들기는 making.js, 다음 할 일은 todos.js, 되감기와 엔딩은 story.js, 낮밤은 daylight.js, 같이 쓰는 도구는 tools.js에 있다.
 
 const RADIUS = 0.4624;
 const EARTH_KM = 6371;
@@ -145,26 +145,28 @@ async function init() {
   let sinceSave = 0;
   let sunShift = 0.47; // 태어난 자리에서 아침에 시작한다.
 
-  // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, hold: 배의 짐칸, boat: 바다 탈것 { kind 종류, up 자리, way 앞쪽 }, sky: 하늘 탈것(boat와 같은 모양), horse: 내 말 { up, way, aboard 배에 실었는지 }, playing: 시작 화면을 지났는지
+  // 지금 상태. months: 시작하고 지난 달 수, bag: 가방, tools: 만든 도구, hold: 배의 짐칸, boat: 바다 탈것 { kind 종류, up 자리, way 앞쪽 }, sky: 하늘 탈것(boat와 같은 모양), horse: 지금 타는 말 { up, way, breed 이름, look 모습, aboard 배에 실었는지 }, playing: 시작 화면을 지났는지
   // money: 돈, villages: 마을마다 들어준 부탁 수, plans: 가진 설계도, trees: 심은 나무 { node, born 심은 때(달), no 번호 }. 지은 집은 homes.list에 mine으로 있다.
   // pin: 골라둔 다음 할 일(todos.js). 없으면 알아서 권한다.
   // coming: 다음 이웃이 이사 올 때(달). 올 사람이 없으면 0. 이웃과 일터에 쌓인 것은 homes.list에 붙어 있다(town.js). stage: 내 마을을 가장 크게 키운 단계(STAGES의 차례)
   // 깐 길은 roads.list에 있다.
+  // herd: 밧줄에 묶여 따라오는 동물들. 목장과 마구간의 동물은 homes.list에 붙어 있다(ranch.js).
   // log: 살아온 이야기(story.js), tally: 걷고(walk) 배 타고(sail) 날고(fly) 말 탄(ride) 거리(km), 번 돈
-  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), tools: {}, boat: null, sky: null, horse: null, money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, earned: 0 } };
+  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), tools: {}, boat: null, sky: null, horse: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, earned: 0 } };
   const rideOf = () => RIDES[game.boat?.kind]; // 지금 가진 배의 성능
   const slotOf = (id) => (RIDES[id].path === 'sky' ? 'sky' : 'boat'); // 배와 하늘 탈것은 따로 하나씩 가진다.
   const has = (id) => (RIDES[id] ? game[slotOf(id)]?.kind === id : Boolean(workOf(id)));
   const riding = () => me.sailing || me.flying;
-  // forward: 바라보는 쪽, goal: 걸어가는 자리 { up, node, then 다 가서 할 일 }, work: 하고 있는 채집 { node, hits, beat }, stuck: 못 나아간 시간
+  // forward: 바라보는 쪽, goal: 걸어가는 자리 { up, node, then 다 가서 할 일, rope 동물을 잡지 않고 묶으러 가는지 }, work: 하고 있는 채집 { node, hits, beat, rope }, stuck: 못 나아간 시간
   // sailing: 배를 타고 있는지, pace: 배가 나아가는 정도(0~1), lean: 배가 도는 쪽(-1~1), hop: 탈것과 땅 사이를 뛰는 중, craft: 만드는 중, show: 다 만든 도구를 들어 보이는 중
   // heading과 best: 지금 가는 goal과 거기에 가장 가까웠던 거리, fresh: 막 만들어서 먼저 타게 할 탈것('boat'나 'sky')
   // flying: 날고 있는지, air: 지구 중심에서 바구니까지, drift: 날아가는 속도, landing: 내려앉는 중 { up 자리, goal 내린 다음 갈 곳 }, landSpot: 지금 내릴 수 있는 자리
   // mounted: 말을 타고 있는지, brisk: 길 위라서 빨라진 정도(1이면 그대로)
   // pave: 길을 까는 중 { road 지금 깔고 있는 길, last 마지막으로 깐 자리, laid 이번에 깐 길들, used 이번에 쓴 돌, half 돌 하나로 한 토막 더 깔 수 있는지 }, 걷어내는 중이면 { lift: true, got 이번에 돌려받은 돌 }
   // odd: 걷어낸 토막이 홀수인지. 두 토막에 돌 하나를 돌려받는다.
+  // eyed: 눌러서 고른 동물. 잡을지 데려갈지 단추로 정한다.
   // plan: 지을 자리를 고르는 중 { id, kind, up, way, pinned 누른 자리에 놓였는지(아니면 내 앞을 따라다닌다), grab 끌고 있으면 손끝에서 모형까지, why 못 짓는 까닭 }. 이때 goal이 있으면 지으러 걸어가는 중이다.
-  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null, mounted: false, brisk: 1, pave: null };
+  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null, mounted: false, brisk: 1, pave: null, eyed: null };
   // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
   const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0, back: 0, wide: 0 };
   const held = new Set();
@@ -361,8 +363,10 @@ async function init() {
   const madeIt = (id) => (RIDES[id] ? (RIDES[game[slotOf(id)]?.kind]?.rank || 0) >= RIDES[id].rank : Boolean(game.tools[id]) || homes.list.some(({ mine, built, kind }) => mine && built === 1 && kind === id));
   function lifeNow() {
     const mine = homes.list.filter((item) => item.mine && item.built === 1);
+    const farms = mine.filter(pensOf);
     return {
-      home: game.home, made: madeIt, horse: Boolean(game.horse), plans: game.plans, ship: shipPlanOf(game.villages).ready,
+      home: game.home, made: madeIt, horse: myHorses().length > 0, steeds: new Set(myHorses().map(({ breed }) => breed)).size,
+      herd: Math.max(...farms.map(({ herd = [] }) => herd.length), 0), breeds: penBreeds().length, plans: game.plans, ship: shipPlanOf(game.villages).ready,
       houses: mine.filter(({ kind }) => RECIPES[kind].group === 'home').length, folks: town.mates().length, trees: game.trees.length, lands: beenTo().size, stage: game.stage, glad: town.gladBy(),
       tiers: Object.fromEntries(Object.keys(GROWS).map((kind) => [kind, Math.max(...growable(kind).map(({ tier = 0 }) => tier), 0)])),
       helps: Object.values(game.villages).reduce((sum, n) => sum + n, 0),
@@ -396,7 +400,7 @@ async function init() {
       return found ? { text: `${found.site.name}에서 캐요`, at: found.site.up } : { text: '캘 수 있는 철광석이 없어요' };
     }
     if (item === 'hide') {
-      const { name, breed, up, oval } = nearestOf(ranches);
+      const { name, breed, up, oval } = nearestOf(pastures.filter(({ kind }) => kind === 'cow'));
       const { lat, lon } = spotOf(me.up);
       const cattle = `${breed}${objectOf(breed)} 잡으면 많이 나와요`;
       if (insideOval(lat, lon, oval)) return { text: `둘레의 ${cattle}` };
@@ -441,8 +445,9 @@ async function init() {
     return todo.picks[help].village;
   }
   // 그 일을 하려면 무엇이 얼마나 모자라고 어디로 가야 하는지. { needs, text, at, tail 이름 뒤에 붙는 말 }
-  function howTo({ make, help, site, kind, many, beside: besideWork, folk, wish, stage, grow, tier }) {
+  function howTo({ make, help, site, kind, many, beside: besideWork, folk, wish, stage, grow, tier, lure }) {
     if (stage) return growTo(stage);
+    if (lure || kind === 'breeds') return bringTo(kind === 'breeds');
     if (grow) {
       // 가장 많이 키운 것, 그다음은 가까운 것
       const [item] = growable(grow).filter((each) => (each.tier || 0) < tier).sort((a, b) => (b.tier || 0) - (a.tier || 0) || farFrom(a) - farFrom(b));
@@ -511,6 +516,19 @@ async function init() {
       return { text: `${name}에는 아직 안 가봤어요`, at: up };
     }
     return { text: `지금까지 ${many}채 지었어요` };
+  }
+  // 목장에 넣을 동물을 어디서 데려올지. fresh: 아직 기르지 않는 것만 찾는지
+  function bringTo(fresh) {
+    const farms = homes.list.filter((item) => item.mine && item.built === 1 && pensOf(item));
+    const open = farms.filter(spaceIn);
+    const tied = game.herd.filter((beast) => !ranch.waits(beast, me));
+    if (tied.length && open.length) return { text: `${crowdOf(tied)}${objectOf(crowdOf(tied))} 목장에 넣어요`, at: nearestOf(open).up };
+    if (!open.length) return { text: farms.length ? '목장에 자리가 없어요. 키우거나 하나 더 지어요' : '먼저 목장을 지어요', at: farms.length ? nearestOf(farms).up : null };
+    const owned = penBreeds().map(({ breed }) => breed);
+    const land = nearestOf(pastures.filter(({ breed }) => !fresh || !owned.includes(breed)));
+    const { lat, lon } = spotOf(me.up);
+    const call = `${land.breed}${objectOf(land.breed)} 묶어서 데려와요`;
+    return insideOval(lat, lon, land.oval) ? { text: `둘레의 ${call}` } : { text: `${land.breed.startsWith(land.name) ? '' : `${land.name}의 `}${call}`, at: land.up };
   }
   // 마을을 그 단계로 키우려면 무엇이 모자란지
   function growTo(stage) {
@@ -633,12 +651,13 @@ async function init() {
     // 짓다 만 탈것은 저장하지 않는다.
     const [boat, sky] = ['boat', 'sky'].map((slot) => (me.craft && RIDES[me.craft.id] && slotOf(me.craft.id) === slot ? me.craft.old : game[slot]))
       .map((ride) => ride && { kind: ride.kind, up: ride.up.toArray(), way: ride.way.toArray() });
-    const horse = game.horse && { up: game.horse.up.toArray(), way: game.horse.way.toArray(), aboard: Boolean(game.horse.aboard) };
+    const beastly = ({ kind, up, way, aboard, breed, look }) => ({ ...(kind && { kind }), up: up.toArray(), way: way.toArray(), aboard: Boolean(aboard), breed, look });
+    const horse = game.horse && beastly(game.horse);
     return { home: game.home, months: game.months, bag: game.bag, tools: game.tools, hold: game.hold, boat, sky, horse, sailing: me.sailing, flying: me.flying, mounted: me.mounted, money: game.money, villages: game.villages, plans: game.plans, pin: game.pin,
-      coming: game.coming, stage: game.stage,
+      coming: game.coming, stage: game.stage, herd: game.herd.map(beastly),
       roads: roads.list.map(({ no, points }) => ({ no, points: points.map(short) })),
-      homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no, tier, folks, stock, part, bag }) => ({
-        kind, up: up.toArray(), way: way.toArray(), home, no, ...(tier && { tier }), ...(folks?.length && { folks }), ...(stock && { stock }), ...(part && { part: +part.toFixed(3) }), ...(bag && { bag }),
+      homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no, tier, folks, stock, part, bag, herd, due }) => ({
+        kind, up: up.toArray(), way: way.toArray(), home, no, ...(tier && { tier }), ...(folks?.length && { folks }), ...(stock && { stock }), ...(part && { part: +part.toFixed(3) }), ...(bag && { bag }), ...(herd?.length && { herd, due }),
       })),
       trees: game.trees.map(({ node, born, no }) => ({ kind: node.kind, up: node.up.toArray(), born, no })),
       log: game.log, tally: game.tally,
@@ -654,14 +673,14 @@ async function init() {
   }
   function begin(home, old) {
     nature.restore();
-    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], pin: old?.pin || '', coming: old?.coming || 0, stage: old?.stage || 0 });
+    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], pin: old?.pin || '', coming: old?.coming || 0, stage: old?.stage || 0 });
     game.log = old ? storyOf(old, direction(...HOMES[home]).toArray()) : [];
     game.tally = { fly: 0, ride: 0, ...(old?.tally || tallyOf(game.log, old?.money || 0)) };
     count = game.log.reduce((most, { no = 0 }) => Math.max(most, no), 0);
     clearHomes();
     // folk: 한 집에 이웃이 한 명뿐이던 때의 저장
-    old?.homes?.forEach(({ kind, up, way, home: where, no, tier = 0, folk, folks = folk ? [folk] : [], stock = 0, part = 0, bag }) => homes.add({
-      no, kind, up: new THREE.Vector3().fromArray(up), way: new THREE.Vector3().fromArray(way), home: where, mine: true, tier, folks, stock, part, ...(bag && { bag: { ...emptyBag(), ...bag } }),
+    old?.homes?.forEach(({ kind, up, way, home: where, no, tier = 0, folk, folks = folk ? [folk] : [], stock = 0, part = 0, bag, herd, due }) => homes.add({
+      no, kind, up: new THREE.Vector3().fromArray(up), way: new THREE.Vector3().fromArray(way), home: where, mine: true, tier, folks, stock, part, ...(bag && { bag: { ...emptyBag(), ...bag } }), ...(herd && { herd, due }),
     }));
     old?.roads?.forEach(({ no, points }) => roads.add({ no, points: points.map((at) => new THREE.Vector3().fromArray(at).normalize()) }));
     town.start(game.months);
@@ -687,14 +706,17 @@ async function init() {
     if (me.sailing) me.up.copy(game.boat.up);
     else if (me.flying) me.up.copy(game.sky.up);
     else if (!heightAt(me.up)) me.up.copy(direction(...HOMES[home]));
-    if (old?.horse) {
-      const [up, way] = [old.horse.up, old.horse.way].map((list) => new THREE.Vector3().fromArray(list));
-      game.horse = { up: up.normalize(), way: flatten(way, up), aboard: Boolean(old.horse.aboard && me.sailing) };
-    }
+    const beastFrom = (saved) => {
+      const [up, way] = [saved.up, saved.way].map((list) => new THREE.Vector3().fromArray(list));
+      return { ...saved, up: up.normalize(), way: flatten(way, up), aboard: Boolean(saved.aboard && me.sailing) };
+    };
+    if (old?.horse) game.horse = beastFrom(old.horse);
+    game.herd = (old?.herd || []).map((saved, i) => ({ ...beastFrom(saved), stride: i * 1.7, going: 0, nod: 0, shown: 1 }));
     me.mounted = Boolean(old?.mounted && game.horse && !riding());
     beasts.clear();
+    ranch.clear();
     flatten(me.forward, me.up);
-    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, show: null, plan: null, pave: null, odd: false, brisk: 1, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, fresh: '' });
+    Object.assign(me, { goal: null, work: null, target: null, eyed: null, hop: null, craft: null, show: null, plan: null, pave: null, odd: false, brisk: 1, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, fresh: '' });
     me.drift.set(0, 0, 0);
     me.air = me.flying ? airOver(me.up) : 0;
     fleet.clear();
@@ -773,10 +795,12 @@ async function init() {
     [...marks.map(({ mark }) => mark), ...ownMarks].forEach((mark) => { mark.hidden = true; });
     tags.forEach(({ tag }) => { tag.hidden = true; });
     beasts.clear();
+    ranch.clear();
     me.mounted = false;
     game.playing = false;
     game.boat = null;
     game.horse = null;
+    game.herd = [];
     steed.object.visible = false;
     fleet.show(null);
     fleet.clear();
@@ -788,6 +812,7 @@ async function init() {
     $('moored').hidden = true;
     $('landed').hidden = true;
     $('tied').hidden = true;
+    $('leash').hidden = true;
     Object.assign(cam, { goal: LIFE.farthest, start: 1 });
     openTitle();
     $('homes').firstElementChild.focus();
@@ -798,6 +823,7 @@ async function init() {
   let filmRide = 'raft'; // 되감기에서 지금 타는 배
   let filmSky = ''; // 되감기에서 지금 타고 나는 것. 날고 있지 않으면 ''
   let filmHorse = false; // 되감기에서 지금 말을 타고 있는지
+  let filmSteed = {}; // 되감기에서 마지막으로 길들인 말 { breed, look }
   const filmRoads = new Set(); // 되감기에서 그때까지 깐 길의 번호
   const turnsNow = () => clock / NIGHT_LOOK.seconds + sunShift;
   const story = buildStory({
@@ -808,8 +834,9 @@ async function init() {
         homes.list.filter(({ mine }) => mine).forEach(homes.remove);
         roads.reveal(() => false);
         villages.show({});
-        Object.assign(game, { trees: [], boat: null, sky: null, horse: null });
+        Object.assign(game, { trees: [], boat: null, sky: null, horse: null, herd: [] });
         filmRoads.clear();
+        filmSteed = {};
         fleet.show();
         filmRide = 'raft';
         filmSky = '';
@@ -827,6 +854,7 @@ async function init() {
         if (!RIDES[id]) walker.carry({ ...walker.owned(), [id]: true });
         else if (RIDES[id].path === 'sea') filmRide = id;
       },
+      tame: ({ breed, look }) => { filmSteed = { breed, look }; },
       // id: 그때 타고 있던 하늘 탈것이나 말. 없으면 걷는다.
       ride(id) {
         filmSky = RIDES[id] ? id : '';
@@ -836,7 +864,7 @@ async function init() {
       boat(seconds) {
         me.flying = Boolean(filmSky);
         me.mounted = filmHorse && heightAt(me.up) > 0;
-        if (me.mounted) game.horse ||= { up: new THREE.Vector3(), way: new THREE.Vector3() };
+        if (me.mounted) game.horse = Object.assign(game.horse || { up: new THREE.Vector3(), way: new THREE.Vector3() }, filmSteed);
         if (me.flying) {
           if (game.sky?.kind !== filmSky) {
             game.sky = { kind: filmSky, up: new THREE.Vector3(), way: new THREE.Vector3() };
@@ -882,6 +910,7 @@ async function init() {
     held.clear();
     me.goal = null;
     me.target = null;
+    me.eyed = null;
     me.show = null;
     step(1);
     save();
@@ -904,7 +933,7 @@ async function init() {
   /* 걷기 */
   const [ahead, axis, push, wish] = Array.from({ length: 4 }, () => new THREE.Vector3());
   // 얼마나 다가서야 손이 닿는지, 얼마나 가까이는 못 가는지
-  const girth = ({ kind, size }) => size * ({ mountain: 0.8, rock: 0.55, spring: 0.78, boat: 1.3, sky: 0.9, house: 1, folk: 0.2, mate: 0.2, iron: 0.6, steed: 0.9, work: 1 }[kind] ?? BEASTS[kind]?.girth ?? 0.08);
+  const girth = ({ kind, size }) => size * ({ mountain: 0.8, rock: 0.55, spring: 0.78, boat: 1.3, sky: 0.9, house: 1, folk: 0.2, mate: 0.2, iron: 0.6, steed: 0.9, leashed: 0.5, work: 1 }[kind] ?? BEASTS[kind]?.girth ?? 0.08);
   const reachOf = (node) => girth(node) + BODY * 0.42;
 
   // way 쪽으로 far만큼 걷는다. 바다면 해안을 따라 비켜 가고, 걸은 거리를 돌려준다.
@@ -957,13 +986,14 @@ async function init() {
     wish.set(0, 0, 0);
     if (steer[0] || steer[1]) {
       me.goal = null;
+      me.eyed = null;
       me.landing = null;
       stopWork();
       stopCraft();
       if (me.plan) me.plan.pinned = false; // 걸어 다니면 모형이 다시 내 앞으로 온다.
       wish.copy(cam.north).multiplyScalar(steer[0]).addScaledVector(axis.crossVectors(cam.north, me.up), steer[1]).normalize();
     } else if (me.goal) {
-      const { up, node, then } = me.goal;
+      const { up, node, then, rope } = me.goal;
       const left = me.up.distanceTo(up) * RADIUS;
       if (node?.gone) me.goal = null;
       else if (me.flying) {
@@ -985,7 +1015,7 @@ async function init() {
         else flatten(wish.copy(up), me.up);
       } else if (left <= (node ? reachOf(node) : BODY * 0.15)) {
         me.goal = null;
-        if (node) startWork(node);
+        if (node) startWork(node, rope);
         else then?.();
       } else flatten(wish.copy(up), me.up);
     }
@@ -997,7 +1027,7 @@ async function init() {
     // 깔아둔 길 위에서는 빨라진다. 까는 동안에는 그대로 걷는다.
     const paved = !me.pave && roads.near(me.up, ROAD.on);
     me.brisk += ((paved ? (me.mounted ? ROAD.ride : ROAD.walk) : 1) - me.brisk) * follow(7, seconds);
-    const moved = walk(wish, Math.min((me.mounted ? HORSE.speed * BODY : LIFE.speed) * me.brisk * seconds, left));
+    const moved = walk(wish, Math.min((me.mounted ? HORSE.speed * swiftOf(game.horse) * BODY : LIFE.speed) * me.brisk * seconds, left));
     if (moved) game.months += seconds / LIFE.monthSeconds;
     // 방향키로 바다에 막혔을 때 한 번씩 알려준다.
     me.wall = !me.goal && moved < BODY * 0.2 * seconds ? me.wall + seconds : 0;
@@ -1089,8 +1119,13 @@ async function init() {
     me.up.copy(beside(probe, me.up, me.forward, 0, rideOf().stand * BODY));
     if (cam.goal === rideOf().view * BODY) cam.goal = LIFE.look;
     hopTo(spot, heightAt(spot), () => {
-      // 배에 태워 온 말도 곁에 내린다.
-      if (game.horse?.aboard) Object.assign(game.horse, { aboard: false, up: (search(1.2, 3, (up) => beasts.open(up, 0.5)) || me.up).clone(), way: me.forward.clone() });
+      // 배에 태워 온 말과 동물도 곁에 내린다.
+      const landed = [];
+      [game.horse, ...game.herd].filter((beast) => beast?.aboard).forEach((beast) => {
+        const up = (search(1.2, 4.4, (each) => beasts.open(each, 0.4) && landed.every((other) => other.distanceTo(each) * RADIUS > BODY * 1.1)) || me.up).clone();
+        landed.push(up);
+        Object.assign(beast, { aboard: false, up, way: flatten(me.forward.clone(), up) });
+      });
       showWhere();
       save();
     });
@@ -1316,7 +1351,8 @@ async function init() {
     $('wind').classList.toggle('bad', feel === '맞바람');
   }
 
-  /* 말 */
+  /* 말과 묶은 동물 */
+  const ranch = buildRanch({ scene, mergeGeometries, paint, heightAt, homes, beasts, game });
   const steedNode = { kind: 'steed', up: null, size: BODY };
   const horseFar = () => (game.horse && !game.horse.aboard ? (game.horse.up.distanceTo(me.up) * RADIUS) / BODY : Infinity);
   function mount() {
@@ -1351,16 +1387,17 @@ async function init() {
     game.horse.way.copy(me.forward);
     Object.assign(me, { mounted: false, ground: me.ground + HORSE.seat * BODY });
   }
-  // 배나 열기구로 옮겨 탈 때. room: 말을 실을 수 있는 배인지. 말이 남으면 알려줄 말을 돌려준다.
+  // 배나 열기구로 옮겨 탈 때. room: 동물을 실을 수 있는 배인지. 말이나 묶은 동물이 남으면 알려줄 말을 돌려준다.
   function leaveHorse(room, by) {
-    if (!game.horse) return '';
     if (me.mounted) {
       step(1);
       parkHorse();
     }
-    const near = horseFar() < HORSE.ship;
-    if (room && near) game.horse.aboard = true;
-    return near && !room ? `말은 ${by}는 못 데려가요. 여기서 기다려요` : '';
+    const horse = horseFar() < HORSE.ship;
+    const tied = game.herd.filter((beast) => !beast.aboard && farFrom(beast) < HORSE.ship * BODY);
+    if (room) [...(horse ? [game.horse] : []), ...tied].forEach((beast) => { beast.aboard = true; });
+    if (room || !(horse || tied.length)) return '';
+    return `${[horse && '말', tied.length && '묶은 동물'].filter(Boolean).join('과 ')}은 ${by}는 못 데려가요. 여기서 기다려요`;
   }
   function toggleHorse() {
     if (me.hop || me.plan || me.pave || me.craft || riding() || !game.horse) return;
@@ -1375,19 +1412,137 @@ async function init() {
     }
   }
   $('horse').addEventListener('click', toggleHorse);
+  // 내 마구간과, 내가 가진 말 모두
+  const stables = () => homes.list.filter((item) => item.mine && item.built === 1 && stallsIn(item));
+  const myHorses = () => [...(game.horse ? [game.horse] : []), ...stables().flatMap(({ herd = [] }) => herd)];
+  // 말을 더 둘 수 있는 가장 가까운 마구간. 없으면 undefined
+  const freeStable = () => {
+    const open = stables().filter((item) => spaceIn(item) > 0);
+    return open.length ? nearestOf(open) : undefined;
+  };
+  // 지금 야생마를 길들일 수 있는지. 타는 말이 있으면 마구간에 자리가 있어야 한다.
+  const canTame = () => horseFar() >= HORSE.hear || Boolean(freeStable());
+  const horseName = ({ breed = '말' }) => breed;
+  // 말을 마구간에 넣는다.
+  function stall(place, { breed = '말', look = 'horse' }) {
+    (place.herd ||= []).push({ kind: 'horse', breed, look });
+    note('pen', { no: place.no, kind: 'horse', breed, look });
+  }
   function tame(node) {
-    const horse = { up: node.up.clone(), way: node.way.clone(), aboard: false };
+    const { breed, look } = node;
+    const [old, home] = [game.horse, freeStable()];
+    game.horse = { up: node.up.clone(), way: node.way.clone(), aboard: false, breed, look };
     beasts.remove(node);
     beasts.drop(node);
     me.work = null;
-    game.horse = horse;
-    note('tame', {}, me.up);
-    pop('말과 친구가 됐어요', me.up);
-    tell('이제 내 말이에요. 타면 걷는 것보다 두 배 넘게 빨라요');
+    note('tame', { breed, look }, me.up);
+    if (old && home) {
+      chips.burst({ up: old.up }, me.up, 'leaf');
+      stall(home, old);
+    }
+    pop(`${breed}${closedEnd(breed) ? '과' : '와'} 친구가 됐어요`, me.up);
+    const faster = (HORSE.speed * swiftOf(game.horse) * BODY) / LIFE.speed;
+    tell(old && home ? `이제 ${breed}${objectOf(breed)} 타요. 타던 ${horseName(old)}${topicOf(horseName(old))} 마구간으로 돌아갔어요` : `이제 내 말이에요. 타면 걷는 것보다 ${faster.toFixed(1)}배 빨라요`);
     mount();
+  }
+  // 마구간에서 말을 꺼내 탄다. 타던 말이 있으면 그 자리에 넣는다.
+  function takeHorse(place, horse) {
+    const i = place.herd.indexOf(horse);
+    if (i < 0 || riding() || me.hop) return;
+    stopWork();
+    stopPlan();
+    place.herd.splice(i, 1);
+    note('pen', { no: place.no, out: i });
+    const old = game.horse;
+    if (me.mounted) {
+      step(1);
+      parkHorse();
+    }
+    if (old) stall(place, old);
+    const { breed, look } = horse;
+    game.horse = { up: spotBy(new THREE.Vector3(), place, [0, shapeOf(place).size + 0.7]), way: place.way.clone(), aboard: false, breed, look };
+    toggleHorse();
+    save();
+  }
+  // 타던 말을 마구간에 넣는다. 멀리 두고 온 말도 불러들인다.
+  function restHorse(place) {
+    const { horse } = game;
+    if (!horse || spaceIn(place) < 1) return;
+    if (me.mounted) {
+      dismount(() => restHorse(place));
+      return;
+    }
+    game.horse = null;
+    stall(place, horse);
+    pop(`${horseName(horse)} ${place.herd.length}/${stallsIn(place)}`, place.up);
+    tell(`${horseName(horse)}${subjectOf(horseName(horse))} 마구간에서 쉬어요. 쉬는 동안 가까운 일터의 짐을 날라요`);
+    save();
+  }
+
+  // 목장에 있는 가축의 종류
+  const penBreeds = () => breedsIn(homes.list.filter((item) => item.mine && item.built === 1 && pensOf(item)).flatMap(({ herd = [] }) => herd), game.months);
+  // 묶은 동물 가운데 그 목장 곁에 있는 것들
+  const broughtTo = (place) => game.herd.filter((beast) => !beast.aboard && beast.up.distanceTo(place.up) * RADIUS < RANCH.near * BODY);
+  // 동물을 더 묶을 수 있는지. 두고 온 동물이 있으면 그 줄을 놓고 새로 묶는다.
+  function canTie() {
+    if (game.herd.length < RANCH.rope) return true;
+    const left = game.herd.find((beast) => ranch.waits(beast, me));
+    if (left) game.herd = game.herd.filter((beast) => beast !== left);
+    else tell('한 번에 세 마리까지 묶을 수 있어요. 목장에 먼저 데려다줘요');
+    return Boolean(left);
+  }
+  function tieUp(node) {
+    const { kind, breed, look, up, way, stride, going, nod } = node;
+    beasts.drop(node);
+    beasts.remove(node);
+    me.work = null;
+    game.herd.push({ kind, breed, look, up, way, aboard: false, stride, going, nod, shown: 1 });
+    pop(`${breed} ${game.herd.length}/${RANCH.rope}`, up);
+    tell(`${breed}${subjectOf(breed)} 따라와요. ${homes.list.some((item) => item.mine && item.built === 1 && pensOf(item)) ? '목장으로 데려가요' : '목장을 지으면 넣어둘 수 있어요'}`);
+    save();
+  }
+  function untie(beast) {
+    game.herd = game.herd.filter((other) => other !== beast);
+    me.eyed = null;
+    beasts.release({ ...beast });
+    tell(`${beast.breed}${objectOf(beast.breed)} 놓아줬어요`);
+    save();
+  }
+  // 묶어 온 동물을 목장에 넣는다.
+  function penIn(place) {
+    const all = broughtTo(place);
+    const list = all.slice(0, spaceIn(place));
+    const pairs = () => Object.keys(BEASTS).filter((kind) => (place.herd || []).filter((beast) => beast.kind === kind).length > 1).length; // 새끼를 낳을 수 있는 종류의 수
+    const before = pairs();
+    list.forEach((beast, i) => {
+      const { kind, breed, look, up } = beast;
+      const kept = { kind, breed, look };
+      (place.herd ||= []).push(kept);
+      ranch.enter(place, kept, up, i);
+      note('pen', { no: place.no, kind, breed, look });
+    });
+    game.herd = game.herd.filter((beast) => !list.includes(beast));
+    pop(`동물 ${place.herd.length}/${pensOf(place)}`, place.up);
+    if (list.length < all.length) tell(`목장이 꽉 차서 ${all.length - list.length}마리는 못 넣었어요. 목장을 키우면 더 넣을 수 있어요`);
+    else if (pairs() > before) tell('같은 동물이 둘이니 시간이 지나면 새끼를 낳아요');
+    else if (place.herd.length === 1) tell('이제 가죽이 저절로 모여요. 같은 동물이 하나 더 있으면 새끼도 낳아요');
+    else tell('동물이 늘어서 가죽이 더 많이 모여요');
+    town.grow(game.months);
+    save();
+  }
+  // 목장에서 한 마리를 문 앞에 풀어놓는다.
+  function letOut(place, breed) {
+    const i = place.herd.findLastIndex((beast) => beast.breed === breed);
+    if (i < 0) return;
+    const [beast] = place.herd.splice(i, 1);
+    note('pen', { no: place.no, out: i });
+    const up = spotBy(new THREE.Vector3(), place, [(scatter(clock) - 0.5) * 3, shapeOf(place).size + 1.2]);
+    beasts.release({ ...beast, up, way: place.way.clone() });
+    save();
   }
   // 내 말을 옮긴다. 가까이 있으면 나를 따라온다.
   function lead(seconds) {
+    ranch.follow({ me, still: riding() || Boolean(me.hop), seconds });
     const { horse } = game;
     if (!horse) return;
     if (me.mounted || horse.aboard) {
@@ -1407,15 +1562,15 @@ async function init() {
   }
 
   /* 철산과 초원 */
-  // 돌곡괭이가 있으면 철산을, 안장이 있으면 야생마 초원을 지도에 보여준다.
+  // 돌곡괭이가 있으면 철산을, 안장이 있으면 야생마 초원을 지도에 보여준다. 마구간에 자리가 있으면 아직 없는 말의 초원도 보여준다.
   const HORSE_ICON = '<path d="M6 25c0-8 1-13 6-17l1-5 4 4c5 2 7 6 8 10l-3 3-6-2c-1 3 0 4 1 7z" fill="#b5793f"/><path d="M12 8c-5 4-6 9-6 17H3c0-9 2-15 7-18z" fill="#4a2f20"/><circle cx="17.500" cy="11.500" r="1.200" fill="#201815"/>';
   const sites = [
     ...IRON.map(({ name, at }, i) => ({ name, up: direction(...at), icon: ITEMS.iron.icon, tool: 'pick', on: () => Boolean(game.tools.pick) && nature.veinsAt(i) > 0 })),
-    ...PLAINS.map(({ name, oval }) => ({ name, oval, up: direction(oval[0], oval[1]), icon: HORSE_ICON, tool: 'saddle', on: () => Boolean(game.tools.saddle) && !game.horse })),
+    ...PLAINS.map(({ name, breed, oval }) => ({ name, oval, up: direction(oval[0], oval[1]), icon: HORSE_ICON, tool: 'saddle', on: () => Boolean(game.tools.saddle) && (!myHorses().length || (Boolean(freeStable()) && !myHorses().some((horse) => horse.breed === breed))) })),
   ];
   const nearestOf = (list) => list.reduce((a, b) => (b.up.dot(me.up) > a.up.dot(me.up) ? b : a));
-  // 가죽을 넉넉히 얻을 소의 고장들
-  const ranches = LANDS.filter(({ name, kind }) => kind === 'cow' && !SACRED.includes(name)).map((land) => ({ ...land, up: direction(land.oval[0], land.oval[1]) }));
+  // 소와 돼지로 이름난 고장들. 신성한 소의 고장은 뺀다.
+  const pastures = LANDS.filter(({ name }) => !SACRED.includes(name)).map((land) => ({ ...land, up: direction(land.oval[0], land.oval[1]) }));
   const kmTo = (up) => Math.round((up.angleTo(me.up) * EARTH_KM) / 10) * 10;
   // 지금 자리에서 가장 가까운 철산이나 초원. inside: 벌써 그 초원 안에 있는지
   function siteFor(tool) {
@@ -1463,7 +1618,16 @@ async function init() {
       tell(`이제 어엿한 ${name}${closedEnd(name) ? '이에요' : '예요'}. ${gift}`);
       save();
     },
-    onBack: (sums) => tell(`떠나 있는 동안 ${sums.map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ')}가 모였어요`),
+    onBack(sums, born) {
+      const things = sums.map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ');
+      const babies = `새끼 ${born.length}마리가 태어났어요`;
+      tell(`떠나 있는 동안 ${(!born.length && `${things}가 모였어요`) || (things ? `${things}가 모이고 ${babies}` : babies)}`);
+    },
+    onBorn(work, { kind, breed, look }, close) {
+      const { young } = BEASTS[kind];
+      note('pen', { no: work.no, kind, breed, look, born: 1 });
+      if (close) tell(`목장에 ${young}${subjectOf(young)} 태어났어요`);
+    },
     onMove(mate) {
       const { name, from } = mate.folk;
       const work = town.workBy(mate);
@@ -1482,12 +1646,27 @@ async function init() {
   // 그 일터에서 지금 할 수 있는 일. 없으면 ''
   function useOf(place) {
     if (RECIPES[place.kind].keeps) return '창고 열기';
+    if (stallsIn(place)) {
+      if (horseFar() < RANCH.near) return spaceIn(place) > 0 ? `${horseName(game.horse)} 넣기` : '';
+      return place.herd?.length ? `${place.herd.at(-1).breed} 타기` : '';
+    }
+    const brought = pensOf(place) ? broughtTo(place).slice(0, spaceIn(place)) : [];
+    if (brought.length) return `${crowdOf(brought)} 넣기`;
     if (place.stock) return `${ITEMS[yieldsOf(place).item].name} ${place.stock}개 챙기기`;
     return leftAt(place.kind) ? `${titleOf(place)} 쓰기` : '';
   }
   function useWork(place) {
     me.goal = null;
     if (!useOf(place)) return;
+    if (stallsIn(place)) {
+      if (horseFar() < RANCH.near) restHorse(place);
+      else takeHorse(place, place.herd.at(-1));
+      return;
+    }
+    if (pensOf(place) && spaceIn(place) > 0 && broughtTo(place).length) {
+      penIn(place);
+      return;
+    }
     if (!place.stock) {
       stopPlan();
       talk.close();
@@ -1509,8 +1688,10 @@ async function init() {
   // 만들기 화면에 적는, 지은 일터의 형편
   function standingOf(id) {
     const { yields, keeps } = RECIPES[id];
-    const list = [...town.works(), ...town.depots()].filter(({ kind }) => kind === id);
-    if (!list.length || (!yields && !keeps)) return '';
+    const list = [...town.works(), ...town.depots(), ...stables()].filter(({ kind }) => kind === id);
+    if (!list.length) return '';
+    if (list[0].herd || pensOf(list[0]) || stallsIn(list[0])) return `지금 ${list.length}채, ${stallsIn(list[0]) ? '말' : '동물'} ${list.reduce((sum, { herd = [] }) => sum + herd.length, 0)}마리`;
+    if (!yields && !keeps) return '';
     if (yields?.alone) return `지금 ${list.length}곳 있어요`;
     return keeps ? `지금 ${list.length}채 있어요` : `지금 ${list.length}채, 일하는 이웃 ${list.reduce((sum, work) => sum + town.handsOf(work).length, 0)}명`;
   }
@@ -1549,7 +1730,7 @@ async function init() {
     const home = countryAt(me.up);
     if (group === 'tool') {
       if (!game.tools.pick) return '돌곡괭이가 있으면 철광석도 캘 수 있어요';
-      if (game.tools.saddle && !game.horse) return `가장 가까운 야생마: ${nearestSite('saddle')}`;
+      if (game.tools.saddle && !myHorses().length) return `가장 가까운 야생마: ${nearestSite('saddle')}`;
       const iron = nearestSite('pick');
       return iron && `가장 가까운 철광석: ${iron}`;
     }
@@ -1849,6 +2030,8 @@ async function init() {
     [RECIPES[item.kind], ...stepsOf(item.kind).slice(0, item.tier || 0)].forEach(({ needs }) => Object.entries(needs).forEach(([id, n]) => {
       if (id !== 'money') store.put(id, Math.floor(n / 2));
     }));
+    // 기르던 동물은 들판으로 흩어진다.
+    (item.herd || []).forEach((beast, i) => beasts.release({ ...beast, up: spotBy(new THREE.Vector3(), item, [Math.cos(i * 2.4) * (0.5 + i * 0.16), Math.sin(i * 2.4) * (0.5 + i * 0.16)]), way: item.way.clone().applyAxisAngle(item.up, i * 2.4) }));
     // 안에 있던 것은 들 수 있는 만큼 챙긴다.
     if (item.stock) store.put(yieldsOf(item).item, item.stock);
     Object.entries(item.bag || {}).forEach(([id, n]) => store.put(id, n));
@@ -1869,6 +2052,16 @@ async function init() {
       const names = mates.slice(0, 3).map(({ folk }) => `${folk.name}네`).join(', ');
       return `${names}${mates.length > 3 ? ` 말고도 ${mates.length - 3}집이` : '가'} 살아요. ${room ? `${homesFor} 더 살 수 있어요. ` : ''}${wanted.length ? `소원: ${wanted.join(', ')}` : '소원을 다 이뤄서 두 배로 일해요.'}`;
     }
+    const horses = Math.round((town.cartOf(item) - 1) * 100); // 쉬는 말 덕분에 몇 %를 더 모으는지
+    if (stallsIn(item)) {
+      const n = item.herd?.length || 0;
+      return n ? `말 ${n}마리가 쉬면서 짐을 날라요. 가까운 일터가 재료를 ${Math.round(RANCH.cart * n * 100)}% 더 모아요.` : '아직 쉬는 말이 없어요. 말을 넣어두면 가까운 일터의 짐을 날라서 재료가 더 빨리 모여요.';
+    }
+    if (pensOf(item)) {
+      if (!item.herd?.length) return '아직 동물이 없어요. 소나 돼지를 밧줄로 묶어서 데려와요.';
+      const [hands, helper] = [town.handsOf(item).length, town.helperOf(item)];
+      return `동물 ${item.herd.length}/${pensOf(item)}마리, 한 달에 가죽 ${+town.rateOf(item).toFixed(1)}개쯤 모여요. ${hands ? `이웃 ${hands}명이 돌보고 있어요.` : '이웃이 와서 돌보면 더 많이 모여요.'}${helper ? ` ${titleOf(helper)} 덕분에 ${timesOf(stepOf(helper).quick)}로 모여요.` : ''}`;
+    }
     if (yields?.alone) return `한 달에 ${ITEMS[yields.item].name} ${yields.month}개쯤 고여요.`;
     const quick = stepOf(item)?.quick;
     const helps = quick ? `가까운 일터가 ${timesOf(quick)}로 모으고 있어요. ` : '';
@@ -1876,7 +2069,7 @@ async function init() {
       const hands = town.handsOf(item);
       const [worker, helper] = [hands[0]?.folk.name, town.helperOf(item)];
       if (!worker) return `${helps}아직 여기서 일할 이웃이 없어요. 가까이에 집을 더 지으면 이사 와요.`;
-      return `${helps}${hands.length > 1 ? `이웃 ${hands.length}명이` : `${worker}${subjectOf(worker)}`} 일해서 한 달에 ${ITEMS[yields.item].name} ${Math.round(town.rateOf(item))}개쯤 쌓여요.${helper ? ` ${titleOf(helper)} 덕분에 ${timesOf(stepOf(helper).quick)}로 모여요.` : ''}`;
+      return `${helps}${hands.length > 1 ? `이웃 ${hands.length}명이` : `${worker}${subjectOf(worker)}`} 일해서 한 달에 ${ITEMS[yields.item].name} ${Math.round(town.rateOf(item))}개쯤 쌓여요.${helper ? ` ${titleOf(helper)} 덕분에 ${timesOf(stepOf(helper).quick)}로 모여요.` : ''}${horses ? ` 마구간 말들이 도와서 ${horses}% 더 모여요.` : ''}`;
     }
     if (keeps) {
       const { size, things } = town.boxOf(item);
@@ -1884,8 +2077,32 @@ async function init() {
     }
     return helps.trim() || (item.kind === 'forge' ? '곁에서 쇠도구를 만들어요.' : '');
   }
+  // 목장과 마구간에 있는 동물들. 목장에서는 내보내고, 마구간에서는 골라 탄다.
+  function showHerd(item) {
+    const row = (name, more, verb, run) => {
+      const line = document.createElement('li');
+      line.innerHTML = `<span>${name}<small>${more}</small></span><button type="button">${verb}</button>`;
+      line.lastElementChild.setAttribute('aria-label', `${name} ${verb}`);
+      line.lastElementChild.addEventListener('click', run);
+      return line;
+    };
+    // 창을 닫고 이어서 한다.
+    const then = (run) => () => {
+      $('building').close('');
+      run();
+    };
+    const pace = (horse) => `걷는 것보다 ${((HORSE.speed * swiftOf(horse) * BODY) / LIFE.speed).toFixed(1)}배 빨라요`;
+    const left = stallsIn(item) && spaceIn(item) > 0 && game.horse && horseFar() >= RANCH.near;
+    $('herd').replaceChildren(...(pensOf(item) ? breedsIn(item.herd, game.months).map(({ breed, many, young }) => row(`${breed} ${many}마리`, young ? `새끼 ${young}마리` : '', '내보내기', () => {
+      letOut(item, breed);
+      $('buildingText').textContent = stateOf(item);
+      showHerd(item);
+    })) : []), ...(stallsIn(item) ? (item.herd || []).map((horse) => row(horse.breed, pace(horse), game.horse ? '바꿔 타기' : '타기', then(() => takeHorse(item, horse)))) : []), ...(left ? [row(horseName(game.horse), '두고 온 곳에서 기다려요', '불러오기', then(() => restHorse(item)))] : []));
+    $('herd').hidden = !$('herd').children.length;
+  }
   function openBuilding(item) {
     opened = item;
+    showHerd(item);
     const next = nextOf(item);
     const text = stateOf(item);
     // 꽃밭처럼 할 일이 허무는 것뿐이면 바로 물어본다.
@@ -1918,9 +2135,10 @@ async function init() {
   }
   function askRaze(item) {
     const mates = town.matesIn(item);
+    $('herd').hidden = true;
     const [name, { called }] = [titleOf(item), RECIPES[item.kind]];
     $('buildingName').textContent = `${name === RECIPES[item.kind].name ? called : `${name}${objectOf(name)}`} 허물까요?`;
-    $('buildingText').textContent = `${mates.length ? `${mates.length > 1 ? `이웃 ${mates.length}명이` : `${mates[0].folk.name}${subjectOf(mates[0].folk.name)}`} 떠나요. ` : ''}${RECIPES[item.kind].keeps ? '안에 든 것은 들 수 있는 만큼만 챙겨요. ' : ''}재료의 절반을 돌려받아요.`;
+    $('buildingText').textContent = `${mates.length ? `${mates.length > 1 ? `이웃 ${mates.length}명이` : `${mates[0].folk.name}${subjectOf(mates[0].folk.name)}`} 떠나요. ` : ''}${item.herd?.length ? `${stallsIn(item) ? '말' : '동물'}들은 들판으로 떠나요. ` : ''}${RECIPES[item.kind].keeps ? '안에 든 것은 들 수 있는 만큼만 챙겨요. ' : ''}재료의 절반을 돌려받아요.`;
     ['grow', 'buildingAsk', 'buildingUse'].forEach((id) => { $(id).hidden = true; });
     $('buildingYes').hidden = false;
     $('buildingKeep').textContent = '그대로 두기';
@@ -1948,11 +2166,12 @@ async function init() {
   /* 만들기 */
   // 아직 만들 수 없는 까닭: 설계도나 앞 단계나 일터가 없을 때, 이미 더 좋은 배가 있을 때
   function lockOf(id) {
-    const { plan, after, at } = RECIPES[id];
+    const { plan, after, at, first } = RECIPES[id];
     if (plan && !game.plans[id]) return `${plan} 마을을 도우면 설계도를 줘요`;
     if (after && !game.tools[after]) return `먼저 ${RECIPES[after].called} 만들어요`;
+    if (first && !game.tools[first]) return `먼저 ${RECIPES[first].called} 만들어요`;
     if (at && !workOf(at)) return `먼저 ${RECIPES[at].called} 지어요`;
-    if ((RECIPES[id].yields || RECIPES[id].keeps) && !homes.list.some(({ mine, built, kind }) => mine && built === 1 && RECIPES[kind].group === 'home')) return '먼저 내 집을 지어요';
+    if ((RECIPES[id].yields || RECIPES[id].keeps || RECIPES[id].stalls) && !homes.list.some(({ mine, built, kind }) => mine && built === 1 && RECIPES[kind].group === 'home')) return '먼저 내 집을 지어요';
     if (!RIDES[id]) return '';
     if (id === 'galleon' && !has(id) && !shipPlanOf(game.villages).ready) return '세 나라 마을을 도우면 설계도를 줘요';
     const own = RIDES[game[slotOf(id)]?.kind];
@@ -2024,7 +2243,9 @@ async function init() {
     town.grow(game.months); // 새 건물까지 넣어 누가 어디서 일할지 바로 정한다.
     if (shown.glad === clock) return; // 이웃이 기뻐한다는 말을 덮지 않는다.
     const worker = town.crewOf(item)?.folk.name;
-    if (step?.quick) tell(`이제 가까운 일터가 재료를 ${timesOf(step.quick)}로 모아요${(worker && `. ${worker}${subjectOf(worker)} 벽돌을 만들어요`) || (yields && '. 벽돌을 만들 이웃이 필요해요') || ''}`);
+    if (stallsIn(item)) tell(game.horse ? '말을 데려와서 넣어요. 쉬는 말은 가까운 일터의 짐을 날라요' : `이제 말을 ${stallsIn(item)}마리까지 둘 수 있어요`);
+    else if (pensOf(item)) tell(step ? `이제 동물을 ${pensOf(item)}마리까지 기를 수 있어요` : '이제 소나 돼지를 밧줄로 묶어서 데려와요');
+    else if (step?.quick) tell(`이제 가까운 일터가 재료를 ${timesOf(step.quick)}로 모아요${(worker && `. ${worker}${subjectOf(worker)} 벽돌을 만들어요`) || (yields && '. 벽돌을 만들 이웃이 필요해요') || ''}`);
     else if (step && town.vacancy()) tell('자리가 났으니 곧 이웃이 이사 올 거예요');
     else if (step) tell(town.around(item) ? '이제 이 집에 이웃이 더 살 수 있어요' : '가까이에 일터가 있으면 이웃이 더 이사 와요');
     else if (yields?.alone) tell('이제 물이 저절로 고여요. 목마를 일이 없겠어요');
@@ -2065,7 +2286,8 @@ async function init() {
       me.show = { id, left: 1.1 };
       if (id === 'pick') tell('지구를 멀리서 보면 철광석이 나는 곳이 보여요');
       if (id === 'knife') tell('이제 동물을 잡아 가죽을 얻을 수 있어요');
-      if (id === 'saddle' && !game.horse) tell('초원에 사는 야생마를 찾아보세요. 지도에 초원이 보여요');
+      if (id === 'rope') tell('이제 동물을 누르면 잡을지 데려갈지 고를 수 있어요');
+      if (id === 'saddle' && !myHorses().length) tell('초원에 사는 야생마를 찾아보세요. 지도에 초원이 보여요');
     }
     if (growth) {
       homes.grown(item, (item.tier || 0) + 1);
@@ -2086,31 +2308,34 @@ async function init() {
   }
 
   /* 채집 */
-  function startWork(node) {
+  // rope: 잡지 않고 묶어서 데려가려는지
+  function startWork(node, rope = false) {
     const { item, must } = gatherOf(node);
     if (node.sacred) {
-      tell('이 고장에서는 소를 신성하게 여겨서 잡지 않아요');
+      tell('이 고장에서는 소를 신성하게 여겨서 잡거나 데려가지 않아요');
       return;
     }
-    if (must && !game.tools[must]) {
+    if (!rope && must && !game.tools[must]) {
       tell(MUST[must]);
       return;
     }
-    if (node.kind === 'horse' && horseFar() < HORSE.hear) {
-      tell('이미 내 말이 곁에 있어요');
+    if (rope && !canTie()) return;
+    if (node.kind === 'horse' && !canTame()) {
+      tell(stables().length ? '마구간에 자리가 없어서 말을 더 데려올 수 없어요' : '타는 말이 있어요. 마구간을 지으면 말을 더 데려올 수 있어요');
       return;
     }
-    // 동물은 말을 탄 채로 잡고, 나머지는 내려서 한다.
-    if (me.mounted && !node.beast) {
+    // 동물은 말을 탄 채로 잡고, 나머지는 내려서 한다. 새 말을 길들일 때도 타던 말에서 내린다.
+    if (me.mounted && (!node.beast || node.kind === 'horse')) {
       dismount(() => { me.goal = { up: node.up, node }; });
       return;
     }
-    if (item && store.free(item) < 1) {
+    if (item && !rope && store.free(item) < 1) {
       tell('가방에 자리가 없어요. 물건을 만들거나 버리면 자리가 나요');
       return;
     }
     if (me.fall) finishFall();
-    me.work = { node, hits: node.hits || 0, beat: 0, wobble: 0 };
+    me.eyed = null;
+    me.work = { node, rope, hits: rope ? 0 : node.hits || 0, beat: 0, wobble: 0 };
     keeperOf(node).pick(node);
   }
   function stopWork() {
@@ -2129,7 +2354,7 @@ async function init() {
     const { node } = job;
     const { item, name, amount, endless, tool, quick, best, swift, more: most, hits: slow } = gatherOf(node);
     // 가장 좋은 도구에 맞춰 휘두르는 횟수와 더 얻는 개수
-    const [hits, more] = (game.tools[best] && [swift, most]) || (game.tools[tool] && [quick, 1]) || [slow, 0];
+    const [hits, more] = (job.rope && [RANCH.hits, 0]) || (game.tools[best] && [swift, most]) || (game.tools[tool] && [quick, 1]) || [slow, 0];
     face(flatten(wish.copy(node.up), me.up), seconds);
     const before = job.beat;
     job.beat += seconds / LIFE.swing;
@@ -2138,9 +2363,9 @@ async function init() {
     if (before < 0.6 && job.beat >= 0.6) {
       job.hits += 1;
       job.wobble = 1;
-      if (item) chips.burst(node, me.up, item);
+      if (item && !job.rope) chips.burst(node, me.up, item);
       // 순한 동물은 처음 맞으면 달아난다. 쫓아가서 마저 잡는다.
-      if (node.beast && item && beasts.strike(node, me.up)) {
+      if (node.beast && item && !job.rope && beasts.strike(node, me.up)) {
         node.hits = job.hits;
         me.work = null;
         Object.assign(me, { goal: { up: node.up, node }, stuck: 0 });
@@ -2154,6 +2379,10 @@ async function init() {
     if (job.beat < 1) return;
     job.beat -= 1;
     if (job.hits < hits) return;
+    if (job.rope) {
+      tieUp(node);
+      return;
+    }
     if (node.kind === 'horse') {
       tame(node);
       return;
@@ -2195,7 +2424,7 @@ async function init() {
   // 손이 닿을 만한 것 중에 앞에 있는 것을 먼저 고른다.
   const boatNode = { kind: 'boat', up: null, size: BODY };
   const skyNode = { kind: 'sky', up: null, size: BODY };
-  const verbOf = (node) => ({ boat: `${rideOf()?.name} 타기`, sky: `${RIDES[game.sky?.kind]?.name} 타기`, folk: '이야기하기', mate: '이야기하기', steed: '말 타기', work: node.place && (useOf(node.place) || ' ') }[node.kind] || (node.beast && node.kind !== 'horse' && `${node.breed} 잡기`) || gatherOf(node).verb);
+  const verbOf = (node) => ({ boat: `${rideOf()?.name} 타기`, sky: `${RIDES[game.sky?.kind]?.name} 타기`, folk: '이야기하기', mate: '이야기하기', steed: '말 타기', leashed: node.beast && `${node.beast.breed} 풀어주기`, work: node.place && (useOf(node.place) || ' ') }[node.kind] || (node.beast && node.kind !== 'horse' && `${node.breed} ${me.goal?.rope ? '데려가기' : '잡기'}`) || (node.kind === 'horse' && node.breed && `${node.breed} 길들이기`) || gatherOf(node).verb);
   function findTarget() {
     let best = null;
     let least = Infinity;
@@ -2227,14 +2456,14 @@ async function init() {
     // 만들 것이나 챙길 것이 있는 일터
     if (!riding() && !me.craft) worksNow().forEach((place) => {
       const room = farFrom(place) - HOME_SIZE[place.kind].size * BODY;
-      if (room > BODY * 1.6 || !useOf(place)) return;
+      if (room > BODY * (pensOf(place) || stallsIn(place) ? RANCH.reach : 1.6) || !useOf(place)) return;
       push.subVectors(place.up, me.up).normalize();
       const score = room - push.dot(me.forward) * BODY * 0.8;
       if (score < least) [best, least] = [nodeOfWork(place), score];
     });
     // 칼이나 안장이 없거나 신성한 소면 고르지 않는다. 직접 누르면 까닭을 알려준다.
     if (!riding()) beasts.list.forEach((node) => {
-      if (node.gone || node.sacred || !game.tools[gatherOf(node).must] || (node.kind === 'horse' && horseFar() < HORSE.hear)) return;
+      if (node.gone || node.sacred || !game.tools[gatherOf(node).must] || (node.kind === 'horse' && !canTame())) return;
       push.subVectors(node.up, me.up).normalize();
       const distance = node.up.distanceTo(me.up) * RADIUS;
       const score = distance - girth(node) - push.dot(me.forward) * BODY * 0.8;
@@ -2242,7 +2471,8 @@ async function init() {
     });
     // 이웃은 곁에 다른 할 일이 없을 때만 고른다. 직접 누르면 언제든 말을 건다.
     if (!best && !riding() && !me.craft) best = town.folks().find((node) => farFrom(node) < BODY * 1.8) || null;
-    me.target = me.plan || me.pave ? null : me.work?.node || me.goal?.node || me.landing?.goal?.node || best;
+    if (me.eyed && (me.eyed.gone || riding() || farFrom(me.eyed) > LIFE.plan)) me.eyed = null;
+    me.target = me.plan || me.pave ? null : me.work?.node || me.goal?.node || me.landing?.goal?.node || me.eyed || best;
     const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
     if (me.sailing) me.shore = Boolean(shoreSpot());
     const planting = me.plan && RECIPES[me.plan.id].size;
@@ -2284,10 +2514,27 @@ async function init() {
       return;
     }
     if (!me.target) return;
+    if (me.target.kind === 'leashed') {
+      untie(me.target.beast);
+      return;
+    }
     me.goal = { up: me.target.up, node: me.target };
     me.stuck = 0;
   }
   $('act').addEventListener('click', act);
+  // 밧줄이 있으면 잡는 단추 옆에 데려가는 단추가 같이 나온다.
+  const tieable = (node) => Boolean(node?.beast) && node.kind !== 'horse' && node.kind !== 'leashed' && !node.sacred && Boolean(game.tools.rope);
+  const canLead = () => tieable(me.target) && !me.work && !me.goal?.rope && !me.craft && !me.hop && !riding() && cam.away < LIFE.reach;
+  function lasso() {
+    if (!canLead()) return;
+    me.goal = { up: me.target.up, node: me.target, rope: true };
+    me.stuck = 0;
+  }
+  $('tether').addEventListener('click', lasso);
+  function showLead() {
+    const hide = !canLead();
+    if ($('tether').hidden !== hide) $('tether').hidden = hide;
+  }
   const turn = () => { me.plan?.way.applyAxisAngle(me.plan.up, Math.PI * 0.25); };
   $('turn').addEventListener('click', turn);
   $('cancel').addEventListener('click', stopPlan);
@@ -2326,6 +2573,8 @@ async function init() {
     if (!riding()) {
       const beast = beasts.list.find((node) => !node.gone && hits(node.up, BEASTS[node.kind].tall, 0.6, x, y, slack));
       if (beast) return beast;
+      const tied = game.herd.find((each) => !each.aboard && hits(each.up, BEASTS[each.kind].tall, 0.6, x, y, slack));
+      if (tied) return { kind: 'leashed', up: tied.up, size: BODY, beast: tied };
       if (!me.mounted && horseFar() < HORSE.hear && hits(game.horse.up, 1.5, 0.6, x, y, slack)) return Object.assign(steedNode, { up: game.horse.up });
     }
     const folk = villages.list.find(({ node }) => node.up.dot(me.up) > 0.992 && hits(node.up, 1.1, 0.5, x, y, slack));
@@ -2421,6 +2670,12 @@ async function init() {
     stopWork();
     stopCraft();
     me.landing = null;
+    // 잡을지 데려갈지 정할 것이 있는 동물은 고르기만 하고, 단추를 누르면 다가간다.
+    me.eyed = node && (tieable(node) || node.kind === 'leashed') ? node : null;
+    if (me.eyed) {
+      me.goal = null;
+      return;
+    }
     me.goal = { up, node };
     me.stuck = 0;
   };
@@ -2439,9 +2694,10 @@ async function init() {
   window.addEventListener('keydown', (event) => {
     if (!game.playing || story.on || $('ask').open || $('building').open || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.matches('input') && event.code !== 'Escape') return; // 개수 막대를 움직이는 중
-    if (event.repeat && ['KeyE', 'KeyR', 'KeyF', 'Escape'].includes(event.code)) return;
+    if (event.repeat && ['KeyE', 'KeyR', 'KeyF', 'KeyQ', 'Escape'].includes(event.code)) return;
     if (event.code === 'KeyR') turn();
     if (event.code === 'KeyF') toggleHorse();
+    if (event.code === 'KeyQ') lasso();
     if (event.code === 'Escape') {
       stopPlan();
       talk.close();
@@ -2512,7 +2768,7 @@ async function init() {
       mark.hidden = !visible;
     });
     // 이름표가 겹치면 앞의 것만 남긴다. 쇠나 말을 찾는 동안에는 철산과 초원이 먼저다.
-    const seeking = (game.tools.pick && !game.tools.knife) || (game.tools.saddle && !game.horse);
+    const seeking = (game.tools.pick && !game.tools.knife) || (game.tools.saddle && !myHorses().length);
     (seeking ? sitesFirst : marks).forEach((item) => {
       const { village, site, mark } = item;
       if (site) {
@@ -2559,7 +2815,7 @@ async function init() {
     const open = game.playing && !story.on && cam.start === 1 && cam.away < LIFE.reach && !talk.at() && !me.plan;
     // 이웃의 소원은 가까운 세 명까지, 하나씩만
     const folks = open && !me.pave ? town.folks().filter((node) => farFrom(node) < 14 * BODY && town.wishesOf(node.mate).length).sort((a, b) => farFrom(a) - farFrom(b)).slice(0, 3) : [];
-    const list = open ? [...[...town.works(), ...town.depots()].filter((place) => farFrom(place) < 26 * BODY), ...folks] : [];
+    const list = open ? [...[...town.works(), ...town.depots(), ...stables()].filter((place) => farFrom(place) < 26 * BODY), ...folks] : [];
     while (tags.length < list.length) {
       const tag = document.createElement('p');
       tag.className = 'mark';
@@ -2577,7 +2833,9 @@ async function init() {
         if (keeps) {
           const { things, size } = town.boxOf(place);
           text = `${svgOf(icon)}${cellsOf(things)}/${size}칸`;
-        } else if (!yields.alone && !town.crewOf(place) && !place.stock) text = '일손이 없어요';
+        } else if (stallsIn(place)) text = `${svgOf(HORSE_ICON)}${place.herd?.length || 0}/${stallsIn(place)}`;
+        else if (yields.herd && !place.herd?.length && !place.stock) text = '동물이 없어요';
+        else if (!yields.alone && !yields.herd && !town.crewOf(place) && !place.stock) text = '일손이 없어요';
         else if (place.stock || !town.depotsBy(place).length) {
           ready = town.fullOf(place);
           text = `${svgOf(ITEMS[yields.item].icon)}${place.stock || 0}/${yields.keep}`;
@@ -2726,10 +2984,11 @@ async function init() {
     }
     // 타지 않은 말은 곁에서 풀을 뜯는다.
     const { horse } = game;
+    if (horse) steed.wear(horse.look || 'horse');
     steed.object.visible = Boolean(horse) && (me.mounted || (!horse.aboard && !story.on));
     if (steed.object.visible && !me.mounted) steed.place({ up: horse.up, way: horse.way, ground: heightAt(horse.up) || RADIUS, scale: BODY, moved: horse.moved || 0, clock: reducedMotion ? 0 : clock, seconds, eating: !horse.moved });
     uniforms.uWalker.value.copy(object.position);
-    const pose = (me.work && gatherOf(me.work.node).pose) || (me.craft && 'craft') || (me.sailing && ride.pose) || (me.flying && RIDES[sky.kind].pose) || (me.show && 'show') || null;
+    const pose = (me.work && (me.work.rope ? 'lasso' : gatherOf(me.work.node).pose)) || (me.craft && 'craft') || (me.sailing && ride.pose) || (me.flying && RIDES[sky.kind].pose) || (me.show && 'show') || null;
     if (me.show) {
       me.show.left -= seconds;
       if (me.show.left < 0 || moved) me.show = null;
@@ -2747,10 +3006,11 @@ async function init() {
     }
     // 두고 온 탈것. 내 자리나 다른 탈것과 글자가 겹치면 뺀다.
     const taken = [[spare.x, spare.y]];
-    [['moored', boat, me.sailing], ['landed', sky, me.flying], ['tied', horse, me.mounted || horse?.aboard]].forEach(([id, parked, used]) => {
+    const left = game.herd.find((beast) => !beast.aboard && ranch.waits(beast, me));
+    [['moored', boat, me.sailing], ['landed', sky, me.flying], ['tied', horse, me.mounted || horse?.aboard], ['leash', left, false]].forEach(([id, parked, used]) => {
       let mark = false;
       if (far && !story.on && parked && !used && parked.up.dot(cam.up) > 0.5) {
-        $(id).textContent = `내 ${RIDES[parked.kind]?.name || '말'}`;
+        $(id).textContent = id === 'leash' ? `묶어둔 ${parked.breed}` : `내 ${RIDES[parked.kind]?.name || parked.breed || '말'}`;
         spare.copy(parked.up).multiplyScalar(RADIUS + BODY * 2).project(camera);
         mark = taken.every(([x, y]) => Math.hypot((spare.x - x) * width, (spare.y - y) * height) > 170);
         if (mark) taken.push([spare.x, spare.y]);
@@ -2873,6 +3133,7 @@ async function init() {
       if (talk.at() && talk.at().folk.up.distanceTo(me.up) * RADIUS > 4.5 * BODY) talk.close();
       findTarget();
       showLift();
+      showLead();
       showHorse();
       showAge();
       if (Math.floor(clock * 4) !== Math.floor((clock - seconds) * 4)) {
@@ -2896,7 +3157,7 @@ async function init() {
     uniforms.uYear.value = story.on ? story.year : ((LIFE.startMonth + game.months) / 12) % 1;
     daylight.point(story.on ? story.turn : turnsNow(), uniforms.uYear.value);
     moveCamera(seconds);
-    beasts.update({ me: { up: me.up, steps: moved > 0 || Boolean(me.work) }, seen: game.playing && !story.on && cam.start === 1 && cam.away < LIFE.reach && !me.flying, clock, seconds });
+    beasts.update({ me: { up: me.up, steps: moved > 0 || Boolean(me.work) }, seen: game.playing && !story.on && cam.start === 1 && cam.away < LIFE.reach && !me.flying, guests: game.playing ? ranch.guests({ me, away: cam.away, film: story.on, clock, seconds }) : [], clock, seconds });
     if (game.playing) placeWalker(moved, seconds);
     placeLights();
     if (game.playing && !story.on) pointTodo();
@@ -2932,7 +3193,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wind, beasts, town, roads };
+  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wind, beasts, ranch, town, roads };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

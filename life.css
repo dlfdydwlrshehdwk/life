@@ -312,12 +312,19 @@ dialog button:disabled { opacity: .45; }
 #building { width: min(440px, calc(100% - 32px)); }
 #building h2 { margin: 0 0 6px; font-size: 20px; }
 #building > p { font-size: 16px; font-weight: 400; color: var(--sub); }
+/* 목장과 마구간에 있는 동물들 */
+#herd { max-height: 196px; padding: 0; list-style: none; margin-top: 14px; overflow-y: auto; scrollbar-width: thin; border-top: 1px solid var(--line); }
+#herd li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+#herd span { flex: 1; font-size: 16px; font-weight: 600; }
+#herd small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
+#herd button { flex: none; padding: 5px 14px; font-size: 15px; }
 .grow { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 14px 0; border-block: 1px solid var(--line); }
 .grow > div { flex: 1; }
 .grow h3 { margin: 0; font-size: 17px; }
 .grow p { font-size: 15px; font-weight: 400; color: var(--sub); }
 .grow .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .grow button { flex: none; }
+#herd:not([hidden]) + form .grow { border-top: 0; padding-top: 0; }
 
 .status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: #0b1230; font-size: 17px; text-align: center; transition: opacity .7s, visibility .7s; }
 .status.done { opacity: 0; visibility: hidden; }

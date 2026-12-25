@@ -73,26 +73,42 @@ const SEASON_CHUNK = `
     float year = fract(uYear + (high < 0.0 ? 0.5 : 0.0));
     vec3 off = abs(fract(year - vec3(0.30, 0.83, 0.04) + 0.5) - 0.5);
     return (1.0 - smoothstep(vec3(0.05, 0.06, 0.06), vec3(0.11, 0.13, 0.13), off)) * smoothstep(0.40, 0.54, abs(high));
-  }
-  float speck(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-  float softNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    vec4 a = vec4(speck(i), speck(i + vec3(1, 0, 0)), speck(i + vec3(0, 1, 0)), speck(i + vec3(1, 1, 0)));
-    vec4 b = vec4(speck(i + vec3(0, 0, 1)), speck(i + vec3(1, 0, 1)), speck(i + vec3(0, 1, 1)), speck(i + vec3(1, 1, 1)));
-    vec4 c = mix(a, b, f.z);
-    vec2 d = mix(c.xy, c.zw, f.y);
-    return mix(d.x, d.y, f.x);
   }`;
 
+// 부드러운 얼룩 무늬 0~1. 셰이더에서 그때그때 계산하면 느려서 미리 만들어둔 점(buildGrain)을 읽는다.
+const GRAIN = 64; // 무늬가 되풀이되는 칸 수
+const GRAIN_CHUNK = `
+  uniform highp sampler3D uGrain;
+  float softNoise(vec3 p) {
+    vec3 i = floor(p), f = p - i;
+    return textureLod(uGrain, (i + f * f * (3.0 - 2.0 * f) + 0.5) / ${GRAIN.toFixed(1)}, 0.0).r;
+  }`;
+function buildGrain() {
+  const data = new Uint8Array(GRAIN ** 3);
+  let seed = 2463534242;
+  data.forEach((_, i) => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    data[i] = seed >>> 24;
+  });
+  const grain = new THREE.Data3DTexture(data, GRAIN, GRAIN, GRAIN);
+  Object.assign(grain, {
+    format: THREE.RedFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+    wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping, unpackAlignment: 1, needsUpdate: true,
+  });
+  return grain;
+}
+
 const CLOUDS = CLOUD_LOOK.count;
-// 구름 그림자. uClouds: 구름이 있는 방향(xyz)과 크기(w)
+// 구름 그림자. uClouds: 구름이 있는 방향(xyz)과 크기(w). 화면에 걸릴 것만 앞에서부터 uShades개
 const CLOUD_CHUNK = `
   uniform vec4 uClouds[${CLOUDS}];
+  uniform int uShades;
   float cloudShadow(vec3 p) {
     vec3 n = normalize(p);
     float shade = 0.0;
-    for (int i = 0; i < ${CLOUDS}; i++) shade = max(shade, 1.0 - smoothstep(uClouds[i].w * 0.75, uClouds[i].w, distance(n, uClouds[i].xyz)));
+    for (int i = 0; i < uShades; i++) shade = max(shade, 1.0 - smoothstep(uClouds[i].w * 0.75, uClouds[i].w, distance(n, uClouds[i].xyz)));
     return shade;
   }`;
 
@@ -117,19 +133,7 @@ const seaFragment = (light) => `
   ${CLOUD_CHUNK}
   ${NIGHT_CHUNK}
   ${AIR_CHUNK}
-  float hash(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1) * 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  float noise(vec3 p) {
-    vec3 i = floor(p);
-    vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
-  }
+  ${GRAIN_CHUNK}
   // 색이 뚝 끊기되 계단처럼 깨지지는 않게
   float cut(float edge, float v, float soft) { return smoothstep(edge - soft, edge + soft, v); }
   void main() {
@@ -140,7 +144,7 @@ const seaFragment = (light) => `
     float coast = texture2D(uCoast, map).r * 2.0 - 1.0;
     float far = max(3.0 * coast / max(1.0 - coast, 0.05), 0.0);
     float soft = clamp(length(fwidth(n)) * 40.0, 0.01, 0.5); // 화면 한 칸이 덮는 거리(도)
-    float wobble = noise(n * 26.0 + vec3(0.0, t * 0.15, 0.0));
+    float wobble = softNoise(n * 26.0 + vec3(0.0, t * 0.15, 0.0));
 
     // 깊이에 따라 네 단계 색
     float depth = far + (wobble - 0.5) * 1.6;
@@ -159,20 +163,20 @@ const seaFragment = (light) => `
     vec3 toEye = normalize(cameraPosition - vWorld);
     // 햇빛이 비치는 쪽에만 잘게 반짝이는 윤슬
     float shine = smoothstep(0.8, 1.0, dot(n, normalize(light + toEye)));
-    float glint = noise(n * vec3(60.0, 150.0, 60.0) + vec3(t * 0.25, t * 0.1, -t * 0.2));
+    float glint = softNoise(n * vec3(60.0, 150.0, 60.0) + vec3(t * 0.25, t * 0.1, -t * 0.2));
     color += vec3(0.32) * shine * cut(0.86 - 0.14 * shine, glint, 0.03) * smoothstep(1.5, 4.0, far);
 
     // 해안에 붙은 거품과, 해안으로 밀려오는 거품 두 줄
-    float ragged = noise(n * 90.0 + vec3(t * 0.12));
+    float ragged = softNoise(n * 90.0 + vec3(t * 0.12));
     // 가까이서 보면 거품이 한 덩어리 흰 면으로 보이지 않게 가늘고 잘게 부순다.
     float near = (1.0 - smoothstep(${bodies(25)}, ${bodies(260)}, distance(cameraPosition, vWorld))) * uHaze;
-    float lace = noise(n * ${(0.4624 / BODY * 0.55).toFixed(1)} + vec3(t * 0.35, 0.0, -t * 0.25));
-    float fine = noise(n * ${(0.4624 / BODY * 1.6).toFixed(1)} - vec3(t * 0.3));
+    float lace = softNoise(n * ${(0.4624 / BODY * 0.55).toFixed(1)} + vec3(t * 0.35, 0.0, -t * 0.25));
+    float fine = softNoise(n * ${(0.4624 / BODY * 1.6).toFixed(1)} - vec3(t * 0.3));
     float foam = 1.0 - cut(mix(0.22 + 0.3 * ragged, 0.02 + 0.2 * lace + 0.07 * fine, near), far, soft);
     for (int i = 0; i < 2; i++) {
       float way = fract(t * 0.055 + float(i) * 0.5 + wobble * 0.25);
       float line = abs(far - mix(2.3, 0.4, way) + (ragged - 0.5) * 0.35);
-      foam = max(foam, (1.0 - cut((0.05 + 0.1 * way) * mix(1.0, 0.25 + 0.5 * lace, near), line + (fine - 0.5) * 0.06 * near, soft)) * smoothstep(0.0, 0.35, way) * step(0.42, noise(n * 38.0 + float(i) * 7.0)));
+      foam = max(foam, (1.0 - cut((0.05 + 0.1 * way) * mix(1.0, 0.25 + 0.5 * lace, near), line + (fine - 0.5) * 0.06 * near, soft)) * smoothstep(0.0, 0.35, way) * step(0.42, softNoise(n * 38.0 + float(i) * 7.0)));
     }
     // 가까이서만 보이는 잔물결
     color += vec3(0.05, 0.07, 0.07) * near * cut(0.66, lace * 0.6 + fine * 0.4, 0.03);
@@ -205,7 +209,8 @@ function shadeWorld(material, uniforms, kind) {
         ${CLOUD_CHUNK}
         ${NIGHT_CHUNK}
         ${AIR_CHUNK}
-        ${SEASON_CHUNK}`)
+        ${SEASON_CHUNK}
+        ${ground ? GRAIN_CHUNK : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${ground ? 'if (uAfloat > 0.0) {' : '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
@@ -229,8 +234,10 @@ function shadeWorld(material, uniforms, kind) {
         vec3 spot = vPlace / ${bodies(1)};
         float patches = softNoise(spot * 0.4);
         paint *= 0.94 + 0.12 * patches;
-        paint = mix(paint, paint * vec3(0.72, 0.86, 0.62), smoothstep(0.55, 0.72, softNoise(spot * 1.7 + 9.0)) * 0.55 * close);
-        paint = mix(paint, paint * vec3(1.12, 1.08, 0.86), smoothstep(0.6, 0.7, softNoise(spot * 4.9)) * 0.6 * close * close);
+        if (close > 0.0) {
+          paint = mix(paint, paint * vec3(0.72, 0.86, 0.62), smoothstep(0.55, 0.72, softNoise(spot * 1.7 + 9.0)) * 0.55 * close);
+          paint = mix(paint, paint * vec3(1.12, 1.08, 0.86), smoothstep(0.6, 0.7, softNoise(spot * 4.9)) * 0.6 * close * close);
+        }
         paint = mix(paint, vec3(0.60, 0.42, 0.16) * (0.8 + 0.3 * patches), green * season.y * 0.45);
         paint = mix(paint, vec3(0.80, 0.86, 0.94), season.z * smoothstep(0.25, 0.5, patches + 0.25 * season.z) * 0.92);` : `
         ${kind === 'leafy' ? `
@@ -380,7 +387,7 @@ function buildEarth({ scene, radius, uniforms }) {
   coast.wrapS = THREE.RepeatWrapping;
   coast.generateMipmaps = false;
   coast.minFilter = THREE.LinearFilter;
-  Object.assign(uniforms, { uCoast: { value: coast }, uWave: { value: EARTH_LOOK.wave }, uClouds: { value: clouds.spots } });
+  Object.assign(uniforms, { uCoast: { value: coast }, uWave: { value: EARTH_LOOK.wave }, uClouds: { value: clouds.spots }, uShades: clouds.shades, uGrain: { value: buildGrain() } });
 
   const sea = new THREE.Mesh(new THREE.IcosahedronGeometry(radius - EARTH_LOOK.sea, 72), new THREE.ShaderMaterial({
     uniforms, vertexShader: SEA_VERTEX, fragmentShader: seaFragment(LIGHT_CHUNK),

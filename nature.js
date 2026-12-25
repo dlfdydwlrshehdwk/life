@@ -300,7 +300,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
   const hubs = Array.from({ length: NATURE_LOOK.chunks }, (_, i) => {
     const y = 1 - ((i + 0.5) / NATURE_LOOK.chunks) * 2;
     const wide = Math.sqrt(1 - y * y);
-    return { up: new THREE.Vector3(Math.cos(i * 2.39996) * wide, y, Math.sin(i * 2.39996) * wide), lists: {}, meshes: [] };
+    return { up: new THREE.Vector3(Math.cos(i * 2.39996) * wide, y, Math.sin(i * 2.39996) * wide), wide: 0, lists: {}, meshes: [] };
   });
   const matrix = new THREE.Matrix4();
   const sortInto = (list) => {
@@ -318,6 +318,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
     list.sort((a, b) => scatter(a.id + 0.4) - scatter(b.id + 0.4)); // 앞에서부터 일부만 그려도 고루 남게 섞는다.
     const mesh = new THREE.InstancedMesh(models[kind], paintOf[kind], list.length);
     list.forEach((node, i) => {
+      hub.wide = Math.max(hub.wide, node.up.distanceTo(hub.up));
       Object.assign(node, { mesh, slot: i });
       mesh.setMatrixAt(i, matrixOf(node, matrix));
     });
@@ -410,6 +411,13 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
         if (node.gone) return;
         const distance = node.up.distanceTo(up) * radius;
         if (distance < far) visit(node, distance);
+      });
+    },
+    // around보다 훨씬 넓게 볼 때. up에서 far(지구 반지름이 1) 안쪽에 있는 것을 하나씩 살핀다. 심은 나무는 빠진다.
+    within(up, far, visit) {
+      hubs.forEach((hub) => {
+        if (hub.up.distanceTo(up) > far + hub.wide) return;
+        Object.values(hub.lists).forEach((list) => list.forEach((node) => { if (node.up.distanceToSquared(up) < far * far) visit(node); }));
       });
     },
     // 따로 그리기 시작하거나 끝낸다.

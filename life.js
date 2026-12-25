@@ -23,6 +23,15 @@ const LIFE = {
   pitch: 31, // 내려다보는 각도
 };
 
+// 화면을 얼마나 촘촘하게 그릴지. 촘촘할수록 또렷하지만 느리다.
+const SHARP = {
+  most: 2, // 화면이 더 촘촘해도 이 배수까지만
+  dots: 3e6, // 화면 전체의 점이 이보다 많으면 배수를 낮춘다. 1배 밑으로는 내리지 않는다.
+  slow: 21, // 한 장에 이보다 오래 걸리면(ms) 느린 것으로 보고
+  step: 0.8, // 이만큼씩 더 낮춘다.
+  least: 0.6,
+};
+
 // 태어날 수 있는 나라와 처음 서는 자리
 const HOMES = { 대한민국: [36.5, 127.8], 일본: [35.1, 136.6], 중국: [34.2, 112.5] };
 
@@ -72,7 +81,6 @@ async function init() {
   ]);
   const [canvas, stage] = [$('canvas'), $('stage')];
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -1810,8 +1818,8 @@ async function init() {
     if (folk) return folk.node;
     let best = null;
     let closest = Infinity;
-    [nature.nodes, nature.planted].forEach((list) => list.forEach((node) => {
-      if (node.gone || node.never || (node.planted && !node.grown) || node.kind === 'mountain' || node.up.dot(me.up) < 0.992) return;
+    const check = (node) => {
+      if (node.gone || node.never || (node.planted && !node.grown) || node.kind === 'mountain') return;
       const high = heightAt(node.up);
       toScreen(foot.copy(node.up).multiplyScalar(high));
       if (foot.z > 1 || Math.abs(foot.x - x) > 200) return;
@@ -1819,7 +1827,9 @@ async function init() {
       const tall = foot.y - tip.y;
       const half = Math.max(tall * (TREE_KINDS.includes(node.kind) ? 0.3 : 0.75), 6);
       if (Math.abs((foot.x + tip.x) / 2 - x) < half + slack && y > tip.y - slack && y < foot.y + tall * 0.12 + slack && foot.z < closest) [best, closest] = [node, foot.z];
-    }));
+    };
+    nature.within(me.up, 0.126, check);
+    nature.planted.forEach((node) => { if (node.up.distanceTo(me.up) < 0.126) check(node); });
     return best;
   }
   function groundAt(x, y) {
@@ -2206,7 +2216,32 @@ async function init() {
     };
   }
 
+  // 느린 컴퓨터에서는 화면을 덜 촘촘하게 그린다. 그래도 빨라지지 않으면 까닭이 딴 데 있는 것이니 되돌리고 그만둔다.
+  const pace = { ratio: window.devicePixelRatio, cut: 1, time: 0, frames: 0, was: 0, done: false };
+  function watchPace(gap) {
+    // 다른 화면으로 창을 옮기면 처음부터 다시 잰다.
+    if (window.devicePixelRatio !== pace.ratio) {
+      Object.assign(pace, { ratio: window.devicePixelRatio, cut: 1, time: 0, frames: 0, was: 0, done: false });
+      resize();
+    }
+    if (pace.done) return;
+    // 창을 가렸다 연 것처럼 뚝 끊긴 때는 빼고 잰다.
+    if (gap > 250) Object.assign(pace, { time: 0, frames: 0 });
+    else Object.assign(pace, { time: pace.time + gap, frames: pace.frames + 1 });
+    if (pace.time < 2000) return;
+    const mean = pace.time / pace.frames;
+    Object.assign(pace, { time: 0, frames: 0 });
+    if (pace.was && mean > pace.was * 0.95) Object.assign(pace, { cut: pace.cut / SHARP.step, done: true });
+    else if (mean > SHARP.slow && pace.cut * SHARP.step > SHARP.least) Object.assign(pace, { cut: pace.cut * SHARP.step, was: mean });
+    else {
+      pace.was = 0;
+      return;
+    }
+    resize();
+  }
+
   function frame(now) {
+    watchPace(now - last);
     const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
     last = now;
     clock += seconds;
@@ -2255,11 +2290,12 @@ async function init() {
     homes.update(cam.away, seconds);
     villages.update({ away: cam.away, me, clock, seconds });
     placeMarks();
-    earth.clouds.update(clock, story.on ? [{ up: story.look, wide: 0.34 }] : (game.playing && [{ up: me.up, wide: mix(0.3, 0.05, farness()) }]) || [], 1);
+    earth.clouds.update(clock, story.on ? [{ up: story.look, wide: 0.34 }] : (game.playing && [{ up: me.up, wide: mix(0.3, 0.05, farness()) }]) || [], 1, camera);
     renderer.render(scene, camera);
   }
   function resize() {
     [width, height] = [stage.clientWidth, stage.clientHeight];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, SHARP.most, Math.max(Math.sqrt(SHARP.dots / (width * height)), 1)) * pace.cut);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.fov = width < height ? 52 : 40;

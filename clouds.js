@@ -174,15 +174,15 @@ const cloudFragment = (light) => `
     gl_FragColor = vec4(nightScreen(color, vWorld), 1.0);
   }`;
 
-// 돌려주는 것: { spots: 그림자를 드리울 자리들(xyz 방향, w 크기), update(초, 비켜줄 자리들, 보이는 정도 0~1) }
+// 돌려주는 것: { spots: 그림자를 드리울 자리들(xyz 방향, w 크기), shades: 그중 쓸 개수, update(초, 비켜줄 자리들, 보이는 정도 0~1, 카메라) }
 function buildClouds(THREE, { scene, radius, uniforms, light, direction }) {
   const { count, shapes, size: [least, most], height, speed } = CLOUD_LOOK;
   const spots = Array.from({ length: count }, () => new THREE.Vector4(0, 1, 0, 0));
+  const shades = { value: 0 };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: CLOUD_VERTEX, fragmentShader: cloudFragment(light) });
   const meshes = Array.from({ length: shapes }, (_, i) => {
     const mesh = new THREE.InstancedMesh(cloudGeometry(THREE, i + 1), material, Math.ceil(count / shapes));
     mesh.frustumCulled = false;
-    mesh.count = Array.from({ length: count }, (__, n) => n % shapes).filter((n) => n === i).length;
     scene.add(mesh);
     return mesh;
   });
@@ -194,25 +194,44 @@ function buildClouds(THREE, { scene, radius, uniforms, light, direction }) {
   const pose = new THREE.Object3D();
   const turn = new THREE.Matrix4();
   const side = new THREE.Vector3();
+  const sight = new THREE.Frustum();
+  const bound = new THREE.Sphere();
   return {
     spots,
+    shades,
     // clearings: 구름이 가리면 안 되는 자리 [{ up, wide: 비켜줄 넓이 }]
-    update(seconds, clearings, shown) {
-      meshes.forEach((mesh) => { mesh.visible = shown > 0; });
+    // 화면에 들어오는 구름만 그리고, 보이는 땅에 닿는 그림자만 계산한다.
+    update(seconds, clearings, shown, camera) {
+      sight.setFromProjectionMatrix(turn.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const edge = Math.acos(Math.min(radius / camera.position.length(), 1)) + 0.2; // 높은 산은 지평선 너머도 보인다.
+      shades.value = 0;
+      meshes.forEach((mesh) => { mesh.count = 0; });
       drifts.forEach(({ lat, lon, pace, size, tilt }, i) => {
         const up = direction(lat, lon + seconds * pace);
         const open = clearings.reduce((small, { up: at, wide }) => Math.min(small, THREE.MathUtils.smoothstep(at.distanceTo(up), wide, wide + 0.14)), shown);
+        const shadow = ((size * open) / radius) * 0.42;
+        if (open > 0 && up.angleTo(camera.position) < edge + shadow) {
+          spots[shades.value].set(up.x, up.y, up.z, shadow);
+          shades.value += 1;
+        }
+        bound.center.copy(up).multiplyScalar(radius + height + size * open * 0.2);
+        bound.radius = size * open * 0.75;
+        if (!open || !sight.intersectsSphere(bound)) return;
         // 길쭉한 쪽이 동서로 눕게
         const east = direction(0, lon + seconds * pace + 90);
         pose.position.copy(up).multiplyScalar(radius + height);
         pose.quaternion.setFromRotationMatrix(turn.makeBasis(east, up, side.crossVectors(east, up)));
         pose.rotateY(tilt);
-        pose.scale.setScalar(Math.max(size * open, 0.00001));
+        pose.scale.setScalar(size * open);
         pose.updateMatrix();
-        meshes[i % shapes].setMatrixAt(Math.floor(i / shapes), pose.matrix);
-        spots[i].set(up.x, up.y, up.z, Math.max(((size * open) / radius) * 0.42, 0.00001));
+        const mesh = meshes[i % shapes];
+        mesh.setMatrixAt(mesh.count, pose.matrix);
+        mesh.count += 1;
       });
-      meshes.forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
+      meshes.forEach((mesh) => {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      });
     },
   };
 }

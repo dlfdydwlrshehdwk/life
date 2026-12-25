@@ -116,10 +116,6 @@ function natureModels(mergeGeometries) {
       kit.tube(0.001, 0.5, 0.55, 0.55, 0, 0.3, '#a1967f', 6);
       kit.tube(0.001, 0.42, 0.4, -0.5, 0, 0.35, '#8a806f', 6);
     }),
-    stump: model((kit) => {
-      kit.tube(0.075, 0.1, 0.13, 0, 0, 0, '#6b4c34', 7);
-      kit.tube(0.066, 0.066, 0.006, 0, 0.128, 0, '#e0bd86', 7);
-    }),
   };
 }
 
@@ -280,7 +276,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
   const simple = farModels(mergeGeometries);
   const dots = dotModels(mergeGeometries);
   const paints = Object.fromEntries(['leafy', 'green', 'stone'].map((kind) => [kind, shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), uniforms, kind)]));
-  const paintOf = { round: paints.leafy, pine: paints.green, snowy: paints.green, palm: paints.green, stump: paints.stone, rock: paints.stone, iron: paints.stone, spring: paints.stone, mountain: paints.stone };
+  const paintOf = { round: paints.leafy, pine: paints.green, snowy: paints.green, palm: paints.green, rock: paints.stone, iron: paints.stone, spring: paints.stone, mountain: paints.stone };
   const { nodes, buckets } = plantNodes(map, radius, heightAt);
   const skyward = new THREE.Vector3(0, 1, 0);
   const pose = new THREE.Object3D();
@@ -336,9 +332,6 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
     scene.add(mesh);
     return [kind, mesh];
   }));
-  const stumps = new THREE.InstancedMesh(models.stump, paintOf.stump, 1200);
-  Object.assign(stumps, { count: 0, frustumCulled: false, castShadow: true, receiveShadow: true });
-  scene.add(stumps);
   const place = (node, value) => {
     node.mesh.setMatrixAt(node.slot, value);
     node.mesh.instanceMatrix.needsUpdate = true;
@@ -440,17 +433,13 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt }
       actor.setMatrixAt(0, matrix);
       actor.instanceMatrix.needsUpdate = true;
     },
+    // 밑동도 남기지 않고 평평한 땅으로 되돌린다.
     remove(node) {
       node.gone = true;
       place(node, nothing);
-      if (!TREE_KINDS.includes(node.kind) || stumps.count === 1200) return;
-      stumps.setMatrixAt(stumps.count, matrixOf(node, matrix));
-      stumps.count += 1;
-      stumps.instanceMatrix.needsUpdate = true;
     },
     restore() {
       [...planted].forEach(nature.uproot);
-      stumps.count = 0;
       nodes.filter(({ gone }) => gone).forEach((node) => {
         node.gone = false;
         place(node, matrixOf(node, matrix));

@@ -1,4 +1,4 @@
-// 들판의 동물: 종류와 모형, 돌아다니고 달아나기, 길들인 내 말
+// 들판의 동물: 종류와 모형, 돌아다니기, 사람을 대하는 태도, 길들인 내 말
 // 잡거나 길들일 때 몇 번 휘두르고 무엇이 나오는지는 nature.js의 GATHER에 있다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 거리는 사람 키의 몇 배
@@ -8,13 +8,16 @@ const HERD_LOOK = {
   from: 20, // 이만큼 떨어진 곳부터
   to: 44, // 이만큼 떨어진 곳까지에서 나타난다.
   gone: 60, // 이보다 멀어지면 사라진다.
+  scare: 9, // 한 마리가 맞으면 이 안에 있는 동물이 같이 놀란다.
+  bolt: 1.5, // 놀라서 달아나는 시간(초)
 };
-// notice: 이만큼 다가가면 달아난다, run: 달아나는 빠르기(사람은 3.7로 걷는다), stroll: 어슬렁거리는 빠르기, girth: 몸 둘레, tall: 키, stride: 다리를 젓는 빠르기
+// calm: 사람이 다가가도 달아나지 않는다. 맞으면 그때 잠깐 달아난다. 없으면 겁이 많아서 다가가기만 해도 달아난다.
+// notice: 이만큼 다가가면 알아챈다, run: 다가갔을 때 달아나는 빠르기(사람은 3.7로 걷는다), bolt: 맞고 놀라서 달아나는 빠르기, curious: 알아채면 나를 바라본다, stroll: 어슬렁거리는 빠르기, girth: 몸 둘레, tall: 키, stride: 다리를 젓는 빠르기
 const BEASTS = {
-  deer: { name: '사슴', called: '사슴을', notice: 5, run: 3, stroll: 0.7, girth: 0.34, tall: 1.2, stride: 5.6 },
-  antelope: { name: '영양', called: '영양을', notice: 6, run: 3.2, stroll: 0.8, girth: 0.34, tall: 1.2, stride: 5.6 },
-  bison: { name: '들소', called: '들소를', notice: 3, run: 2, stroll: 0.5, girth: 0.52, tall: 1.2, stride: 4.4 },
-  horse: { name: '야생마', called: '말을', notice: 4.5, run: 2.8, stroll: 0.8, girth: 0.42, tall: 1.5, stride: 4.2 },
+  deer: { name: '사슴', called: '사슴을', notice: 5, run: 3, bolt: 3.4, stroll: 0.7, girth: 0.34, tall: 1.2, stride: 5.6 },
+  antelope: { name: '영양', called: '영양을', notice: 6, run: 3.2, bolt: 3.5, stroll: 0.8, girth: 0.34, tall: 1.2, stride: 5.6 },
+  bison: { name: '들소', called: '들소를', calm: true, notice: 3, bolt: 4.6, stroll: 0.5, girth: 0.52, tall: 1.2, stride: 4.4 },
+  horse: { name: '야생마', called: '말을', calm: true, curious: true, notice: 4.5, bolt: 5, stroll: 0.8, girth: 0.42, tall: 1.5, stride: 4.2 },
 };
 // 야생마가 사는 초원 [위도, 경도, 남북 반지름, 동서 반지름]
 const PLAINS = [
@@ -180,7 +183,7 @@ function saddleModel(kit) {
 /* ---------- 들판에 풀어놓기 ---------- */
 
 // girth(것): 몸 둘레. life.js에서 받는다.
-// 돌려주는 것: { list, update, clear, pick·drop·bend·remove(nature와 같은 이름), steed 내 말, roam }
+// 돌려주는 것: { list, update, clear, pick·drop·bend·remove(nature와 같은 이름), strike(맞은 동물, 때린 사람 자리), steed 내 말, roam }
 function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature, villages, girth }) {
   const skin = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), uniforms, 'stone');
   const shapeOf = (make) => {
@@ -240,30 +243,43 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
     list.push({ id: 900000 + sown, kind, beast: true, up, way: flat(start.applyAxisAngle(up, b * 40), up), size: BODY, shown: 0, stride: c * 6, going: 0, nod: 0, mood: 'graze', time: 1 + b * 3, held: false, gone: false, tilt: null });
   }
   function live(beast, me, seconds) {
-    const { notice, run, stroll, girth: wide, stride } = BEASTS[beast.kind];
+    const { calm, curious, notice, run, bolt, stroll, girth: wide, stride } = BEASTS[beast.kind];
     const distance = (beast.up.distanceTo(me.up) * RADIUS) / BODY;
     if (distance > HERD_LOOK.gone) beast.gone = true;
     beast.shown = Math.min(beast.shown + seconds * 1.6, 1);
     beast.time -= seconds;
     let speed = 0;
     if (beast.held) beast.mood = 'held';
-    else if (distance < notice && me.steps) {
-      Object.assign(beast, { mood: 'flee', time: 1.4 });
-      flat(push.subVectors(beast.up, me.up), beast.up);
-    } else if (beast.time < 0) {
+    else if (beast.mood === 'bolt' && beast.time > 0) speed = bolt;
+    else if (!calm && distance < notice && me.steps) Object.assign(beast, { mood: 'flee', time: 1.4 });
+    else if (calm && distance < wide + 0.6 && me.steps) Object.assign(beast, { mood: 'aside', time: 0.5 }); // 몸이 닿을 만큼 붙으면 슬쩍 비켜준다.
+    else if (curious && distance < notice && beast.mood !== 'aside') Object.assign(beast, { mood: 'look', time: 0.6 });
+    else if (beast.time < 0) {
       const walks = beast.mood === 'graze' || beast.mood === 'flee';
       Object.assign(beast, { mood: walks ? 'stroll' : 'graze', time: 1.5 + 3.5 * scatter(beast.id + beast.stride) });
       beast.bend = (scatter(beast.stride + 0.5) - 0.5) * 1.6;
     }
+    const away = (rate) => turnTo(beast, flat(push.subVectors(beast.up, me.up), beast.up), rate, seconds);
     if (beast.mood === 'flee') {
-      if (distance < notice * 1.4) turnTo(beast, flat(push.subVectors(beast.up, me.up), beast.up), 7, seconds);
+      if (distance < notice * 1.4) away(7);
       speed = run;
+    } else if (beast.mood === 'aside') {
+      away(4);
+      speed = stroll * 1.6;
+    } else if (beast.mood === 'look') turnTo(beast, flat(push.subVectors(me.up, beast.up), beast.up), 2.5, seconds);
+    else if (beast.mood === 'bolt') {
+      if (distance < notice * 1.4) away(10);
     } else if (beast.mood === 'stroll') {
       beast.way.applyAxisAngle(beast.up, beast.bend * seconds * 0.4);
       speed = stroll;
     }
     const moved = speed ? roam(beast, speed * BODY * seconds, wide * 0.7) / BODY : 0;
     step(beast, moved, stride, seconds, beast.mood === 'graze');
+  }
+  // 놀라서 잠깐 달아난다.
+  function startle(beast, from, time) {
+    Object.assign(beast, { held: false, tilt: null, mood: 'bolt', time });
+    if (beast.up.distanceTo(from) > 1e-6) flat(beast.way.lerp(flat(push.subVectors(beast.up, from), beast.up), 0.7), beast.up);
   }
   // 다리를 젓고 고개를 숙이는 정도를 맞춘다.
   function step(beast, moved, stride, seconds, eating) {
@@ -380,6 +396,17 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
     },
     remove(node) {
       node.gone = true;
+    },
+    // 처음 맞았을 때. 둘레의 동물이 놀라고, 순한 동물은 맞고 나서야 달아난다. 달아났으면 true
+    strike(node, from) {
+      if (node.hurt) return false;
+      node.hurt = true;
+      list.forEach((other) => {
+        if (other !== node && !other.held && !other.gone && (other.up.distanceTo(node.up) * RADIUS) / BODY < HERD_LOOK.scare) startle(other, from, HERD_LOOK.bolt * (0.8 + 0.6 * scatter(other.id)));
+      });
+      if (!BEASTS[node.kind].calm) return false;
+      startle(node, from, HERD_LOOK.bolt);
+      return true;
     },
   };
 }

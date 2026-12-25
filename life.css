@@ -241,6 +241,9 @@ canvas:focus-visible { outline: none; }
 .mark i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
 .mark.site { background: rgb(74 42 30 / .9); }
 .mark.ready { background: var(--sun); color: #2b2107; }
+.mark.own { background: #fff; color: #191c22; }
+.mark.wish svg { width: 22px; height: 22px; }
+.mark.wish { gap: 3px; padding: 2px 9px 2px 6px; border-radius: 12px; background: rgb(255 255 255 / .92); color: #191c22; }
 
 /* 매어둔 뗏목 */
 .here.moored { background: #fff; color: #191c22; font-weight: 600; }

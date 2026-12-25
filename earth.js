@@ -192,14 +192,17 @@ const seaFragment = (light) => `
 // 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'stone' 나머지
 function shadeWorld(material, uniforms, kind) {
   const ground = kind === 'ground';
+  const road = kind === 'road'; // 내가 깐 길(roads.js)
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
+        ${road ? 'attribute vec3 across; // 멀리서 볼 때 넓어지는 쪽\n        uniform float uWide;' : ''}
         varying vec3 vPlace;
         varying float vRise; // 위를 보는 면일수록 1`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        ${ground ? 'vPlace = position; vRise = 1.0;' : `
+        ${road ? 'transformed += across * uWide;' : ''}
+        ${ground || road ? 'vPlace = transformed; vRise = 1.0;' : `
         vPlace = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
         vRise = dot(normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal), normalize(vPlace));`}`);
     shader.fragmentShader = shader.fragmentShader
@@ -212,7 +215,7 @@ function shadeWorld(material, uniforms, kind) {
         ${SEASON_CHUNK}
         ${ground ? GRAIN_CHUNK : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${ground ? 'if (uAfloat > 0.0) {' : '{'}
+        ${(ground && 'if (uAfloat > 0.0) {') || (road && 'if (false) {') || '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
         float hole = mix(1.0, 2.6, uAfloat);
         // 카메라와 사람 사이를 가리는 것은 방충망처럼 성기게 비운다.
@@ -245,7 +248,7 @@ function shadeWorld(material, uniforms, kind) {
         vec3 autumn = mix(vec3(0.85, 0.30, 0.04), vec3(0.88, 0.55, 0.05), each);
         paint = mix(paint, autumn * (0.75 + paint.g), green * season.y * 0.92);
         paint = mix(paint, vec3(0.92, 0.52, 0.62), green * step(0.62, each) * smoothstep(0.0, 0.12, season.x - fract(each * 17.0) * 0.8) * 0.85);` : ''}
-        paint = mix(paint, vec3(0.86, 0.91, 0.97), season.z * smoothstep(0.25, 0.6, vRise) * 0.9);`}
+        paint = mix(paint, vec3(0.86, 0.91, 0.97), season.z * smoothstep(0.25, 0.6, vRise) * ${road ? '0.45' : '0.9'});`} // 길은 사람이 다녀서 눈이 덜 쌓인다.
         diffuseColor.rgb = paint * (1.0 - 0.3 * cloudShadow(vPlace));`)
       .replace('#include <opaque_fragment>', `
         outgoingLight = nightGrade(outgoingLight, vPlace) + diffuseColor.rgb * vec3(1.0, 0.6, 0.28) * torchLight(vPlace) * 1.1;

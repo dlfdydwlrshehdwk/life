@@ -24,7 +24,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 
 // 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'work' 일터와 창고, 'home' 집, 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
-// yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도 }, keeps: 창고의 칸 수, room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
+// yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 것, room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '나무를 세 번 만에 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -90,6 +90,10 @@ const RECIPES = {
     group: 'work', name: '창고', called: '창고를', effect: '가까운 일터의 재료가 여기로 모여요', needs: { wood: 16, stone: 8 }, months: 4, takes: '넉 달', seconds: 5, keeps: 10,
     icon: '<path d="M4 12 14 3l10 9v11H4z" fill="#b98449"/><path d="M7 12v11M10.500 9v14M17.500 9v14M21 12v11" stroke="#8a5c34"/><path d="M1 13.500 14 1l13 12.500-2 1.500L14 4.500 3 15z" fill="#8c4a36"/><path d="M8.500 13h11v10h-11z" fill="#c99a62"/><path d="M14 13v10M9 13.500l4.500 9M19 13.500l-4.500 9" stroke="#6b4c34" stroke-width="1.200"/><path d="M5 23h3v3H5zM20 23h3v3h-3z" fill="#a5a6a5"/>',
   },
+  well: {
+    group: 'work', name: '우물', called: '우물을', effect: '물이 저절로 고이고, 가까이 사는 이웃이 좋아해요', needs: { stone: 10, wood: 4 }, months: 2, takes: '두 달', seconds: 4, yields: { item: 'water', month: 3, keep: 30, alone: true },
+    icon: '<path d="M4 11v13M24 11v13" stroke="#8a5c34" stroke-width="2"/><path d="M1 11 14 2l13 9z" fill="#b5694a"/><path d="M14 11v5" stroke="#e6d3a4" stroke-width="1.500"/><path d="M11.500 15h5l-.8 4h-3.400z" fill="#8a5c34"/><path d="M5 19h18v7H5z" fill="#a5a6a5"/><path d="M5 22.500h18M10 19v3.500M18 19v3.500M14 22.500V26" stroke="#7d7e7d"/><path d="M7 18h14v2H7z" fill="#4fb4d8"/>',
+  },
   cabin: {
     group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
     icon: '<path d="M5 13h18v11H5z" fill="#b98449"/><path d="M5 17h18M5 20.500h18" stroke="#8a5c34"/><path d="M2 14 14 4l12 10z" fill="#7f5a3a"/><path d="M12 17h5v7h-5z" fill="#5f4129"/>',
@@ -130,6 +134,14 @@ const RECIPES = {
     group: 'home', name: '페루 전통집', called: '페루 전통집을', effect: '맞물린 돌벽과 알록달록한 천', needs: { stone: 12, alpaca: 6, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '페루',
     icon: '<path d="M5 15h18v10H5z" fill="#a29a8c"/><path d="M5 18.500h18M5 22h18M10 15v3.500M17 18.500V22M9 22v3" stroke="#7d7568"/><path d="M2 16 14 4l12 12z" fill="#c2a05a"/><path d="M12 25l.6-7h3l.6 7z" fill="#4d3524"/><path d="M18 18h4v5h-4z" fill="#c8323c"/><path d="M18 20h4" stroke="#e8a02e" stroke-width="1.500"/>',
   },
+  flowers: {
+    group: 'decor', name: '꽃밭', called: '꽃밭을', effect: '집 가까이에 두면 이웃이 좋아해요', needs: { seed: 2, water: 2 }, months: 0.3, takes: '열흘', seconds: 2,
+    icon: '<ellipse cx="14" cy="21" rx="11" ry="4" fill="#7a5a3c"/><path d="M8 20v-7M14 21v-10M20 20v-7" stroke="#4f9450" stroke-width="1.500"/><circle cx="8" cy="11" r="3" fill="#f2718c"/><circle cx="14" cy="8" r="3" fill="#ffd24d"/><circle cx="20" cy="11" r="3" fill="#b58be0"/>',
+  },
+  road: {
+    group: 'decor', name: '길', called: '길을', effect: '걸어가는 대로 깔려요. 길 위에서는 더 빨라요', needs: { stone: 1 }, months: 0, takes: '두 걸음마다', seconds: 0, lay: true,
+    icon: '<path d="M10 26C8 19 19 17 16 10 15 7 13 5 12 2h5c2 3 5 5 5 9 0 7-6 8-5 15z" fill="#b5a98f"/><path d="m11.500 22 5-1M12.500 18.500l5 1M16 14l4.500 1M16.500 10l4.500-1M14.500 6l4-1" stroke="#8f8165" stroke-width="1.300"/>',
+  },
   round: {
     group: 'decor', name: '벚나무', called: '벚나무를', effect: '봄에 꽃이 피고 가을에 물들어요', needs: { seed: 1, water: 1 }, months: 0.1, takes: '며칠', seconds: 1.6, size: 0.6,
     icon: '<path d="M12 15h4v10h-4z" fill="#75543a"/><circle cx="14" cy="10" r="7.500" fill="#e8a5b3"/><circle cx="8.500" cy="13" r="4.500" fill="#f2bcc7"/><circle cx="19.500" cy="13" r="4.500" fill="#d98fa0"/>',
@@ -137,10 +149,6 @@ const RECIPES = {
   pine: {
     group: 'decor', name: '소나무', called: '소나무를', effect: '일 년 내내 푸르러요', needs: { seed: 1, water: 1 }, months: 0.1, takes: '며칠', seconds: 1.6, size: 0.6,
     icon: '<path d="M12.500 20h3v5h-3z" fill="#75543a"/><path d="m14 2 6 9H8zM14 7l8 9H6zM14 12l9 9H5z" fill="#3f7d55"/>',
-  },
-  flowers: {
-    group: 'decor', name: '꽃밭', called: '꽃밭을', effect: '집 앞에 두기 좋은 작은 꽃밭', needs: { seed: 2, water: 2 }, months: 0.3, takes: '열흘', seconds: 2,
-    icon: '<ellipse cx="14" cy="21" rx="11" ry="4" fill="#7a5a3c"/><path d="M8 20v-7M14 21v-10M20 20v-7" stroke="#4f9450" stroke-width="1.500"/><circle cx="8" cy="11" r="3" fill="#f2718c"/><circle cx="14" cy="8" r="3" fill="#ffd24d"/><circle cx="20" cy="11" r="3" fill="#b58be0"/>',
   },
   tower: {
     group: 'decor', name: '돌탑', called: '돌탑을', effect: '소원을 빌며 쌓은 탑', needs: { stone: 5 }, months: 0.5, takes: '보름', seconds: 2.4,
@@ -424,7 +432,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);
       button.classList.toggle('main', !why);
-      button.textContent = why || (['work', 'home', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
+      button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (['work', 'home', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
     });
   }

@@ -727,7 +727,7 @@ const HOME_SIZE = {
   loom: { size: 1.95, tall: 2.6, rank: 1, craft: [-0.48, 0.5], post: [-0.48, 1.16], pile: [[-1.32, 0.43, 0.8], [-1.32, 0.43, 1.02], [-1.32, 0.43, 1.24], [-1.32, 0.61, 0.91], [-1.32, 0.61, 1.13], [-1.32, 0.79, 1.02]] },
   depot: { size: 1.95, tall: 3.3, rank: 1, pile: [[-1.42, 0, 0.98], [-0.95, 0, 1.12], [1.42, 0, 0.98], [0.95, 0, 1.12], [-1.2, 0.4, 1.02], [1.2, 0.4, 1.02], [-0.92, 0, 1.56], [0.92, 0, 1.56], [-0.94, 0.4, 1.36], [0.94, 0.4, 1.36]] },
   well: { size: 1, tall: 2, rank: 3 },
-  flowers: { size: 0.85, tall: 0.6, rank: 4 }, tower: { size: 0.75, tall: 1.5, rank: 4 }, fire: { size: 0.6, tall: 0.7, rank: 5 },
+  flowers: { size: 0.85, tall: 0.6, rank: 4, slim: 0.35 }, tower: { size: 0.75, tall: 1.5, rank: 4 }, fire: { size: 0.6, tall: 0.7, rank: 5 },
 };
 
 // 건물에 붙은 자리를 땅 위의 자리로 바꾼다. x: 옆, z: 앞
@@ -771,7 +771,7 @@ function buildSmoke(scene, heightAt) {
   };
 }
 
-function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
+function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mountains }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
   const MOST = 160;
   // 모형은 처음 그릴 때 만든다. 한 번도 안 지은 것까지 미리 만들지 않는다.
@@ -795,8 +795,18 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     if (relic) out.multiply(lean);
     return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) - (relic ? high * 0.16 : 0)));
   };
+  // 멀리서 크게 그린 건물은 산에 파묻히지 않게 산 반대쪽으로 비켜 세운다. out에는 비켜선 거리가 담긴다.
+  const shift = new THREE.Vector3();
+  function shiftOf(item, size) {
+    shift.set(0, 0, 0);
+    if (item.seen !== mountains.news()) Object.assign(item, { seen: mountains.news(), hills: mountains.hillsBy(item.up, 30) });
+    item.hills.forEach(({ away, room }) => { if (size > room) shift.addScaledVector(away, Math.min(size - room, 6) * BODY); }); // 너무 비켜서면 바다로 나간다.
+    return shift;
+  }
   const list = [];
-  const blockOf = (item) => (shapeOf(item).block ?? HOME_SIZE[item.kind].size) * BODY; // 부딪히는 크기
+  const blockOf = (item) => (shapeOf(item).block ?? HOME_SIZE[item.kind].size) * BODY; // 차지하는 크기
+  // 걸을 때 부딪히는 크기. 차지하는 크기보다 작아서 바싹 붙여 지은 건물 사이로도 지나갈 수 있다.
+  const slimOf = (item) => blockOf(item) * (HOME_SIZE[item.kind].slim ?? 0.8);
   let dirty = true;
   let lastGrow = 0;
   // 멀리서는 내가 지은 것이 마을 집보다 먼저, 크게 키운 것이 더 먼저 보인다.
@@ -817,6 +827,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0) }
     add(item) {
       Object.assign(item, { built: item.built ?? 1, shown: 1, node: nature.block(item.up, blockOf(item)) });
+      item.node.slim = slimOf(item);
       list.push(item);
       sortByRank(item);
       return item;
@@ -840,7 +851,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     // 다 자라면 단계를 바꾼다.
     grown(item, tier) {
       Object.assign(item, { tier, rise: 0 });
-      Object.assign(item.node, { size: blockOf(item), wide: blockOf(item) * 2 });
+      Object.assign(item.node, { size: blockOf(item), wide: blockOf(item) * 2, slim: slimOf(item) });
       sortByRank(item);
     },
     ghost(plan) {
@@ -878,7 +889,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
         const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
         const mesh = meshOf(look);
         mesh.setColorAt(i, item.relic ? mossy : fresh);
-        mesh.setMatrixAt(i, poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high));
+        poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high);
+        if (grow > 1) {
+          const { x, y, z } = shiftOf(item, size * grow * 0.9);
+          [matrix.elements[12], matrix.elements[13], matrix.elements[14]] = [matrix.elements[12] + x, matrix.elements[13] + y, matrix.elements[14] + z];
+        }
+        mesh.setMatrixAt(i, matrix);
       });
       Object.entries(meshes).forEach(([look, mesh]) => {
         mesh.count = counts[look] || 0;

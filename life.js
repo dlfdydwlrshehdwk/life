@@ -14,7 +14,8 @@ const LIFE = {
   bag: 8, // 가방 칸 수. 한 칸에 같은 물건이 STACK개까지 쌓인다.
   swing: 0.52, // 한 번 휘두르는 시간(초)
   look: 14 * BODY, // 처음 카메라 거리
-  touch: 12 * BODY, // 내가 지은 건물이 이만큼 가까우면 눌러서 창을 연다.
+  touch: 12 * BODY, // 이보다 멀면 할 일에 가는 길을 화살표로 알려준다.
+  open: 1.8 * BODY, // 내가 지은 건물이 이만큼 가까우면 눌러서 창을 연다. 더 멀면 그 앞으로 걸어간다.
   hail: 60 * BODY, // 배가 이만큼 가까이 있으면 짐칸을 쓸 수 있다.
   work: 14 * BODY, // 일터가 이만큼 가까이 있으면 그곳에서 만들 수 있다.
   plan: 40 * BODY, // 지을 자리는 이만큼 떨어진 데까지 고를 수 있다.
@@ -114,7 +115,7 @@ async function init() {
   const walker = buildWalker(mergeGeometries, paint);
   const fleet = buildFleet({ scene, mergeGeometries, paint, glow: buildPaint(uniforms), glass: buildPaint(uniforms) });
   const gusts = buildGusts(scene);
-  const homes = buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature });
+  const homes = buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mountains });
   const roads = buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature });
   const villages = buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius: RADIUS });
   villages.show({});
@@ -319,14 +320,29 @@ async function init() {
     $('lifeLine').firstElementChild.style.transform = `scaleX(${part})`;
     $('lifeLine').setAttribute('aria-label', `${LIFE.endAge}살까지 ${Math.max(LIFE.endAge - age, 0)}년 남았어요`);
   }
+  // 작은 화면에서는 나이, 할 일, 처음부터 다시 하기를 톱니바퀴 메뉴 하나에 모은다. life.css의 맨 아래와 같은 조건이다.
+  const small = window.matchMedia('(max-width: 700px), (max-height: 500px)');
+  const narrow = () => small.matches;
+  const menuOpen = () => narrow() && $('menu').classList.contains('up');
+  function openMenu(open) {
+    if (open) {
+      talk.close();
+      pack.close();
+      Object.assign(todo, { news: false, fresh: false });
+      $('gearDot').hidden = true;
+    }
+    $('menu').classList.toggle('up', open);
+    $('gear').setAttribute('aria-expanded', String(open));
+    openMine(false);
+    openTodos(open);
+  }
+  $('gear').addEventListener('click', (event) => {
+    openMenu(!menuOpen());
+    if (event.detail) canvas.focus({ preventScroll: true });
+  });
   // 나이 칸을 누르면 지금까지의 기록을 펼친다.
-  const narrow = () => width <= 700; // 폰에서는 판이 아래에서 올라와 나이 칸과 겹친다.
   function showMine() {
     if ($('facts').hidden) return;
-    if (narrow() && (talk.at() || !$('pack').hidden)) {
-      openMine(false);
-      return;
-    }
     showFacts($('facts'), lifeOf({ log: game.log, home: game.home, homes: homes.list.filter(({ mine, built }) => mine && built === 1), trees: game.trees.length, tally: game.tally }));
   }
   function openMine(open) {
@@ -336,12 +352,7 @@ async function init() {
     showMine();
   }
   $('mine').addEventListener('click', (event) => {
-    const open = $('facts').hidden;
-    if (open && narrow()) {
-      talk.close();
-      pack.close();
-    }
-    openMine(open);
+    openMine($('facts').hidden);
     if (event.detail) canvas.focus({ preventScroll: true }); // 눌러서 열었으면 스페이스가 다시 채집에 쓰이게 한다.
   });
   function showWhere() {
@@ -382,7 +393,8 @@ async function init() {
 
   /* 다음 할 일 */
   // now: 지금 보여주는 일, praise: 해냈다고 보여주는 것이 끝나는 때, at: 가야 할 자리, text: 지금 화면에 적힌 글, picks: 마을 고르기가 자꾸 바뀌지 않게 적어둔 것
-  const todo = { now: null, praise: 0, at: null, text: '', picks: {} };
+  // news: 새로 생긴 할 일을 아직 안내 글로 알려주지 않았는지, fresh: 아직 메뉴를 열어보지 않았는지, said: 이미 알려준 일들
+  const todo = { now: null, praise: 0, at: null, text: '', picks: {}, news: false, fresh: false, said: new Set() };
   const springs = nature.nodes.filter(({ kind, pond, never }) => kind === 'spring' && !pond && !never);
   const beenTo = () => new Set([game.home, ...game.log.filter(({ k }) => k === 'land').map(({ name }) => name)]);
   // 만들었거나 지었는지. 더 좋은 배가 있으면 앞의 배는 만든 것이다.
@@ -583,7 +595,11 @@ async function init() {
     return { text: mate ? `${count} ${mate.folk.name}의 소원: ${town.wishesOf(mate).map((wish) => WISHES[wish].name).join(', ')}` : count, at: mate && farFrom(mate) > LIFE.touch ? mate.up : null };
   }
   function showTodo() {
-    if (narrow() && !$('todoList').hidden && (talk.at() || !$('pack').hidden)) openTodos(false);
+    if (menuOpen() && (talk.at() || !$('pack').hidden)) openMenu(false);
+    if (todo.news && clock - shown.told > 5 && !me.plan && !me.pave) {
+      if (narrow() && todo.now?.id) tell(`다음 할 일: ${sayTodo()}`);
+      todo.news = false;
+    }
     if (clock < todo.praise) return;
     const { open, short, finished } = todosOf(lifeNow());
     if (todo.now && finished(todo.now.id)) {
@@ -614,8 +630,15 @@ async function init() {
       $('todoFar').hidden = !at;
       $('todoKm').textContent = far < 20 ? '바로 근처' : `${far.toLocaleString('ko-KR')}km`;
     }
+    // 작은 화면에서는 할 일이 메뉴 안에 있어서, 새로 생기면 한 번 알려주고 톱니바퀴에 점을 찍는다.
+    if (!todo.said.has(todo.now.id) && !menuOpen()) {
+      todo.said.add(todo.now.id);
+      Object.assign(todo, { news: true, fresh: true });
+    }
+    $('gearDot').hidden = !todo.fresh;
     if (!$('todoList').hidden) listTodos(short.some(({ id }) => id === todo.now.id) ? short : [todo.now, ...short.slice(0, -1)]);
   }
+  const sayTodo = () => [todo.now.name, $('todoText').textContent].filter(Boolean).join('. ');
   function listTodos(list) {
     const words = list.map(({ id }) => id + (id === todo.now.id)).join();
     if ($('todoList').dataset.words === words) return;
@@ -625,9 +648,12 @@ async function init() {
       line.innerHTML = `<button type="button" aria-pressed="${id === todo.now.id}"><b>${name}</b><span>${why}</span></button>`;
       line.firstElementChild.addEventListener('click', () => {
         game.pin = id;
+        todo.said.add(id);
         todo.praise = 0;
-        openTodos(false);
+        if (narrow()) openMenu(false);
+        else openTodos(false);
         showTodo();
+        if (narrow() && todo.now) tell(sayTodo());
         save();
         canvas.focus({ preventScroll: true });
       });
@@ -639,10 +665,6 @@ async function init() {
     $('todoNow').setAttribute('aria-expanded', String(open));
     if (!open) return;
     openMine(false);
-    if (narrow()) {
-      talk.close();
-      pack.close();
-    }
     $('todoList').dataset.words = '';
     showTodo();
   }
@@ -767,9 +789,9 @@ async function init() {
     me.air = me.flying ? airOver(me.up) : 0;
     fleet.clear();
     walker.carry(game.tools);
-    openMine(false);
-    openTodos(false);
-    Object.assign(todo, { now: null, praise: 0, text: '' });
+    openMenu(false);
+    todo.said.clear();
+    Object.assign(todo, { now: null, praise: 0, text: '', news: false, fresh: false });
     told.clear();
     Object.keys(game.tools).forEach((id) => told.add(id));
     cam.from.copy(cam.up);
@@ -822,7 +844,10 @@ async function init() {
     $('ask').returnValue = '';
     $('ask').showModal();
   }
-  $('again').addEventListener('click', () => ask());
+  $('again').addEventListener('click', () => {
+    if (narrow()) openMenu(false);
+    ask();
+  });
   $('ask').addEventListener('close', () => {
     if ($('ask').returnValue !== 'yes') return;
     if (next) begin(next);
@@ -997,6 +1022,7 @@ async function init() {
   // 얼마나 다가서야 손이 닿는지, 얼마나 가까이는 못 가는지
   const girth = ({ kind, size }) => size * ({ mountain: 0.8, rock: 0.55, spring: 0.78, boat: 1.3, sky: 0.9, house: 1, folk: 0.2, mate: 0.2, iron: 0.6, steed: 0.9, leashed: 0.5, work: 1 }[kind] ?? BEASTS[kind]?.girth ?? 0.08);
   const reachOf = (node) => girth(node) + BODY * 0.42;
+  const wallOf = (node) => node.slim ?? girth(node); // 걸을 때 부딪히는 크기
 
   // 세워둔 열기구나 헬리콥터를 비켜 간다. room: 이만큼(사람 키의 몇 배)보다 가까이 가지 않는다.
   function roundSky(up, room) {
@@ -1062,7 +1088,7 @@ async function init() {
         ahead.copy(me.up).multiplyScalar(Math.cos(angle)).addScaledVector(axis, Math.sin(angle)).normalize();
         // 나무와 바위를 뚫고 지나가지 않게 밀어낸다.
         nature.around(ahead, NATURE_LOOK.mountain * 1.3, (node, distance) => {
-          const room = girth(node) + BODY * 0.16;
+          const room = wallOf(node) + BODY * 0.16;
           if (distance >= room) return;
           push.subVectors(ahead, node.up).normalize();
           ahead.copy(node.up).addScaledVector(push, room / RADIUS).normalize();
@@ -1077,6 +1103,33 @@ async function init() {
     }
     return 0;
   }
+  // 돌아가는 길을 찾는다(paths.js). 나무는 가늘어서 그냥 비켜 가고, 건물과 바위, 바다, 못 오르는 비탈을 돌아간다.
+  const paths = buildPaths({
+    radius: RADIUS,
+    dry: (up) => heightAt(up) > 0 && !barAt(up, 0.5, mountains.onTrail(up)),
+    walls(up, far, visit) {
+      nature.around(up, far, (node) => { if (!TREE_KINDS.includes(node.kind) && node.kind !== 'mountain') visit(node.up, wallOf(node)); });
+      if (game.sky && game.sky.up.distanceTo(up) * RADIUS < far) visit(game.sky.up, 0.85 * BODY);
+    },
+  });
+  // goal까지 가는 동안 지금 향할 자리. 곧장 갈 수 있으면 goal이고, 막혔으면 돌아가는 길(goal.path)의 다음 자리다.
+  function wayTo(goal) {
+    const { up, node } = goal;
+    const reach = node ? reachOf(node) / BODY : 0.15;
+    while (goal.path?.length && goal.path[0].distanceTo(me.up) * RADIUS < BODY * 0.3) goal.path.shift();
+    if (clock >= (goal.look || 0)) {
+      goal.look = clock + PATHS.again;
+      const old = goal.path?.length && goal.aim.distanceTo(up) * RADIUS < BODY * 1.5; // 동물처럼 자리를 옮기는 것이면 다시 찾는다.
+      if (paths.clear(me.up, up, reach)) goal.path = null;
+      else if (!old || !paths.clear(me.up, goal.path[0], 0.1)) Object.assign(goal, { path: paths.find(me.up, up, reach), aim: up.clone() });
+    }
+    return goal.path?.[0] || up;
+  }
+  // goal까지 걸어야 할 거리
+  function leftTo({ up, path }) {
+    if (!path?.length) return me.up.distanceTo(up) * RADIUS;
+    return path.reduce((sum, spot, i) => sum + spot.distanceTo(i ? path[i - 1] : me.up), path[path.length - 1].distanceTo(up)) * RADIUS;
+  }
   function face(way, seconds) {
     if (way.lengthSq() < 0.5) return;
     const angle = Math.atan2(axis.crossVectors(me.forward, way).dot(me.up), me.forward.dot(way));
@@ -1087,9 +1140,11 @@ async function init() {
   const KEYS = { ArrowUp: [1, 0], KeyW: [1, 0], ArrowDown: [-1, 0], KeyS: [-1, 0], ArrowLeft: [0, -1], KeyA: [0, -1], ArrowRight: [0, 1], KeyD: [0, 1] };
   // goal에 더 가까워지지 못한 시간을 잰다. 해안을 따라 왔다 갔다 해도 막힌 것으로 친다.
   function trackGoal(seconds) {
-    const left = me.up.distanceTo(me.goal.up) * RADIUS;
+    const left = riding() ? me.up.distanceTo(me.goal.up) * RADIUS : leftTo(me.goal);
     const high = heightAt(me.up);
-    if (me.heading !== me.goal) Object.assign(me, { heading: me.goal, best: Infinity, stuck: 0, low: high, high });
+    if (me.heading !== me.goal) Object.assign(me, { heading: me.goal, along: me.goal.path, best: Infinity, stuck: 0, low: high, high });
+    // 돌아가는 길이 바뀌면 남은 거리도 달라지니 거기서부터 다시 잰다.
+    if (me.along !== me.goal.path) Object.assign(me, { along: me.goal.path, best: left });
     // 절벽에서는 거의 제자리에서 오르내리니 높이가 달라지는 것도 나아가는 것으로 친다.
     const climbed = !riding() && (high > me.high + BODY * 0.15 || high < me.low - BODY * 0.15);
     if (climbed) Object.assign(me, { low: Math.min(me.low, high), high: Math.max(me.high, high) });
@@ -1136,7 +1191,7 @@ async function init() {
         me.goal = null;
         if (node) startWork(node, rope);
         else then?.();
-      } else flatten(wish.copy(up), me.up);
+      } else flatten(wish.copy(wayTo(me.goal)), me.up);
     }
     if (me.flying) return fly(seconds);
     if (me.sailing) return sail(seconds);
@@ -2931,6 +2986,20 @@ async function init() {
     const far = slopeOn(origin, aimed, Math.max(middle - Math.sqrt(half), 0), hit ? hit.distanceTo(origin) : middle + Math.sqrt(half));
     return far ? new THREE.Vector3().copy(origin).addScaledVector(aimed, far).normalize() : hit?.normalize();
   }
+  // 방금 누른 시선(groundAt이 맞춘 ray)이 건물에 닿기까지의 거리. 닿지 않으면 Infinity. 건물은 바닥 크기와 높이만큼의 상자로 본다.
+  function sightTo(item) {
+    const { size, tall } = item.kind ? shapeOf(item) : item; // 산에 있는 절이나 산장은 크기가 바로 적혀 있다.
+    const { origin, direction: aimed } = ray.ray;
+    foot.copy(item.up).multiplyScalar(heightAt(item.up));
+    flatten(push.copy(item.way), item.up);
+    let [near, far] = [0, Infinity];
+    [[axis.crossVectors(item.up, push), -size * 0.8, size * 0.8], [item.up, 0, tall * 0.9], [push, -size * 0.8, size * 0.8]].forEach(([line, low, high]) => {
+      const [start, slope] = [tip.subVectors(origin, foot).dot(line), aimed.dot(line) || 1e-9];
+      const [a, b] = [(low * BODY - start) / slope, (high * BODY - start) / slope];
+      [near, far] = [Math.max(near, Math.min(a, b)), Math.min(far, Math.max(a, b))];
+    });
+    return near <= far ? near : Infinity;
+  }
   const isTouch = () => window.matchMedia('(hover: none)').matches;
   // 짓는 자리의 모형을 잡았으면 손끝에서 모형 바닥까지 얼마나 떨어졌는지, 아니면 null
   function grabAt(x, y) {
@@ -2947,6 +3016,11 @@ async function init() {
     canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1) dragged = 0;
+    // 메뉴가 열려 있으면 닫기만 하고 걷지 않는다.
+    if (menuOpen()) {
+      openMenu(false);
+      dragged = 99;
+    }
     skipShow();
     if (me.plan) me.plan.grab = pointers.size === 1 ? grabAt(event.offsetX, event.offsetY) : null;
   });
@@ -2989,18 +3063,33 @@ async function init() {
     }
     // 길을 까는 동안에는 무엇을 누르든 그 자리로 걸어가기만 한다.
     const found = me.pave ? null : nodeAt(event.offsetX, event.offsetY);
-    const mine = !me.pave && !riding() && cam.away < LIFE.reach && homes.list.find((item) => item.mine && item.built === 1 && farFrom(item) < LIFE.touch && hits(item.up, shapeOf(item).tall, shapeOf(item).size * 0.7, event.offsetX, event.offsetY, 0));
-    // 건물 뒤에 가려진 동물이나 나무는 누르지 않은 것으로 친다.
     const eyeTo = (spot) => foot.copy(spot).multiplyScalar(heightAt(spot) || RADIUS).distanceTo(camera.position);
-    const node = found && mine && eyeTo(mine.up) < eyeTo(found.up) ? null : found;
-    const up = node ? node.up : groundAt(event.offsetX, event.offsetY);
-    if (!up || me.hop) return;
-    if (mine && !node) {
+    // 내가 지은 건물. 겹쳐 보이면 앞에 있는 것을 누른 것으로 친다.
+    const under = groundAt(event.offsetX, event.offsetY);
+    const wall = under ? eyeTo(under) + 0.5 * BODY : Infinity; // 언덕 뒤에 가려진 건물은 누르지 않은 것으로 친다.
+    const seen = (list) => list.filter((item) => farFrom(item) < LIFE.reach).map((item) => ({ item, far: sightTo(item) })).filter(({ far }) => far < wall).sort((a, b) => a.far - b.far)[0]?.item;
+    const mine = me.pave || riding() || cam.away > LIFE.reach ? undefined : seen(homes.list.filter((item) => item.mine && item.built === 1));
+    // 산에 있는 절이나 산장
+    const sight = mine || me.pave || cam.away > LIFE.reach ? undefined : seen(mountains.peaks.flatMap(({ k, sights }) => (k && sights) || []));
+    // 건물 뒤에 가려진 동물이나 나무는 누르지 않은 것으로 친다.
+    const wallAt = mine || sight;
+    const node = found && wallAt && eyeTo(wallAt.up) < eyeTo(found.up) ? null : found;
+    if (me.hop) return;
+    if (mine && !node && farFrom(mine) < HOME_SIZE[mine.kind].size * BODY + LIFE.open) {
       openBuilding(mine);
       return;
     }
-    const relic = !node && !me.pave && cam.away < LIFE.reach && relics.find((item) => hits(item.up, shapeOf(item).tall, shapeOf(item).size * 0.7, event.offsetX, event.offsetY, 0));
+    // 멀리 있는 건물을 누르면 창을 띄우지 않고 그 앞으로 걸어간다.
+    const stand = mine ? shapeOf(mine).stand || [0, HOME_SIZE[mine.kind].size + 0.5] : sight?.stand;
+    const front = stand && !node ? spotBy(new THREE.Vector3(), wallAt, stand) : null;
+    const up = node ? node.up : (front && heightAt(front) && front) || under;
+    if (!up) return;
+    const relic = !node && !me.pave && cam.away < LIFE.reach && seen(relics);
     if (relic) tellRelic(relic);
+    if (sight && !node && !relic && (sight.say !== shown.sight || clock - shown.told > 12)) {
+      tell(sight.say);
+      shown.sight = sight.say;
+    }
     if (me.work?.node === node && node) return;
     stopWork();
     stopCraft();
@@ -3038,8 +3127,7 @@ async function init() {
       stopPlan();
       talk.close();
       pack.close();
-      openMine(false);
-      openTodos(false);
+      openMenu(false);
       return;
     }
     if (event.code === 'KeyE') {

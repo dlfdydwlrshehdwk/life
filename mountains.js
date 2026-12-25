@@ -322,24 +322,67 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
 
   // 산에 두는 것들을 비탈 위에 세워 한 덩어리로 굽는다.
   const [pose, turned] = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const CORNERS = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b]));
+  // 비탈에 세울 것의 돌 축대와 계단. highAt(a, b): 건물에서 본 그 자리의 땅 높이. 돌려주는 것은 건물을 얼마나 들어 올리는지
+  function footing(kit, [w, d, color = '#9a948a'], highAt, level, stairs) {
+    const at = (a, b) => (highAt(a, b) - level) / BODY;
+    const under = CORNERS.map(([a, b]) => at(a * w, b * d));
+    const low = Math.min(...under);
+    const lift = Math.min(Math.max(...under), low + 0.8); // 아주 가파른 데서는 뒤쪽이 비탈에 조금 묻힌다.
+    if (lift - low < 0.16) return lift;
+    kit.box(w * 2 + 0.24, lift - low + 0.3, d * 2 + 0.24, 0, low - lift - 0.3, 0, color);
+    // 몇 단이면 땅에 닿는 데만 계단을 낸다.
+    const steps = Array.from({ length: 6 }, (_, i) => ({ z: d + 0.23 + i * 0.22, top: -0.16 * (i + 1), ground: at(0, d + 0.23 + i * 0.22) - lift }));
+    const end = steps.findIndex(({ top, ground }) => ground > top - 0.02);
+    if (stairs && end > 0) steps.slice(0, end).forEach(({ z, top, ground }, i) => kit.box(0.5, top - ground + 0.3, 0.24, 0, ground - 0.3, z, i % 2 ? '#b3ada1' : '#a7a195'));
+    return lift;
+  }
   function furnish(m) {
     const { props, ponds = [] } = m.look;
     const lakes = ponds.filter(([, , , level]) => level && m.k === 1);
+    m.seats = []; // 평평한 자리를 찾아 옮긴 것들 [적어둔 자리 x, z, 옮긴 자리 x, z]
     m.busy = []; // 산에 둔 것들의 자리. 여기에는 나무가 없다.
+    m.sights = []; // 누르면 무엇인지 말해주는 것들 { up, way 앞쪽, say, size 반너비, tall 키, stand 앞에 서는 자리 }
     m.paths = []; // 산길이 지나는 자리들 { up, far 산길로 치는 거리(지구 반지름이 1) }
     if (!props && !lakes.length) return null;
     const parts = [];
+    const topOf = (x, z) => heightAt(toward(m, x, z, beside));
+    // 둘레에서 가장 평평한 자리. 다른 것이나 산길과 겹치지 않고 바다에 걸리지 않는 곳만 본다.
+    function seat(x, z, [w, d], near, around) {
+      let best = [Infinity, x, z];
+      for (let i = 0; i < 40; i += 1) {
+        const far = near * Math.sqrt(i / 39);
+        const [px, pz] = [x + Math.cos(i * 2.4) * far, z + Math.sin(i * 2.4) * far];
+        const highs = CORNERS.map(([a, b]) => around(px, pz)(a * (w + 0.2), b * (d + 0.3)));
+        if (highs.some((high) => !high)) continue;
+        toward(m, px, pz, spot);
+        const room = Math.max(w, d);
+        if (i && (m.busy.some((place) => place.distanceTo(spot) * SPAN < room + 0.9) || m.paths.some((place) => place.up.distanceTo(spot) * SPAN < room + 0.3))) continue;
+        const score = (Math.max(...highs) - Math.min(...highs)) / BODY + far * 0.12;
+        if (score < best[0]) best = [score, px, pz];
+      }
+      return best.slice(1);
+    }
     const topAt = (x, z) => heightAt(toward(m, x * m.k, z * m.k, spot));
     const set = {
       highAt: (x, z) => (topAt(x, z) - landAt(spot)) / BODY,
-      put(x, z, turn, make) {
+      // base: [반너비, 반깊이, 돌 색]을 주면 비탈에 파묻히지 않게 돌 축대를 쌓아 그 위에 세우고, 앞에 계단을 낸다.
+      // say: 눌렀을 때 하는 말, tall: 키(누르는 크기), wide: 반너비(누르는 크기)
+      // stairs: 앞에 계단을 낼지, near: 이만큼까지는 평평한 자리를 찾아 옮긴다(사람 키의 몇 배).
+      put(x, z, turn, make, { base, say, tall = 1.6, wide = base ? base[0] : 0.7, near = 2.6, stairs = true } = {}) {
         const kit = landmarkKit(THREE);
-        make(kit);
-        const high = topAt(x, z);
-        if (!high) return;
+        const around = (px, pz) => (a, b) => topOf(px + a * Math.cos(turn) + b * Math.sin(turn), pz - a * Math.sin(turn) + b * Math.cos(turn));
+        const [px, pz] = base ? seat(x * m.k, z * m.k, base, near, around) : [x * m.k, z * m.k];
+        if (base) m.seats.push([x, z, px, pz]);
+        const level = heightAt(toward(m, px, pz, spot));
+        if (!level) return;
         const up = spot.clone();
+        const lift = base ? footing(kit, base, (a, b) => around(px, pz)(a, b) || level, level, stairs) : 0;
+        make(kit);
+        const high = level + lift * BODY;
         m.busy.push(up.clone());
         const right = m.side.clone().addScaledVector(up, -m.side.dot(up)).normalize();
+        if (say) m.sights.push({ up: up.clone(), way: right.clone().cross(up).applyAxisAngle(up, turn), say, size: wide, tall: tall + lift, stand: base && stairs ? [0, base[1] + 0.8] : null });
         pose.makeBasis(right, up, right.clone().cross(up)).multiply(turned.makeRotationY(turn)).scale(new THREE.Vector3(BODY, BODY, BODY)).setPosition(up.multiplyScalar(high));
         kit.parts.forEach((part) => parts.push(part.applyMatrix4(pose)));
       },
@@ -413,16 +456,52 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   // 산에 둔 큰 것을 뚫고 지나가지 않게 막는다.
   function block(m) {
     m.blocks?.forEach(nature.unblock);
-    m.blocks = m.k ? (m.look.solids || []).map(([x, z, size]) => nature.block(toward(m, x * m.k, z * m.k), size * BODY)) : [];
+    m.blocks = m.k ? (m.look.solids || []).map(([x, z, size]) => {
+      const [, , px, pz] = m.seats.find((seat) => seat[0] === x && seat[1] === z) || [x, z, x * m.k, z * m.k];
+      return nature.block(toward(m, px, pz), size * BODY);
+    }) : [];
   }
   const always = []; // 마을처럼 언제나 비워둘 곳
   let kept = []; // 지금 인생의 건물과 유적
+  let news = 0; // 산의 크기가 바뀐 횟수
+  // 비워둘 곳에 산비탈이 솟아 있는지
+  function touches(m, { up, far }) {
+    const [a, b] = [new THREE.Vector3().subVectors(m.up, up).addScaledVector(up, -m.up.dot(up)).normalize(), new THREE.Vector3()];
+    b.crossVectors(up, a);
+    const reach = far / radius - 0.25 / SPAN;
+    const high = (x, z) => surfaceOf(m, spot.copy(up).addScaledVector(a, x * reach).addScaledVector(b, z * reach).normalize()) - landAt(spot);
+    if (high(0, 0) > 0.4 * BODY) return true;
+    for (let i = 0; i < 12; i += 1) if ([0.5, 1].some((k) => high(Math.cos(i * 0.5236) * k, Math.sin(i * 0.5236) * k) > 0.4 * BODY)) return true;
+    return false;
+  }
+  // 둘레의 산기슭들: { away 산에서 멀어지는 쪽, room 산기슭까지의 거리(사람 키의 몇 배) }. 멀리서 크게 그린 건물이 산에 파묻히지 않게 비켜 세울 때 쓴다.
+  function hillsBy(up, within) {
+    return all.filter((m) => m.k && up.distanceTo(m.up) * SPAN < m.far + within).map((m) => {
+      const away = new THREE.Vector3().subVectors(up, m.up);
+      const turn = ((Math.atan2(away.dot(m.south), away.dot(m.side)) / TURN + 1) % 1) * m.spokes;
+      const room = away.length() * SPAN - reachAt(m, turn) * 0.94;
+      return { away: away.addScaledVector(up, -away.dot(up)).normalize(), room: Math.max(room, 0) };
+    }).filter(({ room }) => room < within);
+  }
   // 비워둘 곳(list: [{ up, far 반지름(지구 단위) }])에 걸리는 산은 그만큼 작게 세운다.
   function fit(list = kept) {
     kept = list;
-    const keep = [...always, ...kept];
+    const was = new Map(all.map((m) => [m, m.tops ? m.k : null]));
+    const setUp = (m, k) => {
+      if (m.k === k && m.tops) return;
+      if (!m.reach) measure(m);
+      m.k = k;
+      if (k) raise(m);
+    };
+    const roomBy = (m, list) => list.reduce((least, { up, far }) => Math.min(least, (up.distanceTo(m.up) * radius - far) / BODY / m.wide), 1);
     const sizeOf = (m) => {
-      const k = keep.reduce((least, { up, far }) => Math.min(least, (up.distanceTo(m.up) * radius - far) / BODY / m.wide), 1);
+      let k = roomBy(m, always);
+      const close = kept.filter((place) => roomBy(m, [place]) < k);
+      // 건물 곁의 산은 정말 닿는지 세워 보고, 닿을 때만 줄인다. 산기슭에 새로 지은 건물 때문에 산이 작아지지 않는다.
+      if (close.length && k >= MOUNTAIN_LOOK.least) {
+        setUp(m, k);
+        k = Math.min(k, roomBy(m, close.filter((place) => touches(m, place))));
+      }
       return k < MOUNTAIN_LOOK.least ? 0 : k;
     };
     const sizes = new Map(peaks.map((m) => [m, sizeOf(m)]));
@@ -430,13 +509,10 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
       const inside = peaks.some((peak) => sizes.get(peak) && peak.up.distanceTo(m.up) * SPAN < peak.wide * sizes.get(peak) * MOUNTAIN_LOOK.hidden);
       sizes.set(m, inside || !landAt(m.up) ? 0 : sizeOf(m));
     });
-    const changed = all.filter((m) => m.k !== sizes.get(m) || !m.tops);
+    all.forEach((m) => setUp(m, sizes.get(m)));
+    const changed = all.filter((m) => was.get(m) !== m.k);
     if (!changed.length) return;
-    changed.forEach((m) => {
-      if (!m.reach) measure(m);
-      m.k = sizes.get(m);
-      if (m.k) raise(m);
-    });
+    news += 1;
     register();
     groups.filter(({ list: some }) => some.some((m) => changed.includes(m))).forEach(draw);
     if (!nature) return;
@@ -511,7 +587,8 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
 
   fit([]);
   return {
-    peaks, heightAt, at, steepAt, onTrail, gentle, barren, groves, fit, flags, spots,
+    peaks, heightAt, at, steepAt, onTrail, gentle, barren, groves, fit, flags, spots, hillsBy,
+    news: () => news,
     // 언제나 비워둘 곳을 더한다.
     spare(up, far) {
       always.push({ up, far });

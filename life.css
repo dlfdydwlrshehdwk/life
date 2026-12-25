@@ -95,12 +95,20 @@ canvas:focus-visible { outline: none; }
 .todo li b { font-size: 15px; }
 .todo li span { display: block; color: var(--sub); font-size: 13px; line-height: 1.4; }
 
+/* PC에서는 나이와 할 일이 왼쪽 위에 늘 보이고, 폰에서는 톱니바퀴를 눌러야 나온다(맨 아래의 작은 화면 규칙). */
+.menu { display: contents; }
+.gear { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.gear svg { width: 26px; }
+.gear i { position: absolute; top: 7px; right: 7px; width: 11px; height: 11px; border: 2px solid #1b202b; border-radius: 50%; background: var(--sun); }
+.gear[aria-expanded="true"] { background: rgb(18 22 31 / .95); color: var(--sun); }
+
 .again { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
 .again button { padding: 6px 14px; font-size: 15px; }
 .again button:hover { border-color: #fff; }
 
 /* 아래 줄: 가진 것과 할 일 */
-.bag { position: absolute; bottom: 16px; left: 50%; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); }
+.bag { position: absolute; bottom: 16px; left: 50%; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); pointer-events: none; }
+.bag button, .bar { pointer-events: auto; } /* 단추 사이의 빈 곳은 지구를 누른 것이 된다. */
 .bar { max-width: calc(100vw - 32px); display: flex; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .bar ul { display: flex; gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .bar li { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 62px; padding: 5px 4px 3px; font-size: 13px; white-space: nowrap; }
@@ -336,19 +344,6 @@ dialog button:disabled { opacity: .45; }
   .title p { margin: 8px 0 20px; font-size: 16px; }
   .title .main { margin-bottom: 18px; }
   dialog button { padding: 8px 12px; white-space: nowrap; }
-  .corner { gap: 6px; width: 190px; }
-  .age > button { padding: 10px 13px; }
-  .age > button > svg { top: 15px; right: 10px; }
-  .todo > button { padding: 8px 13px 9px; }
-  .todo > button > svg { top: 8px; }
-  .todo-label { display: none; }
-  .todo b { padding-right: 18px; font-size: 16px; }
-  .todo .needs { font-size: 14px; }
-  #todoText { font-size: 13px; line-height: 1.4; }
-  /* 아래 판이 올라오면 할 일은 잠시 접는다. */
-  #hud:has(.pack:not([hidden])) .todo { display: none; }
-  .mine { margin: 0 13px; font-size: 14px; }
-  .age b { font-size: 21px; }
   .film-text { bottom: 190px; width: calc(100% - 32px); white-space: normal; font-size: 21px; }
   .ending::before { inset: -90px -24px -32px; background: linear-gradient(transparent, #0b1230 100px); opacity: .9; }
   .ending h1 { font-size: 36px; }
@@ -360,9 +355,29 @@ dialog button:disabled { opacity: .45; }
   .bar { max-width: calc(100vw - 16px); }
   .bar li { min-width: 52px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
-  .hint { top: 250px; font-size: 15px; width: max-content; }
-  #hud:has(.pack:not([hidden])) ~ .hint, #hud[hidden] ~ .hint { top: 124px; }
-  #hud:has(.corner [aria-expanded="true"]) ~ .hint { top: 500px; }
+}
+
+/* 작은 화면(폰을 세우거나 눕혔을 때): 지구를 누를 자리가 넓게, 메뉴는 톱니바퀴 하나로 모은다. life.js의 narrow와 같은 조건이다. */
+@media (max-width: 700px), (max-height: 500px) {
+  .gear { display: grid; }
+  .menu { display: none; }
+  .menu.up { position: absolute; z-index: 1; top: 68px; right: 12px; display: block; width: min(330px, 100% - 24px); max-height: calc(100% - 210px); padding: 4px 0 14px; border: 1px solid var(--line); border-radius: 14px; background: rgb(18 22 31 / .95); overflow-y: auto; overscroll-behavior: contain; }
+  #hud:has(.pack:not([hidden])) .menu { display: none; }
+  .menu .corner, .menu .again { position: static; width: auto; }
+  .menu .corner { gap: 0; }
+  .menu .age { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+  .menu .todo.done { background: var(--sun); }
+  .menu .todo ul { gap: 6px; padding: 0 12px 14px; }
+  .menu .again { padding: 14px 12px 0; }
+  .menu .again button { width: 100%; }
+  /* 안내 글은 톱니바퀴 왼쪽의 맨 위에 뜬다. */
+  .hint { top: 14px; right: 72px; left: 12px; width: max-content; max-width: calc(100% - 84px); margin: 0 auto; font-size: 15px; transform: none; }
+  #hud:has(.menu.up) ~ .hint { visibility: hidden; }
+}
+@media (max-height: 500px) {
+  .menu.up { max-height: calc(100% - 80px); }
+  .pack { top: 12px; right: 72px; max-height: calc(100% - 24px); }
+  #hud:has(.pack:not([hidden])) ~ .hint { right: 448px; max-width: calc(100% - 460px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

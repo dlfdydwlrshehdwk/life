@@ -216,7 +216,7 @@ function shadeWorld(material, uniforms, kind) {
         ${SEASON_CHUNK}
         ${ground || mountain ? GRAIN_CHUNK : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${(ground && 'if (uAfloat > 0.0) {') || (road && 'if (false) {') || '{'}
+        ${(ground && 'if (uAfloat > 0.0) {') || ((road || mountain) && 'if (false) {') || '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
         float hole = mix(1.0, 2.6, uAfloat);
         // 카메라와 사람 사이를 가리는 것은 방충망처럼 성기게 비운다.

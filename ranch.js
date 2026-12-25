@@ -176,7 +176,7 @@ const YARD = { wide: 1.86, from: -0.5, to: 1.48, corner: 2.85 };
 const HIDES = [0.3, 0.4, 0.5].flatMap((y) => [[0.8, y, 2.02], [1.28, y, 2.02]]);
 const STALLS = [-1.04, 0, 1.04].map((x) => [x, -0.56, 0]);
 Object.assign(HOME_SIZE, {
-  ranch: { size: 2.9, tall: 2.5, rank: 1, stand: [0, 3.12], craft: [-1.02, 1.98], post: [-1.02, 2.76], pile: HIDES },
+  ranch: { size: 2.9, tall: 2.5, rank: 1, slim: 0.9, stand: [0, 3.12], craft: [-1.02, 1.98], post: [-1.02, 2.76], pile: HIDES },
   farm: { tall: 3, stand: [0, 3.12], craft: [-1.02, 1.98], post: [-1.02, 2.76], pile: HIDES },
   stable: { size: 2.25, tall: 2.7, rank: 1, stand: [0, 2.46], stalls: STALLS },
   stud: { tall: 3.6, stand: [0, 2.46], stalls: [[0, 0.62, 0], [-1.04, 0.62, 0], [1.04, 0.62, 0], [0, -0.62, Math.PI], [-1.04, -0.62, Math.PI], [1.04, -0.62, Math.PI]] },

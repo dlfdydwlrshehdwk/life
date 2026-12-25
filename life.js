@@ -159,7 +159,8 @@ async function init() {
   // heading과 best: 지금 가는 goal과 거기에 가장 가까웠던 거리, fresh: 막 만들어서 먼저 타게 할 탈것('boat'나 'sky')
   // flying: 날고 있는지, air: 지구 중심에서 바구니까지, drift: 날아가는 속도, landing: 내려앉는 중 { up 자리, goal 내린 다음 갈 곳 }, landSpot: 지금 내릴 수 있는 자리
   // mounted: 말을 타고 있는지, brisk: 길 위라서 빨라진 정도(1이면 그대로)
-  // pave: 길을 까는 중 { road 지금 깔고 있는 길, last 마지막으로 깐 자리, laid 이번에 깐 길들, used 이번에 쓴 돌, half 돌 하나로 한 토막 더 깔 수 있는지 }
+  // pave: 길을 까는 중 { road 지금 깔고 있는 길, last 마지막으로 깐 자리, laid 이번에 깐 길들, used 이번에 쓴 돌, half 돌 하나로 한 토막 더 깔 수 있는지 }, 걷어내는 중이면 { lift: true, got 이번에 돌려받은 돌 }
+  // odd: 걷어낸 토막이 홀수인지. 두 토막에 돌 하나를 돌려받는다.
   // plan: 지을 자리를 고르는 중 { id, kind, turn, up, way, why 못 짓는 까닭 }
   const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null, mounted: false, brisk: 1, pave: null };
   // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
@@ -222,6 +223,8 @@ async function init() {
       save();
     },
     make: (id) => ((RECIPES[id].lay && startPave()) || (['tool', 'ride'].includes(RECIPES[id].group) ? startCraft : startPlan)(id)),
+    lift: startLift,
+    whyLift,
     note: noteFor,
     drop(item, n, from) {
       store.drop(item, n, from);
@@ -440,7 +443,7 @@ async function init() {
       // 길은 이웃 집에서 일터까지 까는 데 드는 돌을 어림한다.
       const needs = Object.entries(wish === 'road' ? { stone: Math.max(Math.ceil((house.up.distanceTo(work.up) * RADIUS) / ROAD.step * ROAD.stone) - 1, 2) } : RECIPES[wish].needs).map(needOf);
       const lack = needs.find(({ have, n }) => have < n);
-      const paving = wish === 'road' && me.pave;
+      const paving = wish === 'road' && me.pave && !me.pave.lift;
       if (lack && !paving) return { needs, ...whereIs(lack.item, lack.n - lack.have) };
       const far = farFrom(house) > (wish === 'well' ? TOWN.near : TOWN.garden) * 0.8;
       if (paving) return { needs, text: `${whose}에서 ${RECIPES[work.kind].name}까지 걸어요`, at: farFrom(house) < 5 * BODY ? work.up : null };
@@ -671,7 +674,7 @@ async function init() {
     me.mounted = Boolean(old?.mounted && game.horse && !riding());
     beasts.clear();
     flatten(me.forward, me.up);
-    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, show: null, plan: null, pave: null, brisk: 1, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, fresh: '' });
+    Object.assign(me, { goal: null, work: null, target: null, hop: null, craft: null, show: null, plan: null, pave: null, odd: false, brisk: 1, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, fresh: '' });
     me.drift.set(0, 0, 0);
     me.air = me.flying ? airOver(me.up) : 0;
     fleet.clear();
@@ -1555,7 +1558,7 @@ async function init() {
     });
     if (why) return why;
     if (villages.list.some(({ folk }) => folk.up.distanceTo(up) * RADIUS < (size + 1) * BODY)) return '마을 사람이 다니는 자리예요';
-    if (roads.near(up, (size + 0.2) * BODY + ROAD.wide)) return '길이 지나가는 자리예요';
+    if (roads.near(up, (size + 0.2) * BODY + ROAD.wide)) return '길이 지나가는 자리예요. 먼저 걷어내요';
     if (game.sky && game.sky.up.distanceTo(up) * RADIUS < (size + 1) * BODY) return '열기구가 있는 자리예요';
     const home = countryAt(up);
     return RECIPES[id].group === 'home' && housesIn(home) >= slotsOf(home) ? `${home || '이 땅'}에는 집을 더 지을 수 없어요` : '';
@@ -1618,7 +1621,7 @@ async function init() {
     me.craft = { id, time: 0, beat: 0, up: up.clone(), item };
   }
 
-  /* 길 깔기. 걸어가는 대로 깔리고, 한 걸음(ROAD.step)이 한 토막이다. 모양과 이어짐은 roads.js에 있다. */
+  /* 길 깔기와 걷어내기. 걸어가는 대로 깔리고 걷힌다. 한 걸음(ROAD.step)이 한 토막이다. 모양과 이어짐은 roads.js에 있다. */
   function startPave() {
     if (!pack.enough('road') || whyNot('road')) return true;
     stopWork();
@@ -1629,11 +1632,57 @@ async function init() {
     tell('걸어가는 대로 길이 깔려요. 집과 일터를 이어보세요');
     return true;
   }
+  // 걷어낼 수 없는 까닭. 깐 길이 없으면 null, 걷어낼 수 있으면 ''
+  function whyLift() {
+    if (!roads.list.length) return null;
+    return whyNot('road') || (roads.near(me.up, 40 * BODY) ? '' : '가까이에 깐 길이 없어요');
+  }
+  function startLift() {
+    if (whyLift() !== '') return;
+    stopWork();
+    stopPlan();
+    me.goal = null;
+    me.pave = { lift: true, got: 0 };
+    pack.close();
+    tell('길 위를 걸으면 길이 걷히고 돌을 돌려받아요');
+  }
   function stopPave() {
     if (!me.pave) return;
-    const { laid } = me.pave;
+    const { lift, laid, got } = me.pave;
     me.pave = null;
-    if (laid.length) save();
+    if (got) tell(`길을 걷어내고 돌 ${got}개를 돌려받았어요`);
+    if (lift || laid.length) save();
+  }
+  // 걷어낸 토막만큼 돌을 돌려받는다. 넣을 자리가 없으면 false
+  function regain(pieces) {
+    const n = Math.floor((pieces + (me.odd ? 0 : 1)) * ROAD.stone);
+    if (n > store.free('stone')) {
+      tell('돌을 넣을 자리가 없어서 더 걷어낼 수 없어요');
+      return false;
+    }
+    if (n) {
+      store.put('stone', n);
+      pop(`돌 +${n}`, me.up);
+      showBag();
+    }
+    me.odd = me.odd !== (pieces % 2 > 0);
+    me.pave.got += n;
+    return true;
+  }
+  // 다 걷어낸 길은 기록에서도 지운다.
+  const forget = (gone) => { game.log = game.log.filter(({ k, no }) => k !== 'road' || !gone.includes(no) || roads.list.some((road) => road.no === no)); };
+  // 밟고 지나간 토막을 걷어낸다.
+  function unpave() {
+    const piece = roads.pieceAt(me.up, ROAD.lift);
+    if (!piece) return;
+    if (!regain(1)) {
+      me.pave.got = 0; // 방금 한 말을 덮지 않게
+      stopPave();
+      return;
+    }
+    roads.cut(piece.road, piece.i);
+    forget([piece.road.no]);
+    if (!roads.list.length) stopPave();
   }
   // 한 토막 깐다. 돌이 없으면 false
   function lay(at) {
@@ -1656,11 +1705,16 @@ async function init() {
     if (job.road.points.length > ROAD.most) job.road = null;
     return true;
   }
-  function pave() {
+  // moved: 이번에 걸은 거리
+  function pave(moved) {
     const { pave: job } = me;
     if (!job || me.hop) return;
     if (riding() || me.craft || talk.at() || !$('pack').hidden) {
       stopPave();
+      return;
+    }
+    if (job.lift) {
+      if (moved) unpave();
       return;
     }
     if (me.up.distanceTo(job.last) * RADIUS < ROAD.step) return;
@@ -1676,25 +1730,36 @@ async function init() {
     tell('돌이 떨어져서 여기까지 깔았어요');
     stopPave();
   }
-  // 이번에 깐 길은 돌을 모두, 예전 길은 절반을 돌려받고 걷어낸다.
-  const oldRoad = () => (me.pave && !me.pave.laid.length ? roads.near(me.up, ROAD.on)?.road : null);
-  function liftRoad() {
+  // 까는 중에 옆에 나오는 단추. 방금 깐 것이 있으면 되돌리고, 없으면 걷어내기로 바꾼다. 걷어내는 중에는 밟고 선 길을 통째로 걷어낸다.
+  const roadHere = () => roads.pieceAt(me.up, ROAD.on)?.road;
+  const LIFTS = {
+    undo: { text: '깐 길 되돌리기', run: undoPave },
+    turn: { text: '길 걷어내기', run: startLift },
+    whole: { text: '통째로 걷어내기', run: liftWhole },
+  };
+  const liftNow = () => (me.pave?.lift && roadHere() && 'whole') || (me.pave?.laid?.length && 'undo') || (me.pave && !me.pave.lift && whyLift() === '' && 'turn') || '';
+  function undoPave() {
     const { pave: job } = me;
-    if (!job) return;
-    const old = oldRoad();
-    const list = old ? [old] : job.laid;
-    if (!list.length) return;
-    store.put('stone', old ? Math.floor((old.points.length - 1) * ROAD.stone * 0.5) : job.used);
-    list.forEach(roads.remove);
-    game.log = game.log.filter(({ k, no }) => k !== 'road' || !list.some((road) => road.no === no));
+    const { laid, used } = job;
+    store.put('stone', used);
+    laid.forEach(roads.remove);
+    forget(laid.map(({ no }) => no));
     Object.assign(job, { road: null, last: (roads.near(me.up, ROAD.on)?.point || me.up).clone(), laid: [], used: 0, half: false });
-    tell(old ? '길을 걷어내고 돌을 절반 챙겼어요' : '이번에 깐 길을 되돌렸어요');
+    tell('이번에 깐 길을 되돌렸어요');
     showBag();
     save();
   }
-  $('lift').addEventListener('click', liftRoad);
+  function liftWhole() {
+    const road = roadHere();
+    if (!regain(road.points.length - 1)) return;
+    roads.remove(road);
+    forget([road.no]);
+    if (roads.list.length) save();
+    else stopPave();
+  }
+  $('lift').addEventListener('click', () => LIFTS[liftNow()]?.run());
   function showLift() {
-    const text = (me.pave?.laid.length && '깐 길 되돌리기') || (oldRoad() && '이 길 걷어내기') || '';
+    const text = LIFTS[liftNow()]?.text || '';
     if (text === shown.lift) return;
     shown.lift = text;
     $('lift').hidden = !text;
@@ -2033,7 +2098,7 @@ async function init() {
     me.target = me.plan || me.pave ? null : me.work?.node || me.goal?.node || me.landing?.goal?.node || best;
     const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
     if (me.sailing) me.shore = Boolean(shoreSpot());
-    const verb = (me.plan && (RECIPES[me.plan.id].size ? '여기에 심기' : '여기에 짓기')) || (me.pave && '그만 깔기') || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
+    const verb = (me.plan && (RECIPES[me.plan.id].size ? '여기에 심기' : '여기에 짓기')) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
     if (verb !== shown.verb) {
       shown.verb = verb;
       $('act').hidden = !verb.trim();
@@ -2624,7 +2689,7 @@ async function init() {
       growTrees();
     } else if (game.playing && !$('ask').open && !$('raze').open && cam.start > 0.6) {
       moved = move(seconds);
-      pave();
+      pave(moved);
       blow();
       hop(seconds);
       lead(seconds);

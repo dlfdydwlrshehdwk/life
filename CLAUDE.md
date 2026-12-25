@@ -64,7 +64,7 @@
 
 **소원과 마을 단계.** (화면에서는 '소원', 코드에서는 `wish`라고 부른다. '바람'은 부는 바람에만 쓴다.) 이것도 저장하지 않고 `gather()`가 1초에 네 번 지금 지어진 것을 보고 정한다: `town.wishesOf(집)`(아직 바라는 것), `town.gladBy()`(이뤄진 이웃 수), `town.hamlets()`(가까운 건물끼리 묶은 마을들 `{ items, folks, glad, stage, up }`). 그래서 예전 저장도 맞고, 허물면 바로 되돌아간다. 저장하는 것은 가장 크게 키운 단계 `game.stage`뿐이고, 처음 커졌을 때 한 번만 알리는 데 쓴다. 새로 이뤄진 것은 `grow()`에서만 `onGlad`, `onStage`로 알린다. 창고 칸은 단계에 따라 달라지니 `RECIPES`의 `keeps` 말고 `town.boxOf(창고).size`를 쓴다.
 
-**길.** `roads.list`에 `{ no, points 지나는 자리들, group }`으로 있고 `game.roads`가 아니라 저장의 `roads`에 들어간다. 이어진 길은 `group` 번호가 같다. `roads.near(자리, 거리)`가 가장 가까운 토막, `roads.linked(건물, 건물)`가 길로 이어졌는지, `roads.route(자리, 자리)`가 따라갈 자리들이다. 까는 중이면 `me.pave`이고, 이때는 누르는 것이 모두 걸어가기가 되고 `findTarget`은 아무것도 고르지 않는다. 그만둘 때는 `stopPlan`이 같이 끝낸다. 되감기에서는 `roads.reveal`로 그때까지 깐 길만 보여준다.
+**길.** `roads.list`에 `{ no, points 지나는 자리들, group }`으로 있고 `game.roads`가 아니라 저장의 `roads`에 들어간다. 이어진 길은 `group` 번호가 같다. `roads.near(자리, 거리)`가 가장 가까운 토막, `roads.linked(건물, 건물)`가 길로 이어졌는지, `roads.route(자리, 자리)`가 따라갈 자리들이다. `roads.cut(길, 몇 번째 토막)`은 토막 하나를 걷어내고, 양쪽에 남은 길은 `no`가 같은 두 길이 된다. 그래서 길 기록은 그 번호의 길이 하나도 없을 때만 지운다(`forget`). 까는 중이면 `me.pave`, 걷어내는 중이면 `me.pave.lift`도 참이다. 이때는 누르는 것이 모두 걸어가기가 되고 `findTarget`은 아무것도 고르지 않는다. 그만둘 때는 `stopPlan`이 같이 끝낸다. 되감기에서는 `roads.reveal`로 그때까지 깐 길만 보여준다.
 
 **다음 할 일.** `todos.js`에는 순서와 끝나는 조건만 있고, 모자란 재료와 얻는 곳, 화살표는 `life.js`의 `howTo`와 `whereIs`가 정한다. 끝난 일을 따로 저장하지 않고 지금 상태를 보고 그때그때 계산하므로 예전 저장도 맞는다. 저장하는 것은 골라둔 일 `game.pin`뿐이다. `me.goal`(걸어가는 자리)과 헷갈리지 않게 할 일은 `todo`라고 부른다.
 

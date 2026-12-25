@@ -1,5 +1,5 @@
 // 내가 깐 길: 모양 그리기, 길끼리 이어졌는지, 길을 따라가는 차례, 길가의 등불
-// 까는 조작(돌 쓰기, 되돌리기)은 life.js의 '길 깔기'에 있다.
+// 깔고 걷어내는 조작(돌 쓰기, 돌려받기)은 life.js의 '길 깔기'에 있다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const ROAD = {
@@ -8,6 +8,7 @@ const ROAD = {
   wide: 0.56 * BODY, // 길 가운데에서 가장자리까지
   on: 0.85 * BODY, // 길 가운데에서 이만큼 안이면 길 위로 친다.
   join: 1.3 * BODY, // 두 길이 이만큼 가까우면 이어진 것으로 친다.
+  lift: 0.65 * BODY, // 걷어낼 때 이만큼 안을 지나간 토막이 걷힌다.
   touch: 2.6 * BODY, // 건물 벽에서 이만큼 안을 지나면 그 건물까지 이어진 것으로 친다.
   most: 40, // 길 하나의 토막 수. 더 길어지면 새 길로 이어 붙인다.
   walk: 1.5, // 길 위에서 걸으면 몇 배 빠른지
@@ -26,7 +27,7 @@ function lampModel(kit) {
   kit.box(0.16, 0.025, 0.16, 0, 1.045, 0.27, '#3f3129');
 }
 
-// 돌려주는 것: { list 길들 { no, points 지나는 자리들, group 이어진 길끼리 같은 번호 }, add, extend, remove, clear, near, linked, route, light, reveal, update }
+// 돌려주는 것: { list 길들 { no, points 지나는 자리들, from 걷어내고 남은 길이면 앞에서 없어진 토막 수, group 이어진 길끼리 같은 번호 }, add, extend, remove, cut, clear, near, pieceAt, linked, route, light, reveal, update }
 function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), uniforms, 'road');
   const list = [];
@@ -44,7 +45,7 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     const many = (points.length - 1) * 2;
     return Array.from({ length: many + 1 }, (_, i) => curve.getPoint(i / many).normalize());
   }
-  function shapeOf({ no, points }) {
+  function shapeOf({ no, points, from = 0 }) {
     const middle = middleOf(points);
     const lift = (0.035 + 0.011 * (no % 4)) * BODY; // 겹치는 길끼리 얼룩지지 않게 높이를 조금씩 달리한다.
     const rows = middle.map((at, j) => {
@@ -52,7 +53,7 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
       side.crossVectors(at, along).normalize();
       const level = heightAt(at) || RADIUS;
       return LANES.map((lane, i) => {
-        const wild = scatter(no * 7.3 + j * 3.1 + i * 1.7) - 0.5;
+        const wild = scatter(no * 7.3 + (j + from * 2) * 3.1 + i * 1.7) - 0.5;
         const out = (lane + wild * (Math.abs(lane) === 1 ? 0.3 : 0.12)) * ROAD.wide;
         up.copy(at).addScaledVector(side, out / RADIUS).addScaledVector(along.clone().normalize(), ((wild * 0.24 * BODY) / RADIUS) * (Math.abs(lane) === 1 ? 0 : 1)).normalize();
         return { at: up.clone().multiplyScalar((heightAt(up) || level) + lift), across: side.clone().multiplyScalar(lane * ROAD.wide).addScaledVector(at, 0.14 * BODY) };
@@ -65,7 +66,7 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
       for (let i = 0; i < LANES.length - 1; i += 1) {
         const [a, b, c, d] = [rows[j][i], rows[j][i + 1], rows[j + 1][i], rows[j + 1][i + 1]];
         const rim = i === 0 || i === LANES.length - 2;
-        const seed = scatter(no * 3.7 + j * 1.9 + i * 5.3);
+        const seed = scatter(no * 3.7 + (j + from * 2) * 1.9 + i * 5.3);
         const tint = rim ? RIM[Math.floor(seed * RIM.length)] : SLABS[Math.floor(seed * SLABS.length)];
         edge.subVectors(c.at, b.at).cross(spot.subVectors(d.at, a.at)).normalize();
         if (edge.dot(a.at) < 0) edge.negate();
@@ -134,6 +135,37 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     });
     return best;
   }
+  // at에서 far 안을 지나는 가장 가까운 토막 { road, i }. points의 i번째와 그다음 자리 사이가 한 토막이다.
+  function pieceAt(at, far) {
+    let best = null;
+    let least = squared(far);
+    list.forEach((road) => {
+      for (let i = 0; i < road.points.length - 1; i += 1) {
+        along.subVectors(road.points[i + 1], road.points[i]);
+        const k = clamp01(spot.subVectors(at, road.points[i]).dot(along) / (along.lengthSq() || 1));
+        const distance = spot.copy(road.points[i]).addScaledVector(along, k).distanceToSquared(at);
+        if (distance < least) [best, least] = [{ road, i }, distance];
+      }
+    });
+    return best;
+  }
+  // points: 지나는 자리들(둘 이상)
+  function add({ no, points, from = 0 }) {
+    const road = { no, points, from, mates: new Set(), group: 0, mesh: null };
+    join(road, points);
+    list.push(road);
+    draw(road);
+    regroup();
+    return road;
+  }
+  function remove(road) {
+    list.splice(list.indexOf(road), 1);
+    road.mates.forEach((mate) => mate.mates.delete(road));
+    scene.remove(road.mesh);
+    road.mesh.geometry.dispose();
+    regroup();
+  }
+
   // 그 건물에 닿는 길의 묶음 번호들. 길이 바뀔 때만 다시 센다.
   const touching = new WeakMap();
   function groupsBy(place) {
@@ -224,27 +256,20 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
 
   return {
     list,
-    // points: 지나는 자리들(둘 이상)
-    add({ no, points }) {
-      const road = { no, points, mates: new Set(), group: 0, mesh: null };
-      join(road, points);
-      list.push(road);
-      draw(road);
-      regroup();
-      return road;
-    },
+    add,
     extend(road, at) {
       road.points.push(at);
       join(road, [at]);
       draw(road);
       regroup();
     },
-    remove(road) {
-      list.splice(list.indexOf(road), 1);
-      road.mates.forEach((mate) => mate.mates.delete(road));
-      scene.remove(road.mesh);
-      road.mesh.geometry.dispose();
-      regroup();
+    remove,
+    // i번째 토막을 걷어낸다. 양쪽에 남은 길은 번호가 같은 두 길이 된다.
+    cut(road, i) {
+      const { no, points, from } = road;
+      remove(road);
+      if (i > 0) add({ no, points: points.slice(0, i + 1), from });
+      if (i < points.length - 2) add({ no, points: points.slice(i + 1), from: from + i + 1 });
     },
     clear() {
       list.forEach(({ mesh }) => {
@@ -255,6 +280,7 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature }) {
       regroup();
     },
     near,
+    pieceAt,
     // 두 건물이 길로 이어졌는지
     linked(a, b) {
       const groups = groupsBy(b);

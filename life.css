@@ -168,7 +168,9 @@ canvas:focus-visible { outline: none; }
 .needs svg { width: 18px; height: 18px; }
 .needs .short { color: #ffab91; }
 .recipes li > button { grid-column: 2; padding: 6px 14px; border: 0; border-radius: 9px; font-size: 15px; }
-.recipes li > button:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
+.recipes li > button:disabled, .recipes li > button + button:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
+.recipes li > button + button { margin-top: 6px; background: rgb(255 255 255 / .16); color: var(--ink); }
+@media (hover: hover) { .recipes li > button + button:not(:disabled):hover { background: rgb(255 255 255 / .28); } }
 .recipes .steps { margin-top: 2px; color: var(--sub); font-size: 13px; }
 .steps:empty, #talkShip:empty { display: none; }
 #talkPlan:has(+ #talkShip:not(:empty)) { margin-bottom: 0; }

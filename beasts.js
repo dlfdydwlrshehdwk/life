@@ -303,7 +303,7 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
   // up에서 way 쪽으로 far만큼 간 자리
   const ahead = (out, up, way, angle, far) => out.copy(way).applyAxisAngle(up, angle).multiplyScalar(Math.sin(far / RADIUS)).addScaledVector(up, Math.cos(far / RADIUS)).normalize();
   const open = (up, room) => {
-    if (!heightAt(up)) return false;
+    if (!heightAt(up) || !nature.gentle(up)) return false;
     let free = true;
     nature.around(up, NATURE_LOOK.mountain * 1.3, (node, distance) => { free &&= distance > girth(node) + room * BODY; });
     return free;

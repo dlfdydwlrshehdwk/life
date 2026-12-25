@@ -93,7 +93,7 @@ function requestOf(id, done) {
 /* ---------- 마을을 땅에 놓기 ---------- */
 
 // 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }], show(부탁을 들어준 수), update }
-function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, radius }) {
+function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius }) {
   const east = new THREE.Vector3();
   const north = new THREE.Vector3();
   const from = (up, x, z) => {
@@ -108,7 +108,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
       const up = from(start, Math.cos(i * 2.4) * Math.sqrt(i) * 1.6, Math.sin(i * 2.4) * Math.sqrt(i) * 1.6);
       let fits = heightAt(up) > 0;
       for (let k = 0; k < 14 && fits; k += 1) fits = heightAt(from(up, Math.cos(k * 0.449) * 9, Math.sin(k * 0.449) * 9)) > 0;
-      if (fits) nature.around(up, 0.03, (node, distance) => { if (node.kind === 'mountain' && distance < node.size * 0.8 + 9 * BODY) fits = false; });
+      if (fits && mountains.spots.some((spot) => spot.up.distanceTo(up) * radius < spot.size * 0.8 + 9 * BODY)) fits = false; // 이 규칙을 바꾸면 마을이 옮겨 간다.
       if (fits) return up;
     }
     return start;
@@ -118,6 +118,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const SPOTS = [[-66, 5.2], [66, 5.2], [-118, 5.4], [118, 5.4], [-36, 7.6], [36, 7.6]].map(([angle, far]) => [Math.sin((angle * Math.PI) / 180) * far, Math.cos((angle * Math.PI) / 180) * far]);
   const list = Object.entries(VILLAGES).map(([id, { name, home, at }]) => {
     const up = settle(at);
+    mountains.spare(up, 9.4 * BODY);
     nature.clear(up, 9.4 * BODY);
     const folk = { mesh: buildFolk(mergeGeometries, paint, home), up: from(up, 1.5, -1.6) };
     scene.add(folk.mesh);

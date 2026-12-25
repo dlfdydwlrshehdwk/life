@@ -738,13 +738,13 @@ function spotBy(out, { up, way }, [x, z]) {
 
 // 일터의 굴뚝에서 오르는 연기
 function buildSmoke(scene, heightAt) {
-  const [MOST, PUFFS] = [4, 12]; // 한꺼번에 연기가 나는 굴뚝 수, 굴뚝마다 덩이 수
+  const [MOST, PUFFS] = [5, 12]; // 한꺼번에 연기가 나는 굴뚝 수, 굴뚝마다 덩이 수
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8, flatShading: true }), MOST * PUFFS);
   Object.assign(mesh, { count: 0, frustumCulled: false, visible: false });
   scene.add(mesh);
   const [side, spot, pose] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Object3D()];
   return {
-    // list: 연기가 날 건물, wind: 바람이 불어가는 쪽, light: 낮이면 1
+    // list: 연기가 날 건물이나 화산(big: 굴뚝 연기의 몇 배인지), wind: 바람이 불어가는 쪽, light: 낮이면 1
     update({ list, wind, clock, light }) {
       const works = list.slice(0, MOST);
       mesh.count = works.length * PUFFS;
@@ -753,15 +753,15 @@ function buildSmoke(scene, heightAt) {
       mesh.material.color.setRGB(mix(0.2, 0.75, light), mix(0.23, 0.75, light), mix(0.34, 0.77, light));
       mesh.material.emissive.setRGB(mix(0.05, 0.42, light), mix(0.06, 0.42, light), mix(0.12, 0.44, light)); // 그늘진 쪽도 연기답게 옅다.
       works.forEach((item, w) => {
-        const { up, way } = item;
-        const [x, y, z] = shapeOf(item).smoke;
+        const { up, way, big = 1 } = item;
+        const [x, y, z] = item.smoke || shapeOf(item).smoke;
         side.crossVectors(up, way).normalize();
         for (let i = 0; i < PUFFS; i += 1) {
           const k = (clock * 0.16 + i / PUFFS + scatter(w + 0.4)) % 1;
-          spot.copy(up).multiplyScalar(heightAt(up) + BODY * (y + 2.6 * k)).addScaledVector(side, BODY * (x + 0.16 * Math.sin(i * 2.3 + k * 5))).addScaledVector(way, BODY * z).addScaledVector(wind, BODY * 1.5 * k * k);
+          spot.copy(up).multiplyScalar(heightAt(up) + BODY * (y + 2.6 * k * big)).addScaledVector(side, BODY * (x + 0.16 * Math.sin(i * 2.3 + k * 5) * big)).addScaledVector(way, BODY * z).addScaledVector(wind, BODY * 1.5 * k * k * big);
           pose.position.copy(spot);
           pose.rotation.set(i, clock * 0.3 + i * 2, 0);
-          pose.scale.setScalar(BODY * (0.1 + 0.26 * k) * (0.75 + 0.5 * scatter(i + 0.3)) * ease(0, 0.12, k) * (1 - ease(0.55, 1, k)));
+          pose.scale.setScalar(BODY * big * (0.1 + 0.26 * k) * (0.75 + 0.5 * scatter(i + 0.3)) * ease(0, 0.12, k) * (1 - ease(0.55, 1, k)));
           pose.updateMatrix();
           mesh.setMatrixAt(w * PUFFS + i, pose.matrix);
         }

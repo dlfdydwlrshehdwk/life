@@ -30,8 +30,10 @@
 | `earth-data.js`, `countries-data.js` | 땅 모양과 국경 데이터. 손으로 고치지 않는다 | |
 | `daylight.js` | 낮밤, 해와 달 | `NIGHT_LOOK` |
 | `clouds.js` | 구름 | `CLOUD_LOOK` |
-| `earth.js` | 땅, 바다, 땅 높이(`heightAt`), 해안까지 거리(`coastAt`), 계절과 안개 셰이더(`shadeWorld`) | `EARTH_LOOK` |
-| `nature.js` | 나무·바위·샘·산·철광맥, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER`, `IRON` |
+| `earth.js` | 땅, 바다, 산을 뺀 땅 높이, 해안까지 거리(`coastAt`), 계절과 안개 셰이더(`shadeWorld`) | `EARTH_LOOK` |
+| `peaks.js` | 이름난 산 25곳: 자리, 크기, 모양, 색, 그 나라다운 것, 오르는 조건 | `PEAKS` |
+| `mountains.js` | 산줄기의 산마다 다른 모습, 산비탈까지 센 높이(`heightAt`), 가파른 정도, 건물을 피해 세우기, 꼭대기의 깃발 | `CLIMB`, `RANGE_LOOKS` |
+| `nature.js` | 나무·바위·샘·철광맥, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER`, `IRON` |
 | `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
 | `lands.js` | 어느 고장에 어떤 동물이 사는지, 야생마 초원과 말의 품종 | `LANDS`, `SACRED`, `PLAINS`, `wildAt` |
 | `beasts.js` | 동물 모형과 움직임, 사람을 대하는 태도, 내 말 | `HERD_LOOK`, `BEASTS`, `BEAST_MODELS`, `HORSE` |
@@ -49,19 +51,23 @@
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `SHARP`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 배 → 하늘 → 말과 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 길 깔기 → 건물 창 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터와 이웃 이름표 → 카메라와 빛 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기와 산 오르기 → 배 → 하늘 → 말과 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 길 깔기 → 건물 창 → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터와 이웃 이름표 → 카메라와 빛 → `frame`.
 
 ## 알아둘 것
 
 **크기.** 지구 반지름은 `RADIUS`(0.4624), 사람 키는 `BODY`(0.0005). 새 모형은 사람 키를 1로, 바닥을 원점으로, 앞(문)을 +Z로 만들고 게임에서 `BODY`를 곱한다. 산만 예외다. 키 1은 실제 지구로 약 6.9km다.
 
-**자리.** 위치는 지구 중심에서 그 자리를 향하는 길이 1짜리 벡터 `up`으로 적는다. `direction(위도, 경도)`로 만들고 `spotOf(up)`으로 되돌린다. `heightAt(up)`이 0이면 바다다.
+**자리.** 위치는 지구 중심에서 그 자리를 향하는 길이 1짜리 벡터 `up`으로 적는다. `direction(위도, 경도)`로 만들고 `spotOf(up)`으로 되돌린다. `heightAt(up)`이 0이면 바다다. **`heightAt`은 산비탈의 높이까지 센다.**
+
+**산.** 산은 막힌 벽이 아니라 땅의 일부다. `mountains.at(자리)`가 `{ m 산, rise 땅에서 솟은 높이(키), k 산 높이의 몇 배인지 }`를 주고(산이 아니면 `null`), `steepAt(자리)`가 기울기(1이면 45도), `onTrail(자리)`이 산길 위인지, `gentle(자리)`가 동물이 다닐 만한지 알려준다. 산은 두 가지다: 산줄기의 산(`RANGE_LOOKS`, 자리는 `earth.js`의 `RANGES` 그대로)과 이름난 산(`PEAKS`, `id`가 있고 `mountains.peaks`에 있다). `nature.nodes`에 있는 `mountain`은 번호를 맞추려고 남겨둔 것이라 그리지도 막지도 않는다. 건물, 마을, 유적에 걸리는 산은 `mountains.fit(비워둘 곳들)`이 그만큼 작게 세우고(`m.k`, 1이면 제 크기), 너무 작아지면 없앤다(`m.k`가 0). 그래서 산을 다룰 때는 `k`가 0이 아닌지 본다. `fit`은 `begin`에서 건물을 더하기 전에, 그리고 유적이 바뀔 때 부른다. 산이 커지기 전의 저장은 `peaks` 칸이 없고, 그러면 `toFoot`이 나와 동물을 산기슭으로 옮긴다. 산비탈인지는 `onSlope(자리)`로 묻고, 여기에는 집, 길, 내려앉기가 안 된다(나무는 된다).
+
+**오르기.** 규칙은 `CLIMB`에, 막는 까닭은 `BARS`에 있다. `walk`가 한 걸음 앞을 `barAt`에 물어보고 막히면 `me.bar`에 까닭을 적고 말로 알려준다. 가파르면 `me.cling`이 참이 되고 `walker`의 `climb` 동작을 쓴다. 꼭대기에서 `summitHere`가 단추를 내고 `plantFlag`가 꽂는다. 꽂은 산은 `game.peaks`(이름 목록), 만난 산은 `game.met`에 있다. 처음 만나면 `meetPeak`이 `cam.show`를 넣어 산 전체를 보여주고, 그동안 움직임이 멈춘다. `moveCamera`의 `liftOver`는 산이 나를 가리지 않게 더 내려다보게 한다.
 
 **동물과 말.** 들판의 동물은 `beasts.list`에 있고 저장하지 않는다. 채집은 나무와 같은 길을 지나고, `beast: true`면 `keeperOf(node)`가 `nature` 대신 `beasts`를 준다(`pick`, `bend`, `drop`, `remove` 이름이 같다). `GATHER`의 `must`는 없으면 아예 못 하는 도구다. `BEASTS`의 `calm`은 다가가도 달아나지 않는 순한 동물이고, 처음 맞을 때 `beasts.strike`가 `bolt` 빠르기로 잠깐 달아나게 한다. 그러면 `work`가 때린 횟수를 `node.hits`에 남기고 다시 쫓아간다. 지금 데리고 다니는 말은 `game.horse`(`{ up, way, aboard, breed, look }`)이고 `RIDES`에는 없다. 예전 저장의 말은 `breed`가 없어서 이름은 `horseName(말)`, 빠르기는 `swiftOf(말)`로 읽는다. 마구간에 둔 말까지 모두는 `myHorses()`다. 타고 있으면 `me.mounted`, 배에 실었으면 `aboard`다. `riding()`은 배와 하늘만 뜻하고 말은 들어가지 않는다. 다른 탈것으로 옮겨 탈 때는 `leaveHorse`, 내려서 할 일은 `dismount(그다음 할 일)`을 쓴다.
 
 **묶은 동물과 기르는 동물.** 들판의 동물(`beasts.list`)을 밧줄로 묶으면 `game.herd`(`{ kind, breed, look, up, way, aboard }`, 세 마리까지)로 옮겨가고, 목장에 넣으면 그 건물의 `herd`(`{ kind, breed, look, born }`)로 옮겨간다. 풀어주거나 내보내거나 허물면 `beasts.release`가 다시 들판에 놓는다. `game.herd`는 데리고 다니는 동물이고 `건물.herd`는 사는 동물이니 헷갈리지 않는다. 묶은 동물이 따라오게 하는 것은 `ranch.follow`, 울타리 안에서 돌아다니게 하고 밧줄을 그리는 것은 `ranch.guests`다. `ranch.guests`가 묶은 동물과 기르는 동물을 함께 돌려주면 `beasts.update`가 들판의 동물과 한 번에 그린다. 울타리 안의 자리는 저장하지 않는다. 몇 마리까지 두는지는 `pensOf(목장)`과 `stallsIn(마구간)`(아니면 0), 남은 자리는 `spaceIn(건물)`이다. 새끼는 `town.grow`가 `breedIn`을 불러서 낳고, 얼마나 찼는지는 건물의 `due`에 있다. 밧줄이 있으면 동물을 눌러도 바로 잡지 않고 고르기만 한다(`me.eyed`). 그러면 `#act`(잡기)와 `#tether`(데려가기)가 같이 나온다. 묶는 일은 채집과 같은 길을 지나고 `me.goal.rope`, `me.work.rope`가 참이다. 묶은 동물을 누르면 `kind: 'leashed'`인 것이 골라진다. 헬리콥터를 타면 배에 실을 때처럼 `aboard`가 되고, 나는 동안 어디에 매달렸는지는 동물의 `hang`(저장하지 않는다)에 있다. 줄과 자리는 `heli.js`의 `buildSling`이, 다 내려놓는 일은 `unload`(배와 같이 쓴다)가 맡는다. `game.herd`에 직접 넣을 때는 `stride: 0, going: 0, nod: 0, shown: 1`까지 채운다. 빠지면 자리가 NaN이 되어 안 보인다.
 
-**일터.** `RECIPES`의 `group: 'work'`인 건물이다. 대장간(곁에서 만들기), 재료가 쌓이는 일터(`yields`), 창고(`keeps`), 목장(`pens`), 마구간(`stalls`) 다섯 갈래다. 목장은 `yields.herd`라서 일손이 없어도 기르는 동물만큼 쌓이고, 동물이 없으면 `town.jobs()`에 들지 않는다. 쉬는 말이 돕는 몫은 `town.cartOf(일터)`다. 먼저 만들어야 하는 도구는 `first: 'rope'`처럼 적는다. 우물은 `yields.alone`이라 일손 없이 쌓이고, 이웃을 부르지도 창고로 보내지도 않는다. 헬기장(`pad: true`)도 `group: 'work'`지만 이웃을 부르지 않는다. 내 헬기장은 모두 `padsNow()`다. 다른 건물을 어디까지 키워야 지을 수 있는지는 `base: { kind, tier }`로 적는다. 이웃이 일하는 곳만 볼 때는 `town.jobs()`, 우물까지 볼 때는 `town.works()`를 쓴다. `homes.list`에 집과 같이 있고 집터로는 세지 않는다. 곁에서 하는 일은 `useOf(건물)`가 단추 글자를, `useWork(건물)`가 할 일을 정한다. 곁에서만 만드는 것은 `at: 'forge'`처럼 적는다. `workOf(종류)`가 가장 가까운 일터, `leftAt(종류)`이 거기서 만들 것이 남았는지, `goToWork(일터, 다음 할 일)`가 일하는 자리까지 돌아서 걸어가기다. `me.goal`에 `then`을 넣으면 다 걸어간 다음 그것을 한다.
+**일터.** `RECIPES`의 `group: 'work'`인 건물이다. 대장간(곁에서 만들기), 재료가 쌓이는 일터(`yields`), 창고(`keeps`), 목장(`pens`), 마구간(`stalls`) 다섯 갈래다. 목장은 `yields.herd`라서 일손이 없어도 기르는 동물만큼 쌓이고, 동물이 없으면 `town.jobs()`에 들지 않는다. 쉬는 말이 돕는 몫은 `town.cartOf(일터)`, 깃발이 돕는 몫은 `TOWN.flag`다(둘 다 `rateOf`에 들어 있다). 먼저 만들어야 하는 도구는 `first: 'rope'`처럼 적는다. 우물은 `yields.alone`이라 일손 없이 쌓이고, 이웃을 부르지도 창고로 보내지도 않는다. 헬기장(`pad: true`)도 `group: 'work'`지만 이웃을 부르지 않는다. 내 헬기장은 모두 `padsNow()`다. 다른 건물을 어디까지 키워야 지을 수 있는지는 `base: { kind, tier }`로 적는다. 이웃이 일하는 곳만 볼 때는 `town.jobs()`, 우물까지 볼 때는 `town.works()`를 쓴다. `homes.list`에 집과 같이 있고 집터로는 세지 않는다. 곁에서 하는 일은 `useOf(건물)`가 단추 글자를, `useWork(건물)`가 할 일을 정한다. 곁에서만 만드는 것은 `at: 'forge'`처럼 적는다. `workOf(종류)`가 가장 가까운 일터, `leftAt(종류)`이 거기서 만들 것이 남았는지, `goToWork(일터, 다음 할 일)`가 일하는 자리까지 돌아서 걸어가기다. `me.goal`에 `then`을 넣으면 다 걸어간 다음 그것을 한다.
 
 **지을 자리.** 고르는 중이면 `me.plan`이 있다. 처음에는 모형이 내 앞을 따라다니고(`pinned: false`), 땅을 누르거나 모형을 끌면 `pinPlan(자리)`가 그 자리에 놓는다(못 놓으면 까닭을 돌려준다). 놓인 동안에는 카메라가 나 대신 모형을 보고, 끄는 동안(`grab`)에는 멈춘다. 이때는 무엇을 눌러도 걷거나 채집하지 않는다. `confirmPlan`이 곁까지 걸어가게 하고 `raise`가 짓기 시작한다. 그래서 **`me.plan`과 `me.goal`이 같이 있으면 지으러 가는 중**이다. 고르는 동안 다른 까닭으로 `me.goal`을 넣지 않는다.
 
@@ -88,11 +94,11 @@
 **하늘길.** 하늘 탈것은 `game.sky`에 배와 따로 하나 가진다. 모양은 `game.boat`와 같다. `slotOf(이름)`이 어느 칸인지, `has(이름)`이 가졌는지, `riding()`이 무엇이든 타고 있는지 알려준다. 값은 `rideInSky()`, 헬리콥터가 있는지는 `heli()`로 읽는다. `me.flying`이면 나는 중이고 `me.air`는 지구 중심에서 바구니(발판) 바닥까지다. 나는 높이는 `airOver`가 산을 보고 정한다. 내리는 곳은 `landingSpot()`이 고른다(헬기장이 가까우면 그 한가운데, 아니면 `clearLand`로 찾은 빈 땅). `RIDES`에 `spool`이 있으면 날개가 다 돌아야 뜨고(`me.spin`, 0~1), `wind`가 0이면 바람에 밀리지 않고, `limit`가 없으면 어디까지든 간다. 헬기장으로 부르면 `me.summon`이 내려올 높이로 남아 있는 동안 스스로 내려온다. 헬기장은 판이 땅보다 높으니(`deck`) 사람이나 탈것을 세울 때는 `heightAt` 대신 `floorAt(자리)`를 쓴다. 건물이 막는 넓이가 땅 크기와 다르면 `HOME_SIZE`에 `block`을 적는다(헬기장은 0이라 위로 걸어 올라간다). 바람은 저장하지 않고 `game.months`에서 계산한다.
 
 **저장.** `localStorage`의 `life-globe-2`(지금 인생)와 `life-globe-relics`(유적). 저장할 내용은 `packLife()`가 모으고 `begin(나라, 저장)`이 되살린다.
-- 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다. 길은 `roads`, 마을 단계는 `stage`, 건물을 키운 횟수는 건물마다 `tier`에 있고 없으면 `[]`와 0이다. 묶은 동물은 `herd`이고 없으면 `[]`다. 헬리콥터의 짐은 `trunk`이고 없으면 빈 짐칸이다. 유적에도 `tier`가 있다.
-- 철광맥은 번호가 밀리지 않게 맨 뒤에 놓는다. 새 자연물도 이렇게 뒤에 붙이면 예전 저장이 이어진다. `IRON`의 자리나 개수, 순서를 바꾸면 캔 광맥이 어긋난다(나무는 괜찮다).
+- 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다. 길은 `roads`, 마을 단계는 `stage`, 건물을 키운 횟수는 건물마다 `tier`에 있고 없으면 `[]`와 0이다. 묶은 동물은 `herd`이고 없으면 `[]`다. 헬리콥터의 짐은 `trunk`이고 없으면 빈 짐칸이다. 깃발을 꽂은 산은 `peaks`, 만난 산은 `met`이고 없으면 `[]`다. 유적에도 `tier`가 있다.
+- 철광맥은 번호가 밀리지 않게 맨 뒤에 놓는다. 새 자연물도 이렇게 뒤에 붙이면 예전 저장이 이어진다. `IRON`의 자리나 개수, 순서를 바꾸면 캔 광맥이 어긋난다(나무는 괜찮다). 산에 심은 나무와 샘은 철광맥 뒤에 있어서, `RANGE_LOOKS`나 `PEAKS`의 `trees`, `ponds` 개수를 바꾸면 산에서 벤 나무만 어긋난다. `RANGES`와 `rangeSpots`는 바꾸지 않는다.
 - 벤 나무는 번호로 저장한다. `NATURE_LOOK`의 개수, 나무를 놓는 순서, `RANGES`를 바꾸면 번호가 달라지므로 `SAVE_KEY`의 숫자를 올려야 하고, 그러면 하던 인생이 사라진다. 꼭 필요할 때만, 먼저 물어보고 한다.
 
-**기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다. 날아간 걸음(`walk`)에는 `by: 'balloon'`처럼 탈것 이름이, 말을 탄 걸음에는 `by: 'horse'`가 붙는다. 헬리콥터가 다 되면 `tool` 기록에 헬기장 번호(`no`)가 같이 들어가서, 되감기에서 그 헬기장 위에 나타난다. 목장과 마구간은 `pen` 기록으로 되살린다: 들어오면 `{ no 건물, kind, breed, look, born 태어났는지 }`, 나가면 `{ no, out 몇 번째였는지 }`. 그래서 `herd`에 넣고 뺄 때는 언제나 `note('pen', …)`을 같이 부른다.
+**기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다. 날아간 걸음(`walk`)에는 `by: 'balloon'`처럼 탈것 이름이, 말을 탄 걸음에는 `by: 'horse'`가 붙는다. 깃발을 꽂으면 `peak` 기록(`id` 산 이름)이 남는다. 헬리콥터가 다 되면 `tool` 기록에 헬기장 번호(`no`)가 같이 들어가서, 되감기에서 그 헬기장 위에 나타난다. 목장과 마구간은 `pen` 기록으로 되살린다: 들어오면 `{ no 건물, kind, breed, look, born 태어났는지 }`, 나가면 `{ no, out 몇 번째였는지 }`. 그래서 `herd`에 넣고 뺄 때는 언제나 `note('pen', …)`을 같이 부른다.
 
 **되감는 동안(`story.on`).** 실제 `game`과 지구를 바꿔가며 보여준다. 그래서 이때는 저장과 조작을 막는다. 끝나면 다시 태어나는 길뿐이라 되돌리지 않는다. 새 조작이나 화면 글자를 더하면 `story.on`일 때 빠지게 한다.
 
@@ -118,6 +124,8 @@
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다. 집(`home`)은 층을 올릴 수 있게 모형을 `kit.part('ground' | 'each' | 'above' | 'top')`로 나눠 적고 `STOREY`에 한 층의 높이를 넣는다. 나눠 적지 않으면 층을 올려도 모습이 그대로다.
 - **집 모형의 틈:** 면은 앞쪽만 그려서, 막히지 않은 모형은 옆이나 뒤에서 뜯겨 보인다. 세모 지붕은 `gable`, 기와지붕은 `kit.tileRoof`를 쓰면 속이 막힌다. 새 모형은 사방에서 돌려 보고 확인한다.
 - **도구 추가:** `RECIPES`에 `group: 'tool'`, `walker.js`의 `TOOL_MODELS`와 `HOLDS`에 모형과 쥐는 동작, 채집용이면 `GATHER`의 `tool`(더 좋은 것은 `best`, `swift`, `more`), 몸에 지니는 자리는 `TOOL_REST`에 넣는다. 앞의 도구를 대신하면 `after: 'axe'`처럼 적고 `HOLDS`에서 앞에 둔다. 아래 줄에는 저절로 나온다. 철이 들면 랴오둥에서 나오는 양(DESIGN.md)을 넘지 않는지 본다.
+- **이름난 산 추가:** `peaks.js`의 `PEAKS` 맨 끝에 넣는다(가운데에 넣으면 산에서 벤 나무의 번호가 어긋난다). 값의 뜻은 `PEAKS` 바로 위에 적혀 있다. `shape(x, z)`는 `coneAt`, `domeAt`, `craterAt`, `bluffAt`을 섞어 만들고, 그 나라다운 것은 `props`에 `put`으로 놓고 산길은 `trail`로 낸다. 마을, 철산, 초원의 한가운데와 겹치지 않게 한다. 꼭대기까지 갈 수 있는지(`steepAt`이 1.5를 넘지 않는 길이 있으면 맨손, 아니면 밧줄)와 그 나라에 집 지을 땅이 넉넉히 남는지 본다. 오르지 않는 산은 `closed`에 까닭을 적는다.
+- **산줄기 모습 추가:** `RANGE_LOOKS`에 넣고 `RANGE_STYLES`에 이름을 적는다(`RANGES`와 같은 순서).
 - **배 추가:** `RIDES`에 값, `RIDE_MODELS`에 모형, `RECIPES`에 `group: 'ride'`로 같은 이름을 넣는다. `rank`가 만드는 순서다. 바로 앞 순서의 배가 있어야 만들 수 있고, 같은 길에 더 좋은 것이 있으면 앞의 것은 막힌다(`life.js`의 `lockOf`). 되감기에는 `note('tool', …)` 기록으로 저절로 나온다. 배 옆면은 `hullOf(단면들)`로 만들고, 조각 이름을 `'sail'`, `'flag'`, `'rudder'`, `'cargo'`, `'lamp'`로 주면 돛은 부풀고 깃발은 날리고 짐은 실은 만큼 나타나고 등은 밤에 켜진다. 큰 배는 `wide`(땅에서 떨어지는 거리)보다 `board`가 넉넉히 커야 내리고 탈 수 있다.
 - **하늘길 탈것 추가:** 배와 같고 `path: 'sky'`로 적는다. 값은 `speed`(제힘), `wind`(바람에 밀리는 힘), `high`(나는 높이), `calm`·`limit`(바다로 나갈 수 있는 끝, 도)이다. `speed`가 `wind`보다 커야 맞바람에도 나아간다. 바람을 타지 않는 것은 `wind: 0`으로 하고 `calm`과 `limit`를 적지 않는다. 짐칸(`hold`)이 있으면 묶은 동물과 말도 매달고 간다. 좁은 데에도 내리면 `tight`, 날개가 돌아야 뜨면 `spool`, 오르내리는 빠르기는 `climb`이다. 모형의 조각 이름은 `'rotor'`(큰 날개), `'tail'`(꼬리날개), `'blur'`(도는 자국), `'glass'`(유리), `'cargo'`(짐), `'lamp'`(등)다. 헬기장에서 조립하는 것처럼 바로 만들지 않는 탈것은 `RECIPES`에 `on: 'helipad'`로 적는다. 헬기장, 부르기, 창고 잇기는 `heli()`일 때만 되니 다른 것도 되게 하려면 거기를 고친다.
 
@@ -125,12 +133,13 @@
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, town, story, relics, pack, store, fleet, beasts, ranch, wind, roads, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, villages, town, story, relics, pack, store, fleet, beasts, ranch, wind, roads, mountains, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
   - 이웃 부르기: 집 두 채와 일터를 지은 뒤 `L.game.months += 1.6`. 쌓인 것 보기: `L.town.works().map((w) => w.stock)`, 마을 단계 보기: `L.town.hamlets()`
   - 목장에 동물 넣기: `목장.herd = [{ kind: 'cow', breed: '한우', look: 'brown' }]`. 새끼 보기: 둘을 넣고 `L.game.months += 6`. 곁에 동물 놓기: `L.beasts.release({ kind, breed, look, up, way, shown: 1 })`
   - 건물 키우기: `L.homes.grown(건물, 3)`. 0이면 처음 모습으로 돌아간다. 헬기장에 3을 넣으면 조립이 다 된 모습만 나오고 탈 수는 없다.
   - 헬리콥터 갖기: `L.game.sky = { kind: 'heli', up: L.me.up.clone(), way: L.me.forward.clone() }`를 넣고 조금 걸어 나온다.
+  - 산 곁으로 가기: `const p = L.mountains.peaks.find((x) => x.id === 'fuji')`를 찾아 `L.me.up`을 그 곁에 둔다. 꼭대기까지 걷기: `L.me.goal = { up: p.top.up.clone(), node: null }`. 도구는 `L.game.tools`의 `rope`, `coat`, `ironpick`
   - 되감기와 엔딩 보기: `L.look()` 또는 `L.game.months = 780`. 끝까지 보고 '다시 태어나기'를 누르면 하던 인생이 지워진다.
 - 고친 뒤에는 최소한 이것을 본다.
   1. 시작 화면이 깨끗한지(지구 둘레에 이상한 것이 없는지)

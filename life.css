@@ -242,6 +242,8 @@ canvas:focus-visible { outline: none; }
 .mark svg { width: 18px; height: 18px; }
 .mark i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
 .mark.site { background: rgb(74 42 30 / .9); }
+.mark.peak { background: rgb(38 50 68 / .9); }
+.mark.peak small { color: #b9c6d8; font-size: 12px; font-weight: 500; }
 .mark.ready { background: var(--sun); color: #2b2107; }
 .mark.own { background: #fff; color: #191c22; }
 .mark.wish svg { width: 22px; height: 22px; }

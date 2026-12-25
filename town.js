@@ -17,6 +17,7 @@ const TOWN = {
   see: 70 * BODY, // 이만큼 가까운 이웃만 그린다.
   garden: 9 * BODY, // 꽃밭이 집에서 이만큼 가까워야 그 집의 꽃밭으로 친다.
   glad: 1 / 3, // 소원을 하나 들어줄 때마다 이만큼 더 모은다. 셋을 다 들어주면 두 배
+  flag: 0.03, // 이름난 산에 꽂은 깃발마다 이만큼 더 모은다.
   missed: 1.5, // 이만큼(달) 넘게 떠나 있다가 돌아오면 그동안 모인 것을 알려준다.
 };
 
@@ -189,14 +190,14 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 그 일터의 짐을 나르는 가까운 마구간. 쉬는 말이 가장 많은 곳 하나만 셈한다. 없으면 undefined
   const cartsBy = (work) => mine((_, item) => stallsIn(item) && item.herd?.length && gap(item, work) < TOWN.near).sort((a, b) => b.herd.length - a.herd.length)[0];
   const cartOf = (work) => 1 + RANCH.cart * (cartsBy(work)?.herd.length || 0);
-  // 한 달에 모으는 개수. 일하는 이웃마다, 들어준 소원마다 늘고, 가까이에 철공소나 공장이나 쉬는 말이 있으면 더 는다.
+  // 한 달에 모으는 개수. 일하는 이웃마다, 들어준 소원마다, 산에 꽂은 깃발마다 늘고, 가까이에 철공소나 공장이나 쉬는 말이 있으면 더 는다.
   function rateOf(work) {
     const { month, alone, herd } = yieldsOf(work);
     if (alone) return month;
     const helper = helperOf(work);
     const hands = handsOf(work).reduce((sum, mate) => sum + 1 + TOWN.glad * wishes.get(mate).length, 0);
     // 목장에는 돌보는 이웃이 없어도 동물마다 조금씩 모인다.
-    return (helper ? stepOf(helper).quick : 1) * cartOf(work) * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * hands);
+    return (helper ? stepOf(helper).quick : 1) * cartOf(work) * (1 + TOWN.flag * game.peaks.length) * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * hands);
   }
   // 새로 이뤄진 소원과 커진 마을을 알린다.
   let known = new Map();
@@ -310,7 +311,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     const spots = [[0, size + 0.9], [1.1, size + 0.7], [-1.1, size + 0.7], [size + 0.9, 0.3], [-size - 0.9, 0.3], [2.1, size + 1.3], [-2.1, size + 1.3]];
     const open = [...spots.slice(mate.floor), ...spots.slice(0, mate.floor)].find((at) => {
       const up = spotBy(spot, mate, at);
-      let free = heightAt(up) > 0;
+      let free = heightAt(up) > 0 && nature.gentle(up);
       nature.around(up, 0.012, (node, distance) => { if (node !== mate.node) free &&= distance > (TREE_KINDS.includes(node.kind) ? node.size * 0.12 : node.size * 0.8) + BODY * 0.4; });
       return free;
     });
@@ -378,7 +379,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
       walk.up.addScaledVector(look, moved / RADIUS).normalize();
       // 나무나 건물은 옆으로 비켜 간다. 다 왔으면 그냥 들어선다.
       if (far > BODY * 2.6) nature.around(walk.up, 0.012, (node, distance) => {
-        const room = (TREE_KINDS.includes(node.kind) ? node.size * 0.08 : node.size * (node.kind === 'mountain' ? 0.8 : 1)) + BODY * 0.2;
+        const room = (TREE_KINDS.includes(node.kind) ? node.size * 0.08 : node.size) + BODY * 0.2;
         if (distance >= room) return;
         flat(push.subVectors(walk.up, node.up), walk.up);
         side.crossVectors(walk.up, push).multiplyScalar(side.dot(look) < 0 ? -1 : 1);

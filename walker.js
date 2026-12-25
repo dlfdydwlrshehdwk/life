@@ -64,6 +64,16 @@ const TOOL_MODELS = {
     [[0.1, 0], [0.085, 0.03], [0.1, 0.055]].forEach(([r, x], i) => kit.add(new THREE.TorusGeometry(r, 0.02, 5, 14).rotateY(Math.PI / 2), i % 2 ? '#c79f5a' : '#e6c98a', x - 0.03, 0, 0.08));
     kit.box(0.11, 0.06, 0.05, 0, 0.07, 0.08, '#8a4f28');
   },
+  // 다 만들었을 때 들어 보이는 털옷. 입은 모습은 buildWalker의 fur에 있다.
+  coat(kit) {
+    kit.tube(0.13, 0.2, 0.34, 0, -0.36, 0.05, '#a8683a', 8);
+    kit.tube(0.215, 0.22, 0.05, 0, -0.38, 0.05, '#f4ecd8', 8);
+    kit.tube(0.11, 0.15, 0.08, 0, -0.04, 0.05, '#f4ecd8', 8);
+    [-1, 1].forEach((side) => {
+      kit.beam([side * 0.12, -0.06, 0.05], [side * 0.27, -0.26, 0.05], 0.075, '#a8683a');
+      kit.beam([side * 0.25, -0.24, 0.05], [side * 0.29, -0.29, 0.05], 0.09, '#f4ecd8');
+    });
+  },
   // 다 만들었을 때 들어 보이기만 한다. 평소에는 말 위에 있다.
   saddle(kit) {
     kit.box(0.26, 0.07, 0.36, 0, -0.03, 0.1, '#8a4f28');
@@ -126,6 +136,32 @@ function buildWalker(mergeGeometries, paint) {
     kit.box(0.055, 0.17, 0.06, side * 0.01, -0.25, 0, skin);
     kit.ball(0.038, side * 0.01, -0.26, 0, skin, 6);
   }));
+  // 털옷. 추운 데서만 입는다: 몸통, 모자, 소매, 장화
+  const [pelt, wool] = ['#a8683a', '#f4ecd8'];
+  const fur = [
+    limb(body, [0, 0, 0], (kit) => {
+      kit.tube(0.14, 0.205, 0.4, 0, -0.07, 0, pelt, 9);
+      kit.tube(0.212, 0.222, 0.055, 0, -0.1, 0, wool, 9);
+      kit.box(0.04, 0.32, 0.03, 0, -0.05, 0.178, wool);
+      kit.tube(0.15, 0.17, 0.07, 0, 0.27, 0, wool, 9);
+      kit.tube(0.182, 0.186, 0.04, 0, 0.08, 0, '#7a4322', 9);
+    }),
+    limb(head, [0, 0, 0], (kit) => {
+      kit.add(new THREE.SphereGeometry(0.205, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(-0.42), pelt, 0, 0.165, -0.015);
+      kit.add(new THREE.TorusGeometry(0.168, 0.036, 6, 14), wool, 0, 0.165, 0.08);
+    }),
+    ...arms.map((arm, i) => limb(arm, [0, 0, 0], (kit) => {
+      const side = i ? 1 : -1;
+      kit.box(0.095, 0.2, 0.1, side * 0.01, -0.19, 0, pelt);
+      kit.box(0.105, 0.045, 0.11, side * 0.01, -0.21, 0, wool);
+      kit.ball(0.05, side * 0.01, -0.26, 0, '#7a4322', 6);
+    })),
+    ...legs.map((leg) => limb(leg, [0, 0, 0], (kit) => {
+      kit.box(0.105, 0.16, 0.12, 0, -0.29, 0.005, pelt);
+      kit.box(0.115, 0.04, 0.13, 0, -0.14, 0.005, wool);
+    })),
+  ];
+  fur.forEach((part) => { part.visible = false; });
   // 도구는 쓸 때 손에 들고, 안 쓸 때는 등에 멘다.
   const show = (parent, make) => {
     const joint = limb(parent, [0, 0, 0], make);
@@ -156,13 +192,18 @@ function buildWalker(mergeGeometries, paint) {
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기), holding: 들어 보일 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 말을 타고 있는지
+    // 털옷을 입거나 벗는다.
+    wear(on) {
+      fur.forEach((part) => { part.visible = on; });
+    },
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 말을 타고 있는지
     animate({ moved, pose, beat, clock, seconds, holding, seated }) {
       const row = pose === 'row';
       const show = pose === 'show';
+      const climb = pose === 'climb';
       stride += moved * (row ? 1.5 : 5.6);
-      now.walk += ((moved > 0 && !row ? 1 : 0) - now.walk) * follow(12, seconds);
-      const inHand = show ? holding : HOLDS[pose]?.find((id) => tools[id].owned);
+      now.walk += ((moved > 0 && !row && !climb ? 1 : 0) - now.walk) * follow(12, seconds);
+      const inHand = show || climb ? holding : HOLDS[pose]?.find((id) => tools[id].owned);
       Object.entries(tools).forEach(([id, { hand, back, owned }]) => {
         hand.visible = owned && inHand === id;
         back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]) && !replaced(id);
@@ -173,7 +214,7 @@ function buildWalker(mergeGeometries, paint) {
       legs[0].rotation.x = swing * 0.85;
       legs[1].rotation.x = -swing * 0.85;
       // 천천히 들었다가 빠르게 내리친다. 0.6에서 닿는다.
-      const lift = pose && !row && !show ? ease(0, 0.42, beat) - ease(0.42, 0.6, beat) * 1.15 + ease(0.66, 1, beat) * 0.15 : 0;
+      const lift = pose && !row && !show && !climb ? ease(0, 0.42, beat) - ease(0.42, 0.6, beat) * 1.15 + ease(0.66, 1, beat) * 0.15 : 0;
       const high = { chop: -2.1, dig: -2.7, scoop: -0.5, stab: -1.2, tame: -0.5, lasso: -1.9, craft: -1.3 }[pose] ?? 0;
       const rest = { chop: -0.85, dig: -0.75, scoop: -0.6, stab: -1, tame: -1.35, lasso: -1.1, craft: -0.7, row: -0.95, steer: -0.8, show: -2.75 }[pose] ?? 0;
       const breath = Math.sin(clock * 2) * 0.03;
@@ -224,12 +265,20 @@ function buildWalker(mergeGeometries, paint) {
         arms[1].rotation.set(-1.05 + 0.06 * Math.sin(clock * 1.7), 0, -0.16);
         arms[0].rotation.set(-0.5 + 0.05 * Math.sin(clock * 1.1), 0, -0.14);
       }
+      if (climb) {
+        // 두 손을 번갈아 뻗어 짚고, 다리를 번갈아 끌어올린다.
+        const reach = Math.sin(stride * 0.75);
+        arms.forEach((arm, i) => arm.rotation.set(-2.15 + (i ? 1 : -1) * reach * 0.6, 0, i ? 0.3 : -0.3));
+        body.rotation.set(0.16, reach * 0.12, reach * 0.07);
+        body.position.y = 0.32 + Math.abs(reach) * 0.03;
+      }
       if (pose === 'tame' || pose === 'lasso') arms[0].rotation.set(0.15, 0, -0.2); // 한 손으로만 쓰다듬는다.
       // 말 등에 걸터앉아 고삐를 쥔다.
       legs.forEach((leg, i) => {
         leg.rotation.z = seated ? (i ? 0.62 : -0.62) : 0;
         if (seated) leg.rotation.x = -0.55;
         if (pose === 'pilot') leg.rotation.x = -1.42;
+        if (climb) leg.rotation.x = -0.5 - (i ? 1 : -1) * Math.sin(stride * 0.75) * 0.45;
       });
       if (seated) {
         body.position.y = 0.32;

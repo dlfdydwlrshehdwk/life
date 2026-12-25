@@ -189,10 +189,11 @@ const seaFragment = (light) => `
     gl_FragColor = vec4(pow(hazy(pow(max(color, 0.0), vec3(2.2)), vWorld), vec3(1.0 / 2.2)), 1.0);
   }`;
 
-// 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'stone' 나머지
+// 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'mountain' 산(mountains.js), 'stone' 나머지
 function shadeWorld(material, uniforms, kind) {
   const ground = kind === 'ground';
   const road = kind === 'road'; // 내가 깐 길(roads.js)
+  const mountain = kind === 'mountain';
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -202,9 +203,9 @@ function shadeWorld(material, uniforms, kind) {
         varying float vRise; // 위를 보는 면일수록 1`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${road ? 'transformed += across * uWide;' : ''}
-        ${ground || road ? 'vPlace = transformed; vRise = 1.0;' : `
+        ${(mountain && 'vPlace = transformed; vRise = dot(normalize(normal), normalize(transformed));') || (ground || road ? 'vPlace = transformed; vRise = 1.0;' : `
         vPlace = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-        vRise = dot(normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal), normalize(vPlace));`}`);
+        vRise = dot(normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal), normalize(vPlace));`)}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vPlace;
@@ -213,7 +214,7 @@ function shadeWorld(material, uniforms, kind) {
         ${NIGHT_CHUNK}
         ${AIR_CHUNK}
         ${SEASON_CHUNK}
-        ${ground ? GRAIN_CHUNK : ''}`)
+        ${ground || mountain ? GRAIN_CHUNK : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${(ground && 'if (uAfloat > 0.0) {') || (road && 'if (false) {') || '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
@@ -243,6 +244,21 @@ function shadeWorld(material, uniforms, kind) {
         }
         paint = mix(paint, vec3(0.60, 0.42, 0.16) * (0.8 + 0.3 * patches), green * season.y * 0.45);
         paint = mix(paint, vec3(0.80, 0.86, 0.94), season.z * smoothstep(0.25, 0.5, patches + 0.25 * season.z) * 0.92);` : `
+        ${mountain ? `
+        // 바위와 숲의 얼룩. 숲이 덮인 곳은 가을에 울긋불긋해진다.
+        float close = 1.0 - smoothstep(${bodies(16)}, ${bodies(105)}, distance(cameraPosition, vPlace));
+        vec3 spot = vPlace / ${bodies(1)};
+        float patches = softNoise(spot * 0.45);
+        float snowy = smoothstep(0.55, 0.8, min(paint.r, min(paint.g, paint.b)));
+        paint *= 0.93 + 0.14 * patches;
+        if (close > 0.0) {
+          // 눈에는 바람이 쓸고 간 푸르스름한 결, 숲에는 얼룩, 바위에는 가로로 갈라진 층
+          float blot = smoothstep(0.5, 0.72, softNoise(spot * 1.9 + 4.0));
+          float layer = smoothstep(0.52, 0.6, softNoise(vec3(spot.xz * 0.3, length(spot) * 2.3)));
+          paint *= mix(vec3(1.0 - 0.15 * blot * green - 0.2 * layer * (1.0 - green)), vec3(0.93, 0.965, 1.0) + 0.07 * (1.0 - layer), snowy) * close + (1.0 - close);
+        }
+        vec3 autumn = mix(vec3(0.72, 0.20, 0.04), vec3(0.80, 0.47, 0.06), smoothstep(0.3, 0.7, softNoise(spot * 0.8 + 21.0)));
+        paint = mix(paint, autumn * (0.75 + paint.g), green * season.y * 0.85);` : ''}
         ${kind === 'leafy' ? `
         float each = fract(sin(dot(instanceRoot, vec3(912.9, 478.2, 637.7))) * 43758.5);
         vec3 autumn = mix(vec3(0.85, 0.30, 0.04), vec3(0.88, 0.55, 0.05), each);

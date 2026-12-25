@@ -105,8 +105,10 @@ async function init() {
     uAir: { value: new THREE.Color() }, uHaze: { value: 0 }, uWalker: { value: new THREE.Vector3(0, 1, 0) }, uAfloat: { value: 0 }, uAloft: { value: 0 }, uWide: { value: 0 }, // uAfloat: 배를 탄 정도(0~1), uAloft: 나는 정도(0~1), uWide: 멀리서 볼 때 길이 넓어지는 정도
   };
   const earth = buildEarth({ scene, radius: RADIUS, uniforms });
-  const { heightAt } = earth;
-  const nature = buildNature({ scene, mergeGeometries, radius: RADIUS, uniforms, map: earth.map, heightAt });
+  const mountains = buildMountains({ scene, mergeGeometries, radius: RADIUS, uniforms, landAt: earth.heightAt });
+  const { heightAt } = mountains; // 산비탈까지 센 땅의 높이
+  const nature = buildNature({ scene, mergeGeometries, radius: RADIUS, uniforms, map: earth.map, heightAt, mountains });
+  mountains.meet(nature);
   const daylight = buildDaylight({ scene, uniforms });
   const paint = buildPaint(uniforms);
   const walker = buildWalker(mergeGeometries, paint);
@@ -114,7 +116,7 @@ async function init() {
   const gusts = buildGusts(scene);
   const homes = buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature });
   const roads = buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature });
-  const villages = buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, radius: RADIUS });
+  const villages = buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius: RADIUS });
   villages.show({});
   const smoke = buildSmoke(scene, heightAt);
   const beasts = buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature, villages, girth: (node) => girth(node) });
@@ -122,12 +124,15 @@ async function init() {
   const keeperOf = (node) => (node.beast ? beasts : nature); // 채집하는 동안 흔들고 쓰러뜨리는 일을 맡은 쪽
   // 지난 생의 유적. 자리에 있던 나무와 바위는 치운다.
   const relics = [];
+  // 건물이 서는 자리. 산이 여기를 덮지 않게 비켜 세운다.
+  const clearingOf = ({ kind, up }) => ({ up: up.isVector3 ? up : new THREE.Vector3().fromArray(up), far: (HOME_SIZE[kind].size + 0.5) * BODY });
   function addRelic({ kind, up, way, home, by, tier = 0 }) {
     const at = new THREE.Vector3().fromArray(up);
     nature.clear(at, HOME_SIZE[kind].size * BODY);
     relics.push(homes.add({ kind, up: at, way: new THREE.Vector3().fromArray(way), home, by, tier, relic: true }));
     if (relics.length > RELICS) homes.remove(relics.shift());
   }
+  mountains.fit(readRelics().map(clearingOf));
   readRelics().forEach(addRelic);
   const coastAt = await buildCoast();
   walker.object.visible = false;
@@ -150,9 +155,10 @@ async function init() {
   // pin: 골라둔 다음 할 일(todos.js). 없으면 알아서 권한다.
   // coming: 다음 이웃이 이사 올 때(달). 올 사람이 없으면 0. 이웃과 일터에 쌓인 것은 homes.list에 붙어 있다(town.js). stage: 내 마을을 가장 크게 키운 단계(STAGES의 차례)
   // 깐 길은 roads.list에 있다.
+  // peaks: 꼭대기에 깃발을 꽂은 이름난 산들(peaks.js의 이름), met: 만나본 이름난 산들
   // herd: 밧줄에 묶여 따라오는 동물들. 목장과 마구간의 동물은 homes.list에 붙어 있다(ranch.js).
   // log: 살아온 이야기(story.js), tally: 걷고(walk) 배 타고(sail) 날고(fly) 말 탄(ride) 거리(km), 번 돈
-  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), tools: {}, boat: null, sky: null, horse: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, earned: 0 } };
+  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), tools: {}, boat: null, sky: null, horse: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, peaks: [], met: [], log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, earned: 0 } };
   const rideOf = () => RIDES[game.boat?.kind]; // 지금 가진 배의 성능
   const rideInSky = () => RIDES[game.sky?.kind]; // 지금 가진 하늘 탈것의 성능
   const heli = () => game.sky?.kind === 'heli';
@@ -167,11 +173,13 @@ async function init() {
   // mounted: 말을 타고 있는지, brisk: 길 위라서 빨라진 정도(1이면 그대로)
   // pave: 길을 까는 중 { road 지금 깔고 있는 길, last 마지막으로 깐 자리, laid 이번에 깐 길들, used 이번에 쓴 돌, half 돌 하나로 한 토막 더 깔 수 있는지 }, 걷어내는 중이면 { lift: true, got 이번에 돌려받은 돌 }
   // odd: 걷어낸 토막이 홀수인지. 두 토막에 돌 하나를 돌려받는다.
+  // bar: 산에서 더 못 가는 까닭(BARS의 이름, 막히지 않았으면 ''), barred: 그것을 알려줄 말, held: 막힌 시간, low와 high: 지금 가는 goal까지 오르내린 높이
+  // cling: 비탈에 붙어 오르는지, grip: 비탈로 몸을 돌린 정도(0~1), flag: 깃발을 꽂는 중 { peak, time, stand 설 자리 }
   // eyed: 눌러서 고른 동물. 잡을지 데려갈지 단추로 정한다.
   // plan: 지을 자리를 고르는 중 { id, kind, up, way, pinned 누른 자리에 놓였는지(아니면 내 앞을 따라다닌다), grab 끌고 있으면 손끝에서 모형까지, why 못 짓는 까닭 }. 이때 goal이 있으면 지으러 걸어가는 중이다.
-  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null, spin: 0, summon: 0, mounted: false, brisk: 1, pave: null, eyed: null };
+  const me = { up: direction(...HOMES.대한민국), forward: new THREE.Vector3(), goal: null, work: null, target: null, stuck: 0, fall: null, ground: 0, sailing: false, pace: 0, lean: 0, hop: null, craft: null, show: null, wall: 0, heading: null, best: 0, fresh: '', plan: null, flying: false, air: 0, drift: new THREE.Vector3(), landing: null, landSpot: null, spin: 0, summon: 0, mounted: false, brisk: 1, pave: null, eyed: null, bar: '', barred: '', held: 0, low: 0, high: 0, cling: false, grip: 0, flag: null };
   // up: 보고 있는 자리, north: 화면 위쪽이 가리키는 쪽, away: 거리, start: 시작할 때 내려앉는 정도(0~1)
-  const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0, back: 0, wide: 0 };
+  const cam = { up: direction(24, 118), north: new THREE.Vector3(0, 1, 0), away: LIFE.farthest, goal: LIFE.farthest, pitch: LIFE.pitch, pitchGoal: LIFE.pitch, start: 1, from: new THREE.Vector3(), title: 1, ground: 0, back: 0, wide: 0, lift: 0, show: null };
   const held = new Set();
   // 접선 방향으로 눕힌다.
   const flatten = (way, up) => way.addScaledVector(up, -way.dot(up)).normalize();
@@ -338,7 +346,8 @@ async function init() {
   });
   function showWhere() {
     const name = countryAt(me.up);
-    const text = riding() && !heightAt(me.up) ? `${me.flying ? '하늘' : '바다'}, 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : me.flying ? `하늘, ${name || '이름 없는 땅'} 위` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
+    const slope = me.flying ? null : mountains.at(me.up);
+    const text = slope?.m.id && slope.rise > 0.5 ? `${slope.m.look.name}, ${onTop(slope.m) ? '꼭대기' : `높이 ${(Math.round((Math.min(slope.rise / slope.m.top.high, 1) * slope.m.look.tall) / 10) * 10).toLocaleString('ko-KR')}m`}` : riding() && !heightAt(me.up) ? `${me.flying ? '하늘' : '바다'}, 땅까지 ${Math.max(Math.round(coastAt(me.up) * 11), 1) * 10}km` : me.flying ? `하늘, ${name || '이름 없는 땅'} 위` : `${name || '이름 없는 땅'}${name === game.home ? ', 태어난 곳' : ''}`;
     if (text !== shown.whereText) {
       shown.whereText = text;
       $('where').textContent = text;
@@ -358,10 +367,23 @@ async function init() {
     tell(`${land.name}에 왔어요. ${SACRED.includes(land.name) ? '소를 신성하게 여기는 고장이에요' : `${land.breed}의 고장이에요`}`);
   }
 
+  // 이름난 산에 다가서면 한 번 알려준다. 걸어서 처음 만났으면 산 전체를 보여준다.
+  function meetPeak() {
+    if (me.sailing || me.craft || me.plan || me.pave || clock - (shown.told ?? -9) < 2.2) return;
+    const peak = mountains.peaks.find((m) => m.k && farFrom(m) < (m.wide * m.k + 5) * BODY);
+    if (!peak || told.has(peak.id)) return;
+    told.add(peak.id);
+    const { name, tale, tall } = peak.look;
+    tell(`${name}, ${tall.toLocaleString('ko-KR')}m. ${tale}`);
+    if (me.flying || me.hop || me.work || game.met.includes(peak.id)) return;
+    game.met.push(peak.id);
+    if (!reducedMotion && cam.away < LIFE.reach) cam.show = { peak, time: 0 };
+  }
+
   /* 다음 할 일 */
   // now: 지금 보여주는 일, praise: 해냈다고 보여주는 것이 끝나는 때, at: 가야 할 자리, text: 지금 화면에 적힌 글, picks: 마을 고르기가 자꾸 바뀌지 않게 적어둔 것
   const todo = { now: null, praise: 0, at: null, text: '', picks: {} };
-  const springs = nature.nodes.filter(({ kind }) => kind === 'spring');
+  const springs = nature.nodes.filter(({ kind, pond, never }) => kind === 'spring' && !pond && !never);
   const beenTo = () => new Set([game.home, ...game.log.filter(({ k }) => k === 'land').map(({ name }) => name)]);
   // 만들었거나 지었는지. 더 좋은 배가 있으면 앞의 배는 만든 것이다.
   const madeIt = (id) => (RIDES[id] ? (RIDES[game[slotOf(id)]?.kind]?.rank || 0) >= RIDES[id].rank : Boolean(game.tools[id]) || homes.list.some(({ mine, built, kind }) => mine && built === 1 && kind === id));
@@ -373,7 +395,7 @@ async function init() {
       herd: Math.max(...farms.map(({ herd = [] }) => herd.length), 0), breeds: penBreeds().length, plans: game.plans, ship: shipPlanOf(game.villages).ready,
       pads: mine.filter(({ kind }) => RECIPES[kind].pad).length, houses: mine.filter(({ kind }) => RECIPES[kind].group === 'home').length, folks: town.mates().length, trees: game.trees.length, lands: beenTo().size, stage: game.stage, glad: town.gladBy(),
       tiers: Object.fromEntries(Object.keys(GROWS).map((kind) => [kind, Math.max(...growable(kind).map(({ tier = 0 }) => tier), 0)])),
-      helps: Object.values(game.villages).reduce((sum, n) => sum + n, 0),
+      helps: Object.values(game.villages).reduce((sum, n) => sum + n, 0), peaks: game.peaks.length,
     };
   }
   // 키울 수 있는 내 건물들. kind: GROWS의 이름
@@ -395,7 +417,7 @@ async function init() {
     }
     if (item === 'water') {
       const well = workOf('well');
-      const spring = nearestOf(springs);
+      const spring = nearestOf(springs.filter(({ never, bald }) => !never && !bald));
       if (well?.stock && farFrom(well) < farFrom(spring)) return { text: '우물에 고인 물을 길어요', at: well.up };
       return { text: '가까운 샘에서 떠요', at: spring.up };
     }
@@ -449,8 +471,9 @@ async function init() {
     return todo.picks[help].village;
   }
   // 그 일을 하려면 무엇이 얼마나 모자라고 어디로 가야 하는지. { needs, text, at, tail 이름 뒤에 붙는 말 }
-  function howTo({ make, help, site, kind, many, beside: besideWork, folk, wish, stage, grow, tier, lure }) {
+  function howTo({ make, help, site, kind, many, beside: besideWork, folk, wish, stage, grow, tier, lure, climb }) {
     if (stage) return growTo(stage);
+    if (climb) return climbTo();
     if (lure || kind === 'breeds') return bringTo(kind === 'breeds');
     if (grow) {
       // 가장 많이 키운 것, 그다음은 가까운 것
@@ -521,6 +544,19 @@ async function init() {
     }
     if (kind === 'pads') return { text: `지금 ${many}곳이에요. 다른 마을 창고 가까이에 지어요` };
     return { text: `지금까지 ${many}채 지었어요` };
+  }
+  // 다음에 오를 이름난 산. 가진 것으로 오를 수 있는 산부터 권한다.
+  function climbTo() {
+    const left = mountains.peaks.filter(({ id, k, look }) => k && !look.closed && !game.peaks.includes(id));
+    if (!left.length) return { text: '' };
+    const lackOf = ({ look }) => (look.cold && !game.tools.coat && '털옷') || (look.ice && !game.tools.ironpick && '쇠곡괭이') || '';
+    const ready = left.filter((peak) => !lackOf(peak));
+    const peak = nearestOf(ready.length ? ready : left);
+    const { name } = peak.look;
+    if (!ready.length) return { text: `${name}에 오르려면 ${lackOf(peak)}${subjectOf(lackOf(peak))} 있어야 해요`, at: peak.up };
+    const here = mountains.at(me.up);
+    if (here?.m !== peak) return { text: `${name} 꼭대기에 깃발을 꽂아요`, at: peak.up };
+    return { text: `꼭대기까지 ${Math.max(Math.round(((1 - here.k) * peak.look.tall) / 10) * 10, 10).toLocaleString('ko-KR')}m 남았어요`, at: peak.top.up };
   }
   // 목장에 넣을 동물을 어디서 데려올지. fresh: 아직 기르지 않는 것만 찾는지
   function bringTo(fresh) {
@@ -659,7 +695,7 @@ async function init() {
     const beastly = ({ kind, up, way, aboard, breed, look }) => ({ ...(kind && { kind }), up: up.toArray(), way: way.toArray(), aboard: Boolean(aboard), breed, look });
     const horse = game.horse && beastly(game.horse);
     return { home: game.home, months: game.months, bag: game.bag, tools: game.tools, hold: game.hold, trunk: game.trunk, boat, sky, horse, sailing: me.sailing, flying: me.flying, mounted: me.mounted, money: game.money, villages: game.villages, plans: game.plans, pin: game.pin,
-      coming: game.coming, stage: game.stage, herd: game.herd.map(beastly),
+      coming: game.coming, stage: game.stage, peaks: game.peaks, met: game.met, herd: game.herd.map(beastly),
       roads: roads.list.map(({ no, points }) => ({ no, points: points.map(short) })),
       homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no, tier, folks, stock, part, bag, herd, due }) => ({
         kind, up: up.toArray(), way: way.toArray(), home, no, ...(tier && { tier }), ...(folks?.length && { folks }), ...(stock && { stock }), ...(part && { part: +part.toFixed(3) }), ...(bag && { bag }), ...(herd?.length && { herd, due }),
@@ -678,7 +714,8 @@ async function init() {
   }
   function begin(home, old) {
     nature.restore();
-    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], pin: old?.pin || '', coming: old?.coming || 0, stage: old?.stage || 0 });
+    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], pin: old?.pin || '', coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])] });
+    mountains.fit([...relics, ...(old?.homes || [])].map(clearingOf)); // 건물에 걸리는 산은 작게 세운다.
     game.log = old ? storyOf(old, direction(...HOMES[home]).toArray()) : [];
     game.tally = { fly: 0, ride: 0, ...(old?.tally || tallyOf(game.log, old?.money || 0)) };
     count = game.log.reduce((most, { no = 0 }) => Math.max(most, no), 0);
@@ -718,11 +755,14 @@ async function init() {
     if (old?.horse) game.horse = beastFrom(old.horse);
     game.herd = (old?.herd || []).map((saved, i) => ({ ...beastFrom(saved), stride: i * 1.7, going: 0, nod: 0, shown: 1 }));
     me.mounted = Boolean(old?.mounted && game.horse && !riding());
+    // 산이 지금처럼 크지 않던 때의 저장이면 산속에 묻히지 않게 산기슭으로 옮긴다.
+    if (old && !old.peaks) [me, game.sky, game.horse, ...game.herd].forEach((each) => { if (each && !riding() && !each.aboard) toFoot(each.up); });
+    showFlags();
     beasts.clear();
     ranch.clear();
     sling.hide();
     flatten(me.forward, me.up);
-    Object.assign(me, { goal: null, work: null, target: null, eyed: null, hop: null, craft: null, show: null, plan: null, pave: null, odd: false, brisk: 1, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, spin: me.flying ? 1 : 0, summon: 0, fresh: '' });
+    Object.assign(me, { goal: null, work: null, target: null, eyed: null, hop: null, craft: null, show: null, plan: null, pave: null, odd: false, brisk: 1, pace: 0, lean: 0, ground: 0, landing: null, landSpot: null, spin: me.flying ? 1 : 0, summon: 0, fresh: '', bar: '', cling: false, grip: 0, flag: null });
     me.drift.set(0, 0, 0);
     me.air = me.flying ? airOver(me.up) : 0;
     fleet.clear();
@@ -733,7 +773,7 @@ async function init() {
     told.clear();
     Object.keys(game.tools).forEach((id) => told.add(id));
     cam.from.copy(cam.up);
-    Object.assign(cam, { start: reducedMotion ? 1 : 0, goal: LIFE.look, pitchGoal: LIFE.pitch });
+    Object.assign(cam, { start: reducedMotion ? 1 : 0, goal: LIFE.look, pitchGoal: LIFE.pitch, show: null });
     if (reducedMotion) cam.away = LIFE.look;
     Object.assign(shown, { where: undefined, years: undefined });
     if (game.log.length) lastSpot.copy(me.up);
@@ -808,6 +848,8 @@ async function init() {
     game.boat = null;
     game.horse = null;
     game.herd = [];
+    game.peaks = [];
+    showFlags();
     steed.object.visible = false;
     fleet.show(null);
     fleet.clear();
@@ -832,6 +874,7 @@ async function init() {
   let filmHorse = false; // 되감기에서 지금 말을 타고 있는지
   let filmSteed = {}; // 되감기에서 마지막으로 길들인 말 { breed, look }
   const filmRoads = new Set(); // 되감기에서 그때까지 깐 길의 번호
+  let filmPeaks = []; // 되감기에서 그때까지 깃발을 꽂은 산
   const turnsNow = () => clock / NIGHT_LOOK.seconds + sunShift;
   const story = buildStory({
     game, me, cam, homes, nature, reducedMotion,
@@ -843,6 +886,7 @@ async function init() {
         villages.show({});
         Object.assign(game, { trees: [], boat: null, sky: null, horse: null, herd: [] });
         filmRoads.clear();
+        filmPeaks = [];
         filmSteed = {};
         fleet.show();
         filmRide = 'raft';
@@ -853,6 +897,8 @@ async function init() {
       },
       villages: (done, rise) => villages.show(done, rise),
       roads: roads.reveal,
+      peaks(ids) { filmPeaks = ids; },
+      peak(id) { filmPeaks = [...filmPeaks, id]; },
       road(no) {
         filmRoads.add(no);
         roads.reveal((each) => filmRoads.has(each));
@@ -904,8 +950,10 @@ async function init() {
       const relic = item && { kind: item.kind, up: item.up.toArray(), way: item.way.toArray(), home: item.home, by: story.name, tier: item.tier || 0 };
       leave();
       if (relic) {
+        const list = [...readRelics(), relic].slice(-RELICS);
+        mountains.fit(list.map(clearingOf));
         addRelic(relic);
-        writeRelics([...readRelics(), relic].slice(-RELICS));
+        writeRelics(list);
         openTitle();
       }
     },
@@ -919,6 +967,9 @@ async function init() {
     talk.close();
     if (me.fall) finishFall();
     held.clear();
+    me.flag = null;
+    cam.show = null;
+    filmPeaks = [...game.peaks];
     me.goal = null;
     me.target = null;
     me.eyed = null;
@@ -954,15 +1005,60 @@ async function init() {
     if (!push.lengthSq()) push.copy(game.sky.way);
     up.copy(game.sky.up).addScaledVector(push.normalize(), (room * BODY) / RADIUS).normalize();
   }
-  // way 쪽으로 far만큼 걷는다. 바다면 해안을 따라 비켜 가고, 걸은 거리를 돌려준다.
+  // 산에서 더 못 가는 까닭
+  const BARS = {
+    closed: () => mountains.at(ahead)?.m.look.closed || '이 산에는 오르지 않아요',
+    cold: () => '너무 추워서 더 못 올라가요. 털옷을 만들면 갈 수 있어요',
+    ice: () => '얼음벽이에요. 쇠곡괭이가 있으면 찍으면서 올라가요',
+    steep: () => '너무 가팔라요. 밧줄이 있으면 타고 올라갈 수 있어요',
+    horse: () => '말은 여기까지만 올라가요. 내려서 걸어가요',
+  };
+  // 산비탈의 그 자리에 못 가면 BARS의 이름, 갈 수 있으면 ''. tilt: 거기까지의 기울기(오르막이면 양수), trail: 산길 위인지
+  function barAt(up, tilt, trail) {
+    const there = mountains.at(up);
+    if (!there || there.rise < 0.3) return '';
+    const { cold = 9, ice = 9, closed } = there.m.look;
+    if (closed && tilt > 0) return 'closed';
+    if (tilt > 0 && there.k > cold && !game.tools.coat) return 'cold';
+    if (tilt > 0 && there.k > ice && !game.tools.ironpick) return 'ice';
+    const most = (trail && Infinity) || (me.mounted && CLIMB.horse) || (game.tools.rope ? Infinity : CLIMB.bare);
+    if (mountains.steepAt(up) < most || (tilt <= 0 && mountains.steepAt(me.up) > most)) return ''; // 벌써 가파른 데 있으면 내려가게는 해준다.
+    return me.mounted ? 'horse' : 'steep';
+  }
+  // 비탈에서는 느려진다. 걷는 빠르기의 몇 배인지
+  const paceOn = (tilt) => (tilt > 0 ? Math.min(1 / (1 + CLIMB.slow * tilt), CLIMB.rise / tilt) : Math.min(1 / (1 - 0.35 * tilt), (2 * CLIMB.rise) / Math.max(-tilt, 0.1)));
+  // 산에 있으면 산기슭으로 옮긴다.
+  function toFoot(up) {
+    const here = mountains.at(up);
+    if (!here || here.rise < 0.3) return;
+    const out = flatten(new THREE.Vector3().subVectors(up, here.m.up), up);
+    for (let far = 0.5; far < here.m.wide * 2; far += 0.5) {
+      const foot = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI].find((turn) => heightAt(beside(probe, up, out, turn, far * BODY)) && !mountains.at(probe));
+      if (foot !== undefined) {
+        up.copy(beside(probe, up, out, foot, (far + 0.6) * BODY));
+        return;
+      }
+    }
+  }
+  // way 쪽으로 far만큼 걷는다. 바다나 가파른 산이면 옆으로 비켜 가고, 걸은 거리를 돌려준다.
   function walk(way, far) {
     const turns = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
-    const angle = far / RADIUS;
-    const edge = angle + (BODY * 0.35) / RADIUS;
+    const edge = (far + BODY * CLIMB.look) / RADIUS;
+    const low = heightAt(me.up);
+    const trail = mountains.onTrail(me.up);
+    me.bar = '';
     for (let i = 0; i < turns.length; i += 1) {
       axis.copy(way).applyAxisAngle(me.up, turns[i]);
-      ahead.copy(me.up).multiplyScalar(Math.cos(edge)).addScaledVector(axis, Math.sin(edge));
-      if (heightAt(ahead)) {
+      ahead.copy(me.up).multiplyScalar(Math.cos(edge)).addScaledVector(axis, Math.sin(edge)).normalize();
+      const high = heightAt(ahead);
+      const tilt = high && low ? (high - low) / (edge * RADIUS) : 0;
+      const bar = high ? barAt(ahead, tilt, trail || mountains.onTrail(ahead)) : '';
+      if (bar && !i) {
+        me.bar = bar;
+        me.barred = BARS[bar]();
+      }
+      if (high && !bar) {
+        const angle = (far * paceOn(tilt * (trail ? CLIMB.trail : 1))) / RADIUS;
         ahead.copy(me.up).multiplyScalar(Math.cos(angle)).addScaledVector(axis, Math.sin(angle)).normalize();
         // 나무와 바위를 뚫고 지나가지 않게 밀어낸다.
         nature.around(ahead, NATURE_LOOK.mountain * 1.3, (node, distance) => {
@@ -992,12 +1088,17 @@ async function init() {
   // goal에 더 가까워지지 못한 시간을 잰다. 해안을 따라 왔다 갔다 해도 막힌 것으로 친다.
   function trackGoal(seconds) {
     const left = me.up.distanceTo(me.goal.up) * RADIUS;
-    if (me.heading !== me.goal) Object.assign(me, { heading: me.goal, best: Infinity, stuck: 0 });
+    const high = heightAt(me.up);
+    if (me.heading !== me.goal) Object.assign(me, { heading: me.goal, best: Infinity, stuck: 0, low: high, high });
+    // 절벽에서는 거의 제자리에서 오르내리니 높이가 달라지는 것도 나아가는 것으로 친다.
+    const climbed = !riding() && (high > me.high + BODY * 0.15 || high < me.low - BODY * 0.15);
+    if (climbed) Object.assign(me, { low: Math.min(me.low, high), high: Math.max(me.high, high) });
     if (left < me.best - BODY * 0.04) Object.assign(me, { best: left, stuck: 0 });
+    else if (climbed) me.stuck = 0;
     else me.stuck += seconds;
   }
   function move(seconds) {
-    if (me.hop) return 0;
+    if (me.hop || me.flag) return 0;
     const steer = [0, 0];
     held.forEach((code) => KEYS[code].forEach((n, i) => { steer[i] += n; }));
     wish.set(0, 0, 0);
@@ -1027,6 +1128,7 @@ async function init() {
       else if (node?.kind === 'folk' && left < BODY * 1.4) openTalk(node);
       else if (node?.kind === 'mate' && left < BODY * 1.4) chat(node);
       else if (node?.kind === 'work' && left <= reachOf(node)) useWork(node.place);
+      else if (node?.kind === 'summit' && left < BODY * 0.9) plantFlag(node.peak);
       else if (me.sailing) {
         if (left < BODY) me.goal = null;
         else flatten(wish.copy(up), me.up);
@@ -1038,7 +1140,7 @@ async function init() {
     }
     if (me.flying) return fly(seconds);
     if (me.sailing) return sail(seconds);
-    if (me.hop || !wish.lengthSq()) return 0;
+    if (me.hop || me.flag || !wish.lengthSq()) return 0;
     face(wish, seconds);
     const left = me.goal ? me.up.distanceTo(me.goal.up) * RADIUS : Infinity;
     // 깔아둔 길 위에서는 빨라진다. 까는 동안에는 그대로 걷는다.
@@ -1048,7 +1150,13 @@ async function init() {
     if (moved) game.months += seconds / LIFE.monthSeconds;
     // 방향키로 바다에 막혔을 때 한 번씩 알려준다.
     me.wall = !me.goal && moved < BODY * 0.2 * seconds ? me.wall + seconds : 0;
-    if (me.wall > 0.8 && coastAt(me.up) > -0.35 && clock - (shown.wall ?? -99) > 12) {
+    // 산에서 막혔으면 무엇이 있어야 하는지 알려준다.
+    me.held = me.bar ? me.held + seconds : 0;
+    if (me.held > 0.3 && clock - (shown.bar ?? -99) > (shown.barred === me.barred ? 9 : 2)) {
+      Object.assign(shown, { bar: clock, barred: me.barred });
+      tell(me.barred);
+    }
+    if (me.wall > 0.8 && !me.bar && coastAt(me.up) > -0.35 && clock - (shown.wall ?? -99) > 12) {
       shown.wall = clock;
       tell(game.boat ? `${rideOf().called} 매어둔 곳으로 가면 바다로 나갈 수 있어요` : '나무로 뗏목을 만들면 바다를 건널 수 있어요');
     }
@@ -1065,10 +1173,70 @@ async function init() {
       const sea = !heightAt(me.goal.up);
       if (sea && game.boat) tell(`${rideOf().called} 매어둔 곳으로 가면 바다로 나갈 수 있어요`);
       else if (sea) tell('나무로 뗏목을 만들면 바다를 건널 수 있어요');
+      else if (me.bar) tell(me.barred);
       else if (left > BODY * 3) tell('이쪽으로는 더 갈 수 없어요');
       me.goal = null;
     }
     return moved;
+  }
+
+  /* 산꼭대기 */
+  const flagNode = { kind: 'summit', up: null, size: BODY, peak: null };
+  // 그 산의 꼭대기가 바로 곁인지
+  const onTop = ({ top }) => farFrom(top) < CLIMB.flag * BODY && heightAt(me.up) > heightAt(top.up) - CLIMB.flag * BODY;
+  // 깃발을 꽂을 자리. 아직 꽂지 않은 산의 꼭대기가 아니면 null
+  function summitHere() {
+    if (riding()) return null;
+    const here = mountains.at(me.up);
+    const peak = here?.m;
+    if (!peak?.id || peak.look.closed || game.peaks.includes(peak.id)) return null;
+    return onTop(peak) ? Object.assign(flagNode, { up: peak.top.up, peak }) : null;
+  }
+  function plantFlag(peak) {
+    me.goal = null;
+    if (me.mounted) {
+      dismount(() => plantFlag(peak));
+      return;
+    }
+    stopWork();
+    // 깃발과 겹치지 않게 곁에서 가장 높은 자리에 선다.
+    const { up } = peak.top;
+    flatten(push.copy(me.forward), up);
+    const stands = Array.from({ length: 10 }, (_, i) => beside(new THREE.Vector3(), up, push, i * 0.628, 0.75 * BODY));
+    const worth = (spot) => heightAt(spot) - spot.distanceTo(me.up) * RADIUS * 0.3;
+    me.flag = { peak, time: 0, stand: stands.reduce((a, b) => (worth(b) > worth(a) ? b : a)) };
+  }
+  function flagging(seconds) {
+    if (!me.flag) return;
+    const { peak } = me.flag;
+    const { up } = peak.top;
+    me.flag.time += seconds;
+    me.up.lerp(me.flag.stand, follow(5, seconds)).normalize();
+    face(flatten(wish.copy(up), me.up), seconds);
+    if (me.flag.time < CLIMB.plant) return;
+    me.flag = null;
+    game.peaks.push(peak.id);
+    note('peak', { id: peak.id }, me.up);
+    me.show = { id: '', left: 2 };
+    chips.burst({ up }, me.up, 'leaf');
+    pop(`${peak.look.name} ${peak.look.tall.toLocaleString('ko-KR')}m`, up);
+    tell(`${peak.look.name} 꼭대기에 깃발을 꽂았어요. 이웃들이 힘을 얻어 재료를 ${Math.round(TOWN.flag * 100 * game.peaks.length)}% 더 모아요`);
+    save();
+  }
+  // 깃발을 그린다. 바람에 조금씩 흔들린다.
+  function showFlags() {
+    const ids = story.on ? filmPeaks : game.peaks;
+    push.copy(wind.way).applyAxisAngle(me.up, reducedMotion ? 0 : 0.18 * Math.sin(clock * 1.7));
+    mountains.flags(me.flag ? [...ids, me.flag.peak.id] : ids, push, me.flag ? ease(0.2, 1, me.flag.time / CLIMB.plant) : 1);
+  }
+
+  // 큰 산을 오르는 동안에는 산이 잘 보이게 물러나고, 내려오면 되돌린다. 직접 확대한 거리는 건드리지 않는다.
+  function viewClimb() {
+    if (riding() || me.plan || me.craft) return;
+    const slope = mountains.at(me.up);
+    const [near, wide] = [LIFE.look, CLIMB.view * BODY];
+    if (slope && slope.m.high * slope.m.k > CLIMB.tall && slope.rise > 3 && cam.goal === near) cam.goal = wide;
+    else if ((!slope || slope.rise < 2) && cam.goal === wide) cam.goal = near;
   }
 
   /* 배 */
@@ -1077,7 +1245,7 @@ async function init() {
     axis.copy(way).applyAxisAngle(up, angle);
     return out.copy(up).multiplyScalar(Math.cos(far / RADIUS)).addScaledVector(axis, Math.sin(far / RADIUS)).normalize();
   };
-  const [probe, north, spotFound] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const [probe, north, spotFound, over] = Array.from({ length: 4 }, () => new THREE.Vector3());
   // 배가 땅에 걸리지 않고 뜰 수 있는 자리인지. wide: 땅에서 떨어져야 하는 거리
   function floats(up, wide = rideOf().wide) {
     if (heightAt(up)) return false;
@@ -1098,7 +1266,7 @@ async function init() {
   const launchSpot = (id) => (Math.abs(coastAt(me.up)) < 1.2 ? search(1.4, RIDES[id].board - 0.2, (up) => floats(up, RIDES[id].wide)) : null);
   // 내려설 수 있는 땅. 가장자리에서 조금 안쪽이고, 나무나 바위가 없는 곳
   const shoreSpot = () => (coastAt(me.up) < 1.2 ? search(1.2, rideOf().board, (up) => {
-    if (!heightAt(up)) return false;
+    if (!heightAt(up) || mountains.steepAt(up) > CLIMB.horse) return false;
     let free = true;
     nature.around(up, 0.02, (node, distance) => { free &&= distance > girth(node) + BODY * 0.2; });
     flatten(north.set(0, 1, 0.01), up);
@@ -1221,24 +1389,27 @@ async function init() {
 
   /* 하늘 */
   const wind = { way: new THREE.Vector3(1, 0, 0), ...windAt(0) };
-  // 떠 있을 높이. 산이 가까우면 산을 넘을 만큼 올라간다.
+  const [overSpot, overWay] = [new THREE.Vector3(), new THREE.Vector3()];
+  // 떠 있을 높이. 둘레에 산이 있으면 부딪히지 않게 미리 올라간다.
   function airOver(up) {
-    let high = (heightAt(up) || RADIUS) + RIDES[game.sky?.kind || 'balloon'].high * BODY;
-    nature.around(up, 0.018, (node, distance) => {
-      if (node.kind !== 'mountain') return;
-      const slope = 0.94 * (1 - Math.max(distance - 7 * BODY, 0) / (1.05 * node.size));
-      if (slope > 0) high = Math.max(high, heightAt(node.up) + node.size * slope + 2.5 * BODY);
+    const at = overSpot.copy(up);
+    let high = (heightAt(at) || RADIUS) + RIDES[game.sky?.kind || 'balloon'].high * BODY;
+    flatten(overWay.set(0, 1, 0.01), at);
+    [2.5, 6, 10].forEach((far) => {
+      for (let i = 0; i < 8; i += 1) high = Math.max(high, heightAt(beside(over, at, overWay, i * 0.7854, far * BODY)) + (2.5 - (far - 2.5) * 0.5) * BODY);
     });
     return high;
   }
+  // 산비탈인지. 여기에는 짓거나 내려앉지 못한다.
+  const onSlope = (up) => (mountains.at(up)?.rise || 0) > 0.25;
   // 둘레 gap(사람 키의 몇 배) 안에 걸리는 것이 없는 땅인지
   function clearLand(up, gap) {
-    if (!heightAt(up)) return false;
+    if (!heightAt(up) || onSlope(up)) return false;
     let free = true;
     nature.around(up, 0.02, (node, distance) => { free &&= distance > (TREE_KINDS.includes(node.kind) ? (node.full || node.size) * 0.2 : girth(node)) + gap * BODY; });
     if (!free || villages.list.some(({ folk }) => folk.up.distanceTo(up) * RADIUS < (gap + 0.6) * BODY)) return false;
     flatten(north.set(0, 1, 0.01), up);
-    for (let i = 0; i < 8; i += 1) if (!heightAt(beside(probe, up, north, i * 0.7854, (gap + 0.3) * BODY))) return false;
+    for (let i = 0; i < 8; i += 1) if (!heightAt(beside(probe, up, north, i * 0.7854, (gap + 0.3) * BODY)) || onSlope(probe)) return false;
     return true;
   }
   const inflateSpot = (id) => search(2, RIDES[id].board - 0.4, (up) => clearLand(up, RIDES[id].wide));
@@ -1291,7 +1462,7 @@ async function init() {
   function startLanding(goal = null) {
     const spot = landingSpot();
     if (spot) me.landing = { up: spot.clone(), goal };
-    else tell('여기에는 내릴 자리가 없어요');
+    else tell(onSlope(me.up) ? '산비탈에는 내릴 수 없어요. 산기슭에 내려요' : '여기에는 내릴 자리가 없어요');
   }
   function touchDown() {
     const { goal } = me.landing;
@@ -1844,7 +2015,12 @@ async function init() {
     const size = sizeOf(id);
     if (!heightAt(up)) return '땅 위에만 할 수 있어요';
     flatten(north.set(0, 1, 0.01), up);
-    for (let i = 0; i < 10; i += 1) if (!heightAt(beside(probe, up, north, i * 0.628, (size + 0.25) * BODY))) return '땅 끝이라 자리가 모자라요';
+    if (RECIPES[id].size && mountains.barren({ kind: id, up })) return '너무 높거나 가팔라서 나무가 못 자라요';
+    if (!RECIPES[id].size && onSlope(up)) return BLOCKS.mountain;
+    for (let i = 0; i < 10; i += 1) {
+      if (!heightAt(beside(probe, up, north, i * 0.628, (size + 0.25) * BODY))) return '땅 끝이라 자리가 모자라요';
+      if (!RECIPES[id].size && onSlope(probe)) return BLOCKS.mountain;
+    }
     let why = '';
     nature.around(up, 0.03, (node, distance) => {
       const tree = TREE_KINDS.includes(node.kind);
@@ -1917,7 +2093,7 @@ async function init() {
     flatten(push, up);
     const spots = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI].map((angle) => beside(new THREE.Vector3(), up, push, angle, (room + 1.1) * BODY));
     return spots.find((spot) => {
-      let free = heightAt(spot) > 0;
+      let free = heightAt(spot) > 0 && mountains.steepAt(spot) < CLIMB.horse;
       nature.around(spot, NATURE_LOOK.mountain * 1.3, (node, distance) => { if (distance < girth(node) + BODY * 0.16) free = false; });
       return free;
     }) || spots[0];
@@ -1963,6 +2139,10 @@ async function init() {
   /* 길 깔기와 걷어내기. 걸어가는 대로 깔리고 걷힌다. 한 걸음(ROAD.step)이 한 토막이다. 모양과 이어짐은 roads.js에 있다. */
   function startPave() {
     if (!pack.enough('road') || whyNot('road')) return true;
+    if (onSlope(me.up)) {
+      tell('산에는 길을 깔 수 없어요. 산에서 내려가서 깔아요');
+      return true;
+    }
     stopWork();
     stopPlan();
     me.goal = null;
@@ -2054,6 +2234,11 @@ async function init() {
     }
     if (job.lift) {
       if (moved) unpave();
+      return;
+    }
+    if (onSlope(me.up)) {
+      tell('산에는 길을 깔 수 없어요. 산기슭까지만 깔아요');
+      stopPave();
       return;
     }
     if (me.up.distanceTo(job.last) * RADIUS < ROAD.step) return;
@@ -2542,7 +2727,7 @@ async function init() {
   // 손이 닿을 만한 것 중에 앞에 있는 것을 먼저 고른다.
   const boatNode = { kind: 'boat', up: null, size: BODY };
   const skyNode = { kind: 'sky', up: null, size: BODY };
-  const verbOf = (node) => ({ boat: `${rideOf()?.name} 타기`, sky: `${RIDES[game.sky?.kind]?.name} 타기`, folk: '이야기하기', mate: '이야기하기', steed: '말 타기', leashed: node.beast && `${node.beast.breed} 풀어주기`, work: node.place && (useOf(node.place) || ' ') }[node.kind] || (node.beast && node.kind !== 'horse' && `${node.breed} ${me.goal?.rope ? '데려가기' : '잡기'}`) || (node.kind === 'horse' && node.breed && `${node.breed} 길들이기`) || gatherOf(node).verb);
+  const verbOf = (node) => ({ boat: `${rideOf()?.name} 타기`, sky: `${RIDES[game.sky?.kind]?.name} 타기`, folk: '이야기하기', mate: '이야기하기', steed: '말 타기', summit: '깃발 꽂기', leashed: node.beast && `${node.beast.breed} 풀어주기`, work: node.place && (useOf(node.place) || ' ') }[node.kind] || (node.beast && node.kind !== 'horse' && `${node.breed} ${me.goal?.rope ? '데려가기' : '잡기'}`) || (node.kind === 'horse' && node.breed && `${node.breed} 길들이기`) || gatherOf(node).verb);
   function findTarget() {
     let best = null;
     let least = Infinity;
@@ -2589,12 +2774,13 @@ async function init() {
     });
     // 이웃은 곁에 다른 할 일이 없을 때만 고른다. 직접 누르면 언제든 말을 건다.
     if (!best && !riding() && !me.craft) best = town.folks().find((node) => farFrom(node) < BODY * 1.8) || null;
+    if (!me.craft && !me.hop) best = summitHere() || best;
     if (me.eyed && (me.eyed.gone || riding() || farFrom(me.eyed) > LIFE.plan)) me.eyed = null;
     me.target = me.plan || me.pave ? null : me.work?.node || me.goal?.node || me.landing?.goal?.node || me.eyed || best;
     const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
     if (me.sailing) me.shore = Boolean(shoreSpot());
     const planting = me.plan && RECIPES[me.plan.id].size;
-    const verb = (me.plan && (me.goal ? `${planting ? '심으러' : '지으러'} 가는 중` : `여기에 ${planting ? '심기' : '짓기'}`)) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || (me.hop && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
+    const verb = (me.plan && (me.goal ? `${planting ? '심으러' : '지으러'} 가는 중` : `여기에 ${planting ? '심기' : '짓기'}`)) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || ((me.hop || me.flag) && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && (me.landSpot && !me.landing ? '내리기' : ' ')) || (me.work || me.craft ? '그만하기' : near);
     if (verb !== shown.verb) {
       shown.verb = verb;
       $('act').hidden = !verb.trim();
@@ -2619,7 +2805,7 @@ async function init() {
       stopCraft();
       return;
     }
-    if (me.hop) return;
+    if (me.hop || me.flag) return;
     if (me.sailing) {
       const spot = shoreSpot();
       me.goal = null;
@@ -2702,7 +2888,7 @@ async function init() {
     let best = null;
     let closest = Infinity;
     const check = (node) => {
-      if (node.gone || node.never || (node.planted && !node.grown) || node.kind === 'mountain') return;
+      if (node.gone || node.never || node.bald || (node.planted && !node.grown)) return;
       const high = heightAt(node.up);
       toScreen(foot.copy(node.up).multiplyScalar(high));
       if (foot.z > 1 || Math.abs(foot.x - x) > 200) return;
@@ -2713,24 +2899,55 @@ async function init() {
     };
     nature.within(me.up, 0.126, check);
     nature.planted.forEach((node) => { if (node.up.distanceTo(me.up) < 0.126) check(node); });
-    return best;
+    return best && !veiled(best) ? best : null;
   }
+  const [step1, sight] = [new THREE.Vector3(), new THREE.Vector3()];
+  // 눈에서 aimed 쪽으로 from부터 to까지 나아가며 처음 만나는 산비탈까지의 거리. 없으면 0
+  function slopeOn(eye, aimed, from, to) {
+    for (let far = from; far < to;) {
+      step1.copy(eye).addScaledVector(aimed, far);
+      const high = step1.length();
+      const gap = high - (heightAt(step1.divideScalar(high)) || RADIUS);
+      if (gap <= 0) return far;
+      far += Math.max(gap * 0.3, 0.12 * BODY);
+    }
+    return 0;
+  }
+  // 산에 가려 안 보이는 것인지
+  function veiled(node) {
+    sight.copy(node.up).multiplyScalar(heightAt(node.up) + node.size * 0.6).sub(camera.position);
+    const far = sight.length();
+    return slopeOn(camera.position, sight.divideScalar(far), 0, far - 1.6 * BODY) > 0;
+  }
+  const crest = RADIUS + EARTH_LOOK.land + (Math.max(...mountains.peaks.map(({ high }) => high)) + 1) * BODY; // 가장 높은 산꼭대기
+  // 화면의 그 자리에 보이는 땅. 산비탈이 앞에 있으면 산비탈이다.
   function groundAt(x, y) {
     ray.setFromCamera(point.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
-    return ray.ray.intersectSphere(ball, new THREE.Vector3())?.normalize();
+    const { origin, direction: aimed } = ray.ray;
+    const hit = ray.ray.intersectSphere(ball, new THREE.Vector3());
+    const middle = -origin.dot(aimed);
+    const half = middle ** 2 - origin.lengthSq() + crest ** 2;
+    if (half <= 0) return hit?.normalize();
+    const far = slopeOn(origin, aimed, Math.max(middle - Math.sqrt(half), 0), hit ? hit.distanceTo(origin) : middle + Math.sqrt(half));
+    return far ? new THREE.Vector3().copy(origin).addScaledVector(aimed, far).normalize() : hit?.normalize();
   }
   const isTouch = () => window.matchMedia('(hover: none)').matches;
   // 짓는 자리의 모형을 잡았으면 손끝에서 모형 바닥까지 얼마나 떨어졌는지, 아니면 null
   function grabAt(x, y) {
     const { id, up } = me.plan;
     if (!heightAt(up) || !hits(up, HOME_SIZE[id]?.tall ?? 0.4, sizeOf(id) * 0.9, x, y, isTouch() ? 14 : 4)) return null;
-    toScreen(foot.copy(up).multiplyScalar(ball.radius));
+    toScreen(foot.copy(up).multiplyScalar(heightAt(up)));
     return { x: foot.x - x, y: foot.y - y };
+  }
+  // 산을 보여주는 중에 누르면 바로 돌아온다.
+  function skipShow() {
+    if (cam.show) cam.show.time = Math.max(cam.show.time, CLIMB.meet[0] + CLIMB.meet[1]);
   }
   canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1) dragged = 0;
+    skipShow();
     if (me.plan) me.plan.grab = pointers.size === 1 ? grabAt(event.offsetX, event.offsetY) : null;
   });
   canvas.addEventListener('pointermove', (event) => {
@@ -2813,6 +3030,7 @@ async function init() {
     if (!game.playing || story.on || $('ask').open || $('building').open || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.matches('input') && event.code !== 'Escape') return; // 개수 막대를 움직이는 중
     if (event.repeat && ['KeyE', 'KeyR', 'KeyF', 'KeyQ', 'Escape'].includes(event.code)) return;
+    if (!event.repeat) skipShow();
     if (event.code === 'KeyR') turn();
     if (event.code === 'KeyF') toggleHorse();
     if (event.code === 'KeyQ') lasso();
@@ -2842,16 +3060,20 @@ async function init() {
   window.addEventListener('blur', () => held.clear());
 
   /* 마을 이름표. 가까이서는 부탁을, 멀리서는 이름을 보여준다. */
-  const marks = [...villages.list.map((village) => ({ village })), ...sites.map((site) => ({ site }))].map((item) => {
+  // 이름난 산은 멀리서 지도를 볼 때와, 가까이 가서 꼭대기가 보일 때 이름을 보여준다.
+  const PEAK_ICON = '<path d="M2 24 11 7l5 8 3-4 8 13z" fill="#8f9aa8"/><path d="m11 7-4 7.500 3-1 2 2 2-2 .600.500z" fill="#fff"/>';
+  const FLAG_ICON = `${PEAK_ICON}<path d="M11 8V0l9 3-8 3.500z" fill="#e2453b"/>`;
+  const peakSites = mountains.peaks.map((peak) => ({ name: peak.look.name, up: peak.up, peak, icon: PEAK_ICON, on: () => peak.k > 0 }));
+  const marks = [...villages.list.map((village) => ({ village })), ...[...sites, ...peakSites].map((site) => ({ site }))].map((item) => {
     const mark = document.createElement('p');
-    mark.className = item.site ? 'mark site' : 'mark';
+    mark.className = (item.site?.peak && 'mark peak') || (item.site ? 'mark site' : 'mark');
     mark.hidden = true;
     if (item.site) mark.innerHTML = `${svgOf(item.site.icon)}${item.site.name}`;
     $('marks').append(mark);
     return { ...item, mark, text: '' };
   });
   const ownMarks = []; // 내가 키운 마을의 이름표
-  const sitesFirst = [...marks].sort((a, b) => Boolean(b.site) - Boolean(a.site));
+  const sitesFirst = [...marks].sort((a, b) => Boolean(b.site && !b.site.peak) - Boolean(a.site && !a.site.peak));
   function placeMarks() {
     const far = cam.away > LIFE.reach * 1.5;
     const boxes = [];
@@ -2890,11 +3112,17 @@ async function init() {
     (seeking ? sitesFirst : marks).forEach((item) => {
       const { village, site, mark } = item;
       if (site) {
-        let visible = open && far && inFront(site.up) && site.on();
+        const { peak } = site;
+        const text = peak && `${svgOf(game.peaks.includes(peak.id) ? FLAG_ICON : PEAK_ICON)}${peak.look.name}${far ? '' : ` <small>${peak.look.tall.toLocaleString('ko-KR')}m</small>`}`;
+        if (peak && text !== item.text) {
+          item.text = text;
+          mark.innerHTML = text;
+        }
+        let visible = open && site.on() && (far ? inFront(site.up) : Boolean(peak) && !cam.show && farFrom(site) < (peak.wide + 50) * BODY && farFrom(peak.top) > 4 * BODY);
         if (visible) {
-          spare.copy(site.up).multiplyScalar(RADIUS + EARTH_LOOK.land + BODY * 2).project(camera);
+          spare.copy(peak ? peak.top.up : site.up).multiplyScalar((peak ? heightAt(peak.top.up) : RADIUS + EARTH_LOOK.land) + BODY * 2).project(camera);
           const [x, y] = [(spare.x / 2 + 0.5) * width, (0.5 - spare.y / 2) * height - 14];
-          visible = x > 0 && x < width && y > 30 && y < height && !boxes.some(([a, b, gap = 30]) => Math.abs(a - x) < 112 && Math.abs(b - y) < gap);
+          visible = spare.z < 1 && x > 0 && x < width && y > 30 && y < height && !boxes.some(([a, b, gap = 30]) => Math.abs(a - x) < 112 && Math.abs(b - y) < gap);
           if (visible) {
             boxes.push([x, y]);
             mark.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
@@ -2978,6 +3206,43 @@ async function init() {
   /* 카메라와 빛 */
   const [here, target, way] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const farness = () => clamp01(Math.log(cam.away / LIFE.close) / Math.log(LIFE.farthest / LIFE.close)); // 0이면 캐릭터 곁, 1이면 지구 전체
+  // 산이 사이를 가리지 않으려면 얼마나 위에서 내려다봐야 하는지. pitch는 원래 각도
+  function liftOver(pitch) {
+    let least = pitch;
+    for (let i = 1; i <= 16; i += 1) {
+      const far = (cam.away * Math.cos(pitch) * i) / 16;
+      if (far > cam.away * Math.cos(least)) break; // 더 위에서 내려다보면 카메라가 가까워져서 뒤의 산은 상관없다.
+      const rise = heightAt(beside(over, cam.up, cam.north, Math.PI, far)) - here.length();
+      if (rise > -BODY) least = Math.max(least, Math.min(Math.atan2(rise + BODY, far), 1.42));
+    }
+    return least;
+  }
+  // 이름난 산을 처음 만났을 때 잠깐 물러나서 산 전체를 보여준다. 그동안 게임은 멈춘다.
+  const [gazeUp, gazeAt, gazeFrom] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  function gaze(seconds) {
+    const { peak } = cam.show;
+    const [go, stay] = CLIMB.meet;
+    cam.show.time += seconds;
+    const { time } = cam.show;
+    if (time > go * 2 + stay) {
+      cam.show = null;
+      return;
+    }
+    const k = ease(0, 1, time / go) * (1 - ease(0, 1, (time - go - stay) / go));
+    const high = peak.top.high * BODY;
+    const far = Math.max(peak.wide * peak.k * BODY, high, 9 * BODY) * CLIMB.frame * (camera.aspect < 1 ? 1.5 : 1);
+    flatten(gazeUp.subVectors(me.up, peak.up), peak.up);
+    const foot = (heightAt(me.up) || RADIUS) - (mountains.at(me.up)?.rise || 0) * BODY; // 이미 산에 올라와 있어도 산기슭부터 잰다.
+    gazeAt.copy(peak.up).multiplyScalar(foot + high * 0.56);
+    gazeFrom.copy(gazeAt).addScaledVector(gazeUp, Math.cos(0.24) * far).addScaledVector(peak.up, Math.sin(0.24) * far);
+    camera.position.lerp(gazeFrom, k);
+    // 둘레의 다른 산에 들어가지 않게 한다.
+    gazeUp.copy(camera.position).normalize();
+    const low = heightAt(gazeUp) + 3 * BODY * k;
+    if (camera.position.length() < low) camera.position.setLength(low);
+    camera.up.lerp(peak.up, k).normalize();
+    camera.lookAt(gazeAt.lerp(here, 1 - k));
+  }
   function moveCamera(seconds) {
     const launching = game.playing && me.craft && RIDES[me.craft.id]; // 배를 짓는 중
     if (!game.playing) {
@@ -3013,10 +3278,14 @@ async function init() {
     cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
     const { ground } = cam;
     here.copy(cam.up).multiplyScalar(ground + BODY * (0.9 + 1.5 * uniforms.uAloft.value));
-    const pitch = THREE.MathUtils.degToRad(mix(cam.pitch, 89.9, ease(0, 0.75, far)));
+    const flat = THREE.MathUtils.degToRad(mix(cam.pitch, 89.9, ease(0, 0.75, far)));
+    const lift = game.playing && cam.away < LIFE.reach * 2 ? liftOver(flat) - flat : 0;
+    cam.lift += (lift - cam.lift) * follow(lift > cam.lift ? 9 : 2.5, seconds);
+    const pitch = flat + cam.lift;
     camera.position.copy(here).addScaledVector(cam.up, Math.sin(pitch) * cam.away).addScaledVector(cam.north, -Math.cos(pitch) * cam.away);
     camera.up.copy(cam.north).multiplyScalar(Math.sin(pitch)).addScaledVector(cam.up, Math.cos(pitch));
     camera.lookAt(here);
+    if (cam.show) gaze(seconds);
     camera.near = Math.min(cam.away * 0.12, 0.05);
     // 시작 화면에서는 지구를 글자 옆으로 민다.
     const [aside, above] = width > 700 ? [-0.23 * width, 0] : [0, 0.2 * height];
@@ -3070,7 +3339,9 @@ async function init() {
     }
     return sling.carry({ list, up: me.up, way: me.forward, air: me.air, pace: me.pace, scale: bigger(), clock: reducedMotion ? 0 : clock, seconds }).filter((beast) => beast !== game.horse);
   }
+  const uphill = new THREE.Vector3();
   function placeWalker(moved, seconds) {
+    let climbed = 0; // 이번에 오르내린 높이
     const { object } = walker;
     const { boat } = game;
     const ride = rideOf();
@@ -3108,9 +3379,18 @@ async function init() {
       object.position.set(0, HORSE.seat, 0.02).applyMatrix4(steed.object.matrixWorld);
       object.quaternion.copy(steed.object.quaternion);
     } else {
+      const before = me.ground;
       if (!me.hop) me.ground = me.ground ? mix(me.ground, floorAt(me.up) || me.ground, follow(18, seconds)) : floorAt(me.up);
+      if (!me.hop && moved) climbed = Math.abs(me.ground - before);
       object.position.copy(me.up).multiplyScalar(me.ground);
-      object.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(me.up, me.forward), me.up, me.forward));
+      // 가파른 데서는 어느 쪽으로 가든 비탈을 마주 보고 붙어서 오르내린다.
+      const steep = me.hop ? 0 : mountains.steepAt(me.up, 0.5, uphill);
+      me.cling = steep > CLIMB.grip[me.cling ? 0 : 1];
+      me.grip += ((me.cling ? 1 : 0) - me.grip) * follow(8, seconds);
+      push.copy(me.forward);
+      if (steep && me.grip > 0.01) push.applyAxisAngle(me.up, me.grip * Math.atan2(axis.crossVectors(me.forward, uphill).dot(me.up), me.forward.dot(uphill)));
+      flatten(push, me.up);
+      object.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(me.up, push), me.up, push));
     }
     // 타지 않은 말은 곁에서 풀을 뜯는다.
     const { horse } = game;
@@ -3119,12 +3399,17 @@ async function init() {
     const hung = me.flying && horse?.aboard && horse.hang; // 헬리콥터에 매달린 자리
     if (steed.object.visible && !me.mounted) steed.place({ up: horse.up, way: horse.way, ground: heightAt(horse.up) || RADIUS, scale: BODY, ...(hung && { up: hung.up, way: hung.way, ground: hung.high, scale: hung.big * BODY }), moved: horse.moved || 0, clock: reducedMotion ? 0 : clock, seconds, eating: !horse.moved });
     uniforms.uWalker.value.copy(object.position);
-    const pose = (me.work && (me.work.rope ? 'lasso' : gatherOf(me.work.node).pose)) || (me.craft && 'craft') || (me.sailing && ride.pose) || (me.flying && RIDES[sky.kind].pose) || (me.show && 'show') || null;
+    const pose = (me.work && (me.work.rope ? 'lasso' : gatherOf(me.work.node).pose)) || (me.craft && 'craft') || (me.sailing && ride.pose) || (me.flying && RIDES[sky.kind].pose) || (me.flag && 'craft') || (me.show && 'show') || (me.grip > 0.5 && !riding() && !me.mounted && !me.hop && 'climb') || null;
     if (me.show) {
       me.show.left -= seconds;
       if (me.show.left < 0 || moved) me.show = null;
     }
-    walker.animate({ moved: (me.sailing && me.pace * ride.speed * seconds) || (me.flying || me.mounted ? 0 : moved / BODY), pose, beat: me.work?.beat || me.craft?.beat || 0, clock, seconds, holding: me.show?.id, seated: me.mounted });
+    // 추운 산이나 눈 덮인 땅에서는 털옷을 입고, 얼음벽에서는 쇠곡괭이를 쥔다.
+    const slope = mountains.at(me.up);
+    const { lat, lon } = spotOf(me.up);
+    walker.wear(Boolean(walker.owned().coat) && ((slope && slope.k > (slope.m.look.cold ?? 9) * 0.9) || biomeAt(lat, lon).color === SNOW));
+    const icy = pose === 'climb' && slope && slope.k > (slope.m.look.ice ?? 9) && 'ironpick';
+    walker.animate({ moved: (me.sailing && me.pace * ride.speed * seconds) || (me.flying || me.mounted ? 0 : Math.hypot(moved, climbed) / BODY), pose, beat: me.work?.beat || me.craft?.beat || (me.flag && (me.flag.time / 0.5) % 1) || 0, clock, seconds, holding: me.show?.id || icy, seated: me.mounted });
     uniforms.uAfloat.value += ((me.sailing ? 1 : 0) - uniforms.uAfloat.value) * follow(6, seconds);
     if (!me.sailing && uniforms.uAfloat.value < 0.01) uniforms.uAfloat.value = 0;
     uniforms.uAloft.value += ((me.flying ? 1 : 0) - uniforms.uAloft.value) * follow(2.5, seconds);
@@ -3162,7 +3447,9 @@ async function init() {
     ring.visible = Boolean(node) && cam.away < LIFE.reach && !me.craft && !me.hop;
     if (!node) return;
     ring.position.copy(node.up).multiplyScalar((floorAt(node.up) || seaAt(node.up, clock)) + BODY * 0.095);
-    ring.quaternion.setFromUnitVectors(push.set(0, 1, 0), node.up);
+    // 산비탈에서는 비탈에 맞춰 기울인다.
+    const steep = Math.min(mountains.steepAt(node.up, 0.6, uphill), 1.2);
+    ring.quaternion.setFromUnitVectors(push.set(0, 1, 0), axis.copy(node.up).addScaledVector(uphill, steep ? -steep : 0).normalize());
     ring.scale.setScalar((girth(node) + BODY * 0.3) * (1 + (reducedMotion ? 0 : 0.05 * Math.sin(clock * 5))));
   }
 
@@ -3243,6 +3530,8 @@ async function init() {
     resize();
   }
 
+  // 연기 나는 화산. 굴뚝 연기와 같이 그린다.
+  const craters = mountains.peaks.filter(({ look }) => look.smoke).map((peak) => ({ peak, up: peak.up, way: peak.south, smoke: [0, 0.4, 0], big: 7 }));
   function frame(now) {
     watchPace(now - last);
     const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
@@ -3253,13 +3542,14 @@ async function init() {
       moved = story.update(seconds);
       growTrees();
     } else if (game.playing && !$('ask').open && !$('building').open && cam.start > 0.6) {
-      moved = move(seconds);
+      moved = cam.show ? 0 : move(seconds);
       pave(moved);
       blow();
       hop(seconds);
       lead(seconds);
       work(seconds);
       craft(seconds);
+      flagging(seconds);
       aim(moved);
       if (talk.at() && talk.at().folk.up.distanceTo(me.up) * RADIUS > 4.5 * BODY) talk.close();
       findTarget();
@@ -3270,6 +3560,8 @@ async function init() {
       if (Math.floor(clock * 4) !== Math.floor((clock - seconds) * 4)) {
         showWhere();
         meetLand();
+        meetPeak();
+        viewClimb();
         growTrees();
         meetRelic();
         const beside = Object.keys(BOXES).filter(store.open).join(); // 짐칸과 창고가 가까워지거나 멀어지면 가방 줄을 다시 쓴다.
@@ -3294,8 +3586,10 @@ async function init() {
     if (game.playing) placeWalker(moved, seconds);
     placeLights();
     if (game.playing && !story.on) pointTodo();
-    smoke.update({ list: game.playing && !reducedMotion && cam.away < LIFE.close ? worksNow().filter((place) => shapeOf(place).smoke && farFrom(place) < LIFE.reach) : [], wind: wind.way, clock, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)) });
+    smoke.update({ list: game.playing && !reducedMotion && cam.away < LIFE.reach * 2 ? [...craters.filter(({ peak }) => peak.k && farFrom(peak) < 160 * BODY), ...(cam.away < LIFE.close ? worksNow().filter((place) => shapeOf(place).smoke && farFrom(place) < LIFE.reach) : [])] : [], wind: wind.way, clock, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)) });
     nature.update(camera.position, cam.away);
+    mountains.update(camera.position);
+    if (game.peaks.length || me.flag || filmPeaks.length) showFlags();
     homes.update(cam.away, seconds);
     roads.update(cam.away);
     villages.update({ away: cam.away, me, clock, seconds });
@@ -3326,7 +3620,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wind, beasts, ranch, town, roads };
+  return { game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wind, beasts, ranch, town, roads, mountains };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

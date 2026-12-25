@@ -42,7 +42,7 @@ const RECIPES = {
     icon: '<path d="M5 26 16 8l3 2L8 27z" fill="#8a5c34"/><path d="M12 3c6-2 12 1 14 7l-6 6-9-7z" fill="#5c6676"/><path d="M12 3c6-2 12 1 14 7l-3 1c-2-4-6-6-11-5z" fill="#e3e8ec"/><path d="m14 8 4 3-1.500 2.500-4-3z" fill="#c8323c"/>',
   },
   ironpick: {
-    group: 'tool', name: '쇠곡괭이', called: '쇠곡괭이를', effect: '돌은 두 번, 철광석은 세 번 만에 캐고 더 얻어요', needs: { iron: 3, wood: 3 }, months: 1, takes: '한 달', seconds: 3.4, after: 'pick', at: 'forge',
+    group: 'tool', name: '쇠곡괭이', called: '쇠곡괭이를', effect: '돌은 두 번, 철광석은 세 번 만에 캐고 더 얻어요. 산의 얼음벽도 올라요', needs: { iron: 3, wood: 3 }, months: 1, takes: '한 달', seconds: 3.4, after: 'pick', at: 'forge',
     icon: '<path d="M5 25 16 9l3 2L8 27z" fill="#8a5c34"/><path d="M4 6C13 1 24 7 26 20 21 13 16 9 10 9z" fill="#5c6676"/><path d="M4 6C13 1 24 7 26 20 22 11 15 6 4 6z" fill="#e3e8ec"/><path d="m14.500 8 4 3-1.500 2.500-4-3z" fill="#c8323c"/>',
   },
   knife: {
@@ -58,8 +58,12 @@ const RECIPES = {
     icon: '<path d="M7 9c0-5 3-7 7-7s7 2 7 7l2 14c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#b5793f"/><path d="M8 9c1-3 3-4 6-4s5 1 6 4l1 3c-4 2-10 2-14 0z" fill="#d6a567"/><path d="M9 16h10v7H9z" fill="#c8443a"/><path d="M9 18h10v2H9z" fill="#f0c65c"/><path d="M12.500 11h3v4h-3z" fill="#5f4129"/>',
   },
   rope: {
-    group: 'tool', name: '밧줄', called: '밧줄을', effect: '들판의 동물을 묶어서 데려올 수 있어요', needs: { hide: 4 }, months: 0.5, takes: '보름', seconds: 2.6,
+    group: 'tool', name: '밧줄', called: '밧줄을', effect: '들판의 동물을 묶어서 데려오고, 가파른 바위산도 올라요', needs: { hide: 4 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#a9803a" stroke-width="3.500"/><ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#e6c98a" stroke-width="1.500" stroke-dasharray="2.500 1.500"/><ellipse cx="13" cy="15.500" rx="6" ry="5" fill="none" stroke="#c79f5a" stroke-width="3"/><path d="M20 21c2 2 4 2 6 1M9 8l8-3 1 4-8 2z" fill="none" stroke="#a9803a" stroke-width="2.500" stroke-linecap="round"/><path d="m10 7 7-2 1 4-7 2z" fill="#8a4f28"/>',
+  },
+  coat: {
+    group: 'tool', name: '털옷', called: '털옷을', effect: '눈 덮인 추운 산꼭대기까지 오를 수 있어요', needs: { hide: 8, cloth: 4 }, months: 1, takes: '한 달', seconds: 3,
+    icon: '<path d="M9 5 3 10l2 9 4-1v8h10v-8l4 1 2-9-6-5z" fill="#a8683a"/><path d="M9 5c1 4 9 4 10 0l2 1.500c-1 6-13 6-14 0z" fill="#f4ecd8"/><path d="M8.500 23h11v3.500h-11zM2.500 17l3.500-1 .8 3-3.500 1zM25.500 17 22 16l-.8 3 3.500 1z" fill="#f4ecd8"/><path d="M14 10v13" stroke="#7a4322" stroke-width="1.500"/><circle cx="16.500" cy="14" r="1" fill="#f0c65c"/><circle cx="16.500" cy="18.500" r="1" fill="#f0c65c"/>',
   },
   raft: {
     group: 'ride', name: '뗏목', called: '뗏목을', effect: '가까운 바다를 건너요', needs: { wood: 12, water: 2 }, months: 2, takes: '두 달', seconds: 5,

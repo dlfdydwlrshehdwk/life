@@ -7,9 +7,9 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 // make: 만들면 끝나는 일(RECIPES의 이름), name: 할 일(make면 없어도 된다), why: 하면 좋은 점, after: 먼저 끝나야 하는 일, done(지금): 끝났는지
 // beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 소원(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
 // grow: 키울 건물(making.js의 GROWS), tier: 몇 번째까지 키울지
-// lure: 목장에 동물을 데려오는 일
+// lure: 목장에 동물을 데려오는 일, climb: 이름난 산에 오르는 일
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
-// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도 }
+// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, peaks 깃발을 꽂은 산 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
 const NEAR_HOMES = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far);
 const planTodos = (home, after) => {
@@ -49,6 +49,8 @@ const TODOS = [
   { id: 'saddle', make: 'saddle', after: () => ['knife'] },
   { id: 'horse', name: '야생마 길들이기', why: '걷는 것보다 두 배 넘게 빨라요', site: 'saddle', after: () => ['saddle'], done: ({ horse }) => horse },
   { id: 'stable', make: 'stable', after: () => ['horse', 'cabin'] },
+  { id: 'peak', name: '이름난 산 꼭대기에 깃발 꽂기', why: '깃발마다 이웃이 재료를 더 모아요', climb: true, after: () => ['rope'], done: ({ peaks }) => peaks > 0 },
+  { id: 'coat', make: 'coat', after: () => ['peak', 'loom'] },
   stageTodo(2, () => ['town 1', 'quarry', 'loom']),
   growTodo('farm', '목장을 큰 목장으로 키우기', 'ranch', 1, () => ['herd', 'town 2']),
   growTodo('smithy', '대장간을 철공소로 키우기', 'forge', 1, () => ['forge', 'town 2']),
@@ -74,6 +76,7 @@ const ENDLESS = [
   { id: 'folks', steps: [2, 3, 5, 8, 12, 16, 20, 30, 40, 60], count: ({ folks }) => folks, name: (n) => `이웃 ${n}명과 살기`, why: '집과 일터가 있으면 계속 모여들어요', after: 'folk' },
   { id: 'trees', steps: [3, 10, 20, 40, 70, 100, 150, 200, 300], count: ({ trees }) => trees, name: (n) => `나무 ${n}그루 심기`, why: '베어낸 자리에 숲을 돌려줘요', after: 'axe' },
   { id: 'breeds', steps: [2, 3, 5, 8, 12, 16, 20, 25], count: ({ breeds }) => breeds, name: (n) => `가축 ${n}종 기르기`, why: '고장마다 이름난 소와 돼지가 달라요', after: 'herd' },
+  { id: 'peaks', steps: [2, 3, 5, 8, 12, 16, 20, 24], count: ({ peaks }) => peaks, climb: true, name: (n) => `이름난 산 ${n}곳 오르기`, why: '깃발마다 이웃이 재료를 더 모아요', after: 'peak' },
   { id: 'pads', steps: [2, 3, 5, 8], count: ({ pads }) => pads, name: (n) => `헬기장 ${n}곳 잇기`, why: '헬기장이 있는 마을끼리 창고를 함께 써요', after: 'heli 3' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];

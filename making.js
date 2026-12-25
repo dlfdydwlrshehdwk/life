@@ -9,6 +9,13 @@ const ITEMS = {
   tile: { name: '기와', icon: '<path d="M4 20c0-8 4-13 10-13s10 5 10 13h-4c0-5-2-8-6-8s-6 3-6 8z" fill="#5d6876"/><path d="M4 20c0-8 4-13 10-13v5c-4 0-6 3-6 8z" fill="#7d8998"/>' },
   tatami: { name: '다다미', icon: '<path d="m3 15 12-8 10 6-12 9z" fill="#c9cf86"/><path d="m3 15 10 7v3L3 18z" fill="#4f7d4a"/><path d="m25 13-12 9v3l12-9z" fill="#3f6a3d"/><path d="m8 12 10 6" stroke="#a9b065"/>' },
   iron: { name: '철광석', icon: '<path d="m3 20 4-10 8-4 8 5 2 8-5 6H8z" fill="#7d4a37"/><path d="m7 10 8-4 8 5-9 4z" fill="#a8664a"/><path d="m9 17 4-3 3 4-4 3z" fill="#8d9cb0"/><path d="m17 14 4-1 1 4-4 1z" fill="#5c6676"/>' },
+  coal: { name: '석탄', icon: '<path d="m3 20 4-10 8-4 8 5 2 8-5 6H8z" fill="#2c2d33"/><path d="m7 10 8-4 8 5-9 4z" fill="#62646d"/><path d="m14 15 9-4 2 8-6 2z" fill="#43454d"/><path d="m8 18 3-1 1 3" fill="none" stroke="#8a8d98" stroke-width="1.500"/>' },
+  salt: { name: '소금', icon: '<path d="m3 13 7-4 7 4v8l-7 4-7-4z" fill="#f0d5cd"/><path d="m3 13 7-4 7 4-7 4z" fill="#ffffff"/><path d="m10 17 7-4v8l-7 4z" fill="#dcb6ac"/><path d="m15 7 5-3 5 3v7l-5 3-5-3z" fill="#f7e6e0"/><path d="m15 7 5-3 5 3-5 3z" fill="#ffffff"/><path d="m20 10 5-3v7l-5 3z" fill="#e2c3ba"/>' },
+  copper: { name: '구리', icon: '<path d="m3 20 4-10 8-4 8 5 2 8-5 6H8z" fill="#c8763a"/><path d="m7 10 8-4 8 5-9 4z" fill="#eda86c"/><path d="m8 18 4-3 3 4-4 3z" fill="#4f9a86"/><path d="m18 14 4-1 1 4-4 1z" fill="#6fb8a2"/>' },
+  silver: { name: '은', icon: '<path d="m1 21 4-7h10l4 7v4H1z" fill="#97a3b0"/><path d="M5 14h10l4 7H1z" fill="#e9eef4"/><path d="m9 11 4-7h10l4 7v4H15z" fill="#8894a2"/><path d="M13 4h10l4 7H9z" fill="#dfe6ee"/>' },
+  gold: { name: '금', icon: '<path d="m1 21 4-7h10l4 7v4H1z" fill="#c8922a"/><path d="M5 14h10l4 7H1z" fill="#ffd968"/><path d="m9 11 4-7h10l4 7v4H15z" fill="#b8811e"/><path d="M13 4h10l4 7H9z" fill="#f7c948"/>' },
+  jade: { name: '옥', icon: '<path fill-rule="evenodd" d="M14 4a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 6.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z" fill="#4f9f7a"/><path d="M6.500 14A7.500 7.500 0 0 1 14 6.500" fill="none" stroke="#b5ecca" stroke-width="2" stroke-linecap="round"/><path d="M22 14a8 8 0 0 1-8 8" fill="none" stroke="#38785c" stroke-width="2" stroke-linecap="round"/>' },
+  gem: { name: '보석', icon: '<path d="M8 5h12l6 7-12 13L2 12z" fill="#2f9a68"/><path d="M8 5 2 12h7l5-7zM20 5l6 7h-7l-5-7z" fill="#8fe6b9"/><path d="M9 12h10l-5 13z" fill="#62cc99"/><path d="M14 5 9 12h10z" fill="#c4f5da"/>' },
   hide: { name: '가죽', icon: '<path d="M8 3c2 2 10 2 12 0l1 5 4 1-2 5 2 6-5 1-2 4c-2-1-6-1-8 0l-2-4-5-1 2-6-2-5 4-1z" fill="#b5793f"/><path d="M10 7c2 1 6 1 8 0l1 6-1 7c-2-1-6-1-8 0l-1-7z" fill="#d6a567"/>' },
   silk: { name: '비단', icon: '<path d="M6 6h13v14H6z" fill="#d8443a"/><path d="M6 6h4v14H6z" fill="#b8332b"/><path d="M19 9c4 0 5 3 4 6s0 6 2 8c-5 1-9-1-9-6z" fill="#ee6a55"/><path d="M12 10h5M12 14h5" stroke="#ffd45e" stroke-width="1.500"/>' },
   carpet: { name: '융단', icon: '<path d="M4 6h20v16H4z" fill="#a8323a"/><path d="M6.500 8.500h15v11h-15z" fill="none" stroke="#f0c65c" stroke-width="1.500"/><path d="m14 9.500 5 4.500-5 4.500L9 14z" fill="#2f7fa8"/><path d="m14 12 2 2-2 2-2-2z" fill="#f3e3c0"/><path d="M4 6v16M24 6v16" stroke="#f3e3c0" stroke-width="2" stroke-dasharray="1.500 1.500"/>' },
@@ -27,6 +34,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 // yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 것, room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
 // first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수. yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
+// foot: 산기슭에만 짓는지, burns: 가까운 창고에서 조금씩 꺼내 쓰는 것 { item, month 한 달에 몇 개, boost 그동안 몇 배로 모으는지 }, power: 둘레의 일터를 모두 돕는 발전소인지. 광산의 yields에는 item 대신 plus(몇 배로 캐는지)가 있고, 무엇이 나는지는 mines.js가 정한다.
 // base: 먼저 이만큼 키워야 하는 건물 { kind, tier }, on: 만들기 화면에서 만들지 않고 이 건물 위에서 조립한다(GROWS), pad: 헬기장인지. 헬리콥터는 heli.js에 있다.
 const RECIPES = {
   axe: {
@@ -44,6 +52,14 @@ const RECIPES = {
   ironpick: {
     group: 'tool', name: '쇠곡괭이', called: '쇠곡괭이를', effect: '돌은 두 번, 철광석은 세 번 만에 캐고 더 얻어요. 산의 얼음벽도 올라요', needs: { iron: 3, wood: 3 }, months: 1, takes: '한 달', seconds: 3.4, after: 'pick', at: 'forge',
     icon: '<path d="M5 25 16 9l3 2L8 27z" fill="#8a5c34"/><path d="M4 6C13 1 24 7 26 20 21 13 16 9 10 9z" fill="#5c6676"/><path d="M4 6C13 1 24 7 26 20 22 11 15 6 4 6z" fill="#e3e8ec"/><path d="m14.500 8 4 3-1.500 2.500-4-3z" fill="#c8323c"/>',
+  },
+  goldaxe: {
+    group: 'tool', name: '금도끼', called: '금도끼를', effect: '나무를 한 번에 베고 넷 더 얻어요. 산신령도 탐낼 도끼예요', needs: { gold: 8, wood: 3 }, months: 1.5, takes: '한 달 반', seconds: 3.6, after: 'ironaxe', at: 'forge',
+    icon: '<path d="M5 26 16 8l3 2L8 27z" fill="#6b4428"/><path d="M12 3c6-2 12 1 14 7l-6 6-9-7z" fill="#d99a1e"/><path d="M12 3c6-2 12 1 14 7l-3 1c-2-4-6-6-11-5z" fill="#ffe08a"/><path d="m14 8 4 3-1.500 2.500-4-3z" fill="#3fb27f"/>',
+  },
+  gempick: {
+    group: 'tool', name: '보석 곡괭이', called: '보석 곡괭이를', effect: '돌을 한 번에, 철광석을 두 번 만에 캐고 더 많이 얻어요', needs: { gem: 8, wood: 3 }, months: 1.5, takes: '한 달 반', seconds: 3.6, after: 'ironpick', at: 'forge',
+    icon: '<path d="M5 25 16 9l3 2L8 27z" fill="#6b4428"/><path d="M4 6C13 1 24 7 26 20 21 13 16 9 10 9z" fill="#2f9a68"/><path d="M4 6C13 1 24 7 26 20 22 11 15 6 4 6z" fill="#b5f0d2"/><path d="m14.500 8 4 3-1.500 2.500-4-3z" fill="#f0c65c"/>',
   },
   knife: {
     group: 'tool', name: '쇠칼', called: '쇠칼을', effect: '동물을 잡아 가죽을 얻어요', needs: { iron: 3, wood: 2 }, months: 1, takes: '한 달', seconds: 3, at: 'forge',
@@ -101,6 +117,14 @@ const RECIPES = {
     group: 'work', name: '베 짜는 집', called: '베 짜는 집을', effect: '이웃이 옷감을 짜서 쌓아둬요', needs: { wood: 10, seed: 4 }, months: 4, takes: '넉 달', seconds: 4.8, yields: { item: 'cloth', month: 2, keep: 20 },
     icon: '<path d="M4 14h20v11H4z" fill="#efe2c8"/><path d="M1 15 14 4l13 11z" fill="#b5694a"/><path d="M6 25V16M15 25V16" stroke="#8a5c34" stroke-width="1.500"/><path d="M7 16.500h7V19H7z" fill="#c8443a"/><path d="M7 19h7v2H7z" fill="#f0c65c"/><path d="M7 21h7v2.500H7z" fill="#3f7fc4"/><path d="M18 17h4v8h-4z" fill="#5f4129"/>',
   },
+  pit: {
+    group: 'work', name: '광산', called: '광산을', effect: '산기슭에 지어요. 산맥마다 나는 것이 달라요', needs: { wood: 24, stone: 20 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'pick', foot: true, yields: { plus: 1, keep: 30 },
+    icon: '<path d="M1 25 9 7l6 5 4-6 8 19z" fill="#8d857b"/><path d="M9 7 1 25h8l2-12zM19 6l-4 6 3 13h9z" fill="#a39b90"/><path d="M8 25v-8c0-4 12-4 12 0v8z" fill="#17151a"/><path d="M7 25V15h2.500v10zM18.500 25V15H21v10zM6 13h16v2.500H6z" fill="#a9763f"/><path d="M12 25l1-6M16 25l-1-6" stroke="#8d9cb0" stroke-width="1.500"/><circle cx="17" cy="17.500" r="1.300" fill="#ffd98a"/>',
+  },
+  dynamo: {
+    group: 'work', name: '발전소', called: '발전소를', effect: '석탄을 때서 가까운 일터가 모두 1.5배로 모아요', needs: { copper: 24, brick: 40 }, months: 7, takes: '일곱 달', seconds: 6.4, base: { kind: 'forge', tier: 2 }, power: true, burns: { item: 'coal', month: 2, boost: 1.5 },
+    icon: '<path d="M6 3h4v13H6zM13 3h4v13h-4z" fill="#a2503c"/><path d="M5.500 4h5v1.500h-5zM12.500 4h5v1.500h-5z" fill="#d3bf98"/><path d="M3 13h18v12H3z" fill="#a8503c"/><path d="M5.500 17h3.500v4H5.500zM10.500 17H14v4h-3.500zM15.500 17H19v4h-3.500z" fill="#ffd98a"/><path d="M25 8v17M22.500 11h5M22.500 14h5" stroke="#6b4c34" stroke-width="1.500"/><path d="m24 1-4 6h3l-1 5 5-7h-3z" fill="#ffd45e"/>',
+  },
   depot: {
     group: 'work', name: '창고', called: '창고를', effect: '가까운 일터의 재료가 여기로 모여요', needs: { wood: 16, stone: 8 }, months: 4, takes: '넉 달', seconds: 5, keeps: 10,
     icon: '<path d="M4 12 14 3l10 9v11H4z" fill="#b98449"/><path d="M7 12v11M10.500 9v14M17.500 9v14M21 12v11" stroke="#8a5c34"/><path d="M1 13.500 14 1l13 12.500-2 1.500L14 4.500 3 15z" fill="#8c4a36"/><path d="M8.500 13h11v10h-11z" fill="#c99a62"/><path d="M14 13v10M9 13.500l4.500 9M19 13.500l-4.500 9" stroke="#6b4c34" stroke-width="1.200"/><path d="M5 23h3v3H5zM20 23h3v3h-3z" fill="#a5a6a5"/>',
@@ -110,7 +134,7 @@ const RECIPES = {
     icon: '<path d="M4 11v13M24 11v13" stroke="#8a5c34" stroke-width="2"/><path d="M1 11 14 2l13 9z" fill="#b5694a"/><path d="M14 11v5" stroke="#e6d3a4" stroke-width="1.500"/><path d="M11.500 15h5l-.8 4h-3.400z" fill="#8a5c34"/><path d="M5 19h18v7H5z" fill="#a5a6a5"/><path d="M5 22.500h18M10 19v3.500M18 19v3.500M14 22.500V26" stroke="#7d7e7d"/><path d="M7 18h14v2H7z" fill="#4fb4d8"/>',
   },
   ranch: {
-    group: 'work', name: '목장', called: '목장을', effect: '동물을 데려다 놓으면 가죽이 저절로 모여요', needs: { wood: 24, stone: 8 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, yields: { item: 'hide', keep: 20, herd: true },
+    group: 'work', name: '목장', called: '목장을', effect: '동물을 데려다 놓으면 가죽이 저절로 모여요', needs: { wood: 24, stone: 8 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, burns: { item: 'salt', month: 1, boost: 1.5 }, yields: { item: 'hide', keep: 20, herd: true },
     icon: '<path d="M8 10 15 4l7 6v7H8z" fill="#a9743f"/><path d="M6 11 15 3l9 8-1.500 1.500L15 6 7.500 12.500z" fill="#9c4432"/><path d="M12.500 11h5v6h-5z" fill="#3a2a20"/><path d="M1 19h26M1 23h26" stroke="#d3a869" stroke-width="2"/><path d="M3 15v11M10 15v11M18 15v11M25 15v11" stroke="#8a5c34" stroke-width="2"/>',
   },
   stable: {
@@ -177,6 +201,14 @@ const RECIPES = {
     group: 'decor', name: '소나무', called: '소나무를', effect: '일 년 내내 푸르러요', needs: { seed: 1, water: 1 }, months: 0.1, takes: '며칠', seconds: 1.6, size: 0.6,
     icon: '<path d="M12.500 20h3v5h-3z" fill="#75543a"/><path d="m14 2 6 9H8zM14 7l8 9H6zM14 12l9 9H5z" fill="#3f7d55"/>',
   },
+  bell: {
+    group: 'decor', name: '종탑', called: '종탑을', effect: '종소리가 들리는 마을에는 이웃이 두 배 빨리 이사 와요', needs: { silver: 10, stone: 16, wood: 8 }, months: 3, takes: '석 달', seconds: 4,
+    icon: '<path d="M4 25h20v-3H4z" fill="#a5a6a5"/><path d="M6 10h2.500v12H6zM19.500 10H22v12h-2.500z" fill="#a8402f"/><path d="M1 11c4-1 6-4 7-7h12c1 3 3 6 7 7z" fill="#4a5360"/><path d="M10 20c1-2 1-3 1-5 0-4 6-4 6 0 0 2 0 3 1 5z" fill="#dfe6ee"/><path d="M10 20h8v1.500h-8z" fill="#97a3b0"/>',
+  },
+  lion: {
+    group: 'decor', name: '옥 사자상', called: '옥 사자상을', effect: '가까운 일터가 재료를 10% 더 모아요. 셋까지 힘을 보태요', needs: { jade: 6, stone: 6 }, months: 2, takes: '두 달', seconds: 3.4,
+    icon: '<path d="M5 22h18v4H5z" fill="#b5b4af"/><path d="M8 22c0-6 2-9 6-9s6 3 6 9z" fill="#5fae86"/><circle cx="14" cy="9" r="7" fill="#3f8767"/><circle cx="14" cy="10" r="5" fill="#5fae86"/><path d="M11 11h6v3h-6z" fill="#8fd4ac"/><circle cx="12" cy="9" r="1" fill="#22302a"/><circle cx="16" cy="9" r="1" fill="#22302a"/><circle cx="18" cy="20" r="2.200" fill="#f0c65c"/>',
+  },
   tower: {
     group: 'decor', name: '돌탑', called: '돌탑을', effect: '소원을 빌며 쌓은 탑', needs: { stone: 5 }, months: 0.5, takes: '보름', seconds: 2.4,
     icon: '<ellipse cx="14" cy="22" rx="9" ry="3.500" fill="#8d8f8f"/><ellipse cx="14" cy="17" rx="7" ry="3.200" fill="#a5a6a5"/><ellipse cx="14" cy="12.500" rx="5" ry="2.700" fill="#b9b7b0"/><ellipse cx="14" cy="8.500" rx="3.300" ry="2.200" fill="#97999a"/><ellipse cx="14" cy="5.300" rx="2" ry="1.700" fill="#c3c1ba"/>',
@@ -208,6 +240,12 @@ const GROWS = {
     { name: () => '큰 마구간', gift: '말을 여섯 마리까지 둘 수 있어요', needs: { wood: 36, stone: 20, cloth: 6 }, months: 5, takes: '다섯 달', seconds: 5.6, stalls: 6,
       icon: '<path d="M3 13h22v13H3z" fill="#efe6d2"/><path d="M1 14 6 7h16l5 7z" fill="#4f6f8a"/><path d="M9 3h10v4H9z" fill="#efe6d2"/><path d="M7.500 4 14 .5 20.500 4z" fill="#4f6f8a"/><path d="M11 4h2v2h-2zM15 4h2v2h-2z" fill="#ffd98a"/><path d="M4.500 16h5v10h-5zM11.500 16h5v10h-5zM18.500 16h5v10h-5z" fill="#4f3a2a"/><path d="M4.500 22h5v4h-5zM11.500 22h5v4h-5zM18.500 22h5v4h-5z" fill="#a9743f"/><path d="M6 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22zM13 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22zM20 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22z" fill="#c98548"/>' },
   ],
+  pit: [
+    { name: ({ ore }) => `큰 ${ore ? `${ITEMS[ore].name} ` : ''}광산`, gift: '탑을 세워 더 깊이 파요. 1.5배로 캐고 60개까지 쌓아둬요', needs: { wood: 36, stone: 30, hide: 4 }, months: 5, takes: '다섯 달', seconds: 5.6, yields: { plus: 1.5, keep: 60 },
+      icon: '<path d="M1 25 8 11l6 5 5-5 8 14z" fill="#8d857b"/><path d="M5 25v-6c0-3 8-3 8 0v6z" fill="#17151a"/><path d="M4 25v-8h2v8zM12 25v-8h2v8zM3 16h12v2H3z" fill="#a9763f"/><path d="m17 25 2.500-18h1L23 25M17.500 20h5M18.500 14h3" stroke="#a9763f" stroke-width="1.600" fill="none"/><circle cx="20" cy="5.500" r="3.500" fill="none" stroke="#4a5360" stroke-width="1.600"/>' },
+    { name: ({ ore }) => `${ore ? `${ITEMS[ore].name} ` : ''}기계 광산`, gift: '증기 기관이 쉬지 않고 끌어 올려요. 2.5배로 캐고 90개까지 쌓아둬요', needs: { brick: 30, copper: 8, coal: 20 }, months: 7, takes: '일곱 달', seconds: 6.4, yields: { plus: 2.5, keep: 90 },
+      icon: '<path d="M1 25 8 13l6 4 5-4 8 12z" fill="#8d857b"/><path d="M2 14h9v11H2z" fill="#b5513a"/><path d="M1 12h11v2H1z" fill="#4a5360"/><path d="M3 4h3v8H3z" fill="#8c4433"/><path d="M5 17h3v4H5z" fill="#ffd98a"/><path d="m15 25 3-17h2l3 17M16 19h6M17 13h4" stroke="#5c6676" stroke-width="1.700" fill="none"/><circle cx="17" cy="5.500" r="3" fill="none" stroke="#4a5360" stroke-width="1.500"/><circle cx="22" cy="5.500" r="3" fill="none" stroke="#4a5360" stroke-width="1.500"/>' },
+  ],
   // 헬기장은 커지지 않고, 그 위에서 헬리콥터를 조립한다. 끝까지 하면 헬리콥터가 생기고 tier가 0으로 돌아간다(life.js의 takeOver).
   helipad: [
     { verb: '몸통 조립하기', go: '조립하기', done: '몸통 완성', gift: '유리로 둥글게 감싼 조종석과 가벼운 꼬리를 만들어요', needs: { iron: 16, glass: 6, hide: 6 }, months: 5, takes: '다섯 달', seconds: 6, story: '헬리콥터 몸통을 만들었어요' },
@@ -218,9 +256,13 @@ const GROWS = {
 const stepsOf = (kind) => GROWS[kind] || GROWS[RECIPES[kind].group] || [];
 const stepOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier - 1]; // 지금 단계. 키운 적이 없으면 undefined
 const nextOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier]; // 다음 단계. 다 키웠으면 undefined
-const titleOf = (item) => stepOf(item)?.name?.(item) || RECIPES[item.kind].name;
+const titleOf = (item) => stepOf(item)?.name?.(item) || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}`;
 const pictureOf = (item) => stepOf(item)?.icon || RECIPES[item.kind].icon;
-const yieldsOf = (item) => stepOf(item)?.yields || RECIPES[item.kind].yields; // 이웃이 거기서 모으는 것
+// 이웃이 거기서 모으는 것. 광산은 산맥마다 다르다(mines.js).
+const yieldsOf = (item) => {
+  const yields = stepOf(item)?.yields || RECIPES[item.kind].yields;
+  return yields?.plus ? digOf(item.ore, yields) : yields;
+};
 const timesOf = (n) => (n === 2 ? '두 배' : `${n}배`);
 const roomsOf = (item) => stepOf(item)?.rooms || 1;
 function verbOfGrow(item) {
@@ -322,13 +364,14 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
     return line;
   };
 
-  // 아래에 늘 보이는 줄
-  const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name} <b></b><small></small></span>`)]));
+  // 오른쪽 아래의 재료창. 위에는 재료, 아래에는 가진 도구
+  const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name}</span> <span><b></b><small></small></span>`)]));
   const marks = Object.fromEntries(Object.keys(RECIPES).filter((id) => RECIPES[id].group === 'tool').map((id) => {
-    const line = add(find('items'), `${svgOf(RECIPES[id].icon)}<span>${RECIPES[id].name}</span>`);
-    line.className = 'tool';
+    const line = add(find('gears'), svgOf(RECIPES[id].icon));
+    Object.assign(line, { title: RECIPES[id].name, role: 'img', ariaLabel: RECIPES[id].name });
     return [id, line];
   }));
+  find('sackGo').insertAdjacentHTML('afterbegin', svgOf(RECIPES.sack.icon));
 
   // 칸 하나에 물건 하나
   const grid = (list, many) => Array.from({ length: many }, () => add(list, '<button type="button"><i></i><b></b></button>').firstElementChild);
@@ -489,6 +532,9 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id) || replaced(id); });
     find('room').textContent = [`가방 ${total}/${size}칸`, ...beside.map((id) => `${BOXES[id].name} ${store.used(id)}/${store.room(id)}칸`), `돈 ${game.money}냥`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
     find('room').classList.toggle('full', full);
+    find('sackRoom').textContent = `${total}/${size}`;
+    find('sackGo').classList.toggle('full', full);
+    find('sackGo').setAttribute('aria-label', `가방 ${size}칸 가운데 ${total}칸`);
     find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride', 'work'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;
 

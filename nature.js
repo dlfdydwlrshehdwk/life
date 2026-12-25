@@ -31,13 +31,13 @@ const IRON = [
 ];
 
 // 모으는 것마다: 무엇이 나오는지, 몇 번 휘둘러야 하는지, 몇 개가 나오는지. tool이 있으면 quick번만 휘두르고 하나 더 나온다.
-// best: 더 좋은 도구. 있으면 swift번만 휘두르고 more개 더 나온다.
+// best: 더 좋은 도구. 있으면 swift번만 휘두르고 more개 더 나온다. finest: 가장 좋은 도구. fast번만 휘두르고 rich개 더 나온다.
 // must: 이 도구가 없으면 아예 못 한다. 동물의 움직임과 모형은 beasts.js에 있다.
 const GATHER = {
-  tree: { item: 'wood', name: '나무', verb: '나무 베기', hits: 5, amount: [2, 3], tool: 'axe', quick: 3, best: 'ironaxe', swift: 2, more: 2, pose: 'chop' },
-  rock: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 6, amount: [2, 3], tool: 'pick', quick: 3, best: 'ironpick', swift: 2, more: 2, pose: 'dig' },
+  tree: { item: 'wood', name: '나무', verb: '나무 베기', hits: 5, amount: [2, 3], tool: 'axe', quick: 3, best: 'ironaxe', swift: 2, more: 2, finest: 'goldaxe', fast: 1, rich: 4, pose: 'chop' },
+  rock: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 6, amount: [2, 3], tool: 'pick', quick: 3, best: 'ironpick', swift: 2, more: 2, finest: 'gempick', fast: 1, rich: 4, pose: 'dig' },
   spring: { item: 'water', name: '물', verb: '물 뜨기', hits: 2, amount: [1, 1], pose: 'scoop', endless: true },
-  iron: { item: 'iron', name: '철광석', verb: '철광석 캐기', hits: 5, amount: [2, 3], must: 'pick', best: 'ironpick', swift: 3, more: 1, pose: 'dig' },
+  iron: { item: 'iron', name: '철광석', verb: '철광석 캐기', hits: 5, amount: [2, 3], must: 'pick', best: 'ironpick', swift: 3, more: 1, finest: 'gempick', fast: 2, rich: 2, pose: 'dig' },
   deer: { item: 'hide', name: '가죽', verb: '사슴 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
   antelope: { item: 'hide', name: '가죽', verb: '영양 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
   bison: { item: 'hide', name: '가죽', verb: '들소 잡기', hits: 4, amount: [3, 4], must: 'knife', pose: 'stab' },

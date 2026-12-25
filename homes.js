@@ -788,7 +788,8 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   }
   const [side, fore, matrix, big] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3()];
   const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
-  const [fresh, mossy] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c')];
+  const [fresh, mossy, bright] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c'), new THREE.Color(1.4, 1.34, 1.12)];
+  let glowing = null; // 눌러서 고른 건물. 조금 밝게 그린다.
   const poseAt = (out, { up, way, relic }, wide, high) => {
     fore.copy(way).addScaledVector(up, -way.dot(up)).normalize();
     out.makeBasis(side.crossVectors(up, fore), up, fore).scale(big.set(wide, high, wide));
@@ -862,6 +863,22 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       poseAt(ghost.matrix, plan, BODY, BODY);
       ghost.matrixWorldNeedsUpdate = true;
     },
+    // 그 건물만 밝게 그린다. 없으면 null
+    glow(item) {
+      if (glowing === item) return;
+      glowing = item;
+      dirty = true;
+    },
+    // 시선(Raycaster)이 처음 닿는 건물. 벽과 지붕에 정말 닿은 것만 센다. { item, point 닿은 자리, distance 눈에서의 거리 }
+    hitBy(ray) {
+      const hits = [];
+      Object.values(meshes).filter(({ visible }) => visible).forEach((mesh) => {
+        mesh.boundingSphere = null; // 건물이 늘거나 커졌을 수 있으니 다시 잰다.
+        ray.intersectObject(mesh, false, hits);
+      });
+      const [first] = hits.sort((a, b) => a.distance - b.distance);
+      return first ? { item: first.object.userData.items[first.instanceId], point: first.point, distance: first.distance } : null;
+    },
     // 멀어질수록 크게 그린다. 서로 겹치면 중요한 것만 남긴다.
     update(away, seconds) {
       const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
@@ -888,7 +905,8 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
         // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
         const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
         const mesh = meshOf(look);
-        mesh.setColorAt(i, item.relic ? mossy : fresh);
+        (mesh.userData.items ||= [])[i] = item;
+        mesh.setColorAt(i, (item.relic && mossy) || (item === glowing && bright) || fresh);
         poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high);
         if (grow > 1) {
           const { x, y, z } = shiftOf(item, size * grow * 0.9);

@@ -7,7 +7,7 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 // make: 만들면 끝나는 일(RECIPES의 이름), name: 할 일(make면 없어도 된다), why: 하면 좋은 점, after: 먼저 끝나야 하는 일, done(지금): 끝났는지
 // beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 소원(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
 // grow: 키울 건물(making.js의 GROWS), tier: 몇 번째까지 키울지
-// lure: 목장에 동물을 데려오는 일, climb: 이름난 산에 오르는 일
+// lure: 목장에 동물을 데려오는 일, climb: 이름난 산에 오르는 일, dig: 아직 안 캔 것이 나는 산맥에 광산을 짓는 일
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
 // 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, peaks 깃발을 꽂은 산 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
@@ -41,6 +41,7 @@ const TODOS = [
   { id: 'ironaxe', make: 'ironaxe', after: () => ['forge'] },
   { id: 'quarry', make: 'quarry', after: () => ['folk'] },
   { id: 'loom', make: 'loom', after: () => ['folk'] },
+  { id: 'pit', make: 'pit', why: '산맥마다 나는 것이 달라요. 이웃이 캐서 쌓아둬요', after: () => ['pick', 'folk', 'quarry'] },
   { id: 'knife', make: 'knife', after: () => ['forge'] },
   { id: 'sack', make: 'sack', after: () => ['loom', 'knife'] },
   { id: 'rope', make: 'rope', after: () => ['knife', 'cabin'] },
@@ -53,6 +54,7 @@ const TODOS = [
   { id: 'coat', make: 'coat', after: () => ['peak', 'loom'] },
   stageTodo(2, () => ['town 1', 'quarry', 'loom']),
   growTodo('farm', '목장을 큰 목장으로 키우기', 'ranch', 1, () => ['herd', 'town 2']),
+  growTodo('deep', '광산을 더 깊이 파기', 'pit', 1, () => ['pit', 'town 2']),
   growTodo('smithy', '대장간을 철공소로 키우기', 'forge', 1, () => ['forge', 'town 2']),
   { id: 'raft', make: 'raft', after: () => ['cabin'] },
   { id: 'sail', make: 'sail', after: () => ['raft'] },
@@ -65,7 +67,13 @@ const TODOS = [
   growTodo('stud', '마구간을 큰 마구간으로 키우기', 'stable', 1, () => ['steeds']),
   growTodo('factory', '철공소를 공장으로 키우기', 'forge', 2, () => ['smithy']),
   growTodo('flat', '집을 아파트로 키우기', 'home', 3, () => ['factory', 'floor']),
+  { id: 'dynamo', make: 'dynamo', after: () => ['factory', 'pit'] },
+  growTodo('steam', '광산에 증기 기관 들이기', 'pit', 2, () => ['deep', 'factory']),
   stageTodo(4, () => ['town 3', 'flat']),
+  { id: 'bell', make: 'bell', name: '종탑 세우기', after: () => ['pit', 'town 2'] },
+  { id: 'lion', make: 'lion', name: '옥 사자상 세우기', after: () => ['pit', 'town 2'] },
+  { id: 'goldaxe', make: 'goldaxe', after: () => ['ironaxe', 'pit', 'town 2'] },
+  { id: 'gempick', make: 'gempick', after: () => ['ironpick', 'pit', 'town 2'] },
   { id: 'helipad', make: 'helipad', after: () => ['factory'], done: ({ made }) => made('helipad') || made('heli') },
   ...['몸통 조립하기', '엔진 달기', '날개 달기'].map((name, i) => ({ ...growTodo(`heli ${i + 1}`, `헬리콥터 ${name}`, 'helipad', i + 1, () => [i ? `heli ${i}` : 'helipad']), done: ({ tiers, made }) => made('heli') || tiers.helipad > i })),
   ...FAR_HOMES.flatMap((home) => planTodos(home, () => [home === '우즈베키스탄' ? 'balloon' : 'galleon'])),
@@ -77,6 +85,7 @@ const ENDLESS = [
   { id: 'trees', steps: [3, 10, 20, 40, 70, 100, 150, 200, 300], count: ({ trees }) => trees, name: (n) => `나무 ${n}그루 심기`, why: '베어낸 자리에 숲을 돌려줘요', after: 'axe' },
   { id: 'breeds', steps: [2, 3, 5, 8, 12, 16, 20, 25], count: ({ breeds }) => breeds, name: (n) => `가축 ${n}종 기르기`, why: '고장마다 이름난 소와 돼지가 달라요', after: 'herd' },
   { id: 'peaks', steps: [2, 3, 5, 8, 12, 16, 20, 24], count: ({ peaks }) => peaks, climb: true, name: (n) => `이름난 산 ${n}곳 오르기`, why: '깃발마다 이웃이 재료를 더 모아요', after: 'peak' },
+  { id: 'ores', steps: [2, 3, 4, 5, 6, 7], count: ({ ores }) => ores, dig: true, name: (n) => `산에서 ${n}가지 캐기`, why: '석탄, 소금, 구리, 은, 금, 옥, 보석이 있어요', after: 'pit' },
   { id: 'pads', steps: [2, 3, 5, 8], count: ({ pads }) => pads, name: (n) => `헬기장 ${n}곳 잇기`, why: '헬기장이 있는 마을끼리 창고를 함께 써요', after: 'heli 3' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];

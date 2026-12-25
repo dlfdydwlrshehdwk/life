@@ -483,6 +483,11 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
       return { away: away.addScaledVector(up, -away.dot(up)).normalize(), room: Math.max(room, 0) };
     }).filter(({ room }) => room < within);
   }
+  // 가장 가까운 산. 산기슭에서 within(사람 키의 몇 배)보다 멀면 null
+  function closest(up, within) {
+    const gap = (m) => up.distanceTo(m.up) * SPAN - m.wide * m.k;
+    return all.reduce((best, m) => (m.k && gap(m) < (best ? gap(best) : within) ? m : best), null);
+  }
   // 비워둘 곳(list: [{ up, far 반지름(지구 단위) }])에 걸리는 산은 그만큼 작게 세운다.
   function fit(list = kept) {
     kept = list;
@@ -587,7 +592,8 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
 
   fit([]);
   return {
-    peaks, heightAt, at, steepAt, onTrail, gentle, barren, groves, fit, flags, spots, hillsBy,
+    peaks, heightAt, at, steepAt, onTrail, gentle, barren, groves, fit, flags, spots, hillsBy, closest,
+    ranges, // 산줄기에 있는 산들
     news: () => news,
     // 언제나 비워둘 곳을 더한다.
     spare(up, far) {

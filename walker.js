@@ -53,6 +53,24 @@ const TOOL_MODELS = {
     kit.beam([0, 0.16, 0.4], [0, 0.28, 0.32], 0.04, '#e9eef2');
     kit.box(0.056, 0.05, 0.06, 0, -0.025, 0.28, '#c8323c');
   },
+  goldaxe(kit) {
+    kit.beam([0, 0, -0.12], [0, 0, 0.46], 0.042, '#6b4428');
+    kit.box(0.066, 0.12, 0.13, 0, -0.1, 0.36, '#c8922a');
+    kit.box(0.05, 0.1, 0.22, 0, -0.19, 0.36, '#f0b93a');
+    kit.box(0.03, 0.06, 0.3, 0, -0.24, 0.36, '#ffe9a6');
+    kit.box(0.06, 0.07, 0.09, 0, 0.02, 0.36, '#c8922a');
+    kit.ball(0.034, 0, -0.03, 0.44, '#3fb27f', 8);
+    kit.box(0.056, 0.05, 0.06, 0, -0.025, 0.24, '#c8323c');
+  },
+  gempick(kit) {
+    kit.beam([0, 0, -0.12], [0, 0, 0.48], 0.042, '#6b4428');
+    kit.box(0.084, 0.1, 0.1, 0, -0.05, 0.42, '#d9a53a');
+    kit.beam([0, 0.02, 0.45], [0, -0.2, 0.39], 0.064, '#3fb27f');
+    kit.beam([0, -0.18, 0.4], [0, -0.33, 0.31], 0.042, '#b5f0d2');
+    kit.beam([0, -0.02, 0.45], [0, 0.18, 0.39], 0.064, '#3fb27f');
+    kit.beam([0, 0.16, 0.4], [0, 0.29, 0.32], 0.042, '#b5f0d2');
+    kit.box(0.056, 0.05, 0.06, 0, -0.025, 0.28, '#d9a53a');
+  },
   knife(kit) {
     kit.beam([0, 0, -0.09], [0, 0, 0.07], 0.045, '#8a5c34');
     kit.box(0.1, 0.035, 0.03, 0, -0.018, 0.08, '#e6d3a4');
@@ -90,7 +108,7 @@ const TOOL_REST = {
   knife: [[0.175, 0.07, 0.05], [1.25, 0, 0]], // 허리춤
   rope: [[-0.19, 0, -0.06], [0, 0, 0]],
 };
-Object.assign(TOOL_REST, { ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick });
+Object.assign(TOOL_REST, { ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick, goldaxe: TOOL_REST.axe, gempick: TOOL_REST.pick });
 
 function buildWalker(mergeGeometries, paint) {
   const [skin, hair, hide, dark, rope] = ['#e9b98f', '#4a3226', '#b9824a', '#8a5c34', '#e6d3a4'];
@@ -181,7 +199,7 @@ function buildWalker(mergeGeometries, paint) {
     kit.beam([0, 0.55, 0], [0, -0.75, 0], 0.035, '#8a5c34');
     kit.box(0.13, 0.3, 0.03, 0, -1, 0, '#b98449');
   });
-  const HOLDS = { chop: ['ironaxe', 'axe'], dig: ['ironpick', 'pick'], stab: ['knife'], lasso: ['rope'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다.
+  const HOLDS = { chop: ['goldaxe', 'ironaxe', 'axe'], dig: ['gempick', 'ironpick', 'pick'], stab: ['knife'], lasso: ['rope'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다.
   const replaced = (id) => Object.values(HOLDS).some((list) => list.slice(0, Math.max(list.indexOf(id), 0)).some((better) => tools[better].owned)); // 더 좋은 것이 있으면 앞의 것은 지니지 않는다.
   let stride = 0;
   const now = { walk: 0, work: 0 };

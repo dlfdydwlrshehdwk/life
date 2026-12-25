@@ -106,26 +106,40 @@ canvas:focus-visible { outline: none; }
 .again button { padding: 6px 14px; font-size: 15px; }
 .again button:hover { border-color: #fff; }
 
-/* 아래 줄: 가진 것과 할 일 */
+/* 가운데 아래: 지금 할 일 */
 .bag { position: absolute; bottom: 16px; left: 50%; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); pointer-events: none; }
-.bag button, .bar { pointer-events: auto; } /* 단추 사이의 빈 곳은 지구를 누른 것이 된다. */
-.bar { max-width: calc(100vw - 32px); display: flex; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.bar ul { display: flex; gap: 4px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
-.bar li { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 62px; padding: 5px 4px 3px; font-size: 13px; white-space: nowrap; }
-.bar li.none { opacity: .45; }
-.bar svg { width: 28px; height: 28px; }
-.bar b { font-size: 15px; }
-.bar small { margin-left: 2px; color: var(--sun); font-size: 13px; font-weight: 600; }
-.open { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 72px; margin-left: 4px; padding: 4px 10px; border: 0; border-radius: 7px; background: rgb(255 255 255 / .14); font-size: 15px; font-weight: 700; }
+.bag button { pointer-events: auto; } /* 단추 사이의 빈 곳은 지구를 누른 것이 된다. */
+
+/* 오른쪽 아래: 가방 단추를 누르면 재료창이 펼쳐지고 접힌다. */
+.stuff { position: absolute; right: 16px; bottom: 16px; display: grid; justify-items: end; gap: 8px; pointer-events: none; }
+.sack, .keys { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); pointer-events: auto; }
+.sack { width: 200px; max-height: calc(100dvh - 190px); padding: 10px 14px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; animation: unfold .18s ease-out; }
+@keyframes unfold { from { opacity: 0; transform: translateX(24px); } }
+.sack ul { padding: 0; list-style: none; }
+.sack p { margin-bottom: 4px; color: var(--sub); font-size: 13px; line-height: 1.45; }
+.sack p.full { color: var(--sun); font-weight: 700; }
+.sack #items li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 9px; min-height: 30px; font-size: 14px; }
+.sack li[hidden] { display: none !important; }
+.sack li.none { opacity: .45; }
+.sack svg { width: 24px; height: 24px; }
+.sack b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.sack small { margin-left: 3px; color: var(--sun); font-size: 13px; font-weight: 600; }
+.sack .gears { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
+.sack .gears:not(:has(li:not([hidden]))) { display: none; }
+.keys { display: flex; gap: 6px; padding: 6px; }
+.keys svg { width: 26px; height: 26px; }
+#hud:has(.pack:not([hidden])) .sack { display: none; } /* 만들기 화면에도 가방이 있다. */
+.open { display: grid; justify-items: center; align-content: center; gap: 3px; min-width: 72px; min-height: 58px; padding: 4px 10px; border: 0; border-radius: 8px; background: rgb(255 255 255 / .14); font-size: 15px; font-weight: 700; }
+.open#sackGo { font-variant-numeric: tabular-nums; }
+.open#sackGo[aria-expanded="true"] { background: rgb(255 255 255 / .3); }
+.open#sackGo.full { color: var(--sun); }
 .open:hover { background: rgb(255 255 255 / .24); }
 .open.ready { background: var(--sun); color: #2b2107; }
 .open.ready:hover { background: #ffe08a; }
 .open kbd { padding: 0 7px; border: 1px solid currentColor; border-radius: 5px; font: 500 12px/1.5 inherit; opacity: .7; }
-.bag #room { color: var(--ink); font-size: 14px; text-align: center; text-wrap: balance; text-shadow: 0 1px 4px rgb(0 0 0 / .8); }
-.bag #room.full { color: var(--sun); font-weight: 700; }
 
 /* 가방과 만들기 화면 */
-.pack { position: absolute; top: 76px; right: 16px; width: 364px; max-height: calc(100% - 92px); padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgb(18 22 31 / .93); overflow-y: auto; overscroll-behavior: contain; }
+.pack { position: absolute; top: 76px; right: 16px; width: 364px; max-height: calc(100% - 194px); padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgb(18 22 31 / .93); overflow-y: auto; overscroll-behavior: contain; }
 .pack header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .pack h2 { font-size: 18px; font-weight: 700; }
 .pack h2:focus { outline: none; }
@@ -351,9 +365,6 @@ dialog button:disabled { opacity: .45; }
   .facts { justify-content: space-between; gap: 10px 14px; margin: 16px 0 18px; }
   .facts dd { font-size: 18px; }
   .relics { margin-bottom: 14px; }
-  .bar .tool { display: none; }
-  .bar { max-width: calc(100vw - 16px); }
-  .bar li { min-width: 52px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
 }
 
@@ -370,14 +381,26 @@ dialog button:disabled { opacity: .45; }
   .menu .todo ul { gap: 6px; padding: 0 12px 14px; }
   .menu .again { padding: 14px 12px 0; }
   .menu .again button { width: 100%; }
+  /* 가방과 만들기는 오른쪽 아래에 세로로, 할 일 단추는 그 왼쪽의 남은 자리 가운데에 둔다. */
+  .stuff { right: 12px; bottom: 12px; }
+  .keys { flex-direction: column; padding: 4px; }
+  .open { min-width: 54px; min-height: 52px; padding: 2px 4px; font-size: 14px; }
+  .sack { max-height: calc(100dvh - 220px); }
+  .bag { right: 82px; bottom: 14px; left: 12px; transform: none; }
+  .acts { flex-wrap: wrap; justify-content: center; }
+  .why { text-align: center; text-wrap: balance; }
   /* 안내 글은 톱니바퀴 왼쪽의 맨 위에 뜬다. */
   .hint { top: 14px; right: 72px; left: 12px; width: max-content; max-width: calc(100% - 84px); margin: 0 auto; font-size: 15px; transform: none; }
   #hud:has(.menu.up) ~ .hint { visibility: hidden; }
 }
 @media (max-height: 500px) {
   .menu.up { max-height: calc(100% - 80px); }
-  .pack { top: 12px; right: 72px; max-height: calc(100% - 24px); }
-  #hud:has(.pack:not([hidden])) ~ .hint { right: 448px; max-width: calc(100% - 460px); }
+  .pack { top: 12px; right: 84px; max-height: calc(100% - 24px); }
+  /* 눕힌 화면은 낮아서 재료창을 단추 왼쪽에 펼친다. */
+  .stuff { grid-auto-flow: column; align-items: end; }
+  .sack { max-height: calc(100dvh - 24px); }
+  #hud:has(.sack:not([hidden])) .bag { right: 298px; }
+  #hud:has(.pack:not([hidden])) ~ .hint { right: 460px; max-width: calc(100% - 472px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

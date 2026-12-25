@@ -192,7 +192,7 @@ const PEAKS = {
         kit.box(0.05, 0.1, 0.05, 0, 0.47, 0.16, '#4b4644');
         kit.beam([-0.17, 0.32, 0.05], [0.02, 0.26, 0.19], 0.06, '#4b4644');
         kit.beam([0.17, 0.22, 0.05], [-0.02, 0.16, 0.19], 0.06, '#4b4644');
-      }, { base: [0.2, 0.2, '#57524f'], near: 0, stairs: false, say: '돌하르방이에요. 제주를 지켜주는 돌 할아버지예요', tall: 0.9, wide: 0.35 }));
+      }, { say: '돌하르방이에요. 제주를 지켜주는 돌 할아버지예요', tall: 0.9, wide: 0.35 }));
     },
   },
   seorak: {
@@ -204,15 +204,21 @@ const PEAKS = {
     ),
     low: '#5a9148', mid: '#75904f', rock: '#cbc6b8', line: 2, tree: 0.66, grow: 0.62, bare: 1.95, trees: [['round', 38, 0.35, 0.97], ['pine', 12, 0.3, 0.9]],
     props({ put }) {
-      // 울산바위: 병풍처럼 늘어선 흰 바위
+      // 울산바위: 병풍처럼 늘어선 흰 바위. 등성이의 높이를 따라 한 덩어리로 깎아 세운다.
       put(-2.4, -7.6, 0.1, (kit) => {
-        for (let i = 0; i < 9; i += 1) {
-          const h = 2.6 + 1.9 * scatter(i + 0.3) - Math.abs(i - 4) * 0.22;
-          const r = 0.42 + 0.14 * scatter(i + 0.6);
-          kit.tube(r * 0.55, r, h, (i - 4) * 0.56, -0.5, 0.24 * Math.sin(i * 1.7), i % 2 ? '#d6d1c4' : '#c3bdaf', 6, i);
-          kit.tube(0.02, r * 0.55, 0.45, (i - 4) * 0.56, h - 0.5, 0.24 * Math.sin(i * 1.7), '#e0dbce', 6, i);
+        const ridge = [0, 1.1, 2, 1.5, 2.8, 2.5, 3.5, 3.1, 3.9, 2.7, 3, 1.8, 2.1, 0.9, 0];
+        const slope = [[-1.1, 0], [-0.62, 0.62], [-0.2, 0.98], [0.2, 0.9], [0.66, 0.5], [1.2, 0]]; // [앞뒤, 등성이 높이의 몇 배]
+        const spot = (i, j) => {
+          const [z, k] = slope[j];
+          const rough = (n) => scatter(i * 7.3 + j * 3.1 + n) - 0.5;
+          return [(i - 7) * 0.4 + rough(0.2) * 0.26, k ? ridge[i] * (k + rough(0.5) * 0.22) : -0.7, z * (0.55 + ridge[i] * 0.16) + rough(0.8) * 0.2];
+        };
+        for (let i = 0; i < ridge.length - 1; i += 1) for (let j = 0; j < slope.length - 1; j += 1) {
+          const [p, q, r, s] = [spot(i, j), spot(i, j + 1), spot(i + 1, j), spot(i + 1, j + 1)];
+          kit.triangles([...p, ...q, ...r], ['#cbc6b8', '#bdb7a8', '#d8d3c6'][(i + j * 2) % 3]);
+          kit.triangles([...r, ...q, ...s], ['#d3cec1', '#c4beb0', '#cbc6b8'][(i * 2 + j) % 3]);
         }
-      }, { say: '울산바위예요. 흰 바위가 병풍처럼 늘어섰어요', tall: 4, wide: 2.4 });
+            }, { say: '울산바위예요. 흰 바위가 병풍처럼 늘어섰어요', tall: 4, wide: 2.4 });
       // 산기슭의 절
       put(-1.6, 9, 0, (kit) => {
         kit.box(2.3, 0.22, 1.6, 0, 0, 0, '#b9b3a5');

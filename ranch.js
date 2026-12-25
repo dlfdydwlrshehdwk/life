@@ -372,7 +372,7 @@ function buildRanch({ scene, mergeGeometries, paint, heightAt, homes, beasts, ga
     // 지금 그릴 동물들: 묶인 동물과, 가까운 목장과 마구간의 동물. film: 되감는 중인지(묶인 동물은 빼고 보여준다)
     guests({ me, away, film, clock, seconds }) {
       const tied = film || away > LIFE.reach ? [] : game.herd.filter((beast) => !beast.aboard && gap(beast.up, me.up) < RANCH.see);
-      tie(tied.filter((beast) => !waits(beast, me)), me, clock);
+      tie(me.flying ? [] : tied.filter((beast) => !waits(beast, me)), me, clock); // 하늘에 있으면 땅에서 기다리는 동물의 밧줄은 놓는다.
       if (away > LIFE.reach) return tied;
       const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power); // 멀리서는 건물과 같이 커진다.
       return [...tied, ...homes.list.filter((item) => item.herd?.length && item.built === 1 && item.shown === 1 && gap(item.up, me.up) < RANCH.see).flatMap((item) => {

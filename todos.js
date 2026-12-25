@@ -64,6 +64,8 @@ const TODOS = [
   growTodo('factory', '철공소를 공장으로 키우기', 'forge', 2, () => ['smithy']),
   growTodo('flat', '집을 아파트로 키우기', 'home', 3, () => ['factory', 'floor']),
   stageTodo(4, () => ['town 3', 'flat']),
+  { id: 'helipad', make: 'helipad', after: () => ['factory'], done: ({ made }) => made('helipad') || made('heli') },
+  ...['몸통 조립하기', '엔진 달기', '날개 달기'].map((name, i) => ({ ...growTodo(`heli ${i + 1}`, `헬리콥터 ${name}`, 'helipad', i + 1, () => [i ? `heli ${i}` : 'helipad']), done: ({ tiers, made }) => made('heli') || tiers.helipad > i })),
   ...FAR_HOMES.flatMap((home) => planTodos(home, () => [home === '우즈베키스탄' ? 'balloon' : 'galleon'])),
 ];
 // 끝없이 이어지는 일. steps: 다음 목표 수, count(지금): 지금까지 한 수
@@ -72,6 +74,7 @@ const ENDLESS = [
   { id: 'folks', steps: [2, 3, 5, 8, 12, 16, 20, 30, 40, 60], count: ({ folks }) => folks, name: (n) => `이웃 ${n}명과 살기`, why: '집과 일터가 있으면 계속 모여들어요', after: 'folk' },
   { id: 'trees', steps: [3, 10, 20, 40, 70, 100, 150, 200, 300], count: ({ trees }) => trees, name: (n) => `나무 ${n}그루 심기`, why: '베어낸 자리에 숲을 돌려줘요', after: 'axe' },
   { id: 'breeds', steps: [2, 3, 5, 8, 12, 16, 20, 25], count: ({ breeds }) => breeds, name: (n) => `가축 ${n}종 기르기`, why: '고장마다 이름난 소와 돼지가 달라요', after: 'herd' },
+  { id: 'pads', steps: [2, 3, 5, 8], count: ({ pads }) => pads, name: (n) => `헬기장 ${n}곳 잇기`, why: '헬기장이 있는 마을끼리 창고를 함께 써요', after: 'heli 3' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];
 

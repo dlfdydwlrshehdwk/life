@@ -97,7 +97,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const works = () => mine((_, item) => yieldsOf(item));
   const jobs = () => mine((_, item) => yieldsOf(item) && !yieldsOf(item).alone && (!yieldsOf(item).herd || item.herd?.length)); // 이웃이 일하는 곳. 빈 목장에는 돌볼 것이 없다.
   const depots = () => mine(({ keeps }) => keeps);
-  const callers = () => mine(({ group, keeps, yields }) => group === 'work' && !keeps && !yields?.alone); // 이웃을 부르는 곳. 대장간도 들어간다.
+  const callers = () => mine(({ group, keeps, yields, pad }) => group === 'work' && !keeps && !pad && !yields?.alone); // 이웃을 부르는 곳. 대장간도 들어간다.
   const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: RECIPES[depot.kind].keeps + STAGES[stageBy(depot)].room });
   const depotsBy = (item) => depots().filter((depot) => gap(depot, item) < TOWN.near).sort((a, b) => gap(a, item) - gap(b, item));
 

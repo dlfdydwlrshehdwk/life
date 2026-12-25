@@ -27,6 +27,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 // yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 것, room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
 // first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수. yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
+// base: 먼저 이만큼 키워야 하는 건물 { kind, tier }, on: 만들기 화면에서 만들지 않고 이 건물 위에서 조립한다(GROWS), pad: 헬기장인지. 헬리콥터는 heli.js에 있다.
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '나무를 세 번 만에 베고 하나 더 얻어요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -76,6 +77,10 @@ const RECIPES = {
     group: 'ride', name: '열기구', called: '열기구를', effect: '바람을 타고 산과 바다를 넘어요', needs: { silk: 8, wood: 4 }, months: 4, takes: '넉 달', seconds: 6,
     icon: '<path d="M14 1c6 0 9 4 9 9 0 4-3 7-6 9h-6c-3-2-6-5-6-9 0-5 3-9 9-9z" fill="#d8443a"/><path d="M14 1c2.500 0 4 4 4 9s-1.500 7-2.500 9h-3C11.500 17 10 15 10 10s1.500-9 4-9z" fill="#f0c65c"/><path d="M11.500 19.500 12 23M16.500 19.500 16 23" stroke="#8a5c34"/><path d="M11 22.500h6V27h-6z" fill="#b98a4c"/><path d="M11 22.500h6V24h-6z" fill="#8a5c34"/>',
   },
+  heli: {
+    group: 'ride', name: '헬리콥터', called: '헬리콥터를', effect: '바람을 타지 않고 어디든 가고 어디든 내려요. 짐칸이 6칸이에요', needs: { iron: 40, glass: 6, hide: 6, wood: 12, silk: 8, money: 200 }, months: 16, takes: '세 번에 나눠서', seconds: 0, on: 'helipad',
+    icon: '<path d="M3 5h22" stroke="#5d6876" stroke-width="2" stroke-linecap="round"/><path d="M14 5v5" stroke="#4a5360" stroke-width="1.500"/><path d="M12 13 1 11.500V14l10 4z" fill="#a9b4c0"/><path d="M1.500 8.500v7" stroke="#4a5360" stroke-width="1.500"/><path d="M10 10h9c4 0 7 4 7 8 0 2-1 3-3 3H13c-3 0-5-2-5-5z" fill="#d8443a"/><path d="M17 11.500h2c3 0 5 3 5.300 6H17z" fill="#bfe3ee"/><path d="M8 25h16M12 21v4M20 21v4" stroke="#4a5360" stroke-width="1.500" stroke-linecap="round"/>',
+  },
   forge: {
     group: 'work', name: '대장간', called: '대장간을', effect: '곁에서 쇠도구를 만들 수 있어요', needs: { stone: 14, wood: 8, iron: 2 }, months: 4, takes: '넉 달', seconds: 5.2,
     icon: '<path d="M5 13h3v12H5zM21 13h3v12h-3z" fill="#8a5c34"/><path d="M8 13h13v12H8z" fill="#6a6c6e"/><path d="M6 2h5v9H6z" fill="#a5a6a5"/><path d="M1 14 14 5l13 9z" fill="#5a4a44"/><path d="M9.500 17h5v6h-5z" fill="#ff8a2e"/><path d="M11 19.500h2V23h-2z" fill="#ffd98a"/><path d="M14 17h10l-2 2.500h-2V22h2v3h-6v-3h2v-2.500c-2 0-4-1-4-2.500z" fill="#c9d0d8"/>',
@@ -107,6 +112,10 @@ const RECIPES = {
   stable: {
     group: 'work', name: '마구간', called: '마구간을', effect: '말을 세 마리까지 두고, 쉬는 말이 가까운 일터를 도와요', needs: { wood: 20, stone: 10 }, months: 4, takes: '넉 달', seconds: 5, first: 'saddle', stalls: 3,
     icon: '<path d="M3 12h22v14H3z" fill="#b98449"/><path d="M1 13 6 5h16l5 8z" fill="#c2a05a"/><path d="M5 14h8v12H5zM15 14h8v12h-8z" fill="#3a2a20"/><path d="M5 21h8v5H5zM15 21h8v5h-8z" fill="#a9743f"/><path d="M8 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21zM18 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21z" fill="#c98548"/>',
+  },
+  helipad: {
+    group: 'work', name: '헬기장', called: '헬기장을', effect: '헬리콥터를 조립하는 곳. 두 곳이 넘으면 마을끼리 창고를 함께 써요', needs: { stone: 30, brick: 20 }, months: 4, takes: '넉 달', seconds: 5, base: { kind: 'forge', tier: 2 }, pad: true,
+    icon: '<ellipse cx="14" cy="18" rx="13" ry="7.500" fill="#c9c5ba"/><ellipse cx="14" cy="17" rx="12" ry="6.500" fill="#59616c"/><ellipse cx="14" cy="17" rx="8.500" ry="4.500" fill="none" stroke="#f0c65c" stroke-width="1.200"/><path d="M11.500 14.500v5M16.500 14.500v5M11.500 17h5" stroke="#fff" stroke-width="1.600"/><path d="M4 14V3" stroke="#f3ead2" stroke-width="1.500"/><path d="m4 3 8 1.500v2L4 8z" fill="#d8443a"/><path d="m6.700 3.500 2.600.500v3l-2.600.500z" fill="#fff"/>',
   },
   cabin: {
     group: 'home', name: '통나무집', called: '통나무집을', effect: '숲에 어울리는 아늑한 집', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
@@ -173,6 +182,7 @@ const RECIPES = {
 // 지은 건물을 키우는 차례. 내 건물을 누르면 뜨는 창에서 키운다. 몇 번 키웠는지는 건물의 tier에 있다(없으면 0). 모습은 homes.js의 lookOf가 고른다.
 // needs, months, takes, seconds는 RECIPES와 같다. gift: 좋아지는 점, verb: 하는 일, name(건물): 바뀌는 이름(verb가 없으면 '…로 키우기'가 된다)
 // icon: 모습이 바뀌면 새 그림, rooms: 함께 살 수 있는 이웃 수, quick: 둘레 일터가 몇 배로 모으는지, yields: 이웃이 만드는 것, pens와 stalls: 둘 수 있는 동물과 말의 수
+// go: 단추 글자(없으면 '키우기'), done: 다 됐을 때 뜨는 말, story: 되감기에서 하는 말
 const GROWS = {
   home: [
     { verb: '한 층 올리기', gift: '이웃이 한 집 더 살 수 있어요', needs: { wood: 20, stone: 14 }, months: 3, takes: '석 달', seconds: 4.6, rooms: 2 },
@@ -193,6 +203,12 @@ const GROWS = {
   stable: [
     { name: () => '큰 마구간', gift: '말을 여섯 마리까지 둘 수 있어요', needs: { wood: 36, stone: 20, cloth: 6 }, months: 5, takes: '다섯 달', seconds: 5.6, stalls: 6,
       icon: '<path d="M3 13h22v13H3z" fill="#efe6d2"/><path d="M1 14 6 7h16l5 7z" fill="#4f6f8a"/><path d="M9 3h10v4H9z" fill="#efe6d2"/><path d="M7.500 4 14 .5 20.500 4z" fill="#4f6f8a"/><path d="M11 4h2v2h-2zM15 4h2v2h-2z" fill="#ffd98a"/><path d="M4.500 16h5v10h-5zM11.500 16h5v10h-5zM18.500 16h5v10h-5z" fill="#4f3a2a"/><path d="M4.500 22h5v4h-5zM11.500 22h5v4h-5zM18.500 22h5v4h-5z" fill="#a9743f"/><path d="M6 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22zM13 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22zM20 22c0-3 0-4 1.500-4.500l2 2-1.500 1V22z" fill="#c98548"/>' },
+  ],
+  // 헬기장은 커지지 않고, 그 위에서 헬리콥터를 조립한다. 끝까지 하면 헬리콥터가 생기고 tier가 0으로 돌아간다(life.js의 takeOver).
+  helipad: [
+    { verb: '몸통 조립하기', go: '조립하기', done: '몸통 완성', gift: '유리로 둥글게 감싼 조종석과 가벼운 꼬리를 만들어요', needs: { iron: 16, glass: 6, hide: 6 }, months: 5, takes: '다섯 달', seconds: 6, story: '헬리콥터 몸통을 만들었어요' },
+    { verb: '엔진 달기', go: '달기', done: '엔진 완성', gift: '공장에서 만든 부품으로 엔진을 얹고 연료통을 달아요', needs: { iron: 14, money: 200 }, months: 6, takes: '여섯 달', seconds: 6, story: '헬리콥터에 엔진을 달았어요' },
+    { verb: '날개 달기', go: '달기', done: '헬리콥터 완성', gift: '나무 날개에 비단을 씌우고 쇠로 힘을 줘요. 이제 날 수 있어요', needs: { iron: 10, wood: 12, silk: 8 }, months: 5, takes: '다섯 달', seconds: 6, story: '헬리콥터에 날개를 달았어요' },
   ],
 };
 const stepsOf = (kind) => GROWS[kind] || GROWS[RECIPES[kind].group] || [];
@@ -235,13 +251,13 @@ const cellsOf = (things) => Object.values(things).reduce((all, n) => all + Math.
 // 그 물건을 더 담을 수 있는 개수: 쌓다 만 칸의 남은 자리와 빈칸
 const roomFor = (things, size, id) => Math.max(size - cellsOf(things), 0) * STACK + Math.ceil(things[id] / STACK) * STACK - things[id];
 
-// 물건을 담는 곳을 함께 다룬다: 가방('bag'), 배의 짐칸('hold'), 창고('depot').
+// 물건을 담는 곳을 함께 다룬다: 가방('bag'), 헬리콥터의 짐칸('trunk'), 배의 짐칸('hold'), 창고('depot').
 // size(): 가방 칸, boxes(): 가방 말고 가진 것 [{ id, things 담긴 것, size 칸, near 가까이 있어서 쓸 수 있는지 }]. 창고는 여러 채일 수 있다.
 function buildStore({ game, size, boxes }) {
   const all = (place) => (place === 'bag' ? [{ id: 'bag', things: game.bag, size: size(), near: true }] : boxes().filter(({ id }) => id === place));
   const open = (place) => all(place).filter(({ near }) => near);
   const sum = (list, count) => list.reduce((total, box) => total + count(box), 0);
-  const [FILL, SPEND] = [['bag', 'hold', 'depot'], ['depot', 'hold', 'bag']]; // 채우는 차례와 쓰는 차례
+  const [FILL, SPEND] = [['bag', 'trunk', 'hold', 'depot'], ['depot', 'hold', 'trunk', 'bag']]; // 채우는 차례와 쓰는 차례
   const fill = (id, n, place) => open(place).reduce((rest, { things, size: many }) => {
     const put = Math.min(rest, roomFor(things, many, id));
     things[id] += put;
@@ -279,6 +295,7 @@ function buildStore({ game, size, boxes }) {
 
 // 가방 말고 물건을 담는 곳. name은 짐칸이면 배 이름이 앞에 붙는다.
 const BOXES = {
+  trunk: { name: '헬리콥터 짐칸', put: '싣기', out: '꺼내기', far: '헬리콥터에 가까이 가면 싣고 내릴 수 있어요' },
   hold: { name: '짐칸', put: '싣기', out: '꺼내기', far: '배에 가까이 가면 싣고 내릴 수 있어요' },
   depot: { name: '창고', put: '넣기', out: '꺼내기', far: '' },
 };
@@ -341,7 +358,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
     return { id, part, name, room, note, list, load, unload, far, cells: [] };
   });
   // 고른 물건을 옮기는 단추
-  const ways = Object.fromEntries(['hold', 'depot', 'bag'].map((to) => {
+  const ways = Object.fromEntries([...Object.keys(BOXES), 'bag'].map((to) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.addEventListener('click', () => {
@@ -376,7 +393,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
     find('pickOf').textContent = `${from === 'bag' ? '가방' : BOXES[from].name}에 ${all}개`;
     showAmount(many, all);
     find('every').disabled = many === all;
-    const both = store.open('hold') && store.open('depot');
+    const both = Object.keys(BOXES).filter(store.open).length > 1;
     Object.entries(ways).forEach(([to, button]) => {
       button.hidden = (from === 'bag') === (to === 'bag') || !store.open(to);
       if (button.hidden) return;
@@ -466,7 +483,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
       line.hidden = have(id) === 0 && !['wood', 'stone', 'water'].includes(id);
     });
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id) || replaced(id); });
-    find('room').textContent = [`가방 ${total}/${size}칸`, ...beside.map((id) => `${BOXES[id].name} ${store.used(id)}/${store.room(id)}칸`), `돈 ${game.money}냥`].join(', ');
+    find('room').textContent = [`가방 ${total}/${size}칸`, ...beside.map((id) => `${BOXES[id].name} ${store.used(id)}/${store.room(id)}칸`), `돈 ${game.money}냥`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
     find('room').classList.toggle('full', full);
     find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride', 'work'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;

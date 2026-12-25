@@ -412,7 +412,8 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
   function draw(all, clock) {
     const counts = {};
     all.forEach((beast) => {
-      const { kind, look, up, way, tilt, shown, big = 1 } = beast;
+      const { kind, look, tilt, shown, hang } = beast;
+      const { up, way, big = 1 } = hang || beast; // hang: 헬리콥터에 매달린 자리(heli.js)
       const i = counts[look] || 0;
       if (i >= MANY) return;
       counts[look] = i + 1;
@@ -421,7 +422,7 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
       stand.makeBasis(side.crossVectors(up, way), up, way);
       if (tilt) stand.premultiply(turnBy.makeRotationFromQuaternion(lean.setFromAxisAngle(tilt.axis, tilt.angle)));
       stand.scale(size.setScalar(BODY * Math.max(shown * big * (tilt ? tilt.big : 1), 0.001)));
-      stand.setPosition(next.copy(up).multiplyScalar((heightAt(up) || RADIUS) + bobOf(beast) * BODY * big));
+      stand.setPosition(next.copy(up).multiplyScalar((hang?.high || heightAt(up) || RADIUS) + bobOf(beast) * BODY * big));
       body.setMatrixAt(i, stand);
       head.setMatrixAt(i, part.copy(stand).multiply(moveBy.makeTranslation(...neck)).multiply(turnBy.makeRotationX(nodOf(beast, kind, clock))));
       hips.forEach((hip, k) => leg.setMatrixAt(i * 4 + k, part.copy(stand).multiply(moveBy.makeTranslation(...hip)).multiply(turnBy.makeRotationX(swingOf(beast, k)))));

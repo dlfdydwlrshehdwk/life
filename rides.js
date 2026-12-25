@@ -5,7 +5,8 @@
 // speed 1초에 가는 거리, start·stop 빨라지고 멈추는 빠르기, turn 도는 빠르기, wide 땅에서 떨어져 뜨는 거리
 // deck 물에서 바닥까지의 높이, stand 사람이 서는 자리(뒤쪽이 -), board 올라타거나 내릴 수 있는 거리
 // calm 땅에서 이만큼(도) 멀어지면 파도가 세지고, limit 이만큼 멀어지면 더 나아가지 못한다.
-// path가 'sky'면 어디로든 날아간다. wind: 바람에 밀리는 빠르기, high: 땅에서 떠 있는 높이, wide: 내려앉는 데 필요한 자리, limit: 땅에서 이만큼(도) 멀어지면 더 못 간다.
+// path가 'sky'면 어디로든 날아간다. wind: 바람에 밀리는 빠르기, high: 땅에서 떠 있는 높이, wide: 내려앉는 데 필요한 자리, limit: 땅에서 이만큼(도) 멀어지면 더 못 간다. 없으면 어디까지든 간다.
+// spool: 이만큼(초) 날개가 돌아야 뜬다, climb: 뜨고 내리는 빠르기, scout: 이만큼 앞의 산까지 보고 미리 올라간다, tight: 넓은 자리(wide)가 없으면 이만큼만 비어도 내린다. 헬리콥터에만 있다.
 // sway: 파도에 흔들리는 정도(1이 보통), far: 지도에서 볼 때 덜 커지는 정도(1이 보통)
 // hold 짐칸 수(한 칸에 STACK개), view 탔을 때 카메라 거리, pose 타고 있을 때의 동작, trail 물거품이 생기는 자리 [옆, 뒤, 크기]
 const RIDES = {
@@ -24,6 +25,10 @@ const RIDES = {
   balloon: {
     path: 'sky', rank: 1, name: '열기구', called: '열기구를', by: '열기구로', speed: 4.2, wind: 2.8, high: 8, start: 0.8, stop: 0.7, turn: 1.3, wide: 0.85, deck: 0.1, stand: 0, board: 3.6,
     calm: 3, limit: 4, hold: 0, view: 32, pose: 'fly',
+  },
+  heli: {
+    path: 'sky', rank: 2, name: '헬리콥터', called: '헬리콥터를', by: '헬리콥터로', speed: 20, wind: 0, high: 9.5, start: 1, stop: 1.7, turn: 2.4, wide: 2.4, tight: 1.1, deck: 0.47, stand: 0.06, board: 4.4,
+    hold: 6, view: 34, pose: 'pilot', spool: 1.3, climb: [14, 8], scout: 14,
   },
 };
 
@@ -320,9 +325,11 @@ const RIDE_MODELS = {
 /* ---------- 바다에 띄우기 ---------- */
 
 // glow: 풍선처럼 불빛에 속이 비치는 것에 칠하는 재질
-function buildFleet({ scene, mergeGeometries, paint, glow }) {
+function buildFleet({ scene, mergeGeometries, paint, glow, glass }) {
   const lamps = new THREE.MeshBasicMaterial({ color: '#8fb0b5' }); // 큰 범선의 창문과 등. 낮에는 유리, 밤에는 불빛
   const [GLASS, LIT] = [new THREE.Color('#8fb0b5'), new THREE.Color(LAMP)];
+  const blur = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }); // 빠르게 도는 날개의 잔상
+  Object.assign(glass, { transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.15 });
   const models = Object.fromEntries(Object.entries(RIDE_MODELS).map(([kind, make]) => {
     const object = new THREE.Group();
     object.visible = false;
@@ -331,8 +338,9 @@ function buildFleet({ scene, mergeGeometries, paint, glow }) {
     make((shape, part, at) => {
       const kit = landmarkKit(THREE);
       shape(kit);
-      const mesh = new THREE.Mesh(mergeGeometries(kit.parts), { envelope: glow, lamp: lamps }[part] || paint);
-      Object.assign(mesh, { castShadow: true, receiveShadow: true });
+      const mesh = new THREE.Mesh(mergeGeometries(kit.parts), { envelope: glow, lamp: lamps, glass, blur }[part] || paint);
+      const clear = part === 'glass' || part === 'blur';
+      Object.assign(mesh, { castShadow: !clear, receiveShadow: !clear });
       if (at) mesh.position.set(...at);
       object.add(mesh);
       if (part === 'cargo') {
@@ -369,6 +377,7 @@ function buildFleet({ scene, mergeGeometries, paint, glow }) {
   const basis = new THREE.Matrix4();
   const rock = new THREE.Quaternion();
   const tilt = new THREE.Euler();
+  let turned = 0; // 헬리콥터 날개가 돈 각도
   let next = 0;
   let trail = 0;
   const drip = (up, way, right, back, size) => {
@@ -419,13 +428,28 @@ function buildFleet({ scene, mergeGeometries, paint, glow }) {
       object.updateMatrixWorld();
     },
     // 하늘에 뜬 것. high: 지구 중심에서 바구니 바닥까지, fire: 불을 세게 피우는 정도(0~1), wind: 바람 방향, night: 밤이면 1
-    float({ kind, up, way, high, clock, scale, pace = 0, fire = 0, wind, night }) {
+    // 헬리콥터만 쓰는 것. spin: 날개가 도는 정도(0~1), lean: 도는 쪽(-1~1), load: 짐칸이 찬 정도(0~1)
+    float({ kind, up, way, high, clock, seconds, scale, pace = 0, fire = 0, wind, night, spin = 0, lean = 0, load = 0 }) {
       const { object, parts, built } = models[kind];
       object.position.copy(up).multiplyScalar(high + (fire ? Math.sin(clock * 1.3) * scale * 0.09 : 0));
       object.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(up, way), up, way));
+      object.scale.setScalar(scale);
+      if (parts.rotor) {
+        // 나아가는 쪽으로 고개를 숙이고, 도는 쪽으로 기운다.
+        const shake = fire * 0.014;
+        object.quaternion.multiply(rock.setFromEuler(tilt.set(pace * 0.19 + Math.sin(clock * 1.7) * shake, 0, -lean * 0.3 * pace + Math.sin(clock * 1.3 + 1) * shake)));
+        turned += spin * HELI.turns * seconds;
+        parts.rotor.rotation.y = turned;
+        parts.tail.rotation.x = turned * 1.7;
+        blur.opacity = 0.16 * spin * spin * mix(1, 0.35, night);
+        parts.blur.visible = spin > 0.05;
+        lamps.color.copy(GLASS).lerp(LIT, night);
+        parts.cargo.forEach((mesh, i) => { mesh.visible = built === 1 && load > i / parts.cargo.length; });
+        object.updateMatrixWorld();
+        return;
+      }
       // 나아갈 때 바구니가 조금 뒤처진다.
       object.quaternion.multiply(rock.setFromEuler(tilt.set(Math.sin(clock * 1.1) * 0.02 + pace * 0.07, 0, Math.sin(clock * 0.9 + 1) * 0.02)));
-      object.scale.setScalar(scale);
       parts.flags[0].rotation.y = Math.atan2(side.dot(wind), way.dot(wind)) + Math.PI + Math.sin(clock * 5) * 0.2;
       flame.visible = built === 1 && fire > 0;
       flame.scale.set(1, (0.45 + 0.75 * fire) * (1 + 0.18 * Math.sin(clock * 23) + 0.1 * Math.sin(clock * 37)), 1);

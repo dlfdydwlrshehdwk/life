@@ -92,7 +92,7 @@ function lifeOf({ log, home, homes, trees, tally }) {
     lands: new Set([home, ...log.filter(({ k }) => k === 'land').map(({ name }) => name)]).size,
     abroad: new Set(houses.map((item) => item.home).filter((name) => name !== home)).size,
     flowers: count('flowers'), towers: count('tower'), folks: houses.reduce((sum, { folks = [] }) => sum + folks.length, 0), flats: grown('home'), plants: grown('forge'),
-    beasts: penned(pensOf).length, breeds: breedsIn(penned(pensOf)).length, horses: penned(stallsIn).length,
+    pads: count('helipad'), heli: log.some(({ k, id }) => k === 'tool' && id === 'heli'), beasts: penned(pensOf).length, breeds: breedsIn(penned(pensOf)).length, horses: penned(stallsIn).length,
     stage: Math.max(...log.filter(({ k }) => k === 'town').map(({ stage }) => stage), 0),
     works: homes.filter(({ kind }) => RECIPES[kind].group === 'work').length, tools: new Set(log.filter(({ k, id }) => k === 'tool' && RECIPES[id].group === 'tool').map(({ id }) => id)).size,
   };
@@ -103,10 +103,10 @@ function lifeOf({ log, home, homes, trees, tally }) {
   };
   const deed = best([
     [facts.trees / 8, '숲을 남긴'], [facts.flowers / 4, '꽃길을 만든'], [facts.towers / 4, '소원을 쌓은'],
-    [facts.stage > 2 ? facts.folks / 3 : 0, '도시를 일군'], [facts.flats / 3, '하늘 높이 집을 올린'], [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '마을을 도운'], [facts.folks / 8, '이웃과 어울려 산'], [facts.beasts / 12, '동물을 보살핀'], [facts.breeds / 6, '온 세상 가축을 모은'],
+    [facts.stage > 2 ? facts.folks / 3 : 0, '도시를 일군'], [facts.flats / 3, '하늘 높이 집을 올린'], [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '마을을 도운'], [facts.folks / 8, '이웃과 어울려 산'], [facts.beasts / 12, '동물을 보살핀'], [facts.breeds / 6, '온 세상 가축을 모은'], [facts.pads / 3, '하늘길을 이은'],
   ], (facts.houses && '보금자리를 지은') || (facts.trees && '나무를 심은') || '바람처럼 산');
   const job = best([
-    [facts.sail / 15000, '항해사'], [facts.fly / 15000, '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.hunts / 30, '사냥꾼'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'], [facts.plants / 2, '공장장'], [facts.beasts / 14, '목장 주인'], [facts.horses / 5, '조련사'],
+    [facts.sail / 15000, '항해사'], [facts.fly / (facts.heli ? 40000 : 15000), facts.heli ? '조종사' : '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.hunts / 30, '사냥꾼'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'], [facts.plants / 2, '공장장'], [facts.beasts / 14, '목장 주인'], [facts.horses / 5, '조련사'],
   ], (facts.lands > 1 && '나그네') || '몽상가');
   return { ...facts, name: `${deed} ${job}` };
 }
@@ -248,7 +248,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     else if (k === 'grow') {
       const title = titleOf({ kind: item.kind, home: item.land, tier: item.tier });
       const { name } = RECIPES[item.kind];
-      say(stepOf(item).name ? `${name}${objectOf(name)} ${title}${intoOf(title)} 키웠어요` : `${name}에 한 층을 ${item.tier > 1 ? '더 ' : ''}올렸어요`, first);
+      say(stepOf(item).story || (stepOf(item).name ? `${name}${objectOf(name)} ${title}${intoOf(title)} 키웠어요` : `${name}에 한 층을 ${item.tier > 1 ? '더 ' : ''}올렸어요`), first || Boolean(stepOf(item).story));
     } else if (k === 'town') say(`${STAGES[item.stage].called} 됐어요`, true);
     else if (k === 'cut' && first) say('처음으로 재료를 모았어요', true);
   }
@@ -295,7 +295,15 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       else herd.splice(item.out, 1);
     } else if (item.k === 'tame') set.tame(item);
     else if (item.k === 'road') set.road(item.no);
-    else if (item.k === 'tool') set.tool(item.id);
+    else if (item.k === 'tool') {
+      // 헬기장에서 조립을 마친 헬리콥터
+      const pad = standing.get(item.no);
+      if (pad) {
+        settle(pad);
+        homes.grown(pad, 0);
+      }
+      set.tool(item.id, pad);
+    }
     else if (item.k === 'walk') set.ride(item.by || '');
     if (!now) sayBeat(beat);
   }

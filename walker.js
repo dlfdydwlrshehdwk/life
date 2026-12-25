@@ -219,11 +219,17 @@ function buildWalker(mergeGeometries, paint) {
         arms[1].rotation.set(-2.75 + 0.22 * Math.sin(clock * 2.2), 0, -0.12);
         arms[0].rotation.set(-0.75, 0, -0.35);
       }
+      if (pose === 'pilot') {
+        // 다리를 앞으로 뻗고 앉아 오른손은 조종간, 왼손은 옆의 손잡이를 잡는다.
+        arms[1].rotation.set(-1.05 + 0.06 * Math.sin(clock * 1.7), 0, -0.16);
+        arms[0].rotation.set(-0.5 + 0.05 * Math.sin(clock * 1.1), 0, -0.14);
+      }
       if (pose === 'tame' || pose === 'lasso') arms[0].rotation.set(0.15, 0, -0.2); // 한 손으로만 쓰다듬는다.
       // 말 등에 걸터앉아 고삐를 쥔다.
       legs.forEach((leg, i) => {
         leg.rotation.z = seated ? (i ? 0.62 : -0.62) : 0;
         if (seated) leg.rotation.x = -0.55;
+        if (pose === 'pilot') leg.rotation.x = -1.42;
       });
       if (seated) {
         body.position.y = 0.32;

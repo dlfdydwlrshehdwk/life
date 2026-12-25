@@ -679,7 +679,7 @@ function buildFolk(mergeGeometries, paint, country) {
 // 집마다 한 층의 높이. 층을 올리면 이만큼씩 높아진다.
 const STOREY = { cabin: 1.35, stone: 1.55, hanok: 1.5, minka: 1.1, pavilion: 1.66, madrasa: 1.46, haveli: 1.02, nile: 1.3, maison: 0.92, andes: 1.32 };
 // 일터가 자란 모습. 처음 것부터
-const GROWN = { forge: ['forge', 'smithy', 'factory'], ranch: ['ranch', 'farm'], stable: ['stable', 'stud'] };
+const GROWN = { forge: ['forge', 'smithy', 'factory'], ranch: ['ranch', 'farm'], stable: ['stable', 'stud'], helipad: ['helipad', 'helipad 1', 'helipad 2', 'helipad 3'] };
 // 그 건물을 어떤 모형으로 그리는지. tier: 몇 번 키웠는지. 집은 두 층까지 올리고, 그다음은 나라마다 다른 아파트가 된다.
 function lookOf({ kind, home, tier = 0 }, more = 0) {
   const now = tier + more;
@@ -796,6 +796,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) - (relic ? high * 0.16 : 0)));
   };
   const list = [];
+  const blockOf = (item) => (shapeOf(item).block ?? HOME_SIZE[item.kind].size) * BODY; // 부딪히는 크기
   let dirty = true;
   let lastGrow = 0;
   // 멀리서는 내가 지은 것이 마을 집보다 먼저, 크게 키운 것이 더 먼저 보인다.
@@ -815,7 +816,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     list,
     // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0) }
     add(item) {
-      Object.assign(item, { built: item.built ?? 1, shown: 1, node: nature.block(item.up, HOME_SIZE[item.kind].size * BODY) });
+      Object.assign(item, { built: item.built ?? 1, shown: 1, node: nature.block(item.up, blockOf(item)) });
       list.push(item);
       sortByRank(item);
       return item;
@@ -839,6 +840,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature }) {
     // 다 자라면 단계를 바꾼다.
     grown(item, tier) {
       Object.assign(item, { tier, rise: 0 });
+      Object.assign(item.node, { size: blockOf(item), wide: blockOf(item) * 2 });
       sortByRank(item);
     },
     ghost(plan) {

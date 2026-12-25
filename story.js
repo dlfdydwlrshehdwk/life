@@ -4,7 +4,7 @@
 //   walk 지나간 자리 { up, at 일을 한 자리면 1, by 날거나 말을 타고 있었으면 그 탈것(말은 'horse') }   cut 베거나 캔 것 { id }      tool 만든 도구 { id }
 //   home 지은 것 { no, kind, up, way, land }        raze 허문 것 { no }          land 처음 간 나라 { name }
 //   tree 심은 나무 { no, kind, up }                  fell 다시 벤 심은 나무 { no }  help 들어준 부탁 { id 마을 }
-//   hunt 잡은 동물 { id 종류 }                       tame 길들인 말               move 이사 온 이웃 { no 사는 집, name, from 살던 마을 }
+//   hunt 잡은 동물 { id 종류, name 이름 }             tame 길들인 말               move 이사 온 이웃 { no 사는 집, name, from 살던 마을 }
 //   road 깐 길 { no }                                town 커진 내 마을 { stage 단계(town.js의 STAGES) }
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 단위는 초.
@@ -232,7 +232,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     else if (k === 'tool' && first) say(`${RECIPES[item.id].called} 만들었어요`, true);
     else if (k === 'tree') say(first ? '첫 나무를 심었어요' : '나무를 심었어요', first);
     else if (k === 'help') say(`${VILLAGES[item.id].name}을 도왔어요`, first);
-    else if (k === 'hunt' && first) say(`처음으로 ${BEASTS[item.id].called} 잡았어요`, true);
+    else if (k === 'hunt' && first) say(`처음으로 ${item.name ? `${item.name}${objectOf(item.name)}` : BEASTS[item.id].called} 잡았어요`, true);
     else if (k === 'tame') say('야생마를 길들였어요', first);
     else if (k === 'move') say(`${VILLAGES[item.from].name}에서 ${item.name}${subjectOf(item.name)} 이사 왔어요`, first);
     else if (k === 'road' && first) say('첫 길을 깔았어요', true);

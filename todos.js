@@ -5,9 +5,9 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 
 // 앞에 적은 것일수록 먼저 권한다.
 // make: 만들면 끝나는 일(RECIPES의 이름), name: 할 일(make면 없어도 된다), why: 하면 좋은 점, after: 먼저 끝나야 하는 일, done(지금): 끝났는지
-// beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 바람(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
+// beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 소원(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
-// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 바람마다 이뤄진 이웃 수, stage 마을을 키운 단계, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도 }
+// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
 const NEAR_HOMES = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far);
 const planTodos = (home, after) => {
@@ -27,8 +27,8 @@ const TODOS = [
   { id: 'room', make: 'cabin', name: '이웃이 살 집 짓기', why: '일터 가까이에 빈집이 있으면 이웃이 와요', beside: true, after: () => ['lumber'], done: ({ houses, folks }) => houses > 1 || folks > 0 },
   { id: 'folk', name: '이웃 맞이하기', why: '이웃은 일터에서 재료를 모아줘요', folk: true, after: () => ['room'], done: ({ folks }) => folks > 0 },
   { id: 'depot', make: 'depot', after: () => ['folk'] },
-  { id: 'well', name: '이웃 집 가까이에 우물 짓기', why: '바람을 들어주면 재료를 더 많이 모아요', wish: 'well', after: () => ['folk'], done: ({ glad }) => glad.well > 0 },
-  { id: 'flowers', name: '이웃 집 앞에 꽃밭 가꾸기', why: '바람을 들어주면 재료를 더 많이 모아요', wish: 'flowers', after: () => ['folk'], done: ({ glad }) => glad.flowers > 0 },
+  { id: 'well', name: '이웃 집 가까이에 우물 짓기', why: '소원을 들어주면 재료를 더 많이 모아요', wish: 'well', after: () => ['folk'], done: ({ glad }) => glad.well > 0 },
+  { id: 'flowers', name: '이웃 집 앞에 꽃밭 가꾸기', why: '소원을 들어주면 재료를 더 많이 모아요', wish: 'flowers', after: () => ['folk'], done: ({ glad }) => glad.flowers > 0 },
   { id: 'road', name: '집에서 일터까지 길 깔기', why: '길 위에서는 이웃도 나도 빨라져요', wish: 'road', after: () => ['folk'], done: ({ glad }) => glad.road > 0 },
   stageTodo(1, () => ['depot', 'well', 'flowers', 'road']),
   // 일본에서는 바다를 건너야 철산에 갈 수 있다.

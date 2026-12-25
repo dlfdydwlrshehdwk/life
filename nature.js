@@ -41,6 +41,8 @@ const GATHER = {
   deer: { item: 'hide', name: '가죽', verb: '사슴 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
   antelope: { item: 'hide', name: '가죽', verb: '영양 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
   bison: { item: 'hide', name: '가죽', verb: '들소 잡기', hits: 4, amount: [3, 4], must: 'knife', pose: 'stab' },
+  cow: { item: 'hide', name: '가죽', verb: '소 잡기', hits: 3, amount: [2, 3], must: 'knife', pose: 'stab' },
+  pig: { item: 'hide', name: '가죽', verb: '돼지 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
   horse: { name: '말', verb: '말 길들이기', hits: 4, must: 'saddle', pose: 'tame' },
 };
 const MUST = { pick: '돌곡괭이가 있어야 철광석을 캘 수 있어요', knife: '쇠칼이 있어야 동물을 잡을 수 있어요', saddle: '안장이 있어야 말을 길들일 수 있어요' };

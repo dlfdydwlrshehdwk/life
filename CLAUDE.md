@@ -33,14 +33,15 @@
 | `earth.js` | 땅, 바다, 땅 높이(`heightAt`), 해안까지 거리(`coastAt`), 계절과 안개 셰이더(`shadeWorld`) | `EARTH_LOOK` |
 | `nature.js` | 나무·바위·샘·산·철광맥, 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER`, `IRON` |
 | `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
-| `beasts.js` | 동물 모형과 움직임, 사람을 대하는 태도, 야생마 초원, 내 말 | `HERD_LOOK`, `BEASTS`, `PLAINS`, `HORSE` |
+| `lands.js` | 어느 고장에 어떤 동물이 사는지, 야생마 초원 | `LANDS`, `SACRED`, `PLAINS`, `wildAt` |
+| `beasts.js` | 동물 모형과 움직임, 사람을 대하는 태도, 내 말 | `HERD_LOOK`, `BEASTS`, `BEAST_MODELS`, `HORSE` |
 | `homes.js` | 집, 일터, 꾸밀 거리 모형, 놓기, 멀리서 크게 그리기, 굴뚝 연기(`buildSmoke`), 유적 | `HOME_MODELS`, `HOME_SIZE` |
 | `rides.js` | 탈것마다의 값과 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
 | `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf`, `SHIP_AFTER` |
 | `making.js` | 물건, 제작법, 가방과 짐칸(`buildStore`), 만들기 화면 | `ITEMS`, `RECIPES` |
 | `roads.js` | 내가 깐 길: 모양, 길끼리 이어졌는지, 따라가는 차례, 길가의 등불 | `ROAD` |
-| `town.js` | 내 마을: 이웃이 이사 오기, 이웃의 바람, 마을이 커지는 단계, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `WISHES`, `STAGES`, `NAMES`, `chatOf` |
+| `town.js` | 내 마을: 이웃이 이사 오기, 이웃의 소원, 마을이 커지는 단계, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `WISHES`, `STAGES`, `NAMES`, `chatOf` |
 | `todos.js` | 다음 할 일: 무엇을 어떤 순서로 권할지 | `TODOS`, `ENDLESS` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `SHARP`, `HOMES` |
@@ -59,7 +60,9 @@
 
 **이웃과 창고.** 목록을 따로 두지 않고 `homes.list`의 건물에 붙여 적는다. 집에는 `folk`(`{ name, from 살던 마을, at 이사 온 때 }`), 일터에는 `stock`(쌓인 개수)과 `part`(만들다 만 것), 창고에는 `bag`. 건물과 같이 저장되고 허물면 같이 사라진다. 다음 이웃이 오는 달만 `game.coming`에 있다. `town.grow(지금 달)`이 흐른 시간만큼 이웃을 부르고 재료를 쌓는다(1초에 네 번, 건물을 다 지었을 때). 누가 어디서 일하는지는 저장하지 않고 이사 온 차례로 그때그때 정한다: `town.crewOf(일터)` → 첫 일손의 집, `town.handsOf(일터)` → 나르는 이웃까지 모두, `town.workBy(집)` → 일터. 한 달에 모으는 양은 `town.rateOf(일터)`다. `walk`와 `door`는 실행 중에만 쓰는 것이라 저장하지 않는다.
 
-**바람과 마을 단계.** 이것도 저장하지 않고 `gather()`가 1초에 네 번 지금 지어진 것을 보고 정한다: `town.wishesOf(집)`(아직 바라는 것), `town.gladBy()`(이뤄진 이웃 수), `town.hamlets()`(가까운 건물끼리 묶은 마을들 `{ items, folks, glad, stage, up }`). 그래서 예전 저장도 맞고, 허물면 바로 되돌아간다. 저장하는 것은 가장 크게 키운 단계 `game.stage`뿐이고, 처음 커졌을 때 한 번만 알리는 데 쓴다. 새로 이뤄진 것은 `grow()`에서만 `onGlad`, `onStage`로 알린다. 창고 칸은 단계에 따라 달라지니 `RECIPES`의 `keeps` 말고 `town.boxOf(창고).size`를 쓴다.
+**동물이 사는 곳.** `beastAt(위도, 경도, 0~1)`이 `{ kind 동물, breed 부르는 이름, look 모습, sacred 잡지 않는 곳인지 }`를 준다. 먼저 이름난 고장(`LANDS`)과 초원(`PLAINS`)을 보고, 아니면 `wildAt`이 대륙과 숲을 보고 정한다. `kind`는 값(`BEASTS`, `GATHER`)을, `look`은 모형(`BEAST_MODELS`)을 고른다. 그래서 한우와 젖소는 `kind`가 같은 `cow`이고 `look`만 다르다. 화면에 이름을 쓸 때는 `BEASTS`의 `name` 말고 `node.breed`를 쓴다. 동물은 내게서 16~36키 떨어진 곳에 나타나므로, 그 자리가 이름난 고장이 아니면 나와 그 자리 사이(`HERD_LOOK.home`)를 보고 정한다.
+
+**소원과 마을 단계.** (화면에서는 '소원', 코드에서는 `wish`라고 부른다. '바람'은 부는 바람에만 쓴다.) 이것도 저장하지 않고 `gather()`가 1초에 네 번 지금 지어진 것을 보고 정한다: `town.wishesOf(집)`(아직 바라는 것), `town.gladBy()`(이뤄진 이웃 수), `town.hamlets()`(가까운 건물끼리 묶은 마을들 `{ items, folks, glad, stage, up }`). 그래서 예전 저장도 맞고, 허물면 바로 되돌아간다. 저장하는 것은 가장 크게 키운 단계 `game.stage`뿐이고, 처음 커졌을 때 한 번만 알리는 데 쓴다. 새로 이뤄진 것은 `grow()`에서만 `onGlad`, `onStage`로 알린다. 창고 칸은 단계에 따라 달라지니 `RECIPES`의 `keeps` 말고 `town.boxOf(창고).size`를 쓴다.
 
 **길.** `roads.list`에 `{ no, points 지나는 자리들, group }`으로 있고 `game.roads`가 아니라 저장의 `roads`에 들어간다. 이어진 길은 `group` 번호가 같다. `roads.near(자리, 거리)`가 가장 가까운 토막, `roads.linked(건물, 건물)`가 길로 이어졌는지, `roads.route(자리, 자리)`가 따라갈 자리들이다. 까는 중이면 `me.pave`이고, 이때는 누르는 것이 모두 걸어가기가 되고 `findTarget`은 아무것도 고르지 않는다. 그만둘 때는 `stopPlan`이 같이 끝낸다. 되감기에서는 `roads.reveal`로 그때까지 깐 길만 보여준다.
 
@@ -96,9 +99,10 @@
 
 - **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만들고, 특산물이 아니면 `life.js`의 `whereIs`에 얻는 곳을, `PRICES.worth`에 파는 값을 적는다.
 - **일터 추가:** 건물 추가와 같고 `group: 'work'`로 적는다. `HOME_SIZE`에 `stand`(서는 자리), `craft`(두드리는 자리), 연기가 나면 `smoke`(연기 자리)도 적는다. `stand`는 가운데에서 `size`보다 0.16 넘게 떨어져야 닿는다. 이웃이 일하는 곳이면 `yields`를 적고 `HOME_SIZE`에 `post`(이웃이 서는 자리), `craft`(바라보고 두드리는 자리), `pile`(쌓이는 자리들)을, `town.js`의 `PILE_MODELS`에 쌓이는 모형을, `chatOf`에 이웃이 할 말을 넣는다.
-- **이웃의 바람 추가:** `WISHES`에 넣고(이름은 `RECIPES`의 이름과 같게) `gladOf`에 이뤄지는 조건을 적는다. 바람이 늘면 다 들어줬을 때 두 배가 되게 `TOWN.glad`를 고치고, '두 배'라고 적힌 글자와 `TODOS`도 같이 본다.
+- **이웃의 소원 추가:** `WISHES`에 넣고(이름은 `RECIPES`의 이름과 같게) `gladOf`에 이뤄지는 조건을 적는다. 소원이 늘면 다 들어줬을 때 두 배가 되게 `TOWN.glad`를 고치고, '두 배'라고 적힌 글자와 `TODOS`도 같이 본다.
 - **할 일 추가:** `TODOS`에 권할 순서대로 넣는다. 만드는 일은 `make`만 적으면 이름, 재료, 끝나는 조건이 저절로 나온다. 집이나 도구를 새로 넣으면 여기에도 넣는다.
-- **동물 추가:** `BEASTS`에 값(순한 동물이면 `calm`과 `bolt`, 겁이 많으면 `run`과 `bolt`), `BEAST_MODELS`에 모형(`neck`과 `hips`가 관절), `GATHER`에 같은 이름으로 얻는 것을 넣고 `beastAt`에 사는 곳을 적는다.
+- **동물 추가:** `BEASTS`에 값(순한 동물이면 `calm`과 `bolt`, 겁이 많으면 `run`과 `bolt`), `BEAST_MODELS`에 모형(`neck`과 `hips`가 관절), `GATHER`에 같은 이름으로 얻는 것을 넣고, `lands.js`의 `LANDS`에 이름난 고장을 적는다(넓게 퍼져 살면 `wildAt`에).
+- **고장 추가:** `LANDS`에 `[고장, 동물, 부르는 이름, 모습, [위도, 경도, 남북 반지름, 동서 반지름]]`을 넣는다. 실제로 그 동물로 이름난 곳만 넣는다. 가운데가 땅인지 `L.heightAt(direction(위도, 경도))`로 확인하고, 야생마 초원의 한가운데는 비워둔다(말을 찾으러 가는 자리다). 새 소나 돼지 모습은 `cowOf`, `pigOf`에 털빛과 뿔만 주면 된다.
 - **먼 나라 마을 추가:** `COUNTRIES`에 `far: true`로 특산물·값·집, `VILLAGES`의 맨 뒤에 자리, `ITEMS`에 특산물, `homes.js`의 `FOLK`와 `HATS`에 옷, 그리고 아래의 건물 추가를 한다. 나라 이름은 `COUNTRY_SHAPES`에 있는 15곳이어야 화면에 나온다. 순서를 바꾸면 부탁이 바뀐다. 큰 범선은 땅에서 22km쯤 떨어져야 지나가서 홍해로는 못 들어간다.
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다.
 - **집 모형의 틈:** 면은 앞쪽만 그려서, 막히지 않은 모형은 옆이나 뒤에서 뜯겨 보인다. 세모 지붕은 `gable`, 기와지붕은 `kit.tileRoof`를 쓰면 속이 막힌다. 새 모형은 사방에서 돌려 보고 확인한다.

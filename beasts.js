@@ -1,41 +1,30 @@
 // 들판의 동물: 종류와 모형, 돌아다니기, 사람을 대하는 태도, 길들인 내 말
-// 잡거나 길들일 때 몇 번 휘두르고 무엇이 나오는지는 nature.js의 GATHER에 있다.
+// 잡거나 길들일 때 몇 번 휘두르고 무엇이 나오는지는 nature.js의 GATHER에, 어느 고장에 무엇이 사는지는 lands.js에 있다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 거리는 사람 키의 몇 배
 const HERD_LOOK = {
-  most: 9, // 내 둘레에 한꺼번에 있는 동물 수
-  every: 0.5, // 이 시간(초)마다 한 마리가 나타날지 정한다.
-  from: 20, // 이만큼 떨어진 곳부터
-  to: 44, // 이만큼 떨어진 곳까지에서 나타난다.
-  gone: 60, // 이보다 멀어지면 사라진다.
+  most: 15, // 내 둘레에 한꺼번에 있는 동물 수
+  every: 0.4, // 이 시간(초)마다 한 마리가 나타날지 정한다.
+  from: 16, // 이만큼 떨어진 곳부터
+  to: 36, // 이만큼 떨어진 곳까지에서 나타난다.
+  gone: 46, // 이보다 멀어지면 사라진다.
+  home: 0.35, // 나타날 자리가 이름난 고장이 아니면, 나와 그 자리 사이의 이만큼에서 어느 고장인지 본다. 그래야 작은 고장에 서 있어도 그곳의 동물이 주로 나온다.
+  isle: 3, // 가까운 작은 섬에 사는 수
   scare: 9, // 한 마리가 맞으면 이 안에 있는 동물이 같이 놀란다.
   bolt: 1.5, // 놀라서 달아나는 시간(초)
 };
 // calm: 사람이 다가가도 달아나지 않는다. 맞으면 그때 잠깐 달아난다. 없으면 겁이 많아서 다가가기만 해도 달아난다.
-// notice: 이만큼 다가가면 알아챈다, run: 다가갔을 때 달아나는 빠르기(사람은 3.7로 걷는다), bolt: 맞고 놀라서 달아나는 빠르기, curious: 알아채면 나를 바라본다, stroll: 어슬렁거리는 빠르기, girth: 몸 둘레, tall: 키, stride: 다리를 젓는 빠르기
+// notice: 이만큼 다가가면 알아챈다, run: 다가갔을 때 달아나는 빠르기(사람은 3.7로 걷는다), bolt: 맞고 놀라서 달아나는 빠르기, curious: 알아채면 나를 바라본다, stroll: 어슬렁거리는 빠르기, girth: 몸 둘레, tall: 키, stride: 다리를 젓는 빠르기, nod: 풀을 뜯을 때 고개를 숙이는 정도, herd: 한꺼번에 나타나는 수(없으면 한 마리)
 const BEASTS = {
-  deer: { name: '사슴', called: '사슴을', notice: 5, run: 3, bolt: 3.4, stroll: 0.7, girth: 0.34, tall: 1.2, stride: 5.6 },
-  antelope: { name: '영양', called: '영양을', notice: 6, run: 3.2, bolt: 3.5, stroll: 0.8, girth: 0.34, tall: 1.2, stride: 5.6 },
-  bison: { name: '들소', called: '들소를', calm: true, notice: 3, bolt: 4.6, stroll: 0.5, girth: 0.52, tall: 1.2, stride: 4.4 },
-  horse: { name: '야생마', called: '말을', calm: true, curious: true, notice: 4.5, bolt: 5, stroll: 0.8, girth: 0.42, tall: 1.5, stride: 4.2 },
+  deer: { name: '사슴', called: '사슴을', notice: 5, run: 3, bolt: 3.4, stroll: 0.7, girth: 0.34, tall: 1.2, stride: 5.6, nod: 1.75 },
+  antelope: { name: '영양', called: '영양을', notice: 6, run: 3.2, bolt: 3.5, stroll: 0.8, girth: 0.34, tall: 1.2, stride: 5.6, nod: 1.75 },
+  bison: { name: '들소', called: '들소를', calm: true, notice: 3, bolt: 4.6, stroll: 0.5, girth: 0.52, tall: 1.2, stride: 4.4, nod: 0.5, herd: 2 },
+  cow: { name: '소', called: '소를', calm: true, notice: 3, bolt: 4.3, stroll: 0.45, girth: 0.46, tall: 1, stride: 4.8, nod: 1.1, herd: 3 },
+  pig: { name: '돼지', called: '돼지를', calm: true, notice: 3, bolt: 4.2, stroll: 0.6, girth: 0.34, tall: 0.65, stride: 9, nod: 0.75, herd: 3 },
+  horse: { name: '야생마', called: '말을', calm: true, curious: true, notice: 4.5, bolt: 5, stroll: 0.8, girth: 0.42, tall: 1.5, stride: 4.2, nod: 1.75 },
 };
-// 야생마가 사는 초원 [위도, 경도, 남북 반지름, 동서 반지름]
-const PLAINS = [
-  { name: '몽골 초원', oval: [45.5, 114, 5.5, 13] }, { name: '카자흐 초원', oval: [48.5, 64, 6, 15] }, { name: '우크라이나 초원', oval: [48, 33, 4, 11] },
-  { name: '북아메리카 대평원', oval: [41, -100, 8, 7] }, { name: '팜파스 초원', oval: [-35, -62, 5, 5] },
-];
 // 내 말. speed: 타고 달리는 빠르기, seat: 앉는 높이, stay: 이만큼 떨어지면 따라온다, hear: 이보다 멀면 못 따라온다, ship: 배에 탈 때 이 안에 있으면 같이 싣는다.
 const HORSE = { speed: 8, seat: 0.56, stay: 3, hear: 40, ship: 16, trot: 5 };
-
-// 그 땅에 사는 동물. 없으면 ''. pick: 0~1
-function beastAt(lat, lon, pick) {
-  if (PLAINS.some(({ oval }) => insideOval(lat, lon, oval))) return (pick < 0.62 && 'horse') || (pick < 0.86 && 'bison') || 'deer';
-  const { tree } = biomeAt(lat, lon);
-  if (!tree || tree === 'snowy') return '';
-  if (tree === 'palm') return pick < 0.45 ? 'antelope' : ''; // 사막에는 드물다.
-  if (tree === 'pine') return pick < 0.7 ? 'deer' : 'bison';
-  return Math.abs(lat) < 20 ? (pick < 0.65 && 'antelope') || 'deer' : (pick < 0.85 && 'deer') || '';
-}
 
 /* ---------- 모형. 사람 키가 1, 발바닥이 원점, 앞쪽이 +Z ---------- */
 
@@ -55,6 +44,84 @@ const legOf = (long, thick, color, hoof) => (kit) => {
   pillar(kit, [0, -long * 0.48, 0.015], [0, -long + 0.05, 0], thick, thick * 0.8, color);
   kit.box(thick * 2.3, 0.07, thick * 2.6, 0, -long, 0.01, hoof);
 };
+// 몸 전체의 자리(x, y, z)로 색을 정하는 둥근 덩어리. color는 색 하나, 또는 (x, y, z) → 색
+const dyedPart = (kit, wide, high, long, x, y, z, color) => kit.add(new THREE.SphereGeometry(0.5, 14, 10).scale(wide, high, long).toNonIndexed(), typeof color === 'function' ? (a, b, c) => color(a + x, b + y, c + z) : color, x, y, z);
+// 목에 거는 줄과 방울
+const bellOn = (kit) => {
+  kit.add(new THREE.TorusGeometry(0.125, 0.016, 5, 12).scale(1, 1.2, 1).rotateX(-0.75), '#7a3b26', 0, 0, 0.09);
+  kit.tube(0.028, 0.05, 0.085, 0, -0.22, 0.17, '#e8b84a', 8);
+};
+// 소의 뿔. 한쪽을 만들어 양쪽에 쓴다. [옆, 높이, 앞뒤, 굵기]를 이은 것
+const HORNS = {
+  short: [[0.06, 0.18, 0.23, 0.028], [0.15, 0.22, 0.24, 0.021], [0.18, 0.31, 0.28, 0.005]],
+  wide: [[0.06, 0.17, 0.22, 0.035], [0.3, 0.2, 0.2, 0.031], [0.5, 0.25, 0.24, 0.023], [0.62, 0.4, 0.26, 0.005]], // 롱혼
+  curl: [[0.06, 0.18, 0.22, 0.031], [0.25, 0.18, 0.24, 0.026], [0.36, 0.28, 0.27, 0.018], [0.38, 0.41, 0.24, 0.005]], // 하일랜드
+  tower: [[0.05, 0.17, 0.2, 0.05], [0.22, 0.35, 0.15, 0.047], [0.31, 0.63, 0.11, 0.035], [0.22, 0.9, 0.12, 0.006]], // 앙콜레
+};
+// 소. coat: 털빛 또는 (x, y, z) → 색, face: 얼굴, legs: 다리, muzzle: 주둥이, horn: 뿔(HORNS), hump: 어깨에 혹과 늘어진 목살이 있는지, udder: 젖, bell: 방울, shaggy: 긴 털
+const cowOf = ({ coat, face, legs, muzzle = '#e3b9a2', tuft = '#3a2a20', horn = 'short', hump, udder, bell, shaggy }) => ({
+  neck: [0, 0.68, 0.36],
+  hips: [[-0.13, 0.36, 0.28], [0.13, 0.36, 0.28], [-0.13, 0.36, -0.32], [0.13, 0.36, -0.32]],
+  body(kit) {
+    dyedPart(kit, 0.47, 0.51, 0.96, 0, 0.57, -0.02, coat);
+    dyedPart(kit, 0.45, 0.45, 0.42, 0, 0.615, -0.27, coat);
+    dyedPart(kit, 0.43, 0.5, 0.42, 0, 0.59, 0.23, coat);
+    pillar(kit, [0, 0.77, -0.44], [0, 0.38, -0.53], 0.024, 0.014, legs);
+    kit.ball(0.04, 0, 0.35, -0.535, tuft, 6);
+    if (udder) roundPart(kit, 0.21, 0.15, 0.22, 0, 0.34, -0.2, '#f0b3a6');
+    if (hump) {
+      roundPart(kit, 0.18, 0.28, 0.3, 0, 0.82, 0.19, face, -0.35);
+      roundPart(kit, 0.05, 0.3, 0.34, 0, 0.44, 0.36, legs, 0.3);
+    }
+    // 배 아래로 늘어진 긴 털
+    if (shaggy) for (let i = 0; i < 15; i += 1) [-1, 1].forEach((side) => pillar(kit, [side * 0.2, 0.58, -0.4 + i * 0.056], [side * (0.2 + 0.02 * (i % 2)), 0.2 + 0.05 * (i % 3), -0.41 + i * 0.056], 0.05, 0.012, i % 2 ? legs : face));
+  },
+  head(kit) {
+    roundPart(kit, 0.3, 0.36, 0.3, 0, -0.01, 0, face);
+    pillar(kit, [0, -0.01, 0.02], [0, 0.07, 0.24], 0.145, 0.11, face);
+    roundPart(kit, 0.23, 0.23, 0.26, 0, 0.09, 0.27, face);
+    pillar(kit, [0, 0.07, 0.31], [0, -0.02, 0.47], 0.096, 0.08, face);
+    roundPart(kit, 0.175, 0.135, 0.12, 0, -0.025, 0.49, muzzle);
+    [-1, 1].forEach((side) => {
+      kit.ball(0.015, side * 0.038, -0.01, 0.547, '#5a3a32', 5);
+      pillar(kit, [side * 0.09, 0.13, 0.22], [side * (hump ? 0.18 : 0.24), hump ? -0.03 : 0.11, 0.19], 0.052, 0.016, legs);
+      HORNS[horn]?.slice(1).forEach(([x, y, z, thin], i) => {
+        const [a, b, c, thick] = HORNS[horn][i];
+        pillar(kit, [side * a, b, c], [side * x, y, z], thick, thin, i ? '#a89878' : '#e2d5b6');
+      });
+    });
+    eyes(kit, 0.1, 0.12, 0.34);
+    if (bell) bellOn(kit);
+    // 눈을 덮는 앞머리
+    if (shaggy) [-0.07, -0.025, 0.025, 0.07].forEach((x, i) => pillar(kit, [x, 0.19, 0.25], [x * 1.3, 0.03 + 0.03 * (i % 2), 0.41], 0.034, 0.012, i % 2 ? legs : face));
+  },
+  leg: legOf(0.36, 0.047, legs, '#2b211c'),
+});
+// 둥근 얼룩 [가운데 자리, 반지름]들 안이면 그 색
+const patched = (spots, inside, outside) => (x, y, z) => (spots.some(([a, b, c, r]) => Math.hypot(x - a, y - b, z - c) < r) ? inside : outside);
+const COW_SPOTS = [[0.23, 0.68, 0.26, 0.18], [0.23, 0.56, -0.12, 0.15], [0.21, 0.7, -0.4, 0.14], [-0.23, 0.58, 0.32, 0.14], [-0.23, 0.7, 0.02, 0.2], [-0.22, 0.54, -0.38, 0.16], [0, 0.82, -0.12, 0.13]];
+// 돼지. coat: 털빛 또는 (x, y, z) → 색
+const pigOf = ({ coat, face, legs, snout, droop }) => ({
+  neck: [0, 0.37, 0.25],
+  hips: [[-0.09, 0.2, 0.2], [0.09, 0.2, 0.2], [-0.09, 0.2, -0.22], [0.09, 0.2, -0.22]],
+  body(kit) {
+    dyedPart(kit, 0.36, 0.37, 0.72, 0, 0.35, 0, coat);
+    dyedPart(kit, 0.35, 0.36, 0.34, 0, 0.36, -0.18, coat);
+    kit.add(new THREE.TorusGeometry(0.034, 0.012, 5, 9).rotateY(0.6), legs, 0, 0.45, -0.37); // 도르르 말린 꼬리
+  },
+  head(kit) {
+    roundPart(kit, 0.27, 0.28, 0.3, 0, 0.02, 0.08, face);
+    pillar(kit, [0, -0.02, 0.18], [0, -0.035, 0.31], 0.082, 0.07, face);
+    pillar(kit, [0, -0.035, 0.305], [0, -0.037, 0.33], 0.076, 0.072, snout);
+    [-1, 1].forEach((side) => {
+      kit.ball(0.015, side * 0.028, -0.032, 0.328, '#5a2f2c', 5);
+      if (droop) pillar(kit, [side * 0.08, 0.12, 0.1], [side * 0.13, 0.05, 0.24], 0.055, 0.012, legs);
+      else pillar(kit, [side * 0.075, 0.11, 0.08], [side * 0.11, 0.23, 0.12], 0.05, 0.006, legs);
+    });
+    eyes(kit, 0.085, 0.07, 0.2);
+  },
+  leg: legOf(0.2, 0.038, legs, '#4a3630'),
+});
 const BEAST_MODELS = {
   deer: {
     neck: [0, 0.66, 0.25],
@@ -160,6 +227,22 @@ const BEAST_MODELS = {
     leg: legOf(0.58, 0.042, '#8f5830', '#2f241d'),
   },
 };
+// 고장마다 다른 소와 돼지. 이름은 lands.js의 '모습'과 같다.
+Object.assign(BEAST_MODELS, {
+  brown: cowOf({ coat: '#bd7a3c', face: '#b8743a', legs: '#a86a34', muzzle: '#e8c9a4', bell: true }), // 한우, 황소
+  black: cowOf({ coat: '#2f2b2c', face: '#35302f', legs: '#282425', muzzle: '#575052', horn: '' }), // 와규, 앵거스
+  red: cowOf({ coat: (x, y, z) => (y < 0.4 || (y > 0.76 && z > 0.12) || z > 0.38 ? '#f3e9d8' : '#93432a'), face: '#f3e9d8', legs: '#a14e31', muzzle: '#e9b8a6' }), // 헤리퍼드: 붉은 몸에 흰 얼굴
+  spotted: cowOf({ coat: patched(COW_SPOTS, '#2c2a2c', '#f5f1e8'), face: '#2f2c2e', legs: '#ece6da', muzzle: '#eab5a8', horn: '', udder: true }), // 젖소
+  white: cowOf({ coat: '#efe6d2', face: '#eee4ce', legs: '#e4d8be', muzzle: '#e8b9a6' }), // 샤롤레, 키아니나
+  zebu: cowOf({ coat: '#dcd8cf', face: '#c9c5bd', legs: '#d3cec4', muzzle: '#5a5452', hump: true }), // 흰 혹소: 브라만, 넬로르
+  redzebu: cowOf({ coat: '#a2542f', face: '#94492a', legs: '#8a4427', muzzle: '#4e332a', hump: true }), // 붉은 혹소: 기르, 마사이
+  longhorn: cowOf({ coat: patched([[0.22, 0.58, 0.2, 0.2], [0.22, 0.62, -0.32, 0.17], [-0.22, 0.62, 0.04, 0.22], [-0.21, 0.56, -0.4, 0.13]], '#a65a2e', '#efe3cd'), face: '#a65a2e', legs: '#e2d3b8', horn: 'wide' }), // 롱혼
+  ankole: cowOf({ coat: '#7d3a22', face: '#77361f', legs: '#6c301c', muzzle: '#4a2a20', horn: 'tower' }), // 앙콜레
+  shaggy: cowOf({ coat: '#c17a35', face: '#cb8640', legs: '#b36d2c', muzzle: '#e2b896', horn: 'curl', shaggy: true }), // 하일랜드
+  pink: pigOf({ coat: '#f2b3a6', face: '#f2b3a6', legs: '#e79d90', snout: '#e58a80' }),
+  sooty: pigOf({ coat: '#3a3436', face: '#3f383a', legs: '#322d2f', snout: '#6a5554', droop: true }), // 흑돼지
+  banded: pigOf({ coat: (x, y, z) => (z < -0.2 || z > 0.22 ? '#35302f' : '#f3ddd0'), face: '#35302f', legs: '#ecd0c2', snout: '#e8a79c', droop: true }), // 머리와 엉덩이가 검은 돼지
+});
 // 고삐. 고개를 숙이면 숨긴다.
 const reinModel = (kit) => [-1, 1].forEach((side) => kit.beam([side * 0.13, 1.12, 0.1], [side * 0.075, 1.19, 0.84], 0.014, '#5f3a20'));
 // 내 말에 얹은 담요와 안장
@@ -191,9 +274,9 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
     make(kit);
     return mergeGeometries(kit.parts);
   };
-  const shapes = Object.fromEntries(Object.entries(BEAST_MODELS).map(([kind, { body, head, leg }]) => [kind, { body: shapeOf(body), head: shapeOf(head), leg: shapeOf(leg) }]));
-  const flocks = Object.fromEntries(Object.entries(shapes).map(([kind, parts]) => [kind, Object.fromEntries(Object.entries(parts).map(([part, shape]) => {
-    const mesh = new THREE.InstancedMesh(shape, skin, HERD_LOOK.most * (part === 'leg' ? 4 : 1) + 4);
+  const shapes = Object.fromEntries(Object.entries(BEAST_MODELS).map(([look, { body, head, leg }]) => [look, { body: shapeOf(body), head: shapeOf(head), leg: shapeOf(leg) }]));
+  const flocks = Object.fromEntries(Object.entries(shapes).map(([look, parts]) => [look, Object.fromEntries(Object.entries(parts).map(([part, shape]) => {
+    const mesh = new THREE.InstancedMesh(shape, skin, (HERD_LOOK.most + HERD_LOOK.isle) * (part === 'leg' ? 4 : 1));
     Object.assign(mesh, { count: 0, visible: false, castShadow: true, receiveShadow: true, frustumCulled: false });
     scene.add(mesh);
     return [part, mesh];
@@ -232,15 +315,32 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
   }
 
   function appear(me) {
-    if (list.length >= HERD_LOOK.most) return;
     sown += 1;
+    // 작은 섬은 둘레를 아무리 살펴도 잘 걸리지 않아서, 다가가면 섬 안에 바로 놓는다. 섬에 서 있을 때는 눈앞에 불쑥 나오지 않게 가끔만 놓는다.
+    const isle = ISLES.find(({ name, oval }) => {
+      const far = (direction(oval[0], oval[1]).distanceTo(me.up) * RADIUS) / BODY;
+      return far < HERD_LOOK.to && (far > 9 || scatter(sown + 0.2) < 0.05) && list.filter((beast) => beast.isle === name).length < HERD_LOOK.isle;
+    });
+    const most = HERD_LOOK.most + (isle ? HERD_LOOK.isle : 0);
+    if (list.length >= most) return;
     const [a, b, c] = [0.1, 0.4, 0.7].map((n) => scatter(sown + n + me.up.x * 50));
     const start = flat(next.set(0.3, 1, 0.2), me.up).clone();
-    const up = ahead(new THREE.Vector3(), me.up, start, a * Math.PI * 2, mix(HERD_LOOK.from, HERD_LOOK.to, b) * BODY);
-    const { lat, lon } = spotOf(up);
-    const kind = beastAt(lat, lon, c);
-    if (!kind || !open(up, 0.6) || villages.list.some((village) => village.up.distanceTo(up) * RADIUS < 14 * BODY)) return;
-    list.push({ id: 900000 + sown, kind, beast: true, up, way: flat(start.applyAxisAngle(up, b * 40), up), size: BODY, shown: 0, stride: c * 6, going: 0, nod: 0, mood: 'graze', time: 1 + b * 3, held: false, gone: false, tilt: null });
+    const up = isle
+      ? direction(isle.oval[0] + Math.sin(a * 6.283) * b * isle.oval[2], isle.oval[1] + Math.cos(a * 6.283) * b * isle.oval[3])
+      : ahead(new THREE.Vector3(), me.up, start, a * Math.PI * 2, mix(HERD_LOOK.from, HERD_LOOK.to, b) * BODY);
+    const there = spotOf(up);
+    const { lat, lon } = spotOf(push.lerpVectors(me.up, up, HERD_LOOK.home).normalize());
+    const found = beastAt(lat, lon, isle ? 0 : c, isle || landAt(there.lat, there.lon));
+    if (!found) return;
+    const { kind, breed, look, sacred } = found;
+    // 떼로 사는 동물은 둘레에 몇 마리 더 놓는다.
+    for (let i = 0; i < (BEASTS[kind].herd || 1) && list.length < most; i += 1) {
+      const at = i ? ahead(new THREE.Vector3(), up, flat(start, up), i * 2.4 + a * 6, (1.6 + 0.7 * i) * BODY) : up;
+      if (open(at, 0.6) && !villages.list.some((village) => village.up.distanceTo(at) * RADIUS < 14 * BODY)) {
+        const no = sown + i * 0.13;
+        list.push({ id: 900000 + sown * 4 + i, kind, breed, look, sacred, isle: isle?.name, beast: true, up: at, way: flat(start.clone().applyAxisAngle(up, b * 40 + i), at), size: BODY, shown: 0, stride: scatter(no) * 6, going: 0, nod: 0, mood: 'graze', time: 1 + scatter(no + 0.5) * 3, held: false, gone: false, tilt: null });
+      }
+    }
   }
   function live(beast, me, seconds) {
     const { calm, curious, notice, run, bolt, stroll, girth: wide, stride } = BEASTS[beast.kind];
@@ -289,18 +389,18 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
     beast.nod += ((eating ? 1 : 0) - beast.nod) * follow(3, seconds);
   }
   const bobOf = ({ stride, going }) => Math.abs(Math.sin(stride)) * 0.06 * going;
-  const nodOf = ({ stride, going, nod }, kind, clock) => nod * (kind === 'bison' ? 0.5 : 1.75) + Math.sin(stride * 2) * 0.07 * going + (1 - going) * 0.03 * Math.sin(clock * 1.3 + stride);
+  const nodOf = ({ stride, going, nod }, kind, clock) => nod * BEASTS[kind].nod + Math.sin(stride * 2) * 0.07 * going + (1 - going) * 0.03 * Math.sin(clock * 1.3 + stride);
   // 걸을 때는 엇갈려 젓고, 빠르면 앞뒤 다리를 모아 뛴다.
   const swingOf = ({ stride, going }, i) => Math.sin(stride + mix([0, Math.PI, Math.PI, 0][i], [0, 0.5, Math.PI, Math.PI + 0.5][i], ease(0.75, 1, going))) * 0.72 * going;
 
   function draw(clock) {
     const counts = {};
     list.forEach((beast) => {
-      const { kind, up, way, tilt, shown } = beast;
-      const i = counts[kind] || 0;
-      counts[kind] = i + 1;
-      const { neck, hips } = BEAST_MODELS[kind];
-      const { body, head, leg } = flocks[kind];
+      const { kind, look, up, way, tilt, shown } = beast;
+      const i = counts[look] || 0;
+      counts[look] = i + 1;
+      const { neck, hips } = BEAST_MODELS[look];
+      const { body, head, leg } = flocks[look];
       stand.makeBasis(side.crossVectors(up, way), up, way);
       if (tilt) stand.premultiply(turnBy.makeRotationFromQuaternion(lean.setFromAxisAngle(tilt.axis, tilt.angle)));
       stand.scale(size.setScalar(BODY * Math.max(shown * (tilt ? tilt.big : 1), 0.001)));
@@ -309,10 +409,10 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
       head.setMatrixAt(i, part.copy(stand).multiply(moveBy.makeTranslation(...neck)).multiply(turnBy.makeRotationX(nodOf(beast, kind, clock))));
       hips.forEach((hip, k) => leg.setMatrixAt(i * 4 + k, part.copy(stand).multiply(moveBy.makeTranslation(...hip)).multiply(turnBy.makeRotationX(swingOf(beast, k)))));
     });
-    Object.entries(flocks).forEach(([kind, parts]) => Object.entries(parts).forEach(([name, mesh]) => {
-      mesh.count = (counts[kind] || 0) * (name === 'leg' ? 4 : 1);
+    Object.entries(flocks).forEach(([look, parts]) => Object.entries(parts).forEach(([name, mesh]) => {
+      mesh.count = (counts[look] || 0) * (name === 'leg' ? 4 : 1);
       mesh.visible = mesh.count > 0;
-      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
     }));
   }
   const hide = () => Object.values(flocks).forEach((parts) => Object.values(parts).forEach((mesh) => { mesh.visible = false; }));

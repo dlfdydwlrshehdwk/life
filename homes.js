@@ -793,19 +793,36 @@ function buildSmoke(scene, heightAt) {
 
 function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mountains }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
-  const MOST = 400; // 같은 모형을 이만큼까지 그린다. 담장은 금방 백 개가 넘는다.
+  const ROOM = 100; // 모형마다 처음에 마련하는 자리. 모자라면 두 배로 늘린다.
   const SMALL = 2.2; // 작은 꾸미기(still)는 집이 이보다 크게 그려질 만큼 멀어지면 그리지 않는다.
   // 모형은 처음 그릴 때 만든다. 한 번도 안 지은 것까지 미리 만들지 않는다.
   const meshes = {};
   function meshOf(look) {
     if (!meshes[look]) {
-      const mesh = new THREE.InstancedMesh(mergeGeometries(piecesOf(look)), paint, MOST);
-      Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
-      mesh.setColorAt(0, new THREE.Color('#ffffff')); // 유적만 이끼 낀 색으로 물들인다.
-      scene.add(mesh);
-      meshes[look] = mesh;
+      meshes[look] = copiesOf(mergeGeometries(piecesOf(look)), ROOM);
     }
     return meshes[look];
+  }
+  // 같은 모형을 many개까지 한 번에 그리는 메시
+  function copiesOf(geometry, many) {
+    const mesh = new THREE.InstancedMesh(geometry, paint, many);
+    Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
+    mesh.setColorAt(0, new THREE.Color('#ffffff')); // 유적만 이끼 낀 색으로 물들인다.
+    scene.add(mesh);
+    return mesh;
+  }
+  // 자리를 many개보다 넉넉하게 늘린 메시로 바꾼다. 앞에 적어둔 자리와 색은 옮겨 담는다. 이미 넉넉하면 그대로 준다.
+  function widen(mesh, many) {
+    let room = mesh.instanceMatrix.count;
+    if (many <= room) return mesh;
+    while (room < many) room *= 2;
+    const wide = copiesOf(mesh.geometry, room);
+    wide.instanceMatrix.array.set(mesh.instanceMatrix.array);
+    wide.instanceColor.array.set(mesh.instanceColor.array);
+    Object.assign(wide, { count: mesh.count, visible: mesh.visible, userData: mesh.userData });
+    scene.remove(mesh);
+    mesh.dispose(); // 모형은 같이 쓰므로 그대로 둔다.
+    return wide;
   }
   const [side, fore, matrix, big] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3()];
   const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
@@ -862,12 +879,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       const more = item.rise ? 1 : 0;
       const look = lookOf(item, more);
       const i = counts[look] || 0;
-      if (item.shown === 0 || item.built === 0 || item.hollow || i >= MOST) return;
+      if (item.shown === 0 || item.built === 0 || item.hollow) return;
       counts[look] = i + 1;
       const wide = BODY * (still ? 1 : grow) * item.shown;
       // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
       const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
-      const mesh = meshOf(look);
+      const mesh = (meshes[look] = widen(meshOf(look), i + 1));
       (mesh.userData.items ||= [])[i] = item;
       mesh.setColorAt(i, (item.relic && mossy) || (item === glowing && bright) || fresh);
       poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high);
@@ -896,10 +913,9 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
         if (!mesh?.visible) return;
         const kit = landmarkKit(THREE);
         nodArm(kit);
-        arms[look] = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST * spots.length);
-        Object.assign(arms[look], { castShadow: true, receiveShadow: true, frustumCulled: false });
-        scene.add(arms[look]);
+        arms[look] = copiesOf(mergeGeometries(kit.parts), ROOM);
       }
+      arms[look] = widen(arms[look], mesh.count * spots.length);
       const arm = arms[look];
       arm.visible = mesh.visible;
       if (!arm.visible) return;

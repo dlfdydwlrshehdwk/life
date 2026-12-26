@@ -95,10 +95,10 @@ const PILE_MODELS = {
 // onGlad(소원, 이웃들): 소원이 이뤄졌을 때, onStage(단계): 마을이 커졌을 때, onBack(모인 것, 태어난 새끼들): 오래 떠나 있다가 돌아왔을 때, onBorn(목장, 새끼, 바로 알릴지): 새끼가 태어났을 때
 function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, villages, game, onMove, onStrike, onGlad, onStage, onBack, onBorn }) {
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
-  // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, cheers: 일터마다 이웃이 얼마나 신나는지. routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
-  const kept = { news: -1, all: [], picks: new Map(), cheers: new Map(), routes: new Map(), shares: new Map() };
+  // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, nears: 고르는 것마다 그 건물 가까이에 있는 것들, cheers: 일터마다 이웃이 얼마나 신나는지. routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
+  const kept = { news: -1, all: [], picks: new Map(), nears: new Map(), cheers: new Map(), routes: new Map(), shares: new Map() };
   function keepNow() {
-    if (kept.news !== homes.news()) Object.assign(kept, { news: homes.news(), all: homes.list.filter(({ mine: own, built }) => own && built === 1).sort((a, b) => a.no - b.no), picks: new Map(), cheers: new Map(), routes: new Map(), shares: new Map() });
+    if (kept.news !== homes.news()) Object.assign(kept, { news: homes.news(), all: homes.list.filter(({ mine: own, built }) => own && built === 1).sort((a, b) => a.no - b.no), picks: new Map(), nears: new Map(), cheers: new Map(), routes: new Map(), shares: new Map() });
     return kept;
   }
   const mine = (fits) => keepNow().all.filter((item) => fits(RECIPES[item.kind], item));
@@ -121,7 +121,19 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const works = () => pickOnce('works', (_, item) => yieldsOf(item));
   const callers = () => pickOnce('callers', ({ group, keeps, yields, pad, power, trucks, rail }) => group === 'work' && !keeps && !pad && !power && !trucks && !rail && !yields?.alone); // 이웃을 부르는 곳. 대장간도 들어간다.
   const plants = () => pickOnce('plants', ({ power }) => power); // 발전소들
-  const nearMany = (kind, place) => mine((_, item) => item.kind === kind && gap(item, place) < TOWN.near).length;
+  const helpers = () => pickOnce('helpers', (_, item) => stepOf(item)?.quick); // 일을 빠르게 해주는 철공소와 공장
+  const stables = () => pickOnce('stables', (_, item) => stallsIn(item));
+  const lions = () => pickOnce('lions', (_, { kind }) => kind === 'lion');
+  const bells = () => pickOnce('bells', (_, { kind }) => kind === 'bell');
+  // 고른 것(pick: plants처럼 pickOnce로 만든 것) 가운데 그 건물 가까이에 있는 것들. 건물이 그대로면 다시 찾지 않는다.
+  // 어느 건물이 가까운지만 기억한다. 말의 수나 석탄처럼 저절로 바뀌는 것은 받아서 그때그때 읽는다. 받은 목록은 고치지 않는다.
+  function nearTo(pick, place) {
+    const { nears } = keepNow();
+    if (!nears.has(pick)) nears.set(pick, new Map());
+    const found = nears.get(pick);
+    if (!found.has(place)) found.set(place, pick().filter((item) => gap(item, place) < TOWN.near));
+    return found.get(place);
+  }
   const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: keepsIn(depot) + STAGES[stageBy(depot)].room });
   // 그 일터에서 모은 것이 저절로 가는 창고들. 멀어도 짐차나 기차가 다니면 간다.
   const reaches = (item, depot) => gap(depot, item) < TOWN.near || haul.joined(item, depot);
@@ -219,14 +231,14 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const handsOf = (work) => crew.get(work) || [];
   const workBy = (mate) => jobBy.get(mate);
   // 그 일터의 일을 돕는 가까운 철공소나 공장. 없으면 undefined
-  const helperOf = (work) => mine((_, item) => stepOf(item)?.quick && item !== work && gap(item, work) < TOWN.near).sort((a, b) => stepOf(b).quick - stepOf(a).quick)[0];
+  const helperOf = (work) => nearTo(helpers, work).filter((item) => item !== work).sort((a, b) => stepOf(b).quick - stepOf(a).quick)[0];
   // 그 일터의 짐을 나르는 가까운 마구간. 쉬는 말이 가장 많은 곳 하나만 셈한다. 없으면 undefined
-  const cartsBy = (work) => mine((_, item) => stallsIn(item) && item.herd?.length && gap(item, work) < TOWN.near).sort((a, b) => b.herd.length - a.herd.length)[0];
+  const cartsBy = (work) => nearTo(stables, work).filter(({ herd }) => herd?.length).sort((a, b) => b.herd.length - a.herd.length)[0];
   const cartOf = (work) => 1 + RANCH.cart * (cartsBy(work)?.herd.length || 0);
   // 그 건물이 꺼내 쓸 수 있는 곳들: 가까운(길로 이어졌으면 먼) 창고, 그다음은 가까운 일터 앞에 쌓인 것. leave: 창고에 남겨두는 개수
   function sourcesOf(work, item, leave = 0) {
     const kept = depotsBy(work).map((depot) => boxOf(depot).things).map((things) => ({ many: Math.max(things[item] - leave, 0), use: (n) => { things[item] -= n; } }));
-    const piled = works().filter((other) => other !== work && other.stock > 0 && yieldsOf(other).item === item && gap(other, work) < TOWN.near).map((other) => ({ many: other.stock, use: (n) => { other.stock -= n; } }));
+    const piled = nearTo(works, work).filter((other) => other !== work && other.stock > 0 && yieldsOf(other).item === item).map((other) => ({ many: other.stock, use: (n) => { other.stock -= n; } }));
     return [...kept, ...piled].filter(({ many }) => many > 0);
   }
   function draw(work, item, n, leave) {
@@ -263,8 +275,8 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   }
   // 소금을 먹는 목장이나 석탄을 때는 시멘트 가마면 몇 배로 모으는지, 돌아가는 발전소가 가까우면 몇 배로 모으는지, 옥 사자상 덕분에 몇 배로 모으는지
   const saltOf = (work) => (RECIPES[work.kind].yields && work.fuel > 0 ? burnsOf(work)?.boost || 1 : 1);
-  const powerOf = (work) => Math.max(...plants().filter((plant) => plant.fuel > 0 && gap(plant, work) < TOWN.near).map((plant) => burnsOf(plant).boost), 1);
-  const lionsOf = (work) => 1 + TOWN.lion * Math.min(nearMany('lion', work), TOWN.lions);
+  const powerOf = (work) => Math.max(...nearTo(plants, work).filter(({ fuel }) => fuel > 0).map((plant) => burnsOf(plant).boost), 1);
+  const lionsOf = (work) => 1 + TOWN.lion * Math.min(nearTo(lions, work).length, TOWN.lions);
   // 가까운 편의시설과 꾸미기 덕분에 몇 배로 모으는지. 같은 것을 여럿 지어도 한 가지로 센다.
   const funBy = (place, name) => [...new Map(mine(({ group: kind, bore }, item) => kind === name && !bore && gap(item, place) < TOWN.near).map((item) => [item.kind, item])).values()];
   function cheerOf(work) {
@@ -311,7 +323,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     const passed = Math.max(now - since, 0);
     since = now;
     let changed = false;
-    const wait = (house) => TOWN.wait / (1 + TOWN.hurry * stageBy(house)) / (nearMany('bell', house) ? TOWN.bell : 1);
+    const wait = (house) => TOWN.wait / (1 + TOWN.hurry * stageBy(house)) / (nearTo(bells, house).length ? TOWN.bell : 1);
     let house = vacancy();
     if (house) game.coming ||= now + wait(house);
     while (house && now >= game.coming) {

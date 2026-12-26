@@ -8,12 +8,12 @@
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const TOWN = {
-  near: 60 * BODY, // 집, 일터, 창고가 이만큼 가까우면 한 마을로 친다.
+  near: 60 * BODY, // 집, 일터, 창고가 이만큼 가까우면 한 마을로 친다. 버스가 다니면 더 멀어도 된다(bus.js).
   wait: 1.5, // 살 집과 일터가 갖춰지고 이웃 한 집이 이사 올 때까지(달)
   hurry: 0.5, // 마을이 한 단계 커질 때마다 이사 오는 빠르기가 이만큼 는다. 작은 마을은 1.5배, 도시는 2.5배
   speed: 1.9 * BODY, // 이웃이 1초에 걷는 거리
   road: 1.3, // 길을 따라 걸으면 몇 배 빠른지
-  commute: 22 * BODY, // 집이 일터에서 이보다 멀면 밤에 일터에서 잔다. 나르는 이웃도 이 안에 있는 창고까지만 다닌다.
+  commute: 22 * BODY, // 집이 일터에서 이보다 멀면 버스로 다니고, 버스가 없으면 밤에 일터에서 잔다. 나르는 이웃도 이 안에 있는 창고까지만 다닌다.
   see: 70 * BODY, // 이만큼 가까운 이웃만 그린다.
   garden: 9 * BODY, // 꽃밭이 집에서 이만큼 가까워야 그 집의 꽃밭으로 친다.
   glad: 1 / 3, // 소원을 하나 들어줄 때마다 이만큼 더 모은다. 셋을 다 들어주면 두 배
@@ -24,6 +24,11 @@ const TOWN = {
   place: 0.1, // 가까운 편의시설의 종류마다 이만큼 더 모은다.
   decor: 0.03, // 가까운 꾸미기의 종류마다 이만큼 더 모은다.
   decors: 10, // 꾸미기는 이만큼의 종류까지만 센다.
+  quiet: 14 * BODY, // 시끄러운 일터(RECIPES의 loud)가 집에서 이보다 가까우면 잠을 설친다.
+  homely: 20 * BODY, // 편의시설과 꾸미기가 집에서 이만큼 가까우면 그 동네의 것으로 친다.
+  cozy: 0.15, // 조용한 동네에 있는 편의시설의 종류마다 거기 사는 이웃이 이만큼 더 모은다.
+  trim: 0.05, // 그 동네에 있는 꾸미기의 종류마다
+  coziest: 1, // 포근한 동네 덕분에 더 모으는 몫은 여기까지
   bell: 2, // 종탑이 가까우면 이웃이 몇 배 빨리 이사 오는지
   missed: 1.5, // 이만큼(달) 넘게 떠나 있다가 돌아오면 그동안 모인 것을 알려준다.
 };
@@ -93,12 +98,12 @@ const PILE_MODELS = {
 // 돌려주는 것: { mates() 이웃들(한 집씩), matesIn(건물) 그 건물에 사는 이웃들, works() 재료가 쌓이는 일터와 우물, jobs() 이웃이 일하는 일터들, depots() 창고들, coming() 이웃이 이사 올 때까지 남은 달(없으면 null), start(지금 달), grow(지금 달, 내가 마을 곁에 있는지), update, … }
 // onMove(이웃): 이웃이 이사 왔을 때, onStrike(일터, 자리, 사람 자리): 이웃이 한 번 두드릴 때
 // onGlad(소원, 이웃들): 소원이 이뤄졌을 때, onStage(단계): 마을이 커졌을 때, onBack(모인 것, 태어난 새끼들): 오래 떠나 있다가 돌아왔을 때, onBorn(목장, 새끼, 바로 알릴지): 새끼가 태어났을 때
-function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, villages, game, onMove, onStrike, onGlad, onStage, onBack, onBorn }) {
+function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, bus, villages, game, onMove, onStrike, onGlad, onStage, onBack, onBorn }) {
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
-  // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, nears: 고르는 것마다 그 건물 가까이에 있는 것들, cheers: 일터마다 이웃이 얼마나 신나는지. routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
-  const kept = { news: -1, all: [], picks: new Map(), nears: new Map(), cheers: new Map(), routes: new Map(), shares: new Map() };
+  // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, nears: 물어본 것마다 건물 → 답(nearTo, 편의시설, 포근한 정도). routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
+  const kept = { news: -1, all: [], picks: new Map(), nears: new Map(), routes: new Map(), shares: new Map() };
   function keepNow() {
-    if (kept.news !== homes.news()) Object.assign(kept, { news: homes.news(), all: homes.list.filter(({ mine: own, built }) => own && built === 1).sort((a, b) => a.no - b.no), picks: new Map(), nears: new Map(), cheers: new Map(), routes: new Map(), shares: new Map() });
+    if (kept.news !== homes.news()) Object.assign(kept, { news: homes.news(), all: homes.list.filter(({ mine: own, built }) => own && built === 1).sort((a, b) => a.no - b.no), picks: new Map(), nears: new Map(), routes: new Map(), shares: new Map() });
     return kept;
   }
   const mine = (fits) => keepNow().all.filter((item) => fits(RECIPES[item.kind], item));
@@ -111,7 +116,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const houses = () => pickOnce('houses', ({ group }) => group === 'home');
   // 그 건물에 사는 이웃들. 하는 일과 걷는 자리를 붙여두므로 한 번 만든 것을 계속 쓴다.
   function matesIn(house) {
-    const list = (house.mates ||= []);
+    const list = (house.mates ||= []); // 집을 옮기면 새로 만든다.
     (house.folks || []).forEach((folk, floor) => { list[floor] ||= { house, folk, floor, no: house.no + floor * 1000, up: house.up, way: house.way, kind: house.kind, node: house.node }; });
     return list;
   }
@@ -119,21 +124,25 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const jobs = () => works().filter((item) => !yieldsOf(item).alone && (!yieldsOf(item).herd || item.herd?.length)); // 이웃이 일하는 곳. 빈 목장에는 돌볼 것이 없다.
   const depots = () => pickOnce('depots', ({ keeps }) => keeps);
   const works = () => pickOnce('works', (_, item) => yieldsOf(item));
-  const callers = () => pickOnce('callers', ({ group, keeps, yields, pad, power, trucks, rail }) => group === 'work' && !keeps && !pad && !power && !trucks && !rail && !yields?.alone); // 이웃을 부르는 곳. 대장간도 들어간다.
+  const callers = () => pickOnce('callers', ({ group, keeps, yields, pad, power, trucks, rail, bus: stops }) => group === 'work' && !keeps && !pad && !power && !trucks && !rail && !stops && !yields?.alone); // 이웃을 부르는 곳. 대장간도 들어간다.
   const plants = () => pickOnce('plants', ({ power }) => power); // 발전소들
   const helpers = () => pickOnce('helpers', (_, item) => stepOf(item)?.quick); // 일을 빠르게 해주는 철공소와 공장
   const stables = () => pickOnce('stables', (_, item) => stallsIn(item));
   const lions = () => pickOnce('lions', (_, { kind }) => kind === 'lion');
   const bells = () => pickOnce('bells', (_, { kind }) => kind === 'bell');
-  // 고른 것(pick: plants처럼 pickOnce로 만든 것) 가운데 그 건물 가까이에 있는 것들. 건물이 그대로면 다시 찾지 않는다.
-  // 어느 건물이 가까운지만 기억한다. 말의 수나 석탄처럼 저절로 바뀌는 것은 받아서 그때그때 읽는다. 받은 목록은 고치지 않는다.
-  function nearTo(pick, place) {
+  const louds = () => pickOnce('louds', ({ loud }) => loud);
+  const spots = { place: () => pickOnce('places', ({ group }) => group === 'place'), decor: () => pickOnce('decors', ({ group, bore }) => group === 'decor' && !bore) };
+  // 그 건물을 두고 한 번 셈한 것을 기억해둔다. 건물이 그대로면 답도 그대로인 것만 이걸로 센다. key: 무엇을 셈한 것인지
+  function keepBy(key, place, make) {
     const { nears } = keepNow();
-    if (!nears.has(pick)) nears.set(pick, new Map());
-    const found = nears.get(pick);
-    if (!found.has(place)) found.set(place, pick().filter((item) => gap(item, place) < TOWN.near));
+    if (!nears.has(key)) nears.set(key, new Map());
+    const found = nears.get(key);
+    if (!found.has(place)) found.set(place, make());
     return found.get(place);
   }
+  // 고른 것(pick: plants처럼 pickOnce로 만든 것) 가운데 그 건물 가까이에 있는 것들. 건물이 그대로면 다시 찾지 않는다.
+  // 어느 건물이 가까운지만 기억한다. 말의 수나 석탄처럼 저절로 바뀌는 것은 받아서 그때그때 읽는다. 받은 목록은 고치지 않는다.
+  const nearTo = (pick, place) => keepBy(pick, place, () => pick().filter((item) => gap(item, place) < TOWN.near));
   const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: keepsIn(depot) + STAGES[stageBy(depot)].room });
   // 그 일터에서 모은 것이 저절로 가는 창고들. 멀어도 짐차나 기차가 다니면 간다.
   const reaches = (item, depot) => gap(depot, item) < TOWN.near || haul.joined(item, depot);
@@ -143,13 +152,16 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     return routes.get(item);
   }
 
+  // 그 집에서 그 일터로 다닐 수 있는지. 가까우면 걸어서, 멀면 버스로
+  const commutes = (house, work) => gap(house, work) < TOWN.near || Boolean(bus.trip(house, work));
+
   // 이웃이 들어올 집. 이웃이 사는 집의 빈 층부터, 그다음은 새로 지은 빈집부터 채운다. 마지막 한 자리는 언제나 내 집으로 남긴다.
   const spareIn = (house) => Math.max(roomsOf(house) - (house.folks || []).length, 0);
   function vacancy() {
     const open = houses().filter(spareIn).reverse();
     const near = callers();
     if (open.reduce((sum, house) => sum + spareIn(house), 0) < 2) return undefined;
-    return [...open.filter(({ folks }) => folks?.length), ...open.filter(({ folks }) => !folks?.length)].find((house) => near.some((work) => gap(work, house) < TOWN.near));
+    return [...open.filter(({ folks }) => folks?.length), ...open.filter(({ folks }) => !folks?.length)].find((house) => near.some((work) => commutes(house, work)));
   }
   // 도와준 마을에서 온다. 아직 도운 마을이 없으면 가장 가까운 마을에서
   function settler(house) {
@@ -168,23 +180,29 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 그 집 이웃의 소원 가운데 이뤄진 것들
   function gladOf(house, places) {
     const near = (kind, far) => places.some((place) => place.kind === kind && gap(place, house) < far);
-    return [near('well', TOWN.near) && 'well', near('flowers', TOWN.garden) && 'flowers', roads.list.length > 0 && callers().some((work) => gap(work, house) < TOWN.near && roads.linked(house, work)) && 'road'].filter(Boolean);
+    return [near('well', TOWN.near) && 'well', near('flowers', TOWN.garden) && 'flowers', roads.list.length > 0 && callers().some((work) => (gap(work, house) < TOWN.near && roads.linked(house, work)) || bus.trip(house, work)) && 'road'].filter(Boolean);
   }
-  // 가까운 건물끼리 묶은 내 마을들 { items 집과 일터, folks 이웃들, glad 소원을 다 들어준 이웃 수, stage 단계, up 한가운데 }
+  // 집이 얼마나 포근한지 { quiet 시끄러운 일터가 가까이에 없는지, fun 동네에 있는 편의시설의 가짓수, more 그래서 거기 사는 이웃이 더 모으는 몫 }
+  const cozyOf = (house) => keepBy('cozy', house, () => {
+    const kinds = (list) => new Set(list.filter((item) => gap(item, house) < TOWN.homely).map(({ kind }) => kind)).size;
+    const quiet = !nearTo(louds, house).some((work) => gap(work, house) < TOWN.quiet);
+    const fun = kinds(nearTo(spots.place, house));
+    return { quiet, fun, more: quiet && fun ? Math.min(TOWN.cozy * fun + TOWN.trim * kinds(nearTo(spots.decor, house)), TOWN.coziest) : 0 };
+  });
+  // 가까운 건물끼리, 그리고 버스가 다니는 정류장끼리 묶은 내 마을들 { items 집과 일터, folks 이웃들, glad 소원을 다 들어준 이웃 수, stage 단계, up 한가운데 }
   let hamlets = [];
   let grouped = '';
   function group() {
-    const all = mine(({ group: kind }) => kind !== 'decor');
-    const key = all.map(({ no }) => no).join();
-    if (key !== grouped || hamlets.some(({ items }) => !homes.list.includes(items[0]))) {
+    const key = `${homes.news()} ${bus.news()}`;
+    if (key !== grouped) {
       grouped = key;
-      const left = new Set(all);
+      const left = new Set(mine(({ group: kind }) => kind !== 'decor'));
       hamlets = [];
       left.forEach((first) => {
         left.delete(first);
         const items = [first];
         for (let i = 0; i < items.length; i += 1) left.forEach((item) => {
-          if (gap(item, items[i]) >= TOWN.near) return;
+          if (gap(item, items[i]) >= TOWN.near && !bus.same(item, items[i])) return;
           items.push(item);
           left.delete(item);
         });
@@ -200,14 +218,16 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const hamletBy = (place) => hamlets.find(({ items }) => items.includes(place));
   const stageBy = (place) => hamletBy(place)?.stage || 0;
 
-  // 일터마다 가까이 사는 이웃 한 명씩. 먼저 온 이웃이 먼저 지은 일터를 맡는다. 새 이웃이 와도 하던 일이 바뀌지 않는다.
+  // 일터마다 가까이 살거나 버스로 다닐 수 있는 이웃 한 명씩. 걸어서 다닐 이웃이 먼저다. 먼저 온 이웃이 먼저 지은 일터를 맡는다. 새 이웃이 와도 하던 일이 바뀌지 않는다.
   // 마을이 커지면 남는 이웃이 둘째, 셋째 일손이 되어 모은 것을 나른다.
   let crew = new Map(); // 일터 → 일하는 이웃들
   let jobBy = new Map(); // 이웃 → 일터
   let wishes = new Map(); // 이웃 → 이뤄진 소원들
+  let rides = new Map(); // 버스로 출퇴근하는 이웃 → { line 노선, from 집 쪽 정류장, to 일터 쪽 정류장 }
   let gathered = false; // 방금 셈했는지. 한 장면에 두 번 셈하지 않는다.
   function gather() {
     haul.check();
+    bus.check();
     gathered = true;
     [kept.routes, kept.shares] = [new Map(), new Map()];
     const folks = mates().sort((a, b) => a.folk.at - b.folk.at);
@@ -221,12 +241,14 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     const open = jobs();
     crew = new Map(open.map((job) => [job, []]));
     jobBy = new Map();
-    for (let turn = 0; turn < STAGES[STAGES.length - 1].hands; turn += 1) folks.forEach((mate) => {
-      const work = !jobBy.has(mate) && open.find((job) => crew.get(job).length === turn && turn < STAGES[stageBy(job)].hands && gap(job, mate) < TOWN.near);
+    const ways = [(job, mate) => gap(job, mate) < TOWN.near, ...(bus.linesNow().some(({ running }) => running) ? [(job, mate) => bus.trip(mate.house, job)] : [])];
+    for (let turn = 0; turn < STAGES[STAGES.length - 1].hands; turn += 1) ways.forEach((fits) => folks.forEach((mate) => {
+      const work = !jobBy.has(mate) && open.find((job) => crew.get(job).length === turn && turn < STAGES[stageBy(job)].hands && fits(job, mate));
       if (!work) return;
       crew.get(work).push(mate);
       jobBy.set(mate, work);
-    });
+    }));
+    rides = new Map([...jobBy].map(([mate, work]) => [mate, gap(work, mate) > TOWN.commute && bus.trip(mate.house, work)]).filter(([, trip]) => trip));
   }
   const handsOf = (work) => crew.get(work) || [];
   const workBy = (mate) => jobBy.get(mate);
@@ -278,18 +300,19 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   const powerOf = (work) => Math.max(...nearTo(plants, work).filter(({ fuel }) => fuel > 0).map((plant) => burnsOf(plant).boost), 1);
   const lionsOf = (work) => 1 + TOWN.lion * Math.min(nearTo(lions, work).length, TOWN.lions);
   // 가까운 편의시설과 꾸미기 덕분에 몇 배로 모으는지. 같은 것을 여럿 지어도 한 가지로 센다.
-  const funBy = (place, name) => [...new Map(mine(({ group: kind, bore }, item) => kind === name && !bore && gap(item, place) < TOWN.near).map((item) => [item.kind, item])).values()];
+  const funBy = (place, name) => keepBy(name, place, () => [...new Map(nearTo(spots[name], place).map((item) => [item.kind, item])).values()]);
+  // 일터 둘레의 것과 거기서 일하는 이웃의 집 둘레의 것을 합쳐서 센다.
   function cheerOf(work) {
-    const { cheers } = keepNow();
-    if (!cheers.has(work)) cheers.set(work, 1 + TOWN.place * funBy(work, 'place').length + TOWN.decor * Math.min(funBy(work, 'decor').length, TOWN.decors));
-    return cheers.get(work);
+    const around = [work, ...new Set(handsOf(work).map(({ house }) => house))];
+    const kinds = (name) => new Set(around.flatMap((place) => funBy(place, name).map(({ kind }) => kind))).size;
+    return 1 + TOWN.place * kinds('place') + TOWN.decor * Math.min(kinds('decor'), TOWN.decors);
   }
-  // 한 달에 모으는 개수. 일하는 이웃마다, 들어준 소원마다, 산에 꽂은 깃발마다 늘고, 가까이에 철공소나 공장, 발전소, 쉬는 말, 옥 사자상이 있거나 짐차와 기차가 다니면 더 는다. 편의시설과 꾸미기도 종류마다 보탠다. 기계(self)는 일손이 없어도 제 몫을 한다.
+  // 한 달에 모으는 개수. 일하는 이웃마다, 들어준 소원마다, 그 이웃의 동네가 포근할수록, 버스로 다니면, 산에 꽂은 깃발마다 늘고, 가까이에 철공소나 공장, 발전소, 쉬는 말, 옥 사자상이 있거나 짐차와 기차가 다니면 더 는다. 편의시설과 꾸미기도 종류마다 보탠다. 기계(self)는 일손이 없어도 제 몫을 한다.
   function rateOf(work) {
     const { month, alone, herd, self = 0 } = yieldsOf(work);
     if (alone) return month;
     const helper = helperOf(work);
-    const hands = handsOf(work).reduce((sum, mate) => sum + 1 + TOWN.glad * wishes.get(mate).length, 0);
+    const hands = handsOf(work).reduce((sum, mate) => sum + 1 + TOWN.glad * wishes.get(mate).length + cozyOf(mate.house).more + BUS.gain * (rides.get(mate)?.line.buses || 0), 0);
     // 목장에는 돌보는 이웃이 없어도 동물마다 조금씩 모인다.
     return (helper ? stepOf(helper).quick : 1) * powerOf(work) * saltOf(work) * lionsOf(work) * cheerOf(work) * cartOf(work) * haul.gainOf(work) * (1 + TOWN.flag * game.peaks.length) * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
   }
@@ -426,20 +449,41 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 나르는 이웃이 짐을 내리는 곳. 가까운 창고, 없으면 자기 집, 그것도 멀면 일터 앞
   const dropOf = (mate, work) => [...depotsBy(work), mate].find((place) => gap(place, work) < TOWN.commute) || work;
   let routed = false; // 이번 장면에서 길을 찾았는지. 여럿이 한꺼번에 길을 찾아 끊기지 않게 한 명씩만 찾는다.
-  // 이웃 하나를 옮긴다. walk: { up 자리, way 앞쪽, size 보이는 크기 0~1, beat 두드리는 박자, yard 서성일 자리, heed 나를 바라볼 시간(초), node 눌렀을 때, to 지금 가는 곳, path 거기까지 따라갈 길, leg 나르는 이웃이 짐을 내리러 가는 중인지, rest 짐을 싣고 내리는 시간(초) }
+  // 이웃 하나를 옮긴다. walk: { up 자리, way 앞쪽, size 보이는 크기 0~1, beat 두드리는 박자, yard 서성일 자리, heed 나를 바라볼 시간(초), node 눌렀을 때, to 지금 가는 곳, path 거기까지 따라갈 길, aboard 타고 있는 버스, leg 나르는 이웃이 짐을 내리러 가는 중인지, rest 짐을 싣고 내리는 시간(초) }
   function stir(mate, { me, clock, seconds, seen }) {
     const work = workBy(mate);
     const turn = work ? handsOf(work).indexOf(mate) : 0;
     const porter = turn > 0; // 둘째 일손부터는 나른다.
     const night = uniforms.uSun.value.dot(mate.up) < -0.05;
-    const lodge = work && gap(work, mate) > TOWN.commute ? work : mate; // 밤에 들어가는 곳
-    const walk = (mate.walk ||= { up: new THREE.Vector3(), way: new THREE.Vector3(), size: 0, beat: scatter(mate.no), chats: 0, heed: 0, yard: null, checked: -9, to: '', path: [], leg: false, rest: 0 });
-    if (!porter || night) walk.leg = false;
+    const ride = rides.get(mate);
+    const lodge = work && !ride && gap(work, mate) > TOWN.commute ? work : mate; // 밤에 들어가는 곳
+    const walk = (mate.walk ||= { up: new THREE.Vector3(), way: new THREE.Vector3(), size: 0, beat: scatter(mate.no), chats: 0, heed: 0, yard: null, checked: -9, to: '', path: [], leg: false, rest: 0, aboard: null });
+    // 아침에는 집 쪽 정류장에서 일터 쪽 정류장으로, 저녁에는 거꾸로 간다.
+    const [from, dest] = (ride && (night ? [ride.to, ride.from] : [ride.from, ride.to])) || [];
+    if (walk.aboard) {
+      const car = walk.aboard;
+      if (!ride || !bus.has(car)) Object.assign(walk, { aboard: null, seen: false }); // 타고 있던 버스가 없어졌다.
+      else {
+        walk.up.copy(car.up);
+        if (car.track || car.at !== dest) {
+          Object.assign(walk, { size: 0, inside: true });
+          return;
+        }
+        Object.assign(walk, { aboard: null, to: '', path: [] });
+      }
+    }
+    const leaving = Boolean(ride && walk.seen && gap(walk, from) < gap(walk, dest)); // 아직 버스를 타야 하는지
+    const car = leaving && gap(walk, from) < BODY * 5 ? bus.at(from, dest) : null;
+    if (!porter || night || leaving) walk.leg = false;
     const drop = porter && walk.leg ? dropOf(mate, work) : null;
     if (clock - walk.checked > 4 || clock < walk.checked) Object.assign(walk, { checked: clock, yard: yardOf(mate) });
     const slow = clock * 0.22 + mate.no;
     let to = '';
-    if (night) {
+    if (leaving) {
+      to = car ? '버스' : `정류장 ${from.no}`;
+      if (car) goal.copy(car.up);
+      else spotBy(goal, from, [((mate.no % 5) - 2) * 0.32, 0.82 + 0.3 * (mate.floor % 2)]);
+    } else if (night) {
       to = `밤 ${lodge.no}`;
       spotBy(goal, lodge, [0, HOME_SIZE[lodge.kind].size * 0.8]);
     } else if (porter) {
@@ -459,6 +503,10 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
       Object.assign(walk, { to, path: [] });
       far = 0;
     }
+    if (car && far < BODY * 0.85) {
+      Object.assign(walk, { aboard: car, size: 0, inside: true });
+      return;
+    }
     // 가는 곳이 바뀌면 거기까지 깔린 길이 있는지 찾는다.
     if (walk.to !== to && !routed) {
       routed = true;
@@ -469,7 +517,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     walk.heed = Math.max(walk.heed - seconds, 0);
     // 말을 걸면 잠깐 하던 일을 멈추고 바라본다. 일이 없는 이웃은 다가가기만 해도 바라본다.
     const wait = seen && !night && close < BODY * 1.7 && (walk.heed > 0 || !work);
-    const there = !night && !wait && work && far < BODY * 0.3;
+    const there = !night && !wait && !leaving && work && far < BODY * 0.3;
     const working = there && !porter;
     // 짐을 싣거나 내리고 돌아선다. 쌓을 데가 없으면 쉰다.
     if (there && porter && walk.to === to) {
@@ -493,13 +541,14 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
       });
       if (!heightAt(walk.up)) walk.up.copy(goal);
     }
-    const inside = night && far < BODY * 0.6;
+    const inside = night && !leaving && far < BODY * 0.6;
     walk.size += ((inside ? 0 : 1) - walk.size) * follow(inside ? 7 : 5, seconds);
     walk.inside = inside;
     // 바라보는 쪽
     if (wait) flat(look.subVectors(me.up, walk.up), walk.up);
     else if (working) flat(look.subVectors(spotBy(spot, work, shapeOf(work).press || shapeOf(work).craft), walk.up), walk.up);
     else if (there) flat(look.subVectors((drop || work).up, walk.up), walk.up);
+    else if (leaving && far < BODY * 0.1) look.copy(from.way); // 버스가 올 길을 바라본다.
     else if (!moved) look.copy(walk.way);
     walk.way.lerp(look, follow(9, seconds));
     flat(walk.way, walk.up);
@@ -569,6 +618,9 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     crewOf: (work) => handsOf(work)[0], // 그 일터에서 일하는 이웃
     handsOf, // 나르는 이웃까지 모두
     workBy, // 그 이웃이 일하는 일터
+    rideOf: (mate) => rides.get(mate), // 그 이웃이 버스로 다니는 노선. 걸어서 다니면 undefined
+    cozyOf, // 그 집이 얼마나 포근한지
+    commutes, // 그 집에서 그 일터로 다닐 수 있는지
     // 가까이에서 일하지 않는 이웃이 남는지
     idle: () => mates().filter((mate) => !jobBy.has(mate)),
     // 그 이웃이 아직 바라는 것들
@@ -580,7 +632,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     hamlets: () => hamlets,
     coming: () => (game.coming ? Math.max(game.coming - game.months, 0) : null),
     callersBy: (me) => [...callers()].sort((a, b) => gap(a, me) - gap(b, me)),
-    around: (place) => callers().some((work) => gap(work, place) < TOWN.near),
+    around: (place) => callers().some((work) => commutes(place, work)),
     // 지금 보이는 이웃 가운데 말을 걸 수 있는 사람들
     folks: () => mates().filter(({ walk }) => walk?.seen && !walk.inside).map(({ walk }) => walk.node),
     start(now) {
@@ -606,7 +658,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
       mates().forEach((mate) => {
         const by = near && (gap(mate, me) < TOWN.see || (mate.walk?.seen && gap(mate.walk, me) < TOWN.see) || (workBy(mate) && gap(workBy(mate), me) < TOWN.see));
         if (by) stir(mate, { me, clock, seconds, seen });
-        else if (mate.walk) mate.walk.seen = false;
+        else if (mate.walk) Object.assign(mate.walk, { seen: false, aboard: null });
       });
       [looks, loads].forEach((group) => Object.values(group).forEach((mesh) => {
         mesh.visible = mesh.count > 0;
@@ -628,8 +680,8 @@ const FUN_CHATS = {
   lamp: () => '가로등이 생기고부터는 밤마실이 즐거워요',
 };
 
-// 이웃이 건네는 말. work: 일하는 곳, full: 쌓아둘 데가 없는지, stored: 가까이에 창고가 있는지, wish: 아직 바라는 것, porter: 나르는 이웃인지, fun: 가까운 편의시설과 꾸미기
-function chatOf({ folk, no, floor, walk }, { work, full, stored, wish, porter, fun }) {
+// 이웃이 건네는 말. work: 일하는 곳, full: 쌓아둘 데가 없는지, stored: 가까이에 창고가 있는지, wish: 아직 바라는 것, porter: 나르는 이웃인지, fun: 가까운 편의시설과 꾸미기, rider: 버스로 다니는지, cozy: 집이 얼마나 포근한지(cozyOf)
+function chatOf({ folk, no, floor, walk }, { work, full, stored, wish, porter, fun, rider, cozy }) {
   const from = VILLAGES[folk.from].name;
   const thing = work ? ITEMS[yieldsOf(work).item].name : '재료';
   const lines = [
@@ -648,6 +700,8 @@ function chatOf({ folk, no, floor, walk }, { work, full, stored, wish, porter, f
     }[work.kind]) || ['저도 일할 곳이 있으면 좋겠어요. 일터를 지어주세요', '오늘은 집 앞에서 쉬고 있어요']),
     ...fun.filter(({ kind }) => FUN_CHATS[kind]).map((item) => FUN_CHATS[item.kind](titleOf(item))),
     ...(floor ? ['위층이라 아침 해가 제일 먼저 들어요'] : []),
+    ...(rider ? ['버스 맨 앞자리에 앉으면 마을이 한눈에 보여요', '출근길에 버스에서 한숨 더 잤어요. 내릴 곳은 몸이 알아요'] : []),
+    ...((cozy.more && ['밤이면 풀벌레 소리만 들려요. 푹 자고 나면 일이 절로 돼요', '우리 동네 자랑 좀 할게요. 조용하지, 놀 데 많지, 이웃 좋지!']) || (!cozy.quiet && ['집 옆이 바로 일터라 지각은 안 하는데, 새벽부터 쿵쿵 소리에 깨요']) || []),
     `${from}에서 왔어요. 여기도 참 마음에 들어요`,
     '밤에 멀리서도 보이게 창에 불을 켜둘게요',
   ];

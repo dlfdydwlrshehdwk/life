@@ -269,11 +269,11 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
   const touching = new WeakMap();
   function groupsBy(place, net) {
     const known = touching.get(place);
-    if (known?.version === version) return known.sets[net];
+    if (known?.version === version && known.up === place.up) return known.sets[net]; // 옮긴 건물은 다시 센다.
     const reach = squared(HOME_SIZE[place.kind].size * BODY + ROAD.touch);
     const touched = every().filter(({ points }) => points.some((point) => point.distanceToSquared(place.up) < reach));
     const sets = Object.fromEntries(Object.keys(NETS).map((name) => [name, new Set(touched.map(({ groups }) => groups[name]).filter(Boolean))]));
-    touching.set(place, { version, sets });
+    touching.set(place, { version, up: place.up, sets });
     return sets[net];
   }
 

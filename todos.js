@@ -8,9 +8,9 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 // beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 소원(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
 // grow: 키울 건물(making.js의 GROWS), tier: 몇 번째까지 키울지
 // lure: 목장에 동물을 데려오는 일, climb: 이름난 산에 오르는 일, dig: 아직 안 캔 것이 나는 산맥에 광산을 짓는 일
-// join: 차고나 역을 길로 잇는 일(roads.js의 WAYS)
+// join: 차고('street')나 역('rail'), 정류장('bus')을 길로 잇는 일, cozy: 포근한 동네를 만드는 일(town.js의 cozyOf)
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
-// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, hauling 짐차가 일터와 창고를 오가는지, stations 한 기찻길로 이어진 역의 수, peaks 깃발을 꽂은 산, charms 꾸민 종류, dresses 지은 건물의 나라 모습 수 }
+// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, hauling 짐차가 일터와 창고를 오가는지, stations 한 기찻길로 이어진 역의 수, stops 한 노선으로 이어진 버스 정류장의 수, cozy 포근한 동네에 사는 이웃 수, peaks 깃발을 꽂은 산, charms 꾸민 종류, dresses 지은 건물의 나라 모습 수 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
 const NEAR_HOMES = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far);
 const planTodos = (home, after) => {
@@ -40,6 +40,7 @@ const TODOS = [
   growTodo('barn', '창고를 큰 창고로 키우기', 'depot', 1, () => ['depot', 'town 1']),
   { id: 'lamp', make: 'lamp', name: '가로등 세우기', after: () => ['town 1'] },
   { id: 'tea', make: 'tea', after: () => ['town 1'] },
+  { id: 'cozy', name: '포근한 동네 만들기', why: '조용하고 놀 데가 가까운 집에 살면 이웃이 재료를 더 모아요', cozy: true, after: () => ['tea'], done: ({ cozy }) => cozy > 0 },
   // 일본에서는 바다를 건너야 철산에 갈 수 있다.
   { id: 'forge', make: 'forge', after: ({ home }) => ['pick', 'cabin', ...(home === '일본' ? ['raft'] : [])], done: ({ made }) => made('forge') || Object.keys(RECIPES).every((id) => RECIPES[id].at !== 'forge' || made(id)) },
   { id: 'ironpick', make: 'ironpick', after: () => ['forge'] },
@@ -75,6 +76,9 @@ const TODOS = [
   { id: 'cement', make: 'cement', after: () => ['smithy', 'quarry', 'well'] },
   { id: 'garage', make: 'garage', after: () => ['smithy', 'depot'] },
   { id: 'street', name: '차고에서 일터와 창고까지 차도 잇기', why: '짐차가 재료를 날라서 더 많이 모여요', join: 'street', after: () => ['garage'], done: ({ hauling }) => hauling },
+  { id: 'stop', make: 'stop', after: () => ['smithy', 'town 1'] },
+  { id: 'busline', name: '정류장끼리 차도로 잇기', why: '집이 멀어도 버스를 타고 일하러 가요', join: 'bus', after: () => ['stop'], done: ({ stops }) => stops > 1 },
+  growTodo('bus', '버스 들이기', 'stop', 1, () => ['busline']),
   growTodo('trucks', '짐차 한 대 더 들이기', 'garage', 1, () => ['street']),
   { id: 'raft', make: 'raft', after: () => ['cabin'] },
   { id: 'sail', make: 'sail', after: () => ['raft'] },
@@ -127,6 +131,8 @@ const ENDLESS = [
   { id: 'oils', steps: [2, 3, 4, 5, 7, 9], count: ({ oils }) => oils, name: (n) => `이름난 유전 ${n}곳에 시추탑 세우기`, why: '중동에서는 석유가 두 배로 나와요', after: 'derrick' },
   { id: 'pads', steps: [2, 3, 5, 8], count: ({ pads }) => pads, name: (n) => `헬기장 ${n}곳 잇기`, why: '헬기장마다 내릴 수 있고 창고도 함께 써요', after: 'heli 3' },
   { id: 'stations', steps: [3, 4, 5, 6, 8], count: ({ stations }) => stations, name: (n) => `기차역 ${n}곳 잇기`, why: '이어진 역에서는 창고도 함께 써요', after: 'train' },
+  { id: 'stops', steps: [3, 4, 5, 6, 8, 10], count: ({ stops }) => stops, name: (n) => `버스 정류장 ${n}곳 잇기`, why: '노선이 길어질수록 이웃이 다닐 일터도 많아져요', after: 'bus' },
+  { id: 'cozies', steps: [2, 4, 8, 12, 16, 24, 32, 48], count: ({ cozy }) => cozy, name: (n) => `포근한 동네에 이웃 ${n}명 살기`, why: '편의시설과 꾸미기가 여러 가지일수록 재료를 더 모아요', after: 'cozy' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];
 

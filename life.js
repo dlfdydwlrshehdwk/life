@@ -461,7 +461,7 @@ async function init() {
     return {
       home: game.home, made: madeIt, horse: myHorses().length > 0, steeds: new Set(myHorses().map(({ breed }) => breed)).size,
       herd: Math.max(...farms.map(({ herd = [] }) => herd.length), 0), breeds: penBreeds().length, plans: game.plans, ship: shipPlanOf(game.villages).ready,
-      hauling: mine.some((item) => freight.yardOf(item)?.works.length && freight.yardOf(item).boxes.length), stations: Math.max(...freight.linesNow().map(({ stations }) => stations.length), 0),
+      hauling: mine.some((item) => freight.yardOf(item)?.works.length && freight.yardOf(item).boxes.length), stations: Math.max(...freight.linesNow().map(({ stations }) => stations.length), 0), stops: Math.max(...transit.linesNow().map(({ stops }) => stops.length), 0), cozy: town.mates().filter(({ house }) => town.cozyOf(house).more > 0).length,
       pads: mine.filter(({ kind }) => RECIPES[kind].pad).length, houses: mine.filter(({ kind }) => RECIPES[kind].group === 'home').length, folks: town.mates().length, trees: game.trees.length, lands: beenTo().size, stage: game.stage, glad: town.gladBy(),
       tiers: Object.fromEntries(Object.keys(GROWS).map((kind) => [kind, Math.max(...growable(kind).map(({ tier = 0 }) => tier), 0)])),
       helps: Object.values(game.villages).reduce((sum, n) => sum + n, 0), peaks: game.peaks.length, ores: oresNow().length, oils: new Set(mine.filter(({ kind }) => kind === 'derrick').map(({ field }) => field)).size, hills: Object.values(game.hills).filter((k) => !k).length,
@@ -563,19 +563,21 @@ async function init() {
   // 그 일을 하려면 무엇이 얼마나 모자라고 어디로 가야 하는지. { needs, text, at, tail 이름 뒤에 붙는 말 }
   // 그만한 거리에 길을 깔려면 재료를 몇 번 내야 하는지
   const timesFor = (id, far) => Math.max(Math.ceil((far * RADIUS) / ROAD.step / RECIPES[id].span) - 1, 2);
-  // 차고에서 일터와 창고까지, 또는 역에서 역까지 길을 잇는 법. kind: 길의 종류
-  function joinBy(kind) {
+  // 차고에서 일터와 창고까지('street'), 역에서 역까지('rail'), 정류장에서 정류장까지('bus') 길을 잇는 법
+  function joinBy(goal) {
     const works = worksNow();
-    const from = nearestOf(works.filter((item) => (kind === 'rail' ? RECIPES[item.kind].rail : trucksIn(item))));
-    if (!from) return { text: `먼저 ${RECIPES[kind === 'rail' ? 'station' : 'garage'].called} 지어요` };
+    const kind = goal === 'rail' ? 'rail' : 'street'; // 버스도 차도로 다닌다.
+    const [hub, fits] = { rail: ['station', (item) => RECIPES[item.kind].rail], bus: ['stop', (item) => RECIPES[item.kind].bus], street: ['garage', trucksIn] }[goal];
+    const from = nearestOf(works.filter(fits));
+    if (!from) return { text: `먼저 ${RECIPES[hub].called} 지어요` };
     const { works: joined = [] } = freight.yardOf(from) || {};
-    const ends = works.filter((item) => item !== from && (kind === 'rail' ? RECIPES[item.kind].rail : (joined.length ? RECIPES[item.kind].keeps : yieldsOf(item) && !yieldsOf(item).alone)) && !roads.linked(from, item, kind));
+    const ends = works.filter((item) => item !== from && (goal !== 'street' ? fits(item) : (joined.length ? RECIPES[item.kind].keeps : yieldsOf(item) && !yieldsOf(item).alone)) && !roads.linked(from, item, kind));
     const [to] = ends.sort((a, b) => a.up.distanceTo(from.up) - b.up.distanceTo(from.up));
     if (!to) {
-      if (kind !== 'rail') return { text: joined.length ? '재료를 모을 창고를 지어요' : '이웃이 일할 일터를 지어요' };
-      const needs = Object.entries(RECIPES.station.needs).map(needOf);
+      if (goal === 'street') return { text: joined.length ? '재료를 모을 창고를 지어요' : '이웃이 일할 일터를 지어요' };
+      const needs = Object.entries(RECIPES[hub].needs).map(needOf);
       const lack = needs.find(({ have, n }) => have < n);
-      return { needs, ...(lack ? whereIs(lack.item, lack.n - lack.have) : { text: '먼 일터 곁이나 다른 마을에 역을 하나 더 지어요' }) };
+      return { needs, ...(lack ? whereIs(lack.item, lack.n - lack.have) : { text: goal === 'rail' ? '먼 일터 곁이나 다른 마을에 역을 하나 더 지어요' : '집이 모인 곳과 일터가 모인 곳에 정류장을 하나씩 지어요' }) };
     }
     const { id } = WAYS[kind];
     if (me.pave?.kind === kind) return { text: `${kind === 'rail' ? '다른 역' : titleOf(to)} 앞까지 걸어요`, at: farFrom(from) < farFrom(to) || me.pave.road ? to.up : from.up };
@@ -587,9 +589,10 @@ async function init() {
     if (farFrom(from) > 6 * BODY) return { needs, text: kind === 'rail' ? '역 앞에서 다른 역 앞까지 깔아요' : `${titleOf(from)} 앞에서 ${titleOf(to)}까지 깔아요`, at: from.up };
     return { needs, text: `만들기의 ${GROUPS.road}에서 ${WAYS[kind].name}${objectOf(WAYS[kind].name)} 골라요` };
   }
-  function howTo({ make, help, site, kind, beside: besideWork, folk, wish, stage, grow, tier, lure, climb, dig, join }) {
+  function howTo({ make, help, site, kind, beside: besideWork, folk, wish, stage, grow, tier, lure, climb, dig, join, cozy }) {
     if (stage) return growTo(stage);
     if (join) return joinBy(join);
+    if (cozy || kind === 'cozies') return { text: '집을 일터에서 떨어진 조용한 곳에 두고, 곁에 편의시설을 지어요. 지어둔 건물은 옮길 수도 있어요' };
     if (climb) return climbTo();
     if (dig) {
       const mined = oresNow();
@@ -605,7 +608,7 @@ async function init() {
       const lack = needs.find(({ have, n }) => have < n);
       if (lack) return { needs, ...whereIs(lack.item, lack.n - lack.have) };
       const name = titleOf(item);
-      return { needs, text: `다 모았어요. ${name}${objectOf(name)} 누르고 '보기'에서 ${{ helipad: '조립해요', garage: '들여요', station: tier > 1 ? '달아요' : '들여요' }[grow] || '키워요'}`, at: farFrom(item) > LIFE.touch ? item.up : null };
+      return { needs, text: `다 모았어요. ${name}${objectOf(name)} 누르고 '보기'에서 ${{ helipad: '조립해요', garage: '들여요', station: tier > 1 ? '달아요' : '들여요', stop: '들여요' }[grow] || '키워요'}`, at: farFrom(item) > LIFE.touch ? item.up : null };
     }
     if (wish) {
       const mate = town.longing(wish, me);
@@ -671,7 +674,7 @@ async function init() {
       const { name, up } = nearestOf(shapes.filter((shape) => !been.has(shape.name)));
       return { text: `${name}에는 아직 안 가봤어요`, at: up };
     }
-    if (kind === 'stations') return { ...joinBy('rail') };
+    if (kind === 'stations' || kind === 'stops') return { ...joinBy(kind === 'stops' ? 'bus' : 'rail') };
     if (kind === 'oils') {
       const mine = worksNow().filter(({ kind: id }) => id === 'derrick').map(({ field }) => field);
       const { name, up } = nearestOf(FIELDS.oil.spots.filter((spot) => !mine.includes(spot.name)));
@@ -871,6 +874,7 @@ async function init() {
     tunnels.sync();
     old?.roads?.forEach(({ no, kind, points }) => roads.add({ no, kind, points: points.map((at) => new THREE.Vector3().fromArray(at).normalize()) }));
     freight.clear();
+    transit.clear();
     town.start(game.months);
     old?.trees?.forEach(({ kind, up, born, no }) => {
       const node = nature.plant(kind, new THREE.Vector3().fromArray(up));
@@ -2329,9 +2333,10 @@ async function init() {
   }
 
   /* 일터와 이웃 */
+  const transit = buildBus({ scene, mergeGeometries, paint: homes.paint, heightAt, landAt: earth.heightAt, homes, roads, tunnels }); // 버스
   const freight = buildHaul({ scene, mergeGeometries, paint: homes.paint, heightAt, landAt: earth.heightAt, homes, roads, tunnels, wind }); // 짐차와 기차
   const town = buildTown({
-    scene, mergeGeometries, uniforms, haul: freight, heightAt: (up) => (tunnels.inside(up) ? earth.heightAt(up) : heightAt(up)), nature, homes, roads, villages, game, // 이웃도 터널로 지나다닌다.
+    scene, mergeGeometries, uniforms, haul: freight, bus: transit, heightAt: (up) => (tunnels.inside(up) ? earth.heightAt(up) : heightAt(up)), nature, homes, roads, villages, game, // 이웃도 터널로 지나다닌다.
     onGlad(wish, mates) {
       const { name } = mates[0].folk;
       shown.glad = clock;
@@ -2370,7 +2375,7 @@ async function init() {
     me.goal = null;
     face(flatten(wish.subVectors(up, me.up), me.up), 1);
     const work = town.workBy(mate);
-    tell(chatOf(mate, { work, full: Boolean(work) && town.fullOf(work), stored: Boolean(work) && town.depotsBy(work).length > 0, wish: town.wishesOf(mate)[0], porter: Boolean(work) && town.crewOf(work) !== mate, fun: [...town.funBy(mate, 'place'), ...town.funBy(mate, 'decor')] }));
+    tell(chatOf(mate, { work, full: Boolean(work) && town.fullOf(work), stored: Boolean(work) && town.depotsBy(work).length > 0, wish: town.wishesOf(mate)[0], porter: Boolean(work) && town.crewOf(work) !== mate, rider: Boolean(town.rideOf(mate)), cozy: town.cozyOf(mate.house), fun: [...town.funBy(mate, 'place'), ...town.funBy(mate, 'decor')] }));
   }
   // 그 일터에서 지금 할 수 있는 일. 없으면 ''
   function useOf(place) {
@@ -2422,9 +2427,10 @@ async function init() {
   }
   // 다른 데 있는 헬리콥터를 그 헬기장으로 부를 수 있는지
   const canSummon = (pad) => heli() && !me.flying && !me.summon && !pad.tier && game.sky.up.distanceTo(pad.up) * RADIUS > HELI.far * BODY;
-  // 그 건물의 다음 단계. 헬기장은 헬리콥터가 없을 때만, 한 번에 한 곳에서만 조립한다. 기관차는 이어진 역 가운데 한 곳에만 있으면 된다.
+  // 그 건물의 다음 단계. 헬기장은 헬리콥터가 없을 때만, 한 번에 한 곳에서만 조립한다. 기관차는 이어진 역 가운데 한 곳에만, 버스는 이어진 정류장 가운데 한 곳에만 들인다.
   function growthOf(item) {
     if (RECIPES[item.kind].rail) return freight.lineOf(item)?.stations.some((other) => other !== item && steamOf(other)) ? undefined : nextOf(item);
+    if (RECIPES[item.kind].bus) return transit.lineOf(item)?.stops.some((other) => other !== item && busesIn(other)) ? undefined : nextOf(item);
     if (!RECIPES[item.kind].pad) return nextOf(item);
     const begun = padsNow().find(({ tier }) => tier);
     return heli() || (begun && begun !== item) ? undefined : nextOf(item);
@@ -2463,7 +2469,8 @@ async function init() {
   const slotsOf = (home) => COUNTRIES[home]?.slots || OTHER_SLOTS;
   const housesIn = (home) => homes.list.filter((item) => item.mine && item.home === home && RECIPES[item.kind].group === 'home').length;
   const BLOCKS = { rock: '바위를 캐면 자리가 나요', iron: '철광석을 캐면 자리가 나요', spring: '샘이 있어서 안 돼요', mountain: '산이 있어서 안 돼요', house: '다른 집과 너무 붙어 있어요' };
-  function whyPlan({ id, up, vein, famous, bored, hill }) {
+  // moving: 옮기는 중이면 그 건물. 자기 자신에게는 막히지 않는다.
+  function whyPlan({ id, up, vein, famous, bored, hill, moving }) {
     if (RECIPES[id].bore) return bored.why || whyDoor(bored.a) || (whyDoor(bored.b) && `반대쪽: ${whyDoor(bored.b)}`) || '';
     if (RECIPES[id].level) return hill.why;
     const size = sizeOf(id);
@@ -2479,6 +2486,7 @@ async function init() {
     }
     let why = '';
     nature.around(up, 0.03, (node, distance) => {
+      if (moving && (node === moving.node || moving.poles.includes(node))) return;
       const tree = TREE_KINDS.includes(node.kind);
       const room = tree ? (node.full || node.size) * 0.26 : girth(node);
       if (distance < room + size * BODY * 0.94) why ||= tree ? '나무를 베면 자리가 나요' : BLOCKS[node.kind];
@@ -2489,7 +2497,7 @@ async function init() {
     if (!RECIPES[id].over && roads.near(up, ({ wide }) => (size + 0.2) * BODY + wide)) return '길이 지나가는 자리예요. 먼저 걷어내요';
     if (game.sky && game.sky.up.distanceTo(up) * RADIUS < (size + 1) * BODY) return `${rideInSky().name}${subjectOf(rideInSky().name)} 있는 자리예요`;
     const home = countryAt(up);
-    return RECIPES[id].group === 'home' && housesIn(home) >= slotsOf(home) ? `${home || '이 땅'}에는 집을 더 지을 수 없어요` : '';
+    return RECIPES[id].group === 'home' && moving?.home !== home && housesIn(home) >= slotsOf(home) ? `${home || '이 땅'}에는 집을 더 지을 수 없어요` : '';
   }
   // 터널 문을 못 내는 까닭. 나무와 바위는 뚫을 때 치운다.
   function whyDoor(up) {
@@ -2592,13 +2600,14 @@ async function init() {
   }
   function startPlan(id) {
     if (!pack.enough(id) || whyNot(id)) return;
-    if (me.mounted) {
-      dismount(() => startPlan(id));
-      return;
-    }
+    if (me.mounted) dismount(() => startPlan(id));
+    else beginPlan(id);
+  }
+  // more: 옮기는 중이면 { moving 그 건물, 그 건물의 모습 }
+  function beginPlan(id, more) {
     stopWork();
     me.goal = null;
-    me.plan = { id, kind: id, up: new THREE.Vector3(), way: cam.north.clone().negate(), pinned: false, grab: null, why: '', turn: 0, near: null, style: me.taste[id] || '' };
+    me.plan = { id, kind: id, up: new THREE.Vector3(), way: cam.north.clone().negate(), pinned: false, grab: null, why: '', turn: 0, near: null, style: me.taste[id] || '', ...more };
     // 화면이 좁으면 모형이 옆으로 잘리지 않게 조금 물러난다. 다 짓고 걷기 시작하면 aim이 되돌린다.
     const wide = ((sizeOf(id) * 2 + 1.9) * BODY) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     if (cam.goal < wide) Object.assign(cam, { back: (cam.goal === cam.wide && cam.back) || cam.goal, wide, goal: wide });
@@ -2651,6 +2660,18 @@ async function init() {
     beside(plan.up, end, out, 0, (long / 2) * BODY);
     plan.way.crossVectors(out.multiplyScalar(s), plan.up);
     if (item.kind === plan.id && !plan.dressed) plan.style = item.style || '';
+  }
+  // 정류장, 차고, 역은 저마다의 길가에 저절로 붙는다. 길을 눌러도 옆으로 비켜 선다. kind: 길의 종류
+  function hugSide(plan, kind) {
+    plan.up.copy(plan.near);
+    const room = (sizeOf(plan.id) + 0.27) * BODY + WAYS[kind].wide;
+    const met = roads.near(plan.near, room + 1.5 * BODY, (road) => road.kind === kind);
+    if (!met) return;
+    const { points } = met.road;
+    flatten(push.subVectors(points[Math.min(met.i + 1, points.length - 1)], points[Math.max(met.i - 1, 0)]), met.point);
+    const [side, off] = [new THREE.Vector3().crossVectors(push, met.point), new THREE.Vector3().subVectors(plan.near, met.point)];
+    const which = off.dot(side) || side.dot(probe.subVectors(me.up, met.point)); // 길 한가운데를 누르면 내가 있는 쪽
+    plan.up.copy(met.point).addScaledVector(push, off.dot(push)).addScaledVector(side, (Math.sign(which) || 1) * (room / RADIUS)).normalize();
   }
   // 문은 가까운 길 위에 길을 가로질러 선다.
   function hugRoad(plan) {
@@ -2705,11 +2726,12 @@ async function init() {
         (plan.near ||= new THREE.Vector3()).copy(probe);
       } else if (!plan.near || plan.near.distanceTo(probe) * RADIUS > 0.4 * BODY) hugHill(plan, probe.clone());
     }
-    // 역과 차고는 돌리기 전까지 가까운 기찻길과 차도 쪽을, 가로등과 쉼터는 가까운 길 쪽을 본다.
-    const { rail, trucks, faces, chain, over: spans } = RECIPES[plan.id];
+    // 역과 차고와 정류장은 돌리기 전까지 가까운 기찻길과 차도 쪽을, 가로등과 쉼터는 가까운 길 쪽을 본다.
+    const { rail, trucks, bus, faces, chain, over: spans } = RECIPES[plan.id];
     if (chain) hugEnd(plan);
     if (spans) hugRoad(plan);
-    const met = (rail || trucks || faces) && !plan.turned && roads.near(plan.up, (faces || 9) * BODY, ({ kind }) => faces || kind === (rail ? 'rail' : 'street'));
+    if (rail || trucks || bus) hugSide(plan, rail ? 'rail' : 'street');
+    const met = (rail || trucks || bus || faces) && !plan.turned && roads.near(plan.up, (faces || 9) * BODY, ({ kind }) => faces || kind === (rail ? 'rail' : 'street'));
     if (met) plan.way.subVectors(met.point, plan.up);
     plan.home = countryAt(plan.up); // 나라마다 모습이 다르다.
     if (plan.style === plan.home) plan.style = '';
@@ -2751,16 +2773,21 @@ async function init() {
     if (left() > 0.3 && left() < 2.2) then();
     else go();
   }
+  const canPay = ({ id, moving }) => pack.affords((moving ? moveOf(moving) : RECIPES[id]).needs);
   function confirmPlan() {
     const { plan } = me;
-    if (plan.why || me.goal || !pack.enough(plan.id)) return;
+    if (plan.why || me.goal || !canPay(plan)) return;
     if (HOME_SIZE[plan.id]?.long) plan.pinned = true; // 걸어가는 동안 붙은 자리가 바뀌지 않게
     goBeside(onHills(plan.id) && !RECIPES[plan.id].foot ? { ...plan, room: 0.5 } : plan, raise);
   }
   function raise() {
     const { plan } = me;
     plan.why = whyPlan(plan); // 걸어오는 동안 달라졌을 수 있다.
-    if (plan.why || !pack.enough(plan.id)) return;
+    if (plan.why || !canPay(plan)) return;
+    if (plan.moving) {
+      startShift(plan);
+      return;
+    }
     const { id, up, way, vein, spot: field } = plan;
     // 문이 생길 자리에 서 있으면 앞으로 비켜선다.
     const spot = plan.bored?.lane?.local(me.up);
@@ -2788,6 +2815,41 @@ async function init() {
     const { grow } = plan;
     stopPlan();
     me.craft = { id, time: 0, beat: 0, up: up.clone(), item, grow };
+  }
+
+  /* 건물 옮기기: 사는 이웃과 쌓인 재료, 키운 것까지 그대로 옮긴다. */
+  // 산맥이나 땅속에 매인 것, 헬리콥터가 앉는 헬기장, 이어서 짓는 담장은 옮기지 않는다.
+  const canMove = ({ kind, mine }) => mine && !['foot', 'field', 'bore', 'pad', 'chain'].some((tied) => RECIPES[kind][tied]);
+  // 굴림대로 쓰는 통나무만 든다. 크게 키운 것일수록 더 든다.
+  const moveOf = ({ kind, tier = 0 }) => (RECIPES[kind].group === 'decor' ? { needs: { wood: 4 }, months: 0.2, seconds: 2.4 } : { needs: { wood: 12 + 8 * tier }, months: 1, seconds: 4 });
+  function startMove(item) {
+    if (!pack.affords(moveOf(item).needs) || riding() || me.hop || me.craft || me.under) return;
+    if (me.mounted) {
+      dismount(() => startMove(item));
+      return;
+    }
+    stopPlan();
+    beginPlan(item.kind, { moving: item, tier: item.tier || 0, way: item.way.clone(), style: dressOf(item) || '' }); // 다른 나라로 옮겨도 모습은 그대로다.
+    teach('move', '옮길 자리를 눌러요. 사는 이웃도, 쌓아둔 재료도 같이 따라가요');
+  }
+  function startShift({ id, up, way, home, style, tier, moving }) {
+    makeWay(up, sizeOf(id));
+    stopPlan();
+    homes.ghost({ kind: id, tier, up, way, home, style, why: '' });
+    me.craft = { id, time: 0, beat: 0, up: up.clone(), item: moving, shift: { up: up.clone(), way: way.clone(), home, style }, job: moveOf(moving) };
+  }
+  function doneShift({ item, shift: { up, way, home, style } }) {
+    const other = (style || home) !== dressOf(item); // 옮기면서 모습도 바꿨는지
+    if (style) item.style = style;
+    else delete item.style;
+    homes.ghost(null);
+    homes.move(item, up, way, home);
+    if (trucksIn(item) || RECIPES[item.kind].rail) freight.clear();
+    if (RECIPES[item.kind].bus) transit.clear();
+    note('shift', { no: item.no, up: up.toArray(), way: way.toArray(), land: home, ...((other || item.style) && { style: item.style || '' }) }, me.up);
+    pop('이사 완료', me.up);
+    settled(item);
+    return '';
   }
 
   // 담장은 한 칸을 다 지으면 그 끝에 다음 칸을 놓아둔다. grow: 뻗어 나가던 쪽
@@ -3137,6 +3199,7 @@ async function init() {
     if (!item) return;
     if (returnValue === 'use') me.goal = { up: item.up, node: nodeOfWork(item) };
     if (returnValue === 'grow') startGrow(item);
+    if (returnValue === 'move') startMove(item);
     if (returnValue === 'yes') raze(item);
   });
   $('buildingAsk').addEventListener('click', () => askRaze(opened));
@@ -3166,7 +3229,7 @@ async function init() {
   }
   // 그 건물에서 손볼 것. 없으면 ''
   function troubleOf(item) {
-    const { group, keeps, rail, pad, power } = RECIPES[item.kind];
+    const { group, keeps, rail, bus, pad, power } = RECIPES[item.kind];
     const [yields, naming] = [yieldsOf(item), (id) => `${ITEMS[id].name}${subjectOf(ITEMS[id].name)}`];
     if (group !== 'work') return '';
     if (pad) return item.tier || heli() || growthOf(item) ? '' : '지금은 다른 헬기장에서 조립하고 있어요';
@@ -3178,6 +3241,10 @@ async function init() {
       const { stations, steam } = freight.lineOf(item) || { stations: [item], steam: steamOf(item) };
       return (stations.length < 2 && '다른 역까지 기찻길로 이어주세요') || (!steam && '기관차를 들이면 기차가 다녀요') || '';
     }
+    if (bus) {
+      const { stops, buses } = transit.lineOf(item) || { stops: [item], buses: busesIn(item) };
+      return (stops.length < 2 && '다른 정류장까지 차도로 이어주세요') || (!buses && '이제 버스만 들이면 돼요') || '';
+    }
     if (stallsIn(item)) return item.herd?.length ? '' : '아직 쉬는 말이 없어요';
     if (pensOf(item)) return item.herd?.length ? '' : '아직 동물이 없어요. 소나 돼지를 밧줄로 묶어서 데려와요';
     if (power) return item.fuel > 0 ? '' : `${naming(burnsOf(item).item)} 없어서 멈췄어요. 가까운 창고에 넣어두면 꺼내서 때요`;
@@ -3185,18 +3252,25 @@ async function init() {
     if (item.short) return `${naming(item.short)} 모자라서 쉬고 있어요. 가까운 창고에 넣어주세요`;
     return yields && !yields.alone && !yields.self && !town.crewOf(item) ? '아직 일할 이웃이 없어요. 가까이에 집을 더 지으면 이사 와요' : '';
   }
+  // 동네가 얼마나 포근한지. 일터와 떨어진 조용한 곳에 편의시설이 있으면 거기 사는 이웃이 재료를 더 모은다.
+  function lullOf(house) {
+    const { quiet, fun } = town.cozyOf(house);
+    if (!quiet) return '일터가 가까워서 새벽부터 쿵쿵 소리에 깨요';
+    return fun ? '조용하고 놀 데도 가까운 포근한 동네예요' : '조용하긴 한데, 놀 데가 없어서 저녁이면 조금 심심해요';
+  }
   // 건물 창에 적는 글: 그 건물의 소개 한마디와 손볼 것. 한 달에 몇 개 같은 숫자는 적지 않는다.
   function stateOf(item) {
     const { group } = RECIPES[item.kind];
     if (group === 'home') {
       const mates = town.matesIn(item);
-      if (!mates.length) return '아직 이웃이 살지 않는 집이에요. 문패가 비어 있어요';
+      if (!mates.length) return `아직 이웃이 살지 않는 집이에요. ${lullOf(item)}`;
       const wanted = town.wishesOf(mates[0]).map((wish) => WISHES[wish].name);
-      return `${mates.slice(0, 3).map(({ folk }) => `${folk.name}네`).join(', ')}${mates.length > 3 ? ' 말고도 여러 집이' : '가'} 살아요. ${wanted.length ? `소원: ${wanted.join(', ')}` : '소원을 다 이뤄서 콧노래를 불러요'}`;
+      return `${mates.slice(0, 3).map(({ folk }) => `${folk.name}네`).join(', ')}${mates.length > 3 ? ' 말고도 여러 집이' : '가'} 살아요. ${lullOf(item)}. ${wanted.length ? `소원: ${wanted.join(', ')}` : '소원을 다 이뤄서 콧노래를 불러요'}`;
     }
-    const worker = town.crewOf(item)?.folk.name;
+    const crew = town.crewOf(item);
+    const worker = crew?.folk.name;
     if (item.kind === 'helipad' && item.tier) return growthOf(item).gift;
-    return [aboutOf(item), troubleOf(item) || (worker && `${worker}${subjectOf(worker)} 맡고 있어요`)].filter(Boolean).join('. ').replace(/([!?])\. /g, '$1 ');
+    return [aboutOf(item), troubleOf(item) || (worker && `${worker}${subjectOf(worker)} ${town.rideOf(crew) ? '버스로 출근해요' : '맡고 있어요'}`)].filter(Boolean).join('. ').replace(/([!?])\. /g, '$1 ');
   }
   // 목장과 마구간에 있는 동물들. 목장에서는 내보내고, 마구간에서는 골라 탄다.
   function showHerd(item) {
@@ -3239,6 +3313,7 @@ async function init() {
     const told = game.log.find(({ k, no }) => k === 'home' && no === opened.no);
     if (told && style) told.style = style;
     else if (told) delete told.style;
+    game.log.forEach((each) => { if (each.k === 'shift' && each.no === opened.no) delete each.style; });
     $('buildingName').textContent = titleOf(opened);
     $('buildingText').textContent = stateOf(opened);
     save();
@@ -3249,8 +3324,9 @@ async function init() {
     showLooks(item);
     const next = growthOf(item);
     const text = stateOf(item);
-    // 꽃밭처럼 할 일이 허무는 것뿐이면 바로 물어본다.
-    if (!next && !text) askRaze(item);
+    const cost = canMove(item) && moveOf(item).needs;
+    // 할 일이 허무는 것뿐이면 바로 물어본다.
+    if (!next && !text && !cost) askRaze(item);
     else {
       const useful = RECIPES[item.kind].group === 'work' && !(RECIPES[item.kind].pad && next) && useOf(item);
       $('buildingName').textContent = titleOf(item);
@@ -3264,6 +3340,11 @@ async function init() {
         $('growNeeds').innerHTML = `${needsHtml(needs)}<span>${next.takes}</span>`;
         $('growGo').textContent = lack ? '재료가 모자라요' : next.go || '키우기';
         $('growGo').disabled = lack || Boolean(me.craft);
+      }
+      $('buildingMove').hidden = !cost;
+      if (cost) {
+        $('buildingMove').innerHTML = `옮기기<span class="needs">${needsHtml(Object.entries(cost).map(needOf))}</span>`;
+        $('buildingMove').disabled = !pack.affords(cost) || Boolean(me.craft);
       }
       $('buildingAsk').hidden = false;
       $('buildingYes').hidden = true;
@@ -3283,7 +3364,7 @@ async function init() {
     const [name, { called }] = [titleOf(item), RECIPES[item.kind]];
     $('buildingName').textContent = `${name === RECIPES[item.kind].name ? called : `${name}${objectOf(name)}`} 허물까요?`;
     $('buildingText').textContent = `${mates.length ? `${mates.length > 1 ? `이웃 ${mates.length}명이` : `${mates[0].folk.name}${subjectOf(mates[0].folk.name)}`} 떠나요. ` : ''}${item.herd?.length ? `${stallsIn(item) ? '말' : '동물'}들은 들판으로 떠나요. ` : ''}${RECIPES[item.kind].keeps ? '안에 든 것은 들 수 있는 만큼만 챙겨요. ' : ''}재료의 절반을 돌려받아요.`;
-    ['grow', 'buildingAsk', 'buildingUse'].forEach((id) => { $(id).hidden = true; });
+    ['grow', 'buildingAsk', 'buildingMove', 'buildingUse'].forEach((id) => { $(id).hidden = true; });
     $('buildingYes').hidden = false;
     $('buildingKeep').textContent = '그대로 두기';
     $('buildingKeep').classList.add('main');
@@ -3385,10 +3466,13 @@ async function init() {
       buildRide(made, 1);
       if (old) buildRide(old.kind, 1);
     }
-    const { id, item, step, pair, hill } = me.craft;
+    const { id, item, step, pair, hill, shift } = me.craft;
     if (hill) mountains.peel(null, null);
     if (pair) homes.remove(pair);
-    if (step) homes.raise(item, 0);
+    if (shift) {
+      homes.sink(item, 0);
+      homes.ghost(null);
+    } else if (step) homes.raise(item, 0);
     else if (RECIPES[id].size) nature.uproot(item.node);
     else if (item) homes.remove(item);
     me.craft = null;
@@ -3412,6 +3496,7 @@ async function init() {
     }
     if (trucksIn(item)) return step ? '' : '여기서 일터와 창고까지 차도로 이으면 짐차가 다녀요';
     if (RECIPES[item.kind].rail) return step ? '' : '다른 역까지 기찻길로 잇고 기관차를 들이면 기차가 다녀요';
+    if (RECIPES[item.kind].bus) return step ? '' : '다른 정류장까지 차도로 잇고 버스를 들이면, 이웃이 먼 일터까지 타고 다녀요';
     if (stallsIn(item)) return game.horse ? '말을 데려와서 넣어요. 쉬는 말은 가까운 일터의 짐을 날라요' : `이제 말을 ${stallsIn(item)}마리까지 둘 수 있어요`;
     if (pensOf(item)) return step ? `이제 동물을 ${pensOf(item)}마리까지 기를 수 있어요` : '이제 소나 돼지를 밧줄로 묶어서 데려와요';
     if (item.kind === 'bell') return '종소리가 멀리 퍼져요. 이웃이 두 배 빨리 이사 와요';
@@ -3442,7 +3527,7 @@ async function init() {
   }
   function craft(seconds) {
     if (!me.craft) return;
-    const { id, up, time, item, step: growth, job, pair, hill, grow: side } = me.craft; // growth: 건물을 키우는 중이면 그 단계(GROWS), job: 터널처럼 할 때마다 다른 재료와 시간, pair: 터널의 반대쪽 문, hill: 깎는 산
+    const { id, up, time, item, step: growth, job, pair, hill, shift, grow: side } = me.craft; // growth: 건물을 키우는 중이면 그 단계(GROWS), job: 터널처럼 할 때마다 다른 재료와 시간, pair: 터널의 반대쪽 문, hill: 깎는 산, shift: 옮기는 자리
     const { group, name, called, size, at } = RECIPES[id];
     const { needs, months, seconds: whole } = growth || job || RECIPES[id];
     const step = Math.min(seconds, whole - time);
@@ -3454,11 +3539,12 @@ async function init() {
     if (before < 0.6 && me.craft.beat >= 0.6) {
       beside(probe, me.up, me.forward, 0, BODY * 0.7);
       if (at || RECIPES[id].pad) chips.burst({ up }, me.up, 'spark');
-      else chips.burst({ up: heightAt(probe) ? probe : me.up }, me.up, (hill && me.craft.time / whole < HEAT && 'spark') || (job && 'stone') || 'wood');
-      if (job && me.craft.time / whole > HEAT) chips.burst({ up }, me.up, 'dust');
+      else chips.burst({ up: heightAt(probe) ? probe : me.up }, me.up, (hill && me.craft.time / whole < HEAT && 'spark') || (job && !shift && 'stone') || 'wood');
+      if (job && !shift && me.craft.time / whole > HEAT) chips.burst({ up }, me.up, 'dust');
     }
     if (RIDES[id]) buildRide(id, me.craft.time / whole);
     else if (hill) peel(hill, me.craft.time / whole, time / whole, up);
+    else if (shift) homes.sink(item, me.craft.time / whole);
     else if (growth) homes.raise(item, ease(0, 1, me.craft.time / whole));
     else if (item && !size) homes.build(item, me.craft.time < whole ? ease(0, 1, me.craft.time / whole) : 1);
     if (pair) homes.build(pair, Math.min(item.built, 0.99));
@@ -3467,7 +3553,7 @@ async function init() {
       Object.entries(needs).forEach(([need, n]) => store.take(need, n));
       const done = me.craft;
       me.craft = null;
-      const words = (hill ? doneLevel : doneBore)(done);
+      const words = ((hill && doneLevel) || (shift && doneShift) || doneBore)(done);
       showBag();
       if (words) tell(words);
       save();
@@ -3678,7 +3764,7 @@ async function init() {
     const near = me.target && cam.away < LIFE.reach ? verbOf(me.target) : '';
     if (me.sailing) me.shore = Boolean(shoreSpot());
     const planting = me.plan && RECIPES[me.plan.id].size;
-    const doing = me.plan && ((planting && ['심으러', '여기에 심기']) || (RECIPES[me.plan.id].bore && ['뚫으러', '여기에 뚫기']) || (RECIPES[me.plan.id].level && ['깎으러', '이 산 깎기']) || ['지으러', '여기에 짓기']);
+    const doing = me.plan && ((planting && ['심으러', '여기에 심기']) || (RECIPES[me.plan.id].bore && ['뚫으러', '여기에 뚫기']) || (RECIPES[me.plan.id].level && ['깎으러', '이 산 깎기']) || (me.plan.moving && ['옮기러', '여기로 옮기기']) || ['지으러', '여기에 짓기']);
     const verb = (me.plan && (me.goal ? `${doing[0]} 가는 중` : doing[1])) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || ((me.hop || me.flag) && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && ((!me.landing && ((me.landSpot && '내리기') || (heli() && !me.goal?.land && openPads().length && '가까운 헬기장으로'))) || ' ')) || (me.work || me.craft ? '그만하기' : near);
     if (verb !== shown.verb) {
       shown.verb = verb;
@@ -4623,7 +4709,8 @@ async function init() {
     homes.update(cam.away, seconds, camera);
     roads.update(cam.away);
     villages.update({ away: cam.away, me, clock, seconds });
-    freight.update({ me: game.playing && !story.on ? me : null, on: game.playing && (!story.on || story.card), away: cam.away, seconds, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)), still: reducedMotion });
+    freight.update({ me: game.playing && !story.on ? me : null, on: game.playing && (!story.on || story.card), away: cam.away, seconds, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)), still: reducedMotion, others: transit.cars() });
+    transit.update({ me: game.playing && !story.on ? me : null, on: game.playing && (!story.on || story.card), away: cam.away, seconds, still: reducedMotion, others: freight.cars() });
     town.update({ away: cam.away, me, clock, seconds, seen: game.playing && !story.on && cam.start === 1 && !me.flying });
     placeMarks();
     placeTags();
@@ -4651,7 +4738,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { tunnels, game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wheels, wind, beasts, ranch, town, freight, roads, mountains };
+  return { tunnels, game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wheels, wind, beasts, ranch, town, freight, transit, roads, mountains };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

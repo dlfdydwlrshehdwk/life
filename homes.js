@@ -7,6 +7,7 @@ const HOME_LOOK = {
   grow: 50 * BODY, // 카메라가 이보다 멀어지면 집을 점점 크게 그려서 지구 전체에서도 보이게 한다.
   power: 0.74, // 커지는 정도
   edge: 0.02, // 지평선 너머로 이만큼(라디안) 더 그린다.
+  rise: 0.7, // 옮긴 건물이 새 자리에서 솟아오르는 시간(초)
 };
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 문이 +Z ---------- */
@@ -858,6 +859,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     dirty = true;
   };
 
+  // 건물이 땅을 차지하게 한다.
+  function anchor(item) {
+    item.node = Object.assign(nature.block(item.up, blockOf(item)), { slim: slimOf(item) });
+    item.poles = (HOME_SIZE[item.kind].posts || []).map(([x, r]) => Object.assign(nature.block(spotBy(new THREE.Vector3(), item, [x, 0]), r * BODY), { slim: r * BODY }));
+  }
+
   // 지을 자리를 보여주는 반투명한 모형
   const ghost = new THREE.Mesh(meshOf('cabin').geometry, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false }));
   ghost.matrixAutoUpdate = false;
@@ -893,6 +900,11 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
       else dirty = true;
       if (!covered && !still) seen.push(item);
+      if (item.rising) {
+        item.sunk = Math.max(item.sunk - seconds / HOME_LOOK.rise, 0);
+        item.rising = item.sunk > 0;
+        dirty = true;
+      }
       const more = item.rise ? 1 : 0;
       const look = lookOf(item, more);
       if (item.shown === 0 || item.built === 0 || item.hollow) return;
@@ -902,7 +914,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       stale.add(place.look).add(look);
       const wide = BODY * (still ? 1 : grow) * item.shown;
       // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
-      const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
+      const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built * (1 - ease(0, 1, item.sunk || 0)), 0.02);
       poseAt(place.pose, item, wide * (0.88 + 0.12 * item.built), wide * high);
       place.foot.setFromMatrixPosition(place.pose);
       if (grow > 1 && !still) place.pose.setPosition(place.foot.add(shiftOf(item, size * grow * 0.9)));
@@ -993,9 +1005,8 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     shapeBy: (item) => meshOf(lookOf(item)).geometry, // 그 건물의 모형
     // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0), hollow 그리지 않을지(들어가 있는 터널의 문) }
     add(item) {
-      Object.assign(item, { built: item.built ?? 1, shown: 1, node: nature.block(item.up, blockOf(item)) });
-      item.node.slim = slimOf(item);
-      item.poles = (HOME_SIZE[item.kind].posts || []).map(([x, r]) => Object.assign(nature.block(spotBy(new THREE.Vector3(), item, [x, 0]), r * BODY), { slim: r * BODY }));
+      Object.assign(item, { built: item.built ?? 1, shown: 1 });
+      anchor(item);
       list.push(item);
       news += 1;
       sortByRank(item);
@@ -1012,6 +1023,19 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     build(item, k) {
       if ((item.built === 1) !== (k === 1)) news += 1;
       item.built = k;
+      dirty = true;
+    },
+    // 옮기려고 걷어내는 모습. k: 0이면 그대로, 1이면 다 걷어낸 것
+    sink(item, k) {
+      Object.assign(item, { sunk: k, rising: false });
+      dirty = true;
+    },
+    // 지어둔 건물을 다른 자리로 옮긴다. 사는 이웃과 쌓인 것은 그대로 따라간다. 새 자리에서는 땅에서 솟아오른다.
+    move(item, up, way, home) {
+      [item.node, ...item.poles].forEach(nature.unblock);
+      Object.assign(item, { up: up.clone(), way: way.clone(), home, seen: -1, mates: null, door: null, sunk: 1, rising: true });
+      anchor(item);
+      news += 1;
       dirty = true;
     },
     // 다음 단계로 자라는 모습. k: 0이면 그대로, 1에 가까울수록 다 자란 것. 그동안에도 사는 이웃과 쌓인 것은 그대로다.
@@ -1034,7 +1058,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       dirty = true;
     },
     ghost(plan) {
-      ghost.visible = Boolean(plan) && lookOf(plan) in HOME_MODELS;
+      ghost.visible = Boolean(plan) && floorsOf(lookOf(plan))[0] in HOME_MODELS;
       if (!ghost.visible) return;
       ghost.geometry = meshOf(lookOf(plan)).geometry;
       ghost.material.color.set(plan.why ? '#ff6a5a' : '#c8ffd0');

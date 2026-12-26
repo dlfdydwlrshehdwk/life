@@ -56,7 +56,7 @@ canvas:focus-visible { outline: none; }
 
 /* 나이 */
 .corner { position: absolute; top: 16px; left: 16px; display: grid; gap: 8px; width: 232px; }
-.age, .again button { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.age { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .age > button { position: relative; display: block; width: 100%; padding: 12px 16px 13px; border: 0; border-radius: 9px; background: none; text-align: left; }
 .age > button:hover { background: rgb(255 255 255 / .08); }
 .age > button > svg { position: absolute; top: 18px; right: 13px; width: 18px; color: var(--sub); transition: transform .2s; }
@@ -72,38 +72,46 @@ canvas:focus-visible { outline: none; }
 .mine div { display: flex; justify-content: space-between; gap: 10px; }
 .mine dt { color: var(--sub); }
 .mine dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* 다음 할 일 */
-.todo > button { padding: 10px 16px 12px; }
-.todo > button > svg { top: 11px; }
-.todo-label, .todo b, #todoText { display: block; }
-.todo-label { color: var(--sub); font-size: 13px; }
-.todo b { font-size: 17px; line-height: 1.4; letter-spacing: 0; }
-.todo small { margin-left: 2px; color: var(--sub); font-size: 14px; font-weight: 600; }
-.todo .needs { display: flex; flex-wrap: wrap; gap: 0 11px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.todo .needs svg { width: 20px; height: 20px; }
-#todoText { color: var(--sub); font-size: 14px; }
-.todo-far { display: flex; align-items: center; gap: 5px; margin-top: 1px; font-size: 15px; font-weight: 700; }
-.todo-far svg { width: 19px; }
-.todo.done { background: var(--sun); color: #2b2107; animation: cheer .5s ease-out; }
-.todo.done #todoText, .todo.done span, .todo.done > button > svg { color: inherit; }
-@keyframes cheer { 40% { transform: scale(1.05); } }
-.todo ul { display: grid; gap: 4px; padding: 0 8px 8px; list-style: none; }
-.todo li button { display: block; width: 100%; padding: 6px 9px 7px; border: 1px solid transparent; border-radius: 8px; background: rgb(255 255 255 / .08); text-align: left; }
-.todo li button:hover { border-color: #fff; }
-.todo li button[aria-pressed="true"] { border-color: var(--sun); }
-.todo li b { font-size: 15px; }
-.todo li span { display: block; color: var(--sub); font-size: 13px; line-height: 1.4; }
-
-/* PC에서는 나이와 할 일이 왼쪽 위에 늘 보이고, 폰에서는 톱니바퀴를 눌러야 나온다(맨 아래의 작은 화면 규칙). */
+/* 메뉴. PC에서는 나이가 왼쪽 위에 늘 보이고 나머지만 접힌다. 작은 화면에서는 나이까지 모두 메뉴 안에 있다(맨 아래의 작은 화면 규칙). */
 .menu { display: contents; }
-.gear { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-.gear svg { width: 26px; }
-.gear i { position: absolute; top: 7px; right: 7px; width: 11px; height: 11px; border: 2px solid #1b202b; border-radius: 50%; background: var(--sun); }
+.gear { position: absolute; top: 16px; right: 16px; display: flex; align-items: center; gap: 7px; padding: 6px 15px 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 16px; font-weight: 600; }
+.gear svg { width: 20px; }
+.gear:hover { border-color: #fff; }
 .gear[aria-expanded="true"] { background: rgb(18 22 31 / .95); color: var(--sun); }
+.picks { position: absolute; z-index: 1; top: 68px; right: 16px; display: none; gap: 6px; width: 224px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: rgb(18 22 31 / .95); }
+.menu.up .picks { display: grid; animation: unfold .18s ease-out; }
+.picks button { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px; border: 1px solid transparent; border-radius: 8px; background: rgb(255 255 255 / .1); font-size: 16px; font-weight: 600; text-align: left; }
+.picks button:hover { border-color: #fff; }
+.picks kbd { padding: 0 7px; border: 1px solid currentColor; border-radius: 5px; font: 500 12px/1.5 inherit; opacity: .7; }
 
-.again { position: absolute; top: 16px; right: 16px; display: flex; gap: 6px; }
-.again button { padding: 6px 14px; font-size: 15px; }
-.again button:hover { border-color: #fff; }
+/* 의뢰: 제목만 보이고 누르면 펼쳐진다. */
+.quests li { margin-top: 8px; }
+.quests details { border: 1px solid var(--line); border-radius: 10px; }
+.quests details[open] { border-color: rgb(255 255 255 / .45); background: rgb(255 255 255 / .05); }
+.quests summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 8px 14px; border-radius: 9px; cursor: pointer; list-style: none; }
+.quests summary::-webkit-details-marker { display: none; }
+.quests summary:hover { background: rgb(255 255 255 / .08); }
+.quests summary b { font-size: 17px; line-height: 1.35; }
+.quests summary span { flex: none; color: var(--sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+.quests .ready summary span { padding: 1px 9px; border-radius: 6px; background: var(--sun); color: #2b2107; }
+.quests details > div { padding: 2px 14px 14px; }
+.quests h3 { margin: 6px 0 3px; font-size: 16px; }
+.quests p { font-size: 15px; }
+.quests .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quests .needs svg { width: 21px; height: 21px; }
+.quests .hint-way { margin-top: 9px; color: var(--sub); font-size: 14px; }
+.quests div > button { width: 100%; margin-top: 11px; padding: 6px 14px; border: 0; border-radius: 9px; background: rgb(255 255 255 / .16); font-size: 15px; font-weight: 600; }
+.quests div > button:hover { background: rgb(255 255 255 / .28); }
+/* 지나온 장: 그때 들은 말이 남는다. */
+.quests ol { display: grid; gap: 9px; margin-top: 14px; padding: 13px 0 0; border-top: 1px solid var(--line); list-style: none; }
+.quests ol li { margin: 0; }
+.quests ol b { display: block; color: var(--sub); font-size: 14px; }
+.quests ol span { display: block; color: var(--sub); font-size: 14px; }
+/* 명소를 짓는 단계마다 드는 재료 */
+.quests details ul { margin-top: 10px; }
+.quests details ul b { font-size: 15px; }
+.quests details ul .needs { margin-top: 1px; font-size: 14px; }
+.quests details ul .done { display: flex; gap: 8px; color: var(--sub); font-size: 14px; }
 
 /* 가운데 아래: 지금 할 일 */
 .bag { position: absolute; bottom: 16px; left: 50%; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); pointer-events: none; }
@@ -178,7 +186,6 @@ canvas:focus-visible { outline: none; }
 .hold-ways button:disabled { opacity: .45; cursor: default; }
 .help { margin: 7px 0 18px; color: var(--sub); font-size: 13px; }
 .recipes { display: grid; gap: 14px; margin-top: 12px; }
-.recipes .owned { order: 1; } /* 이미 있는 것은 아래로 */
 .recipes li { display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; }
 .recipes .face { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: rgb(255 255 255 / .1); }
 .recipes .face svg { width: 38px; }
@@ -196,9 +203,6 @@ canvas:focus-visible { outline: none; }
 .steps:empty, #talkPlan:empty, #talkShip:empty { display: none; }
 #talkPlan:has(+ #talkShip:not(:empty)) { margin-bottom: 0; }
 #talkShip { margin-top: 0; }
-.recipes .have { display: none; margin-left: 4px; color: var(--sun); font-size: 14px; font-weight: 500; }
-.recipes .owned .have { display: inline; }
-.recipes .owned .needs, .recipes .owned > button:not(.undo) { display: none; }
 /* 재료가 모자란 명소: 짓지는 못해도 터는 볼 수 있다 */
 .recipes button.peek { background: none; border: 1px solid var(--line); color: var(--ink); }
 .recipes button.peek:hover { border-color: #fff; }
@@ -219,7 +223,7 @@ canvas:focus-visible { outline: none; }
 .why { padding: 6px 14px; border-radius: 8px; background: #7c2f26; font-size: 15px; font-weight: 600; }
 .why.soft { border: 1px solid var(--line); background: var(--panel); }
 .act kbd { padding: 1px 7px; border: 1px solid #b9bdc5; border-radius: 5px; font: 500 12px/1.5 inherit; color: #555b66; }
-@media (hover: none) { .act kbd, .open kbd { display: none; } }
+@media (hover: none) { .act kbd, .open kbd, .picks kbd { display: none; } }
 
 /* 떠오르는 글자 */
 #pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -245,10 +249,15 @@ canvas:focus-visible { outline: none; }
 
 /* 마을 사람과 이야기하기 */
 .talk h2 b { font-weight: 700; }
-.talk #talkText { margin: 8px 0 10px; font-size: 16px; }
+.talk .tale { color: var(--sun); font-size: 14px; font-weight: 600; }
+.tale:empty { display: none; }
+.talk #talkText { margin: 5px 0 10px; font-size: 16px; }
 .offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
 .need { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; }
 .need svg { width: 26px; height: 26px; }
+.need > span { display: inline-flex; align-items: center; gap: 5px; }
+.need { flex-wrap: wrap; }
+.need .short { color: #ffab91; }
 .need.short { color: #ffab91; }
 .talk #talkGive { width: 100%; }
 .talk #talkGive:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
@@ -389,17 +398,15 @@ dialog button:disabled { opacity: .45; }
 
 /* 작은 화면(폰을 세우거나 눕혔을 때): 지구를 누를 자리가 넓게, 메뉴는 톱니바퀴 하나로 모은다. life.js의 narrow와 같은 조건이다. */
 @media (max-width: 700px), (max-height: 500px) {
-  .gear { display: grid; }
+  .gear { top: 12px; right: 12px; justify-content: center; width: 48px; height: 48px; padding: 0; border-radius: 12px; }
+  .gear svg { width: 26px; }
+  .gear span { display: none; }
   .menu { display: none; }
   .menu.up { position: absolute; z-index: 1; top: 68px; right: 12px; display: block; width: min(330px, 100% - 24px); max-height: calc(100% - 210px); padding: 4px 0 14px; border: 1px solid var(--line); border-radius: 14px; background: rgb(18 22 31 / .95); overflow-y: auto; overscroll-behavior: contain; }
   #hud:has(.pack:not([hidden])) .menu { display: none; }
-  .menu .corner, .menu .again { position: static; width: auto; }
-  .menu .corner { gap: 0; }
+  .menu .corner, .menu.up .picks { position: static; width: auto; }
   .menu .age { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
-  .menu .todo.done { background: var(--sun); }
-  .menu .todo ul { gap: 6px; padding: 0 12px 14px; }
-  .menu .again { padding: 14px 12px 0; }
-  .menu .again button { width: 100%; }
+  .menu.up .picks { padding: 12px 12px 0; border: 0; background: none; animation: none; }
   /* 가방과 만들기는 오른쪽 아래에 세로로, 할 일 단추는 그 왼쪽의 남은 자리 가운데에 둔다. */
   .stuff { right: 12px; bottom: 12px; }
   .keys { flex-direction: column; padding: 4px; }

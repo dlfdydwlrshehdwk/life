@@ -55,7 +55,7 @@
   <script src="halls.js" defer></script>
   <script src="bus.js" defer></script>
   <script src="town.js" defer></script>
-  <script src="todos.js" defer></script>
+  <script src="quests.js" defer></script>
   <script src="story.js" defer></script>
   <script src="life.js" defer></script>
 </head>
@@ -71,19 +71,20 @@
     <p class="here moored" id="parked" aria-hidden="true" hidden>내 자동차</p>
     <p class="here moored" id="dug" aria-hidden="true" hidden>내 포크레인</p>
     <p class="here moored" id="leash" aria-hidden="true" hidden>묶어둔 동물</p>
+    <p class="here" id="spot" aria-hidden="true" hidden>여기예요</p>
     <p class="here" id="here" aria-hidden="true" hidden>나 여기</p>
 
     <section class="title" id="title" aria-labelledby="name" hidden>
       <h1 id="name">인생지구본</h1>
       <p id="lead">한 번 사는 동안 지구를 마음껏 꾸며보세요.</p>
       <button type="button" class="main" id="resume" hidden></button>
-      <button type="button" id="born">한국에서 태어나기</button>
+      <button type="button" id="born">시작하기</button>
     </section>
 
     <div id="hud" hidden>
       <button type="button" class="gear" id="gear" aria-label="메뉴" aria-expanded="false" aria-controls="menu">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-        <i id="gearDot" hidden></i>
+        <span>메뉴</span>
       </button>
       <div class="menu" id="menu">
         <div class="corner">
@@ -96,19 +97,9 @@
             </button>
             <dl class="mine" id="facts" hidden></dl>
           </section>
-          <section class="age todo" id="todo" aria-label="다음 할 일" hidden>
-            <button type="button" id="todoNow" aria-expanded="false" aria-controls="todoList">
-              <span class="todo-label">다음 할 일</span>
-              <b id="todoName"></b>
-              <span class="needs" id="todoNeeds"></span>
-              <span id="todoText"></span>
-              <span class="todo-far" id="todoFar" hidden><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>이쪽으로 가요</span>
-              <svg class="fold" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <ul id="todoList" hidden></ul>
-          </section>
         </div>
-        <div class="again">
+        <div class="picks">
+          <button type="button" id="questGo">의뢰<kbd>J</kbd></button>
           <button type="button" id="again">처음부터 다시 하기</button>
         </div>
       </div>
@@ -167,6 +158,7 @@
           <h2 id="talkTitle" tabindex="-1"><b id="talkName"></b> <span id="talkHome"></span></h2>
           <button type="button" class="close" id="talkClose" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         </header>
+        <p class="tale" id="talkTale"></p>
         <p id="talkText"></p>
         <p class="offer"><span class="need" id="talkNeed"></span><span id="talkPay"></span></p>
         <button type="button" class="main" id="talkGive"></button>
@@ -181,6 +173,14 @@
           <output id="dealText" for="dealMany"></output>
         </div>
         <ul class="goods" id="goods"></ul>
+      </section>
+      <section class="pack quests" id="quests" aria-labelledby="questTitle" hidden>
+        <header>
+          <h2 id="questTitle" tabindex="-1">의뢰</h2>
+          <button type="button" class="close" id="questClose" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        </header>
+        <p class="note" id="questNone">아직 받은 의뢰가 없어요. 마을 사람에게 말을 걸어봐요</p>
+        <ul id="questList"></ul>
       </section>
     </div>
     <section class="film" id="film" aria-label="인생 되감기" hidden>

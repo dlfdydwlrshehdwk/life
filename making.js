@@ -581,10 +581,10 @@ const BOXES = {
 const halfOf = (needs) => Object.fromEntries(Object.entries(needs).filter(([id, n]) => id !== 'money' && n > 1).map(([id, n]) => [id, Math.floor(n / 2)]));
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸과 창고, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
-// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, first() → 열 때 먼저 보여줄 묶음(없으면 보던 것), progress(이름) → 설계도를 얼마나 모았는지, rank(이름) → 묶음에서 몇째로 보여줄지(작을수록 위), make(이름), lift() 깐 길 걷어내기, whyLift() → 걷어낼 수 없는 까닭(깐 길이 없으면 null), drop(물건, 개수, 어디서) 버리기, moved() 짐을 옮긴 다음 할 일, closed()
+// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, opened() 열릴 때 할 일, progress(이름) → 설계도를 얼마나 모았는지, rank(이름) → 묶음에서 몇째로 보여줄지(작을수록 위), make(이름), lift() 깐 길 걷어내기, whyLift() → 걷어낼 수 없는 까닭(깐 길이 없으면 null), drop(물건, 개수, 어디서) 버리기, moved() 짐을 옮긴 다음 할 일, closed()
 // 돌려주는 것: { refresh, toggle, open(묶음), close, enough(이름), affords(드는 재료) }
-// scrap(이름): 가진 도구나 탈것을 해체하기, whyScrap(이름) → 해체할 수 없는 까닭(가지고 있지 않으면 null, 할 수 있으면 '')
-function buildPack({ game, store, locked, blocked, ride, has, first, progress, rank, make, lift, whyLift, scrap, whyScrap, drop, moved, closed }) {
+// scrap(이름): 가진 탈것을 해체하기, whyScrap(이름) → 해체할 수 없는 까닭(가지고 있지 않으면 null, 할 수 있으면 '')
+function buildPack({ game, store, locked, blocked, ride, has, opened, progress, rank, make, lift, whyLift, scrap, whyScrap, drop, moved, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { used, have } = store;
@@ -692,14 +692,14 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, r
   const cards = Object.fromEntries(Object.entries(RECIPES).filter(([, { given, gone }]) => !given && !gone).map(([id, { group, name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
-      <div class="words"><h3>${name} <span class="have">가지고 있어요</span></h3><p>${effect}</p><p class="steps"></p>
+      <div class="words"><h3>${name}</h3><p>${effect}</p><p class="steps"></p>
         <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(iconOf(item))}<span></span></span>`).join('')}<span>${takes}</span></p>
       </div>
       <button type="button"></button>`);
     const button = card.querySelector('button');
     button.addEventListener('click', () => make(id));
-    let undo = null; // 깔아두는 것은 걷어내기, 도구와 탈것은 해체하기
-    if (RECIPES[id].lay || ['tool', 'ride'].includes(group)) {
+    let undo = null; // 깔아두는 것은 걷어내기, 탈것은 해체하기
+    if (RECIPES[id].lay || group === 'ride') {
       undo = document.createElement('button');
       Object.assign(undo, { type: 'button', className: 'undo' });
       undo.addEventListener('click', () => {
@@ -789,22 +789,20 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, r
     showPick();
     boxes.forEach(showBox);
     Object.entries(tabs).forEach(([group, button]) => button.setAttribute('aria-pressed', String(group === tab)));
-    find('packNote').textContent = TAB_WORDS[tab];
     fill(cells, game.bag, 'bag');
     cells.forEach((cell, i) => { cell.parentElement.hidden = i >= size; });
     Object.entries(cards).forEach(([id, { card, button, undo, group }]) => {
-      card.hidden = tabOf(id) !== tab;
+      card.hidden = tabOf(id) !== tab || owned(id); // 만든 도구는 재료창 아래 줄에 있으니 여기서는 뺀다.
       if (card.hidden) return;
       Object.entries(RECIPES[id].needs).forEach(([item, n]) => {
         const need = card.querySelector(`[data-need="${item}"]`);
         need.lastElementChild.textContent = `${Math.min(have(item), n)}/${n}`;
         need.setAttribute('aria-label', `${nameOf(item)} ${n} 중 ${Math.min(have(item), n)}`);
-        need.classList.toggle('short', have(item) < n && !owned(id));
+        need.classList.toggle('short', have(item) < n);
       });
       card.querySelector('.steps').textContent = progress(id);
       card.style.order = rank(id) || '';
-      const why = owned(id) ? '가지고 있어요' : locked(id) || (!enough(id) && group !== 'wonder' && '재료가 모자라요') || blocked(id); // 명소는 재료가 모자라도 터를 미리 볼 수 있다.
-      card.classList.toggle('owned', owned(id));
+      const why = locked(id) || (!enough(id) && group !== 'wonder' && '재료가 모자라요') || blocked(id); // 명소는 재료가 모자라도 터를 미리 볼 수 있다.
       button.disabled = Boolean(why);
       const peek = group === 'wonder' && !enough(id);
       button.classList.toggle('main', !why && !peek);
@@ -819,6 +817,8 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, r
       undo.textContent = no || (RECIPES[id].lay && '걷어내기') || (sure !== id && '해체하기') || `한 번 더 누르면 해체해요${back && ` (${back} 돌려받기)`}`;
       undo.setAttribute('aria-label', `${RECIPES[id].name}, ${undo.textContent}`);
     });
+    const none = tab === 'tool' && Object.values(cards).every(({ card }) => card.hidden);
+    find('packNote').textContent = none ? '도구는 다 만들었어요. 이제 이걸로 무엇이든 해봐요' : TAB_WORDS[tab];
   }
   function close() {
     if (pack.hidden) return;
@@ -827,6 +827,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, r
     closed();
   }
   function open(group) {
+    opened();
     tab = group || tab;
     sure = '';
     pack.hidden = false;
@@ -836,7 +837,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, r
     find('packTitle').focus({ preventScroll: true });
   }
   function toggle() {
-    if (pack.hidden) open(first());
+    if (pack.hidden) open();
     else close();
   }
   find('open').addEventListener('click', toggle);

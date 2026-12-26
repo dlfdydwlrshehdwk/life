@@ -89,7 +89,7 @@ const PILE_MODELS = {
   ...GIFT_PILES, // 모닥불에 모이는 특산물(rebuild.js)
 };
 
-// 돌려주는 것: { mates() 이웃들(한 집씩), matesIn(건물) 그 건물에 사는 이웃들, works() 재료가 쌓이는 일터와 우물, jobs() 이웃이 일하는 일터들, depots() 창고들, coming() 이웃이 이사 올 때까지 남은 달(없으면 null), start(지금 달), grow(지금 달, 내가 마을 곁에 있는지), update, … }
+// 돌려주는 것: { mates() 이웃들(한 집씩), matesIn(건물) 그 건물에 사는 이웃들, works() 재료가 쌓이는 일터와 우물, jobs() 이웃이 일하는 일터들, depots() 창고들, start(지금 달), grow(지금 달, 내가 마을 곁에 있는지), update, … }
 // onMove(이웃): 이웃이 이사 왔을 때, onHouse(이웃들): 모닥불 곁에서 기다리던 이웃들이 새집에 들어갔을 때, onStrike(일터, 자리, 사람 자리): 이웃이 한 번 두드릴 때
 // onStage(단계): 마을이 커졌을 때, onBack(모인 것, 태어난 새끼들): 오래 떠나 있다가 돌아왔을 때, onBorn(목장, 새끼, 바로 알릴지): 새끼가 태어났을 때
 function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, harbors, airports, bus, villages, lodes, game, onMove, onHouse, onStrike, onStage, onBack, onBorn, onLow }) {
@@ -723,8 +723,6 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     idle: () => mates().filter((mate) => !jobBy.has(mate)),
     easeOf, // 그 집 이웃이 일하기 편한지
     hamlets: () => hamlets,
-    coming: () => (game.coming ? Math.max(game.coming - game.months, 0) : null),
-    callersBy: (me) => [...callers()].sort((a, b) => gap(a, me) - gap(b, me)),
     around: (place) => callers().some((work) => commutes(place, work)),
     // 지금 보이는 이웃 가운데 말을 걸 수 있는 사람들
     folks: () => [...mates(), ...campers()].filter(({ walk }) => walk?.seen && !walk.inside).map(({ walk }) => walk.node),

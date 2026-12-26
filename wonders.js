@@ -1,6 +1,6 @@
 // 나라의 명소: 이름난 특별한 건물. 실제로 있는 자리(at)에만, 한 인생에 한 채씩만 짓는다. 그 터는 처음부터 말뚝을 박아 비워두고, 다른 건물과 길은 들어가지 못한다.
 // 세 번에 나눠 짓는다: 터 닦기(making.js의 RECIPES) → 뼈대 세우기 → 완성하기(GROWS). 피라미드와 만리장성은 더 여러 번에 나눠 짓고(stages), 한 단계마다 조금씩 좋아진다. 다 지으면 온 세상이 좋아진다(town.js의 blessed와 blessOf).
-// 명소의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. 마을마다 바라는 명소가 있다(asks.js의 BUILDS). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
+// 명소의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. 마을마다 바라는 명소가 있다(asks.js의 TALES). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
 // 마을이 없는 나라의 설계도는 빈터(asks.js의 SIGHTS)에 가보면 줍는다. 설계도가 있는지는 따로 저장하지 않는다.
 // 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다(cutAt). 그래서 build 하나만 만들면 된다.
 
@@ -1760,5 +1760,5 @@ Object.values(SIGHTS).filter(({ find }) => find).forEach((sight) => { sight.at =
 const isWonder = ({ kind, tier = 0 }) => Boolean(RECIPES[kind].land) && tier >= GROWS[kind].length;
 // 그 명소의 설계도를 줍는 빈터(asks.js의 SIGHTS). 마을이 바라는 명소면 undefined
 const lotOf = (id) => Object.keys(SIGHTS).find((sight) => SIGHTS[sight].find === id);
-// 그 명소를 바라는 마을(asks.js의 BUILDS). 빈터에서 설계도를 줍는 것이면 undefined
-const seatFor = (id) => Object.keys(BUILDS).find((seat) => BUILDS[seat].build === id);
+// 그 명소를 바라는 마을(asks.js의 TALES). 빈터에서 설계도를 줍는 것이면 undefined
+const seatFor = (id) => Object.keys(TALES).find((seat) => TALES[seat].wish.build === id);

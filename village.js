@@ -168,7 +168,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 // store: 가방과 짐칸, deal(물건, 개수, 하나 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지
 // ask(마을): 그 마을의 지금 부탁이 어디까지 됐는지(life.js의 askOf), markup(): 값을 몇 배로 쳐주는지
-function buildTalk({ game, store, ask, markup, deal, give, take, trusted, closed }) {
+function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trusted, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
@@ -202,24 +202,23 @@ function buildTalk({ game, store, ask, markup, deal, give, take, trusted, closed
   function refresh() {
     if (!now) return;
     const done = game.villages[now.id] || 0;
-    const { say, pay, ready: kept, icon, words, go, build, begun } = ask(now);
+    const { tale, say, pay, ready: kept, needs, icon, words, go, build, begun } = ask(now);
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
     find('talkMoney').textContent = `내 돈 ${game.money}냥${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
+    find('talkTale').textContent = tale;
     find('talkText').textContent = say;
-    find('talkNeed').innerHTML = `${svgOf(icon)}<span>${words}</span>`;
-    find('talkNeed').classList.toggle('short', !kept && !build);
-    find('talkPay').textContent = build ? (kept ? '약속대로 마을을 맡길게요' : '다 지으면 마을을 맡길게요') : `${pay}냥을 드릴게요`;
+    find('talkNeed').innerHTML = needs ? needsHtml(needs) : `${svgOf(icon)}<span>${words}</span>`;
+    find('talkNeed').classList.toggle('short', !kept && !build && !needs);
+    find('talkPay').textContent = pay ? `${pay}냥을 드릴게요` : '';
     find('talkGive').disabled = build ? begun : !kept;
     find('talkGive').hidden = Boolean(build) && kept;
     find('talkGive').textContent = go;
-    // 전통집 설계도 다음은 명소 설계도, 명소를 다 지으면 마을을 맡는다.
-    const wish = RECIPES[BUILDS[now.id]?.build]?.name;
     find('talkPlan').textContent = (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
       || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
-      || (!build && `${TRUST.after - done}번 더 도와주면 ${wish} 설계도를 드릴게요`)
-      || (kept ? '이제 허물든 새로 짓든 마음대로 하세요' : begun ? '' : `설계도를 받았어요. 만들기의 ${GROUPS.wonder}에 있어요`);
+      || (build && kept && '이제 허물든 새로 짓든 마음대로 하세요')
+      || (build && !begun && `설계도를 받았어요. 만들기의 ${GROUPS.wonder}에 있어요`) || '';
     find('talkTake').hidden = !build || !kept;
     const ship = shipPlanOf(game.villages);
     find('talkShip').textContent = game.boat?.kind === 'galleon' || ship.ready || build || COUNTRIES[now.home].far ? '' : ship.text;

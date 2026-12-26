@@ -11,6 +11,8 @@ const NATURE_LOOK = {
   trees: 0.075 / BODY ** 2,
   rocks: 0.0045 / BODY ** 2,
   springs: 0.00014 / BODY ** 2,
+  stones: 0.36, // 놓은 바위 가운데 남기는 몫. 위의 수를 바꾸면 번호가 밀리니 바위의 양은 이것으로 고친다. 나무는 고장마다 다르다(earth.js의 biomeAt에 있는 keep).
+  cradle: [55, 0.85, 0.7], // 태어난 자리에서 이만큼(키) 안에서는 덜 솎는다 [거리, 남기는 나무, 남기는 바위]. 처음에는 모두 손으로 모아야 한다.
   planted: 300, // 종류마다 심을 수 있는 나무 수
   chunks: 600, // 지구를 몇 조각으로 나눠 그릴지. 안 보이는 조각은 그리지 않는다.
   detail: 130 * BODY, // 이보다 멀리 있는 조각은 간단한 모형으로 그린다.
@@ -219,8 +221,11 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
   });
   FIRST_SPRINGS.forEach((spot) => put('spring', direction(...spot), NATURE_LOOK.spring, room.spring));
   const [side, other] = [new THREE.Vector3(), new THREE.Vector3()];
+  const spare = []; // 너무 빽빽하지 않게 솎아낼 것
+  const cradle = direction(...HOMES.대한민국);
   land.forEach(({ corners, lat, lon }, i) => {
-    const { tree, many = 0, color } = biomeAt(lat, lon);
+    const first = nodes.length;
+    const { tree, many = 0, color, keep = 1 } = biomeAt(lat, lon);
     const [a, b, c] = corners.map((k) => points[k]);
     const area = side.subVectors(b, a).cross(other.subVectors(c, a)).length() / 2;
     const sow = (much, salt, plant) => {
@@ -243,6 +248,13 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
         put(kind, up, size * NATURE_LOOK.tree, room.tree * size);
       });
     }
+    // 숲은 숲대로 두고 트인 데를 더 솎는다. 그래야 듬성듬성해지지 않고 숲과 풀밭이 나뉜다.
+    nodes.slice(first).forEach((node) => {
+      const [far, wood, stone] = NATURE_LOOK.cradle;
+      const born = node.up.distanceTo(cradle) * radius < far * BODY;
+      const share = node.kind === 'rock' ? (born ? stone : NATURE_LOOK.stones) : keep === 1 ? 1 : born ? wood : keep * (0.35 + groveAt(node.up));
+      if (scatter(node.id + 0.63) > share) spare.push(node);
+    });
   });
   // 철광맥은 맨 뒤에 놓는다. 그래야 앞의 나무와 바위 번호가 그대로라서 예전 저장이 이어진다.
   const veinsOf = (late) => IRON.forEach(({ at, many, late: added = false }, site) => {
@@ -285,6 +297,11 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
     buckets.remove(node);
   });
   veinsOf(true);
+  // 솎는 것도 자리와 번호는 그대로 두고 맨 나중에 뺀다. 먼저 빼면 다른 것이 그 자리에 들어서서 번호가 모두 달라진다.
+  spare.forEach((node) => {
+    node.never = true;
+    buckets.remove(node);
+  });
   return { nodes, buckets };
 }
 

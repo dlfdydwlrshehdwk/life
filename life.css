@@ -249,6 +249,35 @@ canvas:focus-visible { outline: none; }
 .tabs { display: grid; grid-template-columns: repeat(9, auto); gap: 1px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
 .tabs button { min-height: 40px; padding: 0 3px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
 .tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
+/* 내 모습: 누르는 대로 바로 갈아입는다. */
+.guise { display: flex; flex-direction: column; }
+.guise[hidden] { display: none; }
+.guise > * { flex: none; }
+.guise .tabs { grid-template-columns: repeat(4, 1fr); }
+.guise .wardrobe { flex: 0 1 auto; min-height: 0; margin-right: -8px; padding: 2px 8px 2px 0; overflow-y: auto; overscroll-behavior: contain; }
+.guise h3 { margin: 14px 0 7px; color: var(--sub); font-size: 14px; font-weight: 600; }
+.chips, .dyes { display: flex; flex-wrap: wrap; gap: 7px; }
+.chips { margin-top: 12px; }
+.guise h3 + div { margin-top: 0; }
+.wardrobe button:not(.dye) { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 5px 13px; border: 1px solid transparent; border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 15px; font-weight: 600; }
+.wardrobe small { color: var(--sun); font-size: 13px; }
+.dyes { gap: 6px; align-items: center; }
+.dye { position: relative; width: 34px; height: 34px; min-height: 0; padding: 0; border: 2px solid rgb(255 255 255 / .28); border-radius: 50%; background: var(--dye); cursor: pointer; }
+.dye[aria-pressed="true"], .dye[data-on="true"] { outline: 3px solid var(--sun); outline-offset: 1px; }
+.dye.own { overflow: hidden; background: conic-gradient(#e2453b, #f0b93a, #5f8f4a, #2f8f8a, #33508f, #e87fa8, #e2453b); }
+.dye.own input { position: absolute; inset: -8px; width: 60px; height: 60px; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.dye.own:focus-within { border-color: #fff; }
+.wardrobe button[aria-pressed="true"]:not(.dye) { background: var(--sun); color: #2b2107; }
+.wardrobe button[aria-pressed="true"] small { color: inherit; }
+@media (hover: none) { .dyes { gap: 7px; } .dye { width: 36px; height: 36px; } }
+@media (hover: hover) { .wardrobe button:hover, .dye:hover { border-color: #fff; } }
+.sewing { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sewing[hidden] { display: none; }
+.sewing .needs { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sewing .main { padding: 9px 18px; border: 0; border-radius: 10px; font-size: 16px; font-weight: 700; }
+.sewing .main:disabled { background: rgb(255 255 255 / .12); color: var(--sub); cursor: default; }
+/* 거울을 보는 동안에는 할 일 단추와 가방을 치운다. */
+#hud:has(.guise:not([hidden])) :is(.bag, .stuff) { display: none; }
 .note { margin-top: 10px; color: var(--sub); font-size: 14px; }
 .note:empty { display: none; }
 
@@ -408,6 +437,7 @@ dialog button:disabled { opacity: .45; }
   .facts dd { font-size: 18px; }
   .relics { margin-bottom: 14px; }
   .pack { top: auto; right: 8px; bottom: 8px; left: 8px; width: auto; max-height: 72%; }
+  .guise { max-height: 50%; }
 }
 
 /* 작은 화면(폰을 세우거나 눕혔을 때): 지구를 누를 자리가 넓게, 메뉴는 톱니바퀴 하나로 모은다. life.js의 narrow와 같은 조건이다. */
@@ -437,7 +467,7 @@ dialog button:disabled { opacity: .45; }
   .menu.up { max-height: calc(100% - 80px); }
   /* 눕힌 화면에서도 메뉴가 한눈에 들어오게 마지막 두 단추를 나란히 둔다. */
   .menu.up .picks { grid-template-columns: 1fr 1fr; }
-  #questGo, .loud { grid-column: 1 / 3; }
+  .loud { grid-column: 1 / 3; }
   #hush, #again { padding: 6px 8px; justify-content: center; font-size: 15px; }
   .pack { top: 12px; right: 84px; max-height: calc(100% - 24px); }
   /* 눕힌 화면은 낮아서 재료창을 단추 왼쪽에 펼친다. */

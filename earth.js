@@ -28,21 +28,21 @@ const RANGES = [
 ];
 const insideOval = (lat, lon, [a, b, tall, wide]) => ((lat - a) / tall) ** 2 + ((lon - b) / wide) ** 2 < 1;
 
-// 그 자리의 땅 색, 나무 종류, 나무가 빽빽한 정도
+// 그 자리의 땅 색, 나무 종류, 나무가 빽빽한 정도(many), 놓은 나무 가운데 남기는 몫(keep, 없으면 모두). many를 바꾸면 나무의 번호가 밀려 예전 저장이 어긋나니, 나무의 양은 keep으로 고친다.
 function biomeAt(lat, lon) {
   // 경계가 자로 그은 듯하지 않게 조금 흔든다.
   const a = lat + 1.6 * Math.sin(lon * 0.31) + 1.1 * Math.sin(lon * 0.83 + lat * 0.4);
   const b = lon + 1.8 * Math.sin(lat * 0.37) + 1.2 * Math.sin(lat * 0.9 + 2);
   const greenland = lat > 59 && lon > -73 && lon < -12 && !(lat < 67.5 && lon > -26);
   if (lat < -60 || a > 76 || greenland) return { color: SNOW };
-  if (a > 67) return { color: '#c3d1c8', tree: 'snowy', many: 0.12 };
+  if (a > 67) return { color: '#c3d1c8', tree: 'snowy', many: 0.12, keep: 0.8 };
   const desert = DESERTS.find((oval) => insideOval(a, b, oval));
   if (desert) return { color: desert[4], tree: 'palm', many: 0.03 };
   if (JUNGLES.some((oval) => insideOval(a, b, oval))) return { color: '#4f9450', tree: 'round', many: 0.95 };
-  if (a > 57 || (a > 49 && (b > 42 || b < -60))) return { color: '#6f9c66', tree: 'pine', many: 0.75 };
-  if (Math.abs(a) < 18) return { color: '#aeb862', tree: 'round', many: 0.22 };
-  if (a < -38) return { color: '#9caf6c', tree: 'pine', many: 0.2 };
-  return { color: '#8ab65f', tree: b > -100 && b < -60 ? 'round' : 'mixed', many: 0.38 };
+  if (a > 57 || (a > 49 && (b > 42 || b < -60))) return { color: '#6f9c66', tree: 'pine', many: 0.75, keep: 0.6 };
+  if (Math.abs(a) < 18) return { color: '#aeb862', tree: 'round', many: 0.22, keep: 0.7 };
+  if (a < -38) return { color: '#9caf6c', tree: 'pine', many: 0.2, keep: 0.7 };
+  return { color: '#8ab65f', tree: b > -100 && b < -60 ? 'round' : 'mixed', many: 0.38, keep: 0.42 };
 }
 
 /* ---------- 셰이더 ---------- */
@@ -57,6 +57,7 @@ const LIGHT_CHUNK = `
 // 멀리 갈수록 하늘색에 묻히는 공기와, 밤에 캐릭터 둘레를 밝히는 횃불
 const AIR_CHUNK = `
   uniform vec3 uAir, uWalker;
+  uniform float uFit; // 옷을 고르는 중이면 1. 바로 앞의 잎까지 비운다.
   uniform float uHaze, uAfloat, uFog;
   // 안개나 모래바람(uFog)이 짙으면 바로 앞까지 묻힌다.
   vec3 hazy(vec3 color, vec3 p) {
@@ -266,14 +267,14 @@ function shadeWorld(material, uniforms, kind) {
         ${ground ? 'if (dugIn(vPlace).x >= 0.0) discard; // 파낸 자리(canals.js)로는 바다가 보인다.' : ''}
         ${(ground && 'if (uAfloat > 0.0) {') || ((road || mountain) && 'if (false) {') || '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
-        float hole = mix(1.0, 2.6, uAfloat);
+        float hole = mix(1.0, 2.6, uAfloat) * (1.0 + 0.6 * uFit);
         // 카메라와 사람 사이를 가리는 것은 방충망처럼 성기게 비운다.
         vec3 sight = uWalker + normalize(uWalker) * ${bodies(0.53)} - cameraPosition;
         float reach = length(sight);
         vec3 seen = vPlace - cameraPosition;
         float along = dot(seen, sight) / reach;
         float aside = length(seen - sight / reach * along);
-        float veil = uHaze * step(along, reach - ${bodies(0.84)}) * (1.0 - smoothstep(${bodies(0.47)} * hole, ${bodies(1.1)} * hole, aside)) * ${ground ? 'uAfloat' : '1.0'};
+        float veil = uHaze * step(along, reach - mix(${bodies(0.84)}, ${bodies(0.12)}, uFit)) * (1.0 - smoothstep(${bodies(0.47)} * hole, ${bodies(1.1)} * hole, aside)) * ${ground ? 'uAfloat' : '1.0'};
         if (veil * 1.05 > fract(dot(floor(gl_FragCoord.xy), vec2(0.75, 0.5)) + 0.125)) discard;
         }
         vec3 season = seasonAt(vPlace);

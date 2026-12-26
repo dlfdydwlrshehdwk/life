@@ -4,7 +4,7 @@ const SOUND_KEY = 'life-globe-sound';
 const SOUND = {
   start: { music: 6, sound: 7, hush: false }, // 처음 크기. 막대는 0~10
   music: 1.3, // 막대를 끝까지 올렸을 때 음악과 소리의 크기
-  sound: 1,
+  sound: 0.6,
   air: 1.8, // 바람과 파도, 엔진처럼 이어지는 소리의 크기
   room: 0.32, // 음악이 울리는 정도
   ahead: 0.6, // 음악을 이만큼(초) 앞서 적어둔다. 화면이 잠깐 멈칫해도 끊기지 않는다.
@@ -21,43 +21,43 @@ const SOUND = {
 // long: 길이(초), modes: 울리는 음 [높이(Hz), 세기, 잦아드는 시간, 늦게 시작하는 시간], hiss: 거친 소리 [세기, 잦아드는 시간, 낮은 끝, 높은 끝, 늦게 시작하는 시간]
 // drop: 칠 때 음이 얼마나 높았다가 내려오는지(-면 올라간다), glide: 그 시간, loud: 크기
 const HITS = {
-  chop: { long: 0.3, modes: [[172, 0.8, 0.05], [430, 0.5, 0.03], [820, 0.3, 0.018]], hiss: [[0.5, 0.012, 800, 5000]], drop: 0.3, loud: 0.6 },
-  stone: { long: 0.35, modes: [[240, 0.5, 0.03], [1350, 0.3, 0.045], [2480, 0.36, 0.035], [3720, 0.2, 0.025]], hiss: [[0.5, 0.012, 1500, 7000], [0.25, 0.06, 500, 3000]], loud: 0.42 },
-  iron: { long: 0.6, modes: [[300, 0.4, 0.03], [980, 0.3, 0.1], [2310, 0.42, 0.14], [3980, 0.26, 0.1], [5400, 0.12, 0.07]], hiss: [[0.4, 0.012, 2000, 8000]], loud: 0.36 },
-  anvil: { long: 1, modes: [[620, 0.3, 0.2], [1730, 0.45, 0.3], [3150, 0.3, 0.22], [4720, 0.15, 0.14]], hiss: [[0.3, 0.01, 2000, 8000]], loud: 0.3 },
-  hammer: { long: 0.2, modes: [[245, 0.7, 0.035], [610, 0.5, 0.025], [1180, 0.25, 0.015]], hiss: [[0.4, 0.008, 1000, 5000]], loud: 0.45 },
-  reap: { long: 0.3, hiss: [[0.5, 0.05, 700, 2600], [0.35, 0.06, 500, 2000, 0.07]], loud: 0.4 }, // 낫으로 거둔다.
-  hide: { long: 0.25, modes: [[115, 0.8, 0.045]], hiss: [[0.5, 0.03, 200, 1500]], loud: 0.5 },
-  water: { long: 0.4, modes: [[640, 0.6, 0.06], [860, 0.35, 0.05, 0.09]], hiss: [[0.25, 0.09, 400, 2500]], drop: -0.45, glide: 0.05, loud: 0.4 },
-  splash: { long: 1.1, modes: [[150, 0.4, 0.07]], hiss: [[0.8, 0.16, 300, 4000], [0.45, 0.32, 800, 6000, 0.05]], loud: 0.42 },
-  oar: { long: 0.7, modes: [[420, 0.25, 0.05, 0.05]], hiss: [[0.5, 0.14, 300, 2200]], drop: -0.3, glide: 0.06, loud: 0.26 },
-  crack: { long: 0.9, modes: [[210, 0.5, 0.03], [330, 0.4, 0.03, 0.16], [260, 0.5, 0.03, 0.29], [390, 0.5, 0.03, 0.38]], hiss: [[0.5, 0.02, 700, 4000], [0.4, 0.02, 800, 4000, 0.16], [0.5, 0.02, 700, 4000, 0.29], [0.6, 0.03, 600, 4000, 0.38], [0.3, 0.25, 1500, 6000, 0.4]], loud: 0.4 },
-  thud: { long: 1.1, modes: [[62, 1, 0.16], [96, 0.5, 0.1]], hiss: [[0.5, 0.12, 60, 700], [0.35, 0.28, 1500, 6000, 0.02]], drop: 0.4, loud: 0.7 },
-  crumble: { long: 1, modes: [[58, 0.6, 0.18]], hiss: [[0.7, 0.07, 80, 900], [0.6, 0.06, 100, 1300, 0.09], [0.5, 0.08, 80, 800, 0.2], [0.35, 0.06, 200, 1600, 0.33], [0.25, 0.25, 80, 600, 0.02]], loud: 0.6 },
-  thunder: { long: 3.4, modes: [[41, 1, 0.5], [58, 0.6, 0.5, 0.25], [36, 0.8, 0.8, 0.7]], hiss: [[0.8, 0.05, 200, 4200], [0.8, 0.3, 50, 700, 0.04], [0.6, 0.7, 40, 320, 0.45]], loud: 0.75 },
+  chop: { long: 0.3, modes: [[172, 0.8, 0.05], [430, 0.5, 0.03], [820, 0.3, 0.018]], hiss: [[0.5, 0.012, 800, 5000]], drop: 0.3, loud: 0.56 },
+  stone: { long: 0.35, modes: [[240, 0.5, 0.03], [1350, 0.3, 0.045], [2480, 0.36, 0.035], [3720, 0.2, 0.025]], hiss: [[0.5, 0.012, 1500, 7000], [0.25, 0.06, 500, 3000]], loud: 0.39 },
+  iron: { long: 0.6, modes: [[300, 0.4, 0.03], [980, 0.3, 0.1], [2310, 0.42, 0.14], [3980, 0.26, 0.1], [5400, 0.12, 0.07]], hiss: [[0.4, 0.012, 2000, 8000]], loud: 0.21 },
+  anvil: { long: 1, modes: [[620, 0.3, 0.2], [1730, 0.45, 0.3], [3150, 0.3, 0.22], [4720, 0.15, 0.14]], hiss: [[0.3, 0.01, 2000, 8000]], loud: 0.13 },
+  hammer: { long: 0.2, modes: [[245, 0.7, 0.035], [610, 0.5, 0.025], [1180, 0.25, 0.015]], hiss: [[0.4, 0.008, 1000, 5000]], loud: 0.42 },
+  reap: { long: 0.3, hiss: [[0.5, 0.05, 700, 2600], [0.35, 0.06, 500, 2000, 0.07]], loud: 0.24 }, // 낫으로 거둔다.
+  hide: { long: 0.25, modes: [[115, 0.8, 0.045]], hiss: [[0.5, 0.03, 200, 1500]], loud: 0.53 },
+  water: { long: 0.4, modes: [[640, 0.6, 0.06], [860, 0.35, 0.05, 0.09]], hiss: [[0.25, 0.09, 400, 2500]], drop: -0.45, glide: 0.05, loud: 0.21 },
+  splash: { long: 1.1, modes: [[150, 0.4, 0.07]], hiss: [[0.8, 0.16, 300, 4000], [0.45, 0.32, 800, 6000, 0.05]], loud: 0.25 },
+  oar: { long: 0.7, modes: [[420, 0.25, 0.05, 0.05]], hiss: [[0.5, 0.14, 300, 2200]], drop: -0.3, glide: 0.06, loud: 0.12 },
+  crack: { long: 0.9, modes: [[210, 0.5, 0.03], [330, 0.4, 0.03, 0.16], [260, 0.5, 0.03, 0.29], [390, 0.5, 0.03, 0.38]], hiss: [[0.5, 0.02, 700, 4000], [0.4, 0.02, 800, 4000, 0.16], [0.5, 0.02, 700, 4000, 0.29], [0.6, 0.03, 600, 4000, 0.38], [0.3, 0.25, 1500, 6000, 0.4]], loud: 0.3 },
+  thud: { long: 1.1, modes: [[62, 1, 0.16], [96, 0.5, 0.1]], hiss: [[0.5, 0.12, 60, 700], [0.35, 0.28, 1500, 6000, 0.02]], drop: 0.4, loud: 0.66 },
+  crumble: { long: 1, modes: [[58, 0.6, 0.18]], hiss: [[0.7, 0.07, 80, 900], [0.6, 0.06, 100, 1300, 0.09], [0.5, 0.08, 80, 800, 0.2], [0.35, 0.06, 200, 1600, 0.33], [0.25, 0.25, 80, 600, 0.02]], loud: 0.56 },
+  thunder: { long: 3.4, modes: [[41, 1, 0.5], [58, 0.6, 0.5, 0.25], [36, 0.8, 0.8, 0.7]], hiss: [[0.8, 0.05, 200, 4200], [0.8, 0.3, 50, 700, 0.04], [0.6, 0.7, 40, 320, 0.45]], loud: 0.79 },
   // 잇달아 터지는 폭죽, 하늘에서 터지는 불꽃, 불꽃이 올라가는 소리, 여럿이 치는 손뼉
-  cracker: { long: 0.9, modes: [[180, 0.3, 0.02], [240, 0.3, 0.02, 0.21]], hiss: [0, 0.07, 0.12, 0.21, 0.25, 0.34, 0.45, 0.52, 0.66].map((at, i) => [0.75 - (i % 3) * 0.14, 0.014, 500, 6500, at]), loud: 0.34 },
-  burst: { long: 1.9, modes: [[64, 1, 0.2], [101, 0.5, 0.12]], hiss: [[0.7, 0.05, 80, 1400], [0.32, 0.4, 1800, 8000, 0.14]], drop: 0.3, loud: 0.42 },
-  fuse: { long: 0.95, modes: [[620, 0.3, 0.4]], hiss: [[0.12, 0.4, 2500, 7000]], drop: -1.1, glide: 0.75, loud: 0.1 },
-  claps: { long: 1.7, hiss: Array.from({ length: 16 }, (_, i) => [0.42 + 0.16 * scatter(i), 0.016, 900, 5200, i * 0.088 + 0.05 * scatter(i + 0.4)]), loud: 0.34 },
-  soil: { long: 0.3, modes: [[130, 0.4, 0.03]], hiss: [[0.6, 0.05, 250, 1800], [0.3, 0.05, 400, 2600, 0.07]], loud: 0.4 },
-  loom: { long: 0.3, modes: [[330, 0.5, 0.02], [420, 0.5, 0.02, 0.11]], hiss: [[0.3, 0.01, 900, 4000], [0.35, 0.012, 900, 4000, 0.11]], loud: 0.36 },
-  coin: { long: 0.7, modes: [[2093, 0.5, 0.09], [4186, 0.12, 0.05], [2794, 0.5, 0.15, 0.075], [5588, 0.12, 0.08, 0.075]], loud: 0.26 },
-  gain: { long: 0.45, modes: [[523, 0.5, 0.06], [784, 0.6, 0.11, 0.06], [1568, 0.12, 0.05, 0.06]], loud: 0.22 },
-  tick: { long: 0.07, modes: [[1450, 0.4, 0.008], [900, 0.4, 0.012]], hiss: [[0.2, 0.004, 2000, 7000]], loud: 0.16 },
-  page: { long: 0.35, hiss: [[0.5, 0.05, 1500, 6000], [0.5, 0.07, 1200, 5000, 0.1]], loud: 0.24 },
-  door: { long: 0.35, modes: [[120, 0.8, 0.05], [260, 0.3, 0.03]], hiss: [[0.4, 0.02, 300, 2500]], loud: 0.45 },
-  bell: { long: 1, modes: [[2350, 0.5, 0.2], [4700, 0.2, 0.12], [2350, 0.5, 0.22, 0.16], [4700, 0.2, 0.12, 0.16]], loud: 0.22 }, // 자전거 종
-  chain: { long: 0.05, modes: [[3100, 0.4, 0.005]], hiss: [[0.2, 0.004, 2000, 7000]], loud: 0.1 },
-  chuff: { long: 0.45, hiss: [[0.9, 0.07, 200, 2600], [0.25, 0.1, 800, 5000]], loud: 0.4 },
-  flap: { long: 0.8, hiss: [[0.5, 0.03, 200, 2200], [0.5, 0.03, 200, 2200, 0.13], [0.4, 0.03, 200, 2200, 0.27], [0.3, 0.03, 200, 2200, 0.42]], loud: 0.35 },
+  cracker: { long: 0.9, modes: [[180, 0.3, 0.02], [240, 0.3, 0.02, 0.21]], hiss: [0, 0.07, 0.12, 0.21, 0.25, 0.34, 0.45, 0.52, 0.66].map((at, i) => [0.75 - (i % 3) * 0.14, 0.014, 500, 6500, at]), loud: 0.32 },
+  burst: { long: 1.9, modes: [[64, 1, 0.2], [101, 0.5, 0.12]], hiss: [[0.7, 0.05, 80, 1400], [0.32, 0.4, 1800, 8000, 0.14]], drop: 0.3, loud: 0.62 },
+  fuse: { long: 0.95, modes: [[620, 0.3, 0.4]], hiss: [[0.12, 0.4, 2500, 7000]], drop: -1.1, glide: 0.75, loud: 0.13 },
+  claps: { long: 1.7, hiss: Array.from({ length: 16 }, (_, i) => [0.42 + 0.16 * scatter(i), 0.016, 900, 5200, i * 0.088 + 0.05 * scatter(i + 0.4)]), loud: 0.32 },
+  soil: { long: 0.3, modes: [[130, 0.4, 0.03]], hiss: [[0.6, 0.05, 250, 1800], [0.3, 0.05, 400, 2600, 0.07]], loud: 0.27 },
+  loom: { long: 0.3, modes: [[330, 0.5, 0.02], [420, 0.5, 0.02, 0.11]], hiss: [[0.3, 0.01, 900, 4000], [0.35, 0.012, 900, 4000, 0.11]], loud: 0.19 },
+  coin: { long: 0.7, modes: [[2093, 0.5, 0.09], [4186, 0.12, 0.05], [2794, 0.5, 0.15, 0.075], [5588, 0.12, 0.08, 0.075]], loud: 0.12 },
+  gain: { long: 0.45, modes: [[523, 0.5, 0.06], [784, 0.6, 0.11, 0.06], [1568, 0.12, 0.05, 0.06]], loud: 0.16 },
+  tick: { long: 0.07, modes: [[1450, 0.4, 0.008], [900, 0.4, 0.012]], hiss: [[0.2, 0.004, 2000, 7000]], loud: 0.17 },
+  page: { long: 0.35, hiss: [[0.5, 0.05, 1500, 6000], [0.5, 0.07, 1200, 5000, 0.1]], loud: 0.11 },
+  door: { long: 0.35, modes: [[120, 0.8, 0.05], [260, 0.3, 0.03]], hiss: [[0.4, 0.02, 300, 2500]], loud: 0.47 },
+  bell: { long: 1, modes: [[2350, 0.5, 0.2], [4700, 0.2, 0.12], [2350, 0.5, 0.22, 0.16], [4700, 0.2, 0.12, 0.16]], loud: 0.092 }, // 자전거 종
+  chain: { long: 0.05, modes: [[3100, 0.4, 0.005]], hiss: [[0.2, 0.004, 2000, 7000]], loud: 0.13 },
+  chuff: { long: 0.45, hiss: [[0.9, 0.07, 200, 2600], [0.25, 0.1, 800, 5000]], loud: 0.17 },
+  flap: { long: 0.8, hiss: [[0.5, 0.03, 200, 2200], [0.5, 0.03, 200, 2200, 0.13], [0.4, 0.03, 200, 2200, 0.27], [0.3, 0.03, 200, 2200, 0.42]], loud: 0.21 },
   // 발밑: 풀, 길과 돌, 모래, 눈, 나무 바닥, 말발굽
-  grass: { long: 0.16, hiss: [[0.5, 0.035, 300, 2200], [0.25, 0.02, 1500, 5000, 0.03]], loud: 0.13 },
-  road: { long: 0.14, modes: [[190, 0.4, 0.02]], hiss: [[0.5, 0.015, 700, 3500], [0.2, 0.02, 1500, 6000, 0.035]], loud: 0.15 },
-  sand: { long: 0.2, hiss: [[0.5, 0.05, 600, 3800]], loud: 0.13 },
-  snow: { long: 0.24, hiss: [[0.5, 0.03, 900, 4500], [0.5, 0.03, 1200, 5000, 0.04], [0.3, 0.03, 900, 4000, 0.075]], loud: 0.15 },
-  deck: { long: 0.16, modes: [[150, 0.7, 0.03], [330, 0.3, 0.02]], hiss: [[0.3, 0.012, 500, 3000]], loud: 0.24 },
-  hoof: { long: 0.16, modes: [[210, 0.7, 0.03], [520, 0.35, 0.018]], hiss: [[0.4, 0.02, 300, 2500]], loud: 0.3 },
+  grass: { long: 0.16, hiss: [[0.5, 0.035, 300, 2200], [0.25, 0.02, 1500, 5000, 0.03]], loud: 0.11 },
+  road: { long: 0.14, modes: [[190, 0.4, 0.02]], hiss: [[0.5, 0.015, 700, 3500], [0.2, 0.02, 1500, 6000, 0.035]], loud: 0.2 },
+  sand: { long: 0.2, hiss: [[0.5, 0.05, 600, 3800]], loud: 0.11 },
+  snow: { long: 0.24, hiss: [[0.5, 0.03, 900, 4500], [0.5, 0.03, 1200, 5000, 0.04], [0.3, 0.03, 900, 4000, 0.075]], loud: 0.11 },
+  deck: { long: 0.16, modes: [[150, 0.7, 0.03], [330, 0.3, 0.02]], hiss: [[0.3, 0.012, 500, 3000]], loud: 0.32 },
+  hoof: { long: 0.16, modes: [[210, 0.7, 0.03], [520, 0.35, 0.018]], hiss: [[0.4, 0.02, 300, 2500]], loud: 0.32 },
   // 악기: 장구의 북편과 채편, 큰북, 손북 둘, 타블라 둘, 나무 막대, 방울, 징
   kung: { long: 0.8, modes: [[84, 1, 0.2], [168, 0.3, 0.09]], hiss: [[0.12, 0.02, 100, 900]], drop: 0.5, loud: 0.5 },
   duk: { long: 0.25, modes: [[340, 0.35, 0.04], [780, 0.4, 0.03]], hiss: [[0.55, 0.018, 900, 6000]], loud: 0.4 },
@@ -75,27 +75,29 @@ const HITS = {
 
 // pitch: 시간마다의 높이 [[초, Hz], …], gate: 소리가 나는 동안들, vib: 떨림 [1초에 몇 번, 폭], rough: 거친 정도 [1초에 몇 번, 깊이]
 // forms: 목청이 울리는 데 [Hz, 좁은 정도, 세기], breath: 숨소리의 몫, pure: 휘파람처럼 맑은 소리, chord: 한꺼번에 우는 음들, deep: 낮은 소리라 성기게 만들어도 된다
+// slip: 나무가 걸렸다 미끄러지며 삐걱대는 소리. pitch가 1초에 몇 번 걸리는지이고, slip만큼 그 사이가 들쭉날쭉하다.
+// rough를 1초에 30번쯤으로 깊게 주면 모터가 도는 소리처럼 들린다. 숨이 있는 것은 얕게 준다.
 const CRIES = {
-  cow: { long: 1.6, deep: true, pitch: [[0, 105], [0.25, 148], [1.1, 140], [1.6, 96]], rough: [27, 0.15], forms: [[320, 4, 1], [700, 5, 0.6], [1900, 5, 0.12]], breath: 0.05, loud: 0.34 },
-  bison: { long: 1.1, deep: true, pitch: [[0, 62], [0.4, 84], [1.1, 56]], rough: [21, 0.6], forms: [[220, 3, 1], [520, 3, 0.6]], breath: 0.25, loud: 0.4 },
-  pig: { long: 0.55, pitch: [[0, 95], [0.1, 122], [0.22, 86], [0.3, 100], [0.4, 128], [0.55, 82]], gate: [[0, 0.21], [0.29, 0.54]], rough: [38, 0.7], forms: [[420, 3, 1], [1100, 4, 0.7], [2600, 4, 0.25]], breath: 0.4, loud: 0.3 },
-  horse: { long: 1.5, pitch: [[0, 680], [0.15, 1020], [0.7, 790], [1.5, 380]], vib: [11, 0.08], rough: [22, 0.35], forms: [[900, 2, 1], [1800, 3, 0.6], [3000, 3, 0.22]], breath: 0.22, loud: 0.26 },
-  deer: { long: 0.45, pitch: [[0, 520], [0.12, 730], [0.45, 430]], vib: [9, 0.03], forms: [[900, 3, 1], [2100, 4, 0.45]], breath: 0.3, loud: 0.22 },
-  antelope: { long: 0.32, pitch: [[0, 240], [0.32, 160]], rough: [40, 0.5], forms: [[600, 2, 1], [1500, 3, 0.5]], breath: 0.5, loud: 0.24 },
-  gull: { long: 1.7, pitch: [[0, 900], [0.1, 1480], [0.35, 1220], [0.5, 950], [0.6, 900], [0.68, 1420], [0.9, 1200], [1.1, 940], [1.2, 880], [1.27, 1340], [1.7, 900]], gate: [[0, 0.5], [0.6, 1.08], [1.2, 1.68]], vib: [7, 0.02], forms: [[1600, 2, 1], [3200, 3, 0.4]], breath: 0.08, loud: 0.14 },
-  crow: { long: 1.1, pitch: [[0, 520], [0.1, 600], [0.4, 480], [0.6, 520], [0.7, 590], [1.1, 470]], gate: [[0, 0.42], [0.6, 1.05]], rough: [68, 0.5], forms: [[1200, 2, 1], [1900, 2, 0.7]], breath: 0.3, loud: 0.13 },
-  rooster: { long: 1.7, pitch: [[0, 480], [0.12, 700], [0.22, 700], [0.3, 900], [0.42, 660], [0.55, 1000], [1.2, 900], [1.7, 560]], gate: [[0, 0.18], [0.22, 0.46], [0.5, 1.68]], rough: [55, 0.28], forms: [[1000, 2, 1], [2200, 3, 0.6]], breath: 0.1, loud: 0.2 },
-  kookaburra: { long: 2.3, pitch: [[0, 420], [0.8, 860], [1.5, 940], [2.3, 520]], rough: [8.5, 0.95], forms: [[900, 2, 1], [1900, 3, 0.6]], breath: 0.12, loud: 0.13 },
-  parrot: { long: 0.7, pitch: [[0, 1300], [0.12, 1900], [0.3, 1500], [0.4, 1400], [0.52, 2000], [0.7, 1400]], gate: [[0, 0.3], [0.4, 0.68]], rough: [48, 0.6], forms: [[1900, 2, 1], [3300, 3, 0.5]], breath: 0.15, loud: 0.1 },
-  cuckoo: { long: 0.75, deep: true, pure: true, pitch: [[0, 690], [0.2, 680], [0.3, 560], [0.7, 548]], gate: [[0, 0.21], [0.33, 0.66]], loud: 0.15 },
-  owl: { long: 1.6, deep: true, pure: true, pitch: [[0, 392], [0.3, 380], [0.6, 400], [1, 396], [1.6, 360]], gate: [[0, 0.28], [0.62, 1.45]], vib: [8, 0.008], loud: 0.17 },
-  warbler: { long: 1.7, pure: true, pitch: [[0, 1480], [1, 1500], [1.08, 2700], [1.17, 1900], [1.24, 3000], [1.55, 1750]], gate: [[0, 1], [1.05, 1.16], [1.22, 1.55]], swell: true, loud: 0.09 }, // 휘파람새
-  chirp: { long: 0.5, pure: true, pitch: [[0, 3400], [0.06, 4600], [0.1, 3600], [0.16, 3500], [0.22, 4700], [0.27, 3700], [0.34, 3600], [0.4, 4500], [0.46, 3400]], gate: [[0, 0.09], [0.16, 0.26], [0.34, 0.45]], loud: 0.06 },
-  tweet: { long: 0.7, pure: true, pitch: [[0, 2900], [0.14, 2500], [0.2, 3300], [0.3, 2700], [0.36, 3600], [0.62, 2600]], gate: [[0, 0.13], [0.19, 0.3], [0.36, 0.62]], vib: [22, 0.04], loud: 0.06 },
-  frog: { long: 0.9, pitch: [[0, 210], [0.4, 230], [0.9, 215]], gate: [[0, 0.36], [0.5, 0.86]], rough: [30, 0.9], forms: [[700, 3, 1], [1700, 4, 0.4]], breath: 0.05, loud: 0.09 },
-  creak: { long: 0.7, pitch: [[0, 150], [0.3, 210], [0.7, 165]], rough: [31, 0.92], forms: [[700, 4, 1], [1500, 5, 0.4]], breath: 0.1, loud: 0.09 }, // 배의 나무가 삐걱거리는 소리
-  horn: { long: 2.4, deep: true, chord: [1, 1.26], pitch: [[0, 92], [0.15, 98], [2.1, 98], [2.4, 94]], forms: [[200, 1, 1], [420, 2, 0.6], [800, 3, 0.2]], breath: 0.03, loud: 0.4 }, // 뱃고동
-  whistle: { long: 1.7, deep: true, chord: [1, 1.19, 1.5], pitch: [[0, 330], [0.12, 392], [1.4, 392], [1.7, 340]], forms: [[900, 1, 1], [1800, 2, 0.4]], breath: 0.2, loud: 0.2 }, // 기적
+  cow: { long: 1.6, deep: true, pitch: [[0, 105], [0.25, 148], [1.1, 140], [1.6, 96]], rough: [27, 0.15], forms: [[320, 4, 1], [700, 5, 0.6], [1900, 5, 0.12]], breath: 0.05, loud: 0.25 },
+  bison: { long: 1.1, deep: true, pitch: [[0, 62], [0.4, 84], [1.1, 56]], rough: [21, 0.6], forms: [[220, 3, 1], [520, 3, 0.6]], breath: 0.25, loud: 0.47 },
+  pig: { long: 0.55, pitch: [[0, 95], [0.1, 122], [0.22, 86], [0.3, 100], [0.4, 128], [0.55, 82]], gate: [[0, 0.21], [0.29, 0.54]], rough: [38, 0.7], forms: [[420, 3, 1], [1100, 4, 0.7], [2600, 4, 0.25]], breath: 0.4, loud: 0.28 },
+  horse: { long: 1.5, pitch: [[0, 680], [0.15, 1020], [0.7, 790], [1.5, 380]], vib: [11, 0.08], rough: [22, 0.35], forms: [[900, 2, 1], [1800, 3, 0.6], [3000, 3, 0.22]], breath: 0.22, loud: 0.12 },
+  deer: { long: 0.45, pitch: [[0, 520], [0.12, 730], [0.45, 430]], vib: [9, 0.03], forms: [[900, 3, 1], [2100, 4, 0.45]], breath: 0.3, loud: 0.1 },
+  antelope: { long: 0.32, pitch: [[0, 240], [0.32, 160]], rough: [40, 0.5], forms: [[600, 2, 1], [1500, 3, 0.5]], breath: 0.5, loud: 0.2 },
+  gull: { long: 1.7, pitch: [[0, 900], [0.1, 1480], [0.35, 1220], [0.5, 950], [0.6, 900], [0.68, 1420], [0.9, 1200], [1.1, 940], [1.2, 880], [1.27, 1340], [1.7, 900]], gate: [[0, 0.5], [0.6, 1.08], [1.2, 1.68]], vib: [7, 0.02], forms: [[1600, 2, 1], [3200, 3, 0.4]], breath: 0.08, loud: 0.066 },
+  crow: { long: 1.1, pitch: [[0, 520], [0.1, 600], [0.4, 480], [0.6, 520], [0.7, 590], [1.1, 470]], gate: [[0, 0.42], [0.6, 1.05]], rough: [68, 0.5], forms: [[1200, 2, 1], [1900, 2, 0.7]], breath: 0.3, loud: 0.11 },
+  rooster: { long: 1.7, pitch: [[0, 480], [0.12, 700], [0.22, 700], [0.3, 900], [0.42, 660], [0.55, 1000], [1.2, 900], [1.7, 560]], gate: [[0, 0.18], [0.22, 0.46], [0.5, 1.68]], rough: [55, 0.28], forms: [[1000, 2, 1], [2200, 3, 0.6]], breath: 0.1, loud: 0.084 },
+  kookaburra: { long: 2.3, pitch: [[0, 420], [0.8, 860], [1.5, 940], [2.3, 520]], rough: [8.5, 0.95], forms: [[900, 2, 1], [1900, 3, 0.6]], breath: 0.12, loud: 0.061 },
+  parrot: { long: 0.7, pitch: [[0, 1300], [0.12, 1900], [0.3, 1500], [0.4, 1400], [0.52, 2000], [0.7, 1400]], gate: [[0, 0.3], [0.4, 0.68]], rough: [48, 0.6], forms: [[1900, 2, 1], [3300, 3, 0.5]], breath: 0.15, loud: 0.059 },
+  cuckoo: { long: 0.75, deep: true, pure: true, pitch: [[0, 690], [0.2, 680], [0.3, 560], [0.7, 548]], gate: [[0, 0.21], [0.33, 0.66]], loud: 0.056 },
+  owl: { long: 1.6, deep: true, pure: true, pitch: [[0, 392], [0.3, 380], [0.6, 400], [1, 396], [1.6, 360]], gate: [[0, 0.28], [0.62, 1.45]], vib: [8, 0.008], loud: 0.071 },
+  warbler: { long: 1.7, pure: true, pitch: [[0, 1480], [1, 1500], [1.08, 2700], [1.17, 1900], [1.24, 3000], [1.55, 1750]], gate: [[0, 1], [1.05, 1.16], [1.22, 1.55]], swell: true, loud: 0.03 }, // 휘파람새
+  chirp: { long: 0.5, pure: true, pitch: [[0, 3400], [0.06, 4600], [0.1, 3600], [0.16, 3500], [0.22, 4700], [0.27, 3700], [0.34, 3600], [0.4, 4500], [0.46, 3400]], gate: [[0, 0.09], [0.16, 0.26], [0.34, 0.45]], loud: 0.045 },
+  tweet: { long: 0.7, pure: true, pitch: [[0, 2900], [0.14, 2500], [0.2, 3300], [0.3, 2700], [0.36, 3600], [0.62, 2600]], gate: [[0, 0.13], [0.19, 0.3], [0.36, 0.62]], vib: [22, 0.04], loud: 0.032 },
+  frog: { long: 0.95, pitch: [[0, 150], [0.07, 270], [0.17, 190], [0.3, 150], [0.37, 285], [0.5, 200], [0.62, 145], [0.69, 255], [0.95, 170]], gate: [[0, 0.17], [0.3, 0.49], [0.62, 0.8]], rough: [74, 0.4], forms: [[560, 3, 1], [1250, 4, 0.5]], breath: 0.14, loud: 0.09 },
+  creak: { long: 0.9, slip: 0.4, pitch: [[0, 16], [0.3, 62], [0.55, 44], [0.9, 13]], forms: [[390, 9, 1], [870, 10, 0.7], [1640, 9, 0.3]], loud: 0.17 }, // 배의 나무가 삐걱거리는 소리
+  horn: { long: 2.4, deep: true, chord: [1, 1.26], pitch: [[0, 92], [0.15, 98], [2.1, 98], [2.4, 94]], forms: [[200, 1, 1], [420, 2, 0.6], [800, 3, 0.2]], breath: 0.03, loud: 0.53 }, // 뱃고동
+  whistle: { long: 1.7, deep: true, chord: [1, 1.19, 1.5], pitch: [[0, 330], [0.12, 392], [1.4, 392], [1.7, 340]], forms: [[900, 1, 1], [1800, 2, 0.4]], breath: 0.2, loud: 0.19 }, // 기적
 };
 
 /* ---------- 이어지는 소리 ---------- */
@@ -104,27 +106,27 @@ const CRIES = {
 // airy: 바람처럼 둥근 소리. 높은 소리를 두 번 깎고, 커질 때 소리가 이만큼(센트) 열렸다 닫힌다. 2,000Hz 위가 남으면 바람막이를 비비는 소리처럼 귀에 거슬린다.
 // 엔진은 tone(밑음, Hz)과 waves(배수, 모양, 세기)까지 있고, 빨리 달리면 음이 올라간다.
 const BEDS = {
-  sea: { low: 70, high: 520, sway: [0.11, 0.6], loud: 0.32 },
-  foam: { airy: 500, low: 500, high: 1900, sway: [0.11, 0.95], loud: 0.21 },
-  wind: { airy: 1100, low: 70, high: 300, sway: [0.07, 0.75], loud: 0.52 },
-  gust: { airy: 1300, low: 160, high: 520, sway: [0.12, 0.95], loud: 0.23 },
-  rain: { low: 1500, high: 9000, sway: [0.23, 0.15], loud: 0.11 },
-  pour: { low: 220, high: 2400, sway: [0.31, 0.3], loud: 0.16 }, // 세차게 쏟아지는 비
-  howl: { airy: 900, low: 110, high: 520, sway: [0.21, 0.8], loud: 0.46 }, // 폭풍과 모래바람
-  leaves: { airy: 600, low: 380, high: 1250, sway: [0.13, 0.9], loud: 0.1 },
-  wake: { low: 350, high: 2600, sway: [0.6, 0.35], loud: 0.075 }, // 뱃전을 스치는 물
-  burner: { low: 90, high: 900, sway: [5, 0.25], loud: 0.2 }, // 열기구의 불
-  rotor: { low: 60, high: 1100, sway: [11, 0.95], loud: 0.2 },
-  jet: { low: 180, high: 2200, sway: [0.3, 0.2], loud: 0.11 },
-  car: { low: 60, high: 420, sway: [19, 0.3], loud: 0.075, tone: 58, waves: [[1, 'sawtooth', 0.5], [0.5, 'square', 0.35], [2.01, 'sawtooth', 0.12]] },
-  diesel: { low: 60, high: 420, sway: [13, 0.6], loud: 0.075, tone: 37, waves: [[1, 'sawtooth', 0.55], [0.5, 'square', 0.4], [1.5, 'sawtooth', 0.15]] },
-  other: { low: 60, high: 420, sway: [13, 0.5], loud: 0.085, tone: 41, waves: [[1, 'sawtooth', 0.55], [0.5, 'square', 0.4]] }, // 곁을 지나는 짐차와 버스
-  prop: { low: 100, high: 900, sway: [23, 0.4], loud: 0.085, tone: 82, waves: [[1, 'sawtooth', 0.5], [2, 'sawtooth', 0.2]] },
-  steamer: { low: 50, high: 240, sway: [3, 0.4], loud: 0.1, tone: 29, waves: [[1, 'sawtooth', 0.5], [2.01, 'triangle', 0.3]] },
+  sea: { low: 70, high: 520, sway: [0.11, 0.6], loud: 0.3 },
+  foam: { airy: 500, low: 500, high: 1900, sway: [0.11, 0.95], loud: 0.18 },
+  wind: { airy: 1100, low: 70, high: 300, sway: [0.07, 0.75], loud: 0.49 },
+  gust: { airy: 1300, low: 160, high: 520, sway: [0.12, 0.95], loud: 0.24 },
+  pour: { airy: 300, low: 160, high: 1300, sway: [0.17, 0.4], loud: 0.16 }, // 세차게 쏟아지는 비의 낮은 소리. 빗방울 소리(rain)에 겹친다.
+  howl: { airy: 900, low: 110, high: 520, sway: [0.21, 0.8], loud: 0.38 }, // 폭풍과 모래바람
+  leaves: { airy: 600, low: 380, high: 1250, sway: [0.13, 0.9], loud: 0.084 },
+  wake: { low: 350, high: 2600, sway: [0.6, 0.35], loud: 0.04 }, // 뱃전을 스치는 물
+  burner: { low: 90, high: 900, sway: [5, 0.25], loud: 0.13 }, // 열기구의 불
+  rotor: { low: 60, high: 1100, sway: [11, 0.95], loud: 0.15 },
+  jet: { low: 180, high: 2200, sway: [0.3, 0.2], loud: 0.065 },
+  car: { low: 60, high: 420, sway: [19, 0.3], loud: 0.088, tone: 58, waves: [[1, 'sawtooth', 0.5], [0.5, 'square', 0.35], [2.01, 'sawtooth', 0.12]] },
+  diesel: { low: 60, high: 420, sway: [13, 0.6], loud: 0.088, tone: 37, waves: [[1, 'sawtooth', 0.55], [0.5, 'square', 0.4], [1.5, 'sawtooth', 0.15]] },
+  other: { low: 60, high: 420, sway: [13, 0.5], loud: 0.08, tone: 41, waves: [[1, 'sawtooth', 0.55], [0.5, 'square', 0.4]] }, // 곁을 지나는 짐차와 버스
+  prop: { low: 100, high: 900, sway: [23, 0.4], loud: 0.071, tone: 82, waves: [[1, 'sawtooth', 0.5], [2, 'sawtooth', 0.2]] },
+  steamer: { low: 50, high: 240, sway: [3, 0.4], loud: 0.13, tone: 29, waves: [[1, 'sawtooth', 0.5], [2.01, 'triangle', 0.3]] },
   // 미리 만들어둔 소리를 돌린다(LOOPS).
+  rain: { loop: true, loud: 0.13 },
   crickets: { loop: true, loud: 0.16 },
-  cicada: { loop: true, loud: 0.2 },
-  fire: { loop: true, loud: 0.6 },
+  cicada: { loop: true, loud: 0.09 },
+  fire: { loop: true, loud: 0.4 },
 };
 
 /* ---------- 악기 ---------- */
@@ -238,12 +240,12 @@ function ringer(rate, tone, narrow) {
     return y;
   };
 }
-function cryWave(rate, { long, pitch, gate = [[0, long]], vib = [0, 0], rough = [0, 0], forms, breath = 0, pure, chord = [1], swell }) {
+function cryWave(rate, { long, pitch, gate = [[0, long]], vib = [0, 0], rough = [0, 0], forms, breath = 0, pure, chord = [1], swell, slip }) {
   const wave = new Float32Array(Math.ceil(rate * long));
   const noise = noisy(11);
   const throat = (forms || []).map(([tone, narrow, loud]) => [ringer(rate, tone, narrow), loud]);
   const turns = chord.map((_, i) => i * 0.37);
-  let [k, on, tone] = [0, null, 0];
+  let [k, on, tone, shiver, wait, grit, uneven] = [0, null, 0, 0, 0, 0, 1];
   for (let i = 0; i < wave.length; i += 1) {
     const t = i / rate;
     if (!(i % 24)) {
@@ -251,16 +253,29 @@ function cryWave(rate, { long, pitch, gate = [[0, long]], vib = [0, 0], rough = 
       while (k < pitch.length - 2 && t > pitch[k + 1][0]) k += 1;
       const [[t0, f0], [t1, f1]] = [pitch[k], pitch[k + 1]];
       const part = clamp01((t - t0) / (t1 - t0));
-      tone = f0 * (f1 / f0) ** (part * part * (3 - 2 * part)) * (1 + vib[1] * Math.sin(Math.PI * 2 * vib[0] * t));
+      shiver += (noise() * 0.13 - shiver) * 0.12; // 목소리가 자로 그은 듯하면 기계 같다.
+      tone = f0 * (f1 / f0) ** (part * part * (3 - 2 * part)) * (1 + vib[1] * Math.sin(Math.PI * 2 * vib[0] * t) + (pure ? 0.15 : 1) * shiver);
       on = gate.find(([a, b]) => t >= a && t < b);
     }
     let x = 0;
-    for (let n = 0; n < turns.length; n += 1) {
+    if (slip) {
+      wait -= tone / rate;
+      if (wait < 0) {
+        wait += 1 + slip * noise();
+        x = 0.55 + 0.45 * noise();
+      }
+    } else for (let n = 0; n < turns.length; n += 1) {
       turns[n] = (turns[n] + (tone * chord[n]) / rate) % 1;
       x += pure ? Math.sin(turns[n] * Math.PI * 2) + 0.12 * Math.sin(turns[n] * Math.PI * 4) : turns[n] * 2 - 1;
     }
     const open = on ? Math.max(Math.min((t - on[0]) / 0.03, (on[1] - t) / 0.07, 1), 0) * (swell ? 0.35 + 0.65 * clamp01((t - on[0]) / 0.7 + (on[0] ? 1 : 0)) : 1) : 0;
-    x = ((x / chord.length) * (1 - breath) + noise() * breath) * open * (rough[1] ? 1 - rough[1] * (0.5 + 0.5 * Math.sin(Math.PI * 2 * rough[0] * t)) : 1);
+    x = ((x / chord.length) * (1 - breath) + noise() * breath) * open * (rough[1] ? 1 - rough[1] * (0.5 + 0.5 * Math.sin(Math.PI * 2 * grit)) : 1);
+    // 거칠게 떠는 빠르기도 한 번마다 조금씩 다르다. 자로 잰 듯하면 모터 소리가 된다.
+    grit += (rough[0] * uneven) / rate;
+    if (grit > 1) {
+      grit -= 1;
+      uneven = 1 + 0.35 * noise();
+    }
     if (throat.length) for (let n = 0; n < throat.length; n += 1) wave[i] += throat[n][0](x) * throat[n][1];
     else wave[i] = x;
   }
@@ -317,38 +332,77 @@ function barWave(rate, note, { bars }) {
   return { wave: levelWave(wave, rate), tone };
 }
 // 돌려 쓰는 소리들. 시작과 끝이 이어지게 만든다. 돌려주는 것: [왼쪽, 오른쪽]
+// 오른쪽은 같은 소리를 반 바퀴 밀어서 쓴다. 한 번만 만들어도 양쪽이 다르게 들린다.
+function halved(wave) {
+  const [other, half] = [new Float32Array(wave.length), wave.length / 2];
+  other.set(wave.subarray(half));
+  other.set(wave.subarray(0, half), half);
+  return [wave, other];
+}
 const LOOPS = {
-  // 귀뚜라미 셋이 저마다의 빠르기로 운다.
+  // 비: 멀리서 뭉개지는 빗소리에 가까이 떨어지는 빗방울. 거친 소리만 내면 텔레비전 잡음처럼 들린다.
+  rain(rate) {
+    const [wave, noise] = [new Float32Array(rate * 5), noisy(41)];
+    const [high, low, seam] = [slowBy(2300, rate), slowBy(420, rate), rate / 4];
+    let [a, b, under] = [0, 0, 0];
+    for (let i = 0; i < wave.length + seam; i += 1) {
+      a += (noise() - a) * high;
+      b += (a - b) * high;
+      under += (b - under) * low;
+      const x = (b - under) * 0.5;
+      // 이어지는 데가 튀지 않게 끝에 남은 것을 처음과 섞는다.
+      if (i < wave.length) wave[i] = i < seam ? x * Math.sqrt(i / seam) : x;
+      else wave[i - wave.length] += x * Math.sqrt(1 - (i - wave.length) / seam);
+    }
+    for (let k = 0; k < 420; k += 1) {
+      const from = Math.floor(Math.abs(noise()) * wave.length);
+      const [tone, fade, loud] = [650 + 1500 * noise() ** 2, 0.003 + 0.005 * Math.abs(noise()), 0.05 + 0.3 * Math.abs(noise()) ** 3];
+      const [step, less, size] = [(Math.PI * 2 * tone) / rate, Math.exp(-1 / rate / fade), Math.round(fade * 5 * rate)];
+      const turn = 2 * Math.cos(step);
+      let [now, next, power] = [0, Math.sin(step), loud];
+      for (let i = 0; i < size; i += 1) {
+        wave[(from + i) % wave.length] += now * power;
+        [now, next] = [next, turn * next - now];
+        power *= less;
+      }
+    }
+    return halved(wave);
+  },
+  // 귀뚜라미 여럿이 저마다의 빠르기로 운다. 울 때마다 세기와 사이가 조금씩 다르다. 똑같이 되풀이하면 전자시계 소리처럼 들린다.
   crickets(rate) {
     const make = (list) => {
-      const wave = new Float32Array(rate * 5);
+      const wave = new Float32Array(rate * 10);
+      const noise = noisy(29);
       list.forEach(([tone, every, pulses, loud, late]) => {
-        for (let at = late; at < 5; at += every) {
+        for (let at = late; at < 10; at += every * (1 + 0.22 * noise())) {
+          const hard = loud * (0.6 + 0.4 * noise()) * (0.55 + 0.45 * Math.sin(at * 0.63 + tone));
           for (let k = 0; k < pulses; k += 1) {
-            const from = Math.round((at + k * 0.034) * rate);
-            const size = Math.round(0.022 * rate);
-            for (let i = 0; i < size; i += 1) wave[(from + i) % wave.length] += Math.sin((Math.PI * 2 * tone * i) / rate) * Math.sin((Math.PI * i) / size) * loud;
+            const from = Math.round((at + k * 0.031) * rate);
+            const size = Math.round(0.029 * rate);
+            const slide = tone * (1 + 0.012 * noise());
+            // 한 번 비빌 때마다 음이 조금 내려간다. 날개의 거친 소리도 섞인다.
+            for (let i = 0; i < size; i += 1) wave[(from + i) % wave.length] += (Math.sin((Math.PI * 2 * slide * (i - (0.02 * i * i) / size)) / rate) * 0.8 + noise() * 0.12) * Math.sin((Math.PI * i) / size) ** 2 * hard * ((k + 1.5) / (pulses + 1));
           }
         }
       });
       return wave;
     };
-    return [make([[4300, 0.625, 3, 0.8, 0], [3750, 0.5, 2, 0.25, 0.2], [4900, 1.25, 8, 0.3, 0.5]]), make([[4300, 0.625, 3, 0.3, 0], [3750, 0.5, 2, 0.8, 0.2], [4900, 1.25, 8, 0.4, 0.5]])];
+    return [make([[3900, 0.83, 4, 0.7, 0], [3450, 1.1, 3, 0.25, 0.2], [4300, 1.9, 9, 0.22, 0.5], [3650, 1.4, 5, 0.3, 0.8]]), make([[3900, 0.83, 4, 0.25, 0.1], [3450, 1.1, 3, 0.7, 0.3], [4300, 1.9, 9, 0.3, 1.1], [3700, 1.6, 6, 0.35, 0.6]])];
   },
   // 매미: 맴맴맴 하다가 길게 맺는다.
   cicada(rate) {
     const wave = new Float32Array(rate * 9);
     const noise = noisy(23);
-    const [a, b] = [ringer(rate, 4100, 7), ringer(rate, 5300, 7)];
-    const round = Math.round(rate / 150);
-    const buzz = Float32Array.from({ length: round }, (_, i) => 0.55 + 0.45 * Math.sin((Math.PI * 2 * i) / round));
-    let pulse = 0;
+    const [a, b] = [ringer(rate, 3500, 2.6), ringer(rate, 4700, 3)];
+    let [pulse, turn] = [0, 0];
     for (let i = 0; i < rate * 8; i += 1) {
       if (!(i % 16)) {
         const t = i / rate;
         pulse = t < 5.6 ? Math.max(Math.sin((t % 0.4) / 0.4 * Math.PI), 0) ** 0.7 * Math.min(t / 1.5, 1) : Math.max(1 - (t - 5.6) / 2.3, 0) * Math.min((t - 5.6) * 8, 1);
       }
-      const x = noise() * buzz[i % round] * pulse;
+      // 배의 울림판이 떠는 것. 떠는 빠르기가 들쭉날쭉해야 전깃줄 소리 같지 않다.
+      if (!(i % 60)) turn = 0.72 + 0.28 * noise();
+      const x = noise() * turn * pulse;
       wave[i] = a(x) + b(x) * 0.6;
     }
     return [levelWave(wave, rate)];
@@ -377,11 +431,7 @@ const LOOPS = {
         power *= less;
       }
     }
-    // 오른쪽은 같은 소리를 반 바퀴 밀어서 쓴다. 한 번만 만들어도 양쪽이 다르게 들린다.
-    const other = new Float32Array(wave.length);
-    other.set(wave.subarray(wave.length / 2));
-    other.set(wave.subarray(0, wave.length / 2), wave.length / 2);
-    return [wave, other];
+    return halved(wave);
   },
 };
 
@@ -896,7 +946,7 @@ function buildSound({ place }) {
     if (ride === 'boat' && !now.row) {
       pace.creak -= seconds;
       if (pace.creak < 0) {
-        pace.creak = 4 + Math.random() * 7;
+        pace.creak = 9 + Math.random() * 14;
         play('creak', { loud: near, side: Math.random() - 0.5 });
       }
     }

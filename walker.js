@@ -140,49 +140,47 @@ const TOOL_REST = {
 Object.assign(TOOL_REST, { backpack: TOOL_REST.sack, ironpack: TOOL_REST.sack, jige: TOOL_REST.sack, ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick, goldaxe: TOOL_REST.axe, gempick: TOOL_REST.pick });
 
 function buildWalker(mergeGeometries, paint) {
-  const [skin, hair, hide, dark, rope] = ['#e9b98f', '#4a3226', '#b9824a', '#8a5c34', '#e6d3a4'];
-  // 관절을 원점으로 삼은 조각
-  const limb = (parent, [x, y, z], make) => {
+  // 조각을 모아 한 덩어리로 만든다.
+  const shapeBy = (make) => {
     const kit = landmarkKit(THREE);
     make(kit);
+    return mergeGeometries(kit.parts);
+  };
+  // 관절을 원점으로 삼은 조각
+  const limb = (parent, [x, y, z], make) => {
     const joint = new THREE.Group();
     joint.position.set(x, y, z);
-    const mesh = new THREE.Mesh(mergeGeometries(kit.parts), paint);
+    const mesh = new THREE.Mesh(shapeBy(make), paint);
     Object.assign(mesh, { castShadow: true, receiveShadow: true });
     joint.add(mesh);
     parent.add(joint);
     return joint;
   };
   const object = new THREE.Group();
-  const body = limb(object, [0, 0.32, 0], (kit) => {
-    // 가죽을 두르고 끈으로 묶은 옷
-    kit.tube(0.115, 0.17, 0.34, 0, -0.03, 0, hide, 9);
-    kit.tube(0.146, 0.152, 0.035, 0, 0.08, 0, rope, 9);
-    for (let i = 0; i < 9; i += 1) kit.box(0.06, 0.07, 0.03, Math.sin(i * 0.698) * 0.155, -0.085, Math.cos(i * 0.698) * 0.155, i % 2 ? dark : hide, i * 0.698);
-    kit.beam([-0.1, 0.3, 0.06], [0.08, 0.1, 0.13], 0.035, dark);
-    // 등에 멘 자루
-    kit.ball(0.105, 0, 0.17, -0.17, '#a58a5c', 8);
-    kit.tube(0.03, 0.05, 0.05, 0, 0.26, -0.17, rope, 7);
-  });
-  const head = limb(body, [0, 0.33, 0], (kit) => {
-    kit.ball(0.165, 0, 0.15, 0, skin, 12);
-    kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), hair, 0, 0.165, -0.012);
-    kit.ball(0.07, 0, 0.33, -0.06, hair, 7);
-    [-1, 1].forEach((side) => {
-      kit.ball(0.02, side * 0.06, 0.15, 0.152, '#2b211c', 6);
-      kit.ball(0.03, side * 0.165, 0.14, 0, skin, 6);
-    });
-    kit.ball(0.02, 0, 0.115, 0.165, '#dca67c', 6);
-  });
-  const legs = [-1, 1].map((side) => limb(object, [side * 0.07, 0.3, 0], (kit) => {
-    kit.box(0.075, 0.24, 0.08, 0, -0.26, 0, skin);
-    kit.box(0.09, 0.07, 0.14, 0, -0.3, 0.02, dark);
-  }));
-  const arms = [-1, 1].map((side) => limb(body, [side * 0.135, 0.27, 0], (kit) => {
-    kit.box(0.07, 0.11, 0.08, side * 0.01, -0.1, 0, hide);
-    kit.box(0.055, 0.17, 0.06, side * 0.01, -0.25, 0, skin);
-    kit.ball(0.038, side * 0.01, -0.26, 0, skin, 6);
-  }));
+  // 머리와 옷은 고르는 대로 바뀐다(guise.js). 관절은 그대로 두고 조각만 갈아 끼운다.
+  let [guise, warm, flared] = [BARE, false, false]; // 고른 모습, 털옷을 껴입었는지, 치마나 긴 옷자락이 있는지
+  const plain = figureOf({ ...BARE, low: 'skirt' }, false);
+  const body = limb(object, [0, 0.32, 0], (kit) => FIGURE.body(kit, plain));
+  const head = limb(body, [0, 0.33, 0], (kit) => FIGURE.head(kit, plain));
+  const legs = [-1, 1].map((side) => limb(object, [side * 0.07, 0.3, 0], (kit) => FIGURE.leg(kit, plain)));
+  const arms = [-1, 1].map((side) => limb(body, [side * 0.135, 0.27, 0], (kit) => FIGURE.arm(kit, plain, side)));
+  const flap = limb(object, [0, 0.32, 0], (kit) => FIGURE.flap(kit, plain)); // 치마나 옷자락
+  function dress(next, cold = warm) {
+    [guise, warm] = [next, cold];
+    const figure = figureOf(guise, warm);
+    const swap = ({ children: [mesh] }, make) => {
+      mesh.geometry.dispose();
+      mesh.geometry = shapeBy(make);
+    };
+    swap(body, (kit) => FIGURE.body(kit, figure));
+    swap(head, (kit) => FIGURE.head(kit, figure));
+    legs.forEach((leg) => swap(leg, (kit) => FIGURE.leg(kit, figure)));
+    arms.forEach((arm, i) => swap(arm, (kit) => FIGURE.arm(kit, figure, i ? 1 : -1)));
+    flared = Boolean(figure.flap);
+    flap.visible = flared;
+    if (flared) swap(flap, (kit) => FIGURE.flap(kit, figure));
+  }
+  dress(BARE);
   // 털옷. 추운 데서만 입는다: 몸통, 모자, 소매, 장화
   const [pelt, wool] = ['#a8683a', '#f4ecd8'];
   const fur = [
@@ -239,9 +237,13 @@ function buildWalker(mergeGeometries, paint) {
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },
-    // 털옷을 입거나 벗는다.
+    // 고른 머리와 옷을 입힌다. next: guise.js의 BARE와 같은 모양
+    dress: (next) => dress(next),
+    // 털옷을 입거나 벗는다. 껴입은 동안에는 모자와 넓은 옷자락을 뺀다.
     wear(on) {
+      if (on === warm) return;
       fur.forEach((part) => { part.visible = on; });
+      dress(guise, on);
     },
     // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'dance' 손을 들고 춤추기, 'join' 손잡고 춤추기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
     animate({ moved, pose, beat, clock, seconds, holding, seated, pedal = 0, steer = 0 }) {
@@ -259,8 +261,9 @@ function buildWalker(mergeGeometries, paint) {
       oar.visible = row;
       now.work += ((pose ? 1 : 0) - now.work) * follow(14, seconds);
       const swing = Math.sin(stride) * now.walk;
-      legs[0].rotation.x = swing * 0.85;
-      legs[1].rotation.x = -swing * 0.85;
+      const step = flared ? 0.62 : 0.85; // 옷자락이 길면 다리가 삐져나오지 않게 조금 작게 걷는다.
+      legs[0].rotation.x = swing * step;
+      legs[1].rotation.x = -swing * step;
       // 천천히 들었다가 빠르게 내리친다. 0.6에서 닿는다.
       const lift = pose && !row && !show && !climb ? ease(0, 0.42, beat) - ease(0.42, 0.6, beat) * 1.15 + ease(0.66, 1, beat) * 0.15 : 0;
       const high = { chop: -2.1, dig: -2.7, scoop: -0.5, stab: -1.2, tame: -0.5, lasso: -1.9, craft: -1.3 }[pose] ?? 0;
@@ -346,6 +349,10 @@ function buildWalker(mergeGeometries, paint) {
           arms.forEach((arm, i) => arm.rotation.set(reach + (i ? 1 : -1) * steer * turned, 0, i ? -near : near));
         }
       }
+      // 옷자락은 몸을 조금만 따라 기울고, 걸을 때 살랑인다. 타고 앉으면 다리에 걸리니 감춘다.
+      flap.visible = flared && !seated && pose !== 'pilot';
+      flap.position.y = body.position.y;
+      flap.rotation.set(body.rotation.x * 0.2 - (climb ? 0.3 : 0), body.rotation.y * 0.4, body.rotation.z * 0.6 + swing * 0.05);
       head.rotation.x = -body.rotation.x * 0.6 + breath * 0.5;
       head.rotation.y = -body.rotation.y * 0.6;
     },

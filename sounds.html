@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>인생지구본 소리 목록</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="life.css">
+  <link rel="stylesheet" href="sounds.css">
+  <script src="tools.js" defer></script>
+  <script src="tunes.js" defer></script>
+  <script src="sound.js" defer></script>
+  <script src="sounds.js" defer></script>
+</head>
+<body>
+  <header class="desk">
+    <h1>소리 목록</h1>
+    <p>방금 들은 소리: <strong id="heard" aria-live="polite">없음</strong></p>
+    <label>크기 <input type="range" id="loud" min="0" max="10" value="7"></label>
+    <button type="button" id="stop">모두 멈추기</button>
+  </header>
+  <main id="groups"></main>
+</body>
+</html>

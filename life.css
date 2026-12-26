@@ -199,6 +199,9 @@ canvas:focus-visible { outline: none; }
 .recipes .have { display: none; margin-left: 4px; color: var(--sun); font-size: 14px; font-weight: 500; }
 .recipes .owned .have { display: inline; }
 .recipes .owned .needs, .recipes .owned > button:not(.undo) { display: none; }
+/* 재료가 모자란 명소: 짓지는 못해도 터는 볼 수 있다 */
+.recipes button.peek { background: none; border: 1px solid var(--line); color: var(--ink); }
+.recipes button.peek:hover { border-color: #fff; }
 
 .act { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border: 0; border-radius: 10px; background: #fff; color: #191c22; font-size: 16px; font-weight: 700; }
 @media (hover: hover) { .act:hover { background: var(--sun); } }
@@ -214,6 +217,7 @@ canvas:focus-visible { outline: none; }
 .act.side kbd { border-color: currentColor; color: inherit; opacity: .7; }
 .act:disabled { background: rgb(255 255 255 / .35); color: rgb(20 24 32 / .75); cursor: default; }
 .why { padding: 6px 14px; border-radius: 8px; background: #7c2f26; font-size: 15px; font-weight: 600; }
+.why.soft { border: 1px solid var(--line); background: var(--panel); }
 .act kbd { padding: 1px 7px; border: 1px solid #b9bdc5; border-radius: 5px; font: 500 12px/1.5 inherit; color: #555b66; }
 @media (hover: none) { .act kbd, .open kbd { display: none; } }
 

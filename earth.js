@@ -335,6 +335,27 @@ function readLand(direction, spotOf) {
   return { points, land };
 }
 
+// 명소가 설 터에 걸리는 땅의 꼭짓점들. 큰 건물이 기울거나 파묻히지 않게 여기는 평평하게 둔다.
+function levelAt(points, land) {
+  const plots = wondersNow.flatMap((id) => plotsOf(id).map(({ up }) => ({ up, far: (HOME_SIZE[id].size * BODY) / RADIUS })));
+  const found = new Set();
+  const [side, out, spot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  land.forEach(({ corners }) => {
+    const three = corners.map((k) => points[k]);
+    plots.forEach(({ up, far }) => {
+      if (three[0].distanceTo(up) > 0.08 + far) return;
+      // 터의 가운데에서 삼각형까지의 거리. 가운데가 세 변의 안쪽에 있으면 0
+      const beyond = three.map((p, i) => side.crossVectors(p, three[(i + 1) % 3]).normalize().dot(up) * Math.sign(side.dot(three[(i + 2) % 3])));
+      const near = Math.min(...three.map((p, i) => {
+        const next = three[(i + 1) % 3];
+        out.subVectors(next, p);
+        return spot.copy(p).addScaledVector(out, Math.min(Math.max(-side.subVectors(p, up).dot(out) / out.lengthSq(), 0), 1)).distanceTo(up);
+      }));
+      if (beyond.every((n) => n >= 0) || near < far) corners.forEach((k) => found.add(k));
+    });
+  });
+  return found;
+}
 function buildLand(THREE, { points, land }, radius) {
   const { land: high, sea } = EARTH_LOOK;
   const positions = [];
@@ -352,7 +373,8 @@ function buildLand(THREE, { points, land }, radius) {
   }));
   const coast = [...edges.values()].filter(Boolean);
   const onCoast = new Set(coast.flat());
-  const tops = points.map((p, i) => p.clone().multiplyScalar(radius + high + (onCoast.has(i) ? 0 : (scatter(i) - 0.3) * EARTH_LOOK.bumpy)));
+  const level = levelAt(points, land);
+  const tops = points.map((p, i) => p.clone().multiplyScalar(radius + high + (onCoast.has(i) || level.has(i) ? 0 : (scatter(i) - 0.3) * EARTH_LOOK.bumpy)));
   land.forEach(({ corners, lat, lon }, i) => {
     tint.set(biomeAt(lat, lon).color).offsetHSL(0, 0, (scatter(i + 0.5) - 0.5) * 0.05);
     put(corners.map((k) => tops[k]), tint);

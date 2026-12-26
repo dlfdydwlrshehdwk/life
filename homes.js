@@ -831,11 +831,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
   const [fresh, mossy, bright] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c'), new THREE.Color(1.4, 1.34, 1.12)];
   let glowing = null; // 눌러서 고른 건물. 조금 밝게 그린다.
-  const poseAt = (out, { up, way, relic }, wide, high) => {
+  const poseAt = (out, { kind, up, way, relic }, wide, high) => {
     fore.copy(way).addScaledVector(up, -way.dot(up)).normalize();
     out.makeBasis(side.crossVectors(up, fore), up, fore).scale(big.set(wide, high, wide));
-    if (relic) out.multiply(lean);
-    return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) - (relic ? high * 0.16 : 0)));
+    const sunk = relic && !HOME_SIZE[kind].hall && !HOME_SIZE[kind].moves; // 명소의 유적은 커서 기울이지 않고 이끼만 낀다.
+    if (sunk) out.multiply(lean);
+    return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) - (sunk ? high * 0.16 : 0)));
   };
   // 멀리서 크게 그린 건물은 산에 파묻히지 않게 산 반대쪽으로 비켜 세운다. out에는 비켜선 거리가 담긴다.
   const shift = new THREE.Vector3();
@@ -886,15 +887,32 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     return spans[look];
   }
 
+  // 멀리서 몇 배로 그리는지. 나라의 명소는 벌써 크게(big) 지어서 그만큼 덜 키운다.
+  const growBy = ({ kind }, grow) => Math.max(grow / (HOME_SIZE[kind].big || 1), 1);
+
   // 모든 건물의 모형과 자리를 정한다. 달라진 것이 있을 때만 부른다. 그리는 것은 showSeen이 한다.
+  // key: places의 열쇠(건물. 명소에서 새로 솟는 부분은 건물의 bud), wide와 high: 옆과 위로 몇 배인지, own: 멀리서 크게 그리는 배수
+  function setPlace(key, item, look, wide, high, own) {
+    const { size, still } = HOME_SIZE[item.kind];
+    if (!places.has(key)) places.set(key, { look, pose: new THREE.Matrix4(), foot: new THREE.Vector3(), seen: false });
+    const place = places.get(key);
+    stale.add(place.look).add(look);
+    poseAt(place.pose, item, wide * (0.88 + 0.12 * item.built), wide * high);
+    place.foot.setFromMatrixPosition(place.pose);
+    if (own > 1 && !still) place.pose.setPosition(place.foot.add(shiftOf(item, size * own * 0.9)));
+    const span = spanOf(look);
+    Object.assign(place, { look, reach: span.reach * wide * 1.05, cast: span.high * wide * SHADE });
+    place.wide = (place.reach + place.cast) / RADIUS;
+  }
   function arrange(grow, seconds) {
     dirty = false;
     lastGrow = grow;
     const seen = [];
     const before = new Set(places.keys());
     list.forEach((item) => {
-      const { size, still } = HOME_SIZE[item.kind];
-      const covered = still ? grow > SMALL : grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size + HOME_SIZE[other.kind].size) * BODY * grow * 0.8));
+      const { size, still, moves, buds } = HOME_SIZE[item.kind];
+      const own = growBy(item, grow);
+      const covered = still ? grow > SMALL : grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size * own + HOME_SIZE[other.kind].size * growBy(other, grow)) * BODY * 0.8));
       const goal = covered ? 0 : 1;
       item.shown += (goal - item.shown) * follow(9, seconds);
       if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
@@ -905,22 +923,19 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
         item.rising = item.sunk > 0;
         dirty = true;
       }
-      const more = item.rise ? 1 : 0;
+      const more = item.rise && !moves && !buds ? 1 : 0; // 만리장성은 성벽이 이어지는 동안 관문이 그대로다.
       const look = lookOf(item, more);
       if (item.shown === 0 || item.built === 0 || item.hollow) return;
       before.delete(item);
-      if (!places.has(item)) places.set(item, { look, pose: new THREE.Matrix4(), foot: new THREE.Vector3(), seen: false });
-      const place = places.get(item);
-      stale.add(place.look).add(look);
-      const wide = BODY * (still ? 1 : grow) * item.shown;
+      const wide = BODY * (still ? 1 : own) * item.shown;
       // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
       const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built * (1 - ease(0, 1, item.sunk || 0)), 0.02);
-      poseAt(place.pose, item, wide * (0.88 + 0.12 * item.built), wide * high);
-      place.foot.setFromMatrixPosition(place.pose);
-      if (grow > 1 && !still) place.pose.setPosition(place.foot.add(shiftOf(item, size * grow * 0.9)));
-      const span = spanOf(look);
-      Object.assign(place, { look, reach: span.reach * wide * 1.05, cast: span.high * wide * SHADE });
-      place.wide = (place.reach + place.cast) / RADIUS;
+      setPlace(item, item, look, wide, high, own);
+      if (!item.rise || !buds) return;
+      // 피라미드는 서 있는 것은 그대로 두고 새 것만 땅에서 솟는다.
+      item.bud ||= { of: item };
+      before.delete(item.bud);
+      setPlace(item.bud, item, `${item.kind} new ${(item.tier || 0) + 1}`, wide, Math.max(item.rise, 0.02), own);
     });
     before.forEach((item) => {
       stale.add(places.get(item).look);
@@ -944,7 +959,8 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     });
     if (!stale.size) return;
     const counts = {};
-    places.forEach(({ look, pose, seen }, item) => {
+    places.forEach(({ look, pose, seen }, key) => {
+      const item = key.of || key;
       if (!seen || !stale.has(look)) return;
       const i = counts[look] || 0;
       counts[look] = i + 1;
@@ -1047,6 +1063,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     grown(item, tier) {
       Object.assign(item, { tier, rise: 0 });
       news += 1;
+      if (HOME_SIZE[item.kind].moves) {
+        // 만리장성은 이은 데의 끝으로 관문이 옮겨간다.
+        [item.node, ...item.poles].forEach(nature.unblock);
+        Object.assign(item, plotAt(item.kind, tier), { seen: -1 });
+        anchor(item);
+      }
       Object.assign(item.node, { size: blockOf(item), wide: blockOf(item) * 2, slim: slimOf(item) });
       sortByRank(item);
     },

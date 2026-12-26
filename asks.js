@@ -20,16 +20,16 @@ const SIGHTS = {
   gir: { name: '기르 숲', at: [21.6, 70.9], far: 9 },
   limousin: { name: '리무쟁', at: [45.7, 1.4], far: 9 },
   baku: { name: '바쿠', at: [40.4, 49.5], far: 7, prop: 'burning' },
-  angkor: { name: '앙코르', at: [12.95, 103.1], far: 6, prop: 'lot', find: 'angkorwat' },
-  sydney: { name: '시드니', at: [-33.8, 150.9], far: 6, prop: 'lot', find: 'opera' },
-  moscow: { name: '모스크바', at: [55.75, 37.6], far: 6, prop: 'lot', find: 'basil' },
-  dubai: { name: '두바이', at: [24.9, 55], far: 6, prop: 'lot', find: 'burj' },
-  rome: { name: '로마', at: [41.9, 12.7], far: 6, prop: 'lot', find: 'colosseum' },
-  london: { name: '런던', at: [51.5, -0.2], far: 6, prop: 'lot', find: 'bigben' },
-  newyork: { name: '뉴욕', at: [41.1, -74.3], far: 6, prop: 'lot', find: 'empire' },
-  seattle: { name: '시애틀', at: [47.4, -122.3], far: 6, prop: 'lot', find: 'needle' },
-  onega: { name: '오네가 호수', at: [62, 35.4], far: 6, prop: 'lot', find: 'kizhi' },
-  melbourne: { name: '멜버른', at: [-37.4, 144.8], far: 6, prop: 'lot', find: 'flinders' },
+  angkor: { name: '앙코르', find: 'angkorwat' },
+  sydney: { name: '시드니', find: 'opera' },
+  moscow: { name: '모스크바', find: 'basil' },
+  dubai: { name: '두바이', find: 'burj' },
+  rome: { name: '로마', find: 'colosseum' },
+  london: { name: '런던', find: 'bigben' },
+  newyork: { name: '뉴욕', find: 'empire' },
+  seattle: { name: '시애틀', find: 'needle' },
+  onega: { name: '오네가 호수', find: 'kizhi' },
+  melbourne: { name: '멜버른', find: 'flinders' },
 };
 const sightName = (id) => SIGHTS[id]?.name || PEAKS[id].name;
 
@@ -159,17 +159,17 @@ const ASKS = {
 Object.keys(VILLAGES).filter((id) => VILLAGES[id].gone).forEach((id) => { ASKS[id] = ASKS[seatIn(VILLAGES[id].home)]; });
 
 // 마을마다 하나씩 있는 큰 부탁: 설계도를 줄 테니 나라의 명소를 세워달라고 한다. 다 지으면 마을을 통째로 맡긴다.
-// build: 세울 것(wonders.js의 WONDERS), text: 부탁하는 말, wait: 짓는 동안 하는 말, thanks: 다 지었을 때 하는 말
+// build: 세울 것(wonders.js의 WONDERS), upto: 거기까지만 지어도 되는 단계(없으면 다 지어야 한다), text: 부탁하는 말, wait: 짓는 동안 하는 말, thanks: 다 지었을 때 하는 말
 const BUILDS = {
   han: { build: 'gyeongbok', text: '임금님이 떠난 마당에 풀만 무성해요. 박석을 다시 깔고 근정전을 세워줄래요? 설계도는 제가 땅에 묻어 지켜왔어요.', wait: '망치 소리에 해치가 하품을 멈췄어요.', thanks: '해치가 돌아왔어요! 이런 솜씨라면 마을도 맡길 수 있겠어요.' },
   kyushu: { build: 'himeji', text: '목수였던 할아버지는 하얀 새를 닮은 성을 평생 그리기만 하셨어요. 이 그림대로 세워줄래요?', wait: '할아버지가 매일 도시락을 싸서 구경 가세요.', thanks: '할아버지가 한참을 우셨어요. 이제 이 마을도 당신이 그려주세요.' },
   hwangha: { build: 'heaven', text: '해마다 풍년을 비는데 하늘이 못 들은 척해요. 하늘처럼 둥근 지붕에서 빌면 들리지 않을까요?', wait: '하늘이 벌써 귀를 기울이는 것 같아요.', thanks: '올해는 하늘이 고개를 끄덕였어요! 마을도 당신께 맡기라고 하시네요.' },
   janggang: { build: 'huanghe', text: '노란 학을 타고 떠난 손님이 돌아와도 앉을 데가 없어요. 강가에서도 보이는 높은 누각을 세워줄래요?', wait: '강 건너에서 학 우는 소리가 들렸어요.', thanks: '지붕 끝에 노란 게 앉아 있어요! 이 마을도 이제 당신 거예요.' },
-  dunhuang: { build: 'greatwall', text: '장성의 서쪽 끝이 모래에 파묻혔어요. 봉화가 안 올라가니 밤마다 심심해요. 산등성이에 성벽을 다시 이어줄래요?', wait: '봉화대 자리에 벌써 까치가 앉았어요.', thanks: '첫 봉화를 올렸어요! 뜻은 "저녁밥 다 됐어요"예요. 이제 마을도 당신이 지켜주세요.' },
+  dunhuang: { build: 'greatwall', upto: 1, text: '장성의 서쪽 끝이 모래에 파묻혔어요. 봉화가 안 올라가니 밤마다 심심해요. 우웨이까지만이라도 성벽을 다시 이어줄래요?', wait: '봉화대 자리에 벌써 까치가 앉았어요.', thanks: '첫 봉화를 올렸어요! 뜻은 "저녁밥 다 됐어요"예요. 이제 마을도 당신이 지켜주세요.' },
   samarkand: { build: 'registan', text: '비단길 장사꾼이 다 모이던 광장이 모래에 묻혔어요. 푸른 타일이 반짝이는 광장을 다시 열어줄래요?', wait: '낙타들이 먼저 소문을 듣고 왔어요.', thanks: '광장이 다시 시끌시끌해요! 마을 살림도 당신이 맡아주세요.' },
   gujarat: { build: 'taj', text: '달밤마다 하얗게 빛나는 궁전을 꿈에서 봐요. 깨고 나면 그림만 남아 있어요. 꿈을 지어줄래요?', wait: '요즘은 꿈에서 당신이 망치질을 해요.', thanks: '눈을 떠도 그대로 있어요! 이 마을도 꿈처럼 고쳐주세요.' },
   tamil: { build: 'meenakshi', text: '물고기 눈을 가진 여신님이 꿈에 나와서 탑마다 조각을 천오백 개씩 세워달래요. 색칠까지 해달라시는데, 어떡하죠?', wait: '앵무새가 벌써 탑 꼭대기를 찜했어요.', thanks: '조각들이 밤마다 몰래 춤을 춰요! 여신님이 마을도 당신께 맡기라고 하셨어요.' },
-  nile: { build: 'pyramid', text: '사막이 너무 넓어서 다들 길을 잃어요. 어디서나 보이는 커다란 피라미드를 세워줄래요? 설계도는 모래 속에서 찾았어요.', wait: '낙타가 자꾸 그쪽만 쳐다봐요.', thanks: '이제 아무도 길을 잃지 않아요. 우리 마을의 길도 당신이 정해주세요.' },
+  nile: { build: 'pyramid', upto: 2, text: '사막이 너무 넓어서 다들 길을 잃어요. 어디서나 보이는 커다란 대피라미드 하나만 세워줄래요? 설계도는 모래 속에서 찾았어요.', wait: '낙타가 자꾸 그쪽만 쳐다봐요.', thanks: '이제 아무도 길을 잃지 않아요. 우리 마을의 길도 당신이 정해주세요.' },
   bordeaux: { build: 'eiffel', text: '온 세상 손님을 부르는 박람회를 여는데 보여줄 게 포도주뿐이에요. 하늘에 닿는 쇠 레이스를 떠줄래요?', wait: '손님들이 벌써 목 운동을 하고 있어요.', thanks: '다들 고개를 젖히고 입을 못 다물어요! 마을도 당신 손에 맡길래요.' },
   nazca: { build: 'inca', text: '해님이 쉬어 갈 집이 무너져서 저녁마다 서둘러 지세요. 금을 두른 태양의 집을 다시 세워줄래요?', wait: '해가 조금 천천히 지는 것 같아요.', thanks: '해님이 오늘은 한참을 머물다 가셨어요. 마을도 당신께 맡기래요.' },
 };
@@ -194,26 +194,6 @@ const EYE_ICON = '<path d="M1.500 14C5 8 9 5.500 14 5.500S23 8 26.500 14C23 20 1
 /* ---------- 볼거리에 세워두는 것 ---------- */
 
 Object.assign(HOME_MODELS, {
-  // 무언가를 지으려다 만 빈터: 주춧돌, 줄을 친 말뚝, 쌓아둔 돌, 설계도가 놓인 탁자
-  lot(kit) {
-    kit.box(2.5, 0.05, 2.1, 0, 0, 0, '#b9a87c');
-    [-0.85, 0, 0.85].forEach((x) => [-0.62, 0.3].forEach((z) => kit.box(0.34, 0.16, 0.34, x, 0.04, z, '#c4c1b8', x * 0.2)));
-    const corners = [[-1.2, -1], [1.2, -1], [1.2, 1], [-1.2, 1]];
-    corners.forEach(([x, z], i) => {
-      kit.box(0.07, 0.46, 0.07, x, 0, z, '#a9763f');
-      kit.box(0.08, 0.08, 0.08, x, 0.4, z, '#d8443a');
-      const [a, b] = corners[(i + 1) % 4];
-      kit.beam([x, 0.36, z], [a, 0.36, b], 0.018, '#f3ead2');
-    });
-    [[0.62, 0, 0.78, 0.2], [0.98, 0, 0.7, -0.1], [0.78, 0.24, 0.74, 0.3]].forEach(([x, y, z, turn]) => kit.box(0.34, 0.24, 0.26, x, y + 0.04, z, '#a5a6a5', turn));
-    kit.within([-0.7, 0.04, 0.72], 0.35, 1, () => {
-      [-0.24, 0.24].forEach((x) => kit.box(0.05, 0.36, 0.3, x, 0, 0, '#6b4c34'));
-      kit.box(0.66, 0.04, 0.42, 0, 0.36, 0, '#a9763f');
-      kit.box(0.46, 0.012, 0.3, 0, 0.4, 0, '#3f7fc4');
-      [-0.08, 0.02].forEach((z) => kit.box(0.34, 0.006, 0.016, 0, 0.412, z, '#f4f1e8'));
-      kit.box(0.1, 0.006, 0.1, 0.1, 0.412, 0.09, '#f4f1e8');
-    });
-  },
   // 모래 언덕에 안긴 초승달 모양 샘과 정자
   crescent(kit) {
     const dune = (x, z) => {
@@ -286,11 +266,11 @@ Object.assign(HOME_MODELS, {
     }
   },
 });
-Object.assign(HOME_SIZE, { lot: { size: 1.55, tall: 0.8, rank: 4 }, burning: { size: 1.2, tall: 1, rank: 4 }, crescent: { size: 2.6, tall: 1.9, rank: 4 }, shoretemple: { size: 1.7, tall: 3.2, rank: 4 } });
+Object.assign(HOME_SIZE, { burning: { size: 1.2, tall: 1, rank: 4 }, crescent: { size: 2.6, tall: 1.9, rank: 4 }, shoretemple: { size: 1.7, tall: 3.2, rank: 4 } });
 
-// 볼거리의 자리를 정하고, 세워둘 것을 놓는다.
-// 돌려주는 것: { list [{ id, name, up, far, find }], byId, tidy() 내 건물이 들어선 빈터를 치우고, 비면 다시 놓는다 }
-function buildSights({ homes, heightAt, mountains }) {
+// 볼거리와 명소가 설 터의 자리를 정하고, 세워둘 것을 놓는다.
+// 돌려주는 것: { list [{ id, name, up, far, find }], byId, plots 명소가 설 터 [{ id 명소, step 몇 번째 단계의 자리인지, up, way, far 반지름 }], tidy() 내 건물이 들어선 빈터를 치우고, 비면 다시 놓는다, plotBy(자리, 여유) 그 자리가 걸리는 터 }
+function buildSights({ homes, heightAt, mountains, nature }) {
   // 바다나 산에 걸리지 않는 가장 가까운 자리
   function settle([lat, lon], room) {
     const start = direction(lat, lon);
@@ -304,19 +284,27 @@ function buildSights({ homes, heightAt, mountains }) {
     }
     return start;
   }
-  const list = Object.entries(SIGHTS).map(([id, { name, at, far, prop, find }]) => ({ id, name, far, prop, find, up: settle(at, prop ? 4 : 2), item: null }));
+  const list = Object.entries(SIGHTS).map(([id, { name, at, far, prop, find }]) => ({ id, name, prop, find, far: find ? HOME_SIZE[find].size + 5 : far, up: find ? plotAt(find).up : settle(at, prop ? 4 : 2), item: null }));
+  const plots = wondersNow.flatMap((id) => plotsOf(id).map((plot) => ({ id, prop: `plot ${id}`, ...plot, far: HOME_SIZE[id].size, item: null })));
+  plots.forEach(({ up, far }) => nature.clear(up, (far + 0.6) * BODY)); // 터에는 처음부터 나무와 바위가 없다.
   let counted = -1;
+  const southOf = (up) => new THREE.Vector3(0, -1, 0).addScaledVector(up, up.y).normalize();
   return {
     list,
+    plots,
     byId: Object.fromEntries(list.map((sight) => [sight.id, sight])),
+    plotBy: (up, spare = 0) => plots.find((plot) => plot.up.distanceTo(up) * RADIUS < (plot.far + spare) * BODY),
     tidy() {
       if (counted === homes.news()) return;
-      list.filter(({ prop }) => prop).forEach((sight) => {
-        const taken = homes.list.some(({ mine, relic, kind, up }) => (mine || relic) && (kind === sight.find || up.distanceTo(sight.up) * RADIUS < (HOME_SIZE[kind].size + 2) * BODY));
+      // 터는 그 명소가 들어서면, 볼거리는 무엇이든 가까이에 들어서면 치운다.
+      const mine = homes.list.filter((item) => item.mine || item.relic);
+      const show = (sight, taken) => {
         if (taken && sight.item) homes.remove(sight.item);
         if (taken) sight.item = null;
-        else sight.item ||= homes.add({ kind: sight.prop, up: sight.up.clone(), way: new THREE.Vector3(0, -1, 0).addScaledVector(sight.up, sight.up.y).normalize(), home: '', built: 1 });
-      });
+        else sight.item ||= homes.add({ kind: sight.prop, up: sight.up.clone(), way: sight.way?.clone() || southOf(sight.up), home: '', built: 1 });
+      };
+      plots.forEach((plot) => show(plot, mine.some(({ kind, tier = 0 }) => kind === plot.id && tier >= plot.step)));
+      list.filter(({ prop }) => prop).forEach((sight) => show(sight, mine.some(({ kind, up }) => up.distanceTo(sight.up) * RADIUS < (HOME_SIZE[kind].size + 2) * BODY)));
       counted = homes.news();
     },
   };

@@ -14,7 +14,7 @@ const ROAD = {
 // 길의 종류. RECIPES의 lay가 이 이름이고, 저장된 길에 종류가 없으면 도보길이다. 드는 재료(needs)와 몇 토막마다 드는지(span)는 RECIPES에 있다.
 // wide: 가운데에서 가장자리까지, on: 가운데에서 이만큼 안이면 길 위로 친다, turn: 한 토막에 꺾이는 한도(라디안, 없으면 걸은 그대로), high: 땅에서 떠 있는 높이
 // walk, ride, wheel: 그 위에서 걸을 때, 말을 탈 때, 바퀴로 갈 때(RIDES의 paved에 곱한다) 몇 배 빠른지. meets: 만나면 새로 깔지 않고 이어 붙이는 길
-// lanes: 차도이면 차로 수, haul: 짐차와 버스가 이 길로만 이어졌을 때 더 모으는 몫이 몇 배가 되는지, pace: 그 위에서 짐차와 버스가 몇 배 빨리 달리는지
+// lanes: 차도이면 차로 수, haul: 이 길로만 이어졌을 때 짐차가 몇 배 더 나르고, 버스로 다니는 이웃이 더 모으는 몫이 몇 배가 되는지, pace: 그 위에서 짐차와 버스가 몇 배 빨리 달리는지
 const WAYS = {
   path: { id: 'road', name: '도보길', wide: 0.56 * BODY, on: 0.85 * BODY, high: 0.035, walk: 1.5, ride: 1.3, wheel: 1, meets: ['path', 'street', 'avenue', 'boulevard'] },
   street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.105, turn: 0.36, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },

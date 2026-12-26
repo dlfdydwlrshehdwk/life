@@ -26,6 +26,9 @@ const FILM = {
   globe: 0.66, // 되감을 때 카메라 거리
   card: 0.9, // 결과 화면의 카메라 거리
   near: 36 * BODY, // 따라다니는 카메라 거리
+  wide: 4.6, // 명소를 지을 때는 명소 크기의 이만큼 물러선다.
+  grand: 15, // 만리장성의 한 구간을 볼 때의 크기(키)
+  admire: 2, // 명소를 이만큼(초) 바라본다.
   step: 25 * BODY, // 이만큼 움직일 때마다 지나간 자리를 적는다.
 };
 // 일마다 보여주는 시간 [처음일 때, 그다음부터]
@@ -249,9 +252,9 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     if (k === 'home') {
       const { group } = RECIPES[item.kind];
       const name = titleOf({ ...item, home: item.land });
-      const called = `${name}${objectOf(name)}`;
+      const called = HOME_SIZE[item.kind].moves ? `${name}의 첫 관문을` : `${name}${objectOf(name)}`; // 구간마다 이어 짓는 만리장성
       const house = group === 'home' && !log.some((other) => other !== item && other.k === 'home' && other.m <= item.m && other.no < item.no && !other.old && RECIPES[other.kind].group === 'home');
-      say(house ? `첫 집으로 ${called} 지었어요` : `${item.land ? `${item.land}에 ` : ''}${called} ${BUILT_WORDS[item.kind] || (RECIPES[item.kind].land ? '닦았어요' : '지었어요')}`, house);
+      say(house ? `첫 집으로 ${called} 지었어요` : `${item.land ? `${item.land}에 ` : ''}${called} ${BUILT_WORDS[item.kind] || (RECIPES[item.kind].land && !HOME_SIZE[item.kind].moves ? '닦았어요' : '지었어요')}`, house);
     } else if (k === 'land') say(`${item.name}에 처음 가봤어요`, true);
     else if (k === 'tool' && first) say(`${RECIPES[item.id].called} 만들었어요`, true);
     else if (k === 'tree') say(first ? '첫 나무를 심었어요' : '나무를 심었어요', first);
@@ -273,6 +276,12 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     } else if (k === 'town') say(`${STAGES[item.stage].called} 됐어요`, true);
     else if (k === 'cut' && first) say('처음으로 재료를 모았어요', true);
   }
+  // 명소를 짓는 동안에는 물러서서 명소가 한눈에 들게 한다.
+  let grand = null; // { up, far 카메라 거리, till 이때까지 }
+  function admire({ kind, up, tier = 0 }) {
+    const { size, moves } = HOME_SIZE[kind];
+    grand = { up: moves ? plotAt(kind, tier).up : up, far: (moves ? FILM.grand : size) * FILM.wide * BODY, till: time + FILM.admire };
+  }
   // 한 가지 일을 지구에 보여준다. now면 움직임 없이 바로
   function play(beat, now) {
     const { item } = beat;
@@ -281,6 +290,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       standing.set(item.no, home);
       if (item.seat) set.villages(game.villages, false); // 원래 있던 마을 집은 내 건물과 자리를 바꾼다.
       else if (!now && !item.old) changing.push({ item: home, way: 1 });
+      if (!now && RECIPES[home.kind].land) admire(home);
     } else if (item.k === 'raze' && standing.has(item.no)) {
       const home = standing.get(item.no);
       settle(home);
@@ -315,6 +325,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       settle(home);
       homes.grown(home, now ? item.tier : item.tier - 1);
       if (!now) changing.push({ item: home, way: 1, grow: true });
+      if (!now && RECIPES[home.kind].land) admire({ ...home, tier: item.tier });
     } else if (item.k === 'move' && standing.has(item.no)) (standing.get(item.no).folks ||= []).push({ name: item.name, from: item.from });
     else if (item.k === 'pen' && standing.has(item.no)) {
       const herd = (standing.get(item.no).herd ||= []);
@@ -388,6 +399,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     cam.goal = FILM.globe;
     find('film').hidden = false;
     showAge();
+    grand = null;
     enter('rise');
     if (reducedMotion) finish();
     else say(`${ageAt(end)}살, 긴 여행이 끝났어요`, true);
@@ -464,9 +476,10 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       // 봄에 시작해서 봄에 끝나게 바퀴 수를 맞춘다.
       story.year = (LIFE.startMonth / 12 + (Math.min(time / film.whole, 1) * Math.max(Math.round(film.whole / FILM.season), 1))) % 1;
       moved = lead(at, seconds);
-      story.look.lerp(me.up, follow(3.2, seconds)).normalize();
+      const seen = grand?.till > time ? grand : { up: me.up, far: FILM.near };
+      story.look.lerp(seen.up, follow(3.2, seconds)).normalize();
       // 멀리 움직이면 물러나서 따라간다.
-      cam.goal = Math.min(Math.max(FILM.near, cam.up.distanceTo(me.up) * RADIUS * 3), 0.4);
+      cam.goal = Math.min(Math.max(seen.far, cam.up.distanceTo(seen.up) * RADIUS * 3), 0.4);
       change(seconds);
       if (time > film.whole + 1) {
         enter('pull');

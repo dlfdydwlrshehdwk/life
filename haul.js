@@ -1,17 +1,17 @@
 // 짐 나르기: 차고와 짐차, 기차역과 증기기관차. 모형, 어디와 어디가 이어졌는지, 길을 따라 달리는 모습
 //
-// 차고마다 가까운 창고와 일터를 맡는다. 짐차는 맡은 일터에서 맡은 창고로 나르고, 차도로 이어진 다른 차고로 고른 물건을 보낸다. 무엇을 보낼지는 차고의 sends에 { 받을 차고의 번호: [물건들] }로 있다.
+// 짐차는 차고에서 차고로만 다닌다. 차고마다 가까운 창고를 맡아서, 이쪽 창고의 물건을 저쪽 차고가 맡은 창고에 넣는다. 일터에는 들르지 않는다(일터에서 창고까지는 이웃이 나른다). 무엇을 보낼지는 차고의 sends에 { 받을 차고의 번호: [물건들] }로 있다.
 // 기차는 기찻길(rail)로 이어진 역 사이를 오간다.
 // 재료가 정말로 옮겨지는 셈은 town.js가 한다. 여기서는 이어졌는지(joined), 무엇을 어디로 보내는지(yardsNow의 routes), 얼마나 더 모으는지(gainOf)를 알려주고, 달리는 모습을 그린다.
 // 짐차와 기차가 지금 어디를 달리는지는 저장하지 않는다. 몇 대인지는 건물을 키운 횟수(tier)에 있다(making.js의 GROWS).
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 거리와 빠르기는 사람 키의 몇 배
 const HAUL = {
-  truck: { speed: 8.5, ease: 4, room: 2.7, wait: 2.6, gain: 0.2, carry: 45, short: 1.7 }, // speed: 가장 빠를 때, ease: 1초에 빨라지거나 느려지는 정도, room: 앞차와 벌리는 거리, wait: 싣고 내리는 시간(초), gain: 한 대마다 이어진 일터가 더 모으는 몫, carry: 한 대가 한 달에 다른 차고로 옮기는 개수, short: 건물 앞에 다 가지 않고 이만큼 앞에서 선다(양쪽에서 온 차가 한자리에 겹치지 않게)
+  truck: { speed: 8.5, ease: 4, room: 2.7, wait: 2.6, gain: 0.2, carry: 45, short: 1.7 }, // speed: 가장 빠를 때, ease: 1초에 빨라지거나 느려지는 정도, room: 앞차와 벌리는 거리, wait: 싣고 내리는 시간(초), gain: 한 대마다, 보내는 물건을 모으는 가까운 일터가 더 모으는 몫, carry: 한 대가 한 달에 다른 차고로 옮기는 개수, short: 차고 앞에 다 가지 않고 이만큼 앞에서 선다(양쪽에서 온 차가 한자리에 겹치지 않게)
   train: { speed: 12, ease: 3.2, wait: 4.5, gain: 0.3 }, // gain: 기관차를 들였을 때와 화차를 더 달았을 때마다
   lane: 0.56, // 두 차로짜리 차도 가운데에서 짐차가 비켜 달리는 거리
   lanes: { 2: [0.56], 4: [0.54, 1.62], 8: [0.87, 1.87, 2.87, 3.88] }, // 차로 수마다, 가운데에서 비켜 달리는 거리. 안쪽 차로부터
-  focus: 1, // 나르는 일터가 하나뿐이면 이만큼(몇 배) 더 모은다. 일터가 늘수록 나눠 가진다.
+  focus: 1, // 보내는 물건을 모으는 일터가 하나뿐이면 이만큼(몇 배) 더 모은다. 일터가 늘수록 나눠 가진다.
   heed: 4.1, // 앞에 사람이 이만큼 가까우면 멈춘다.
   swath: 0.8, // 차가 지나가는 자리의 너비(가운데에서 한쪽으로)
   far: 0.45, // 멀리서 볼 때 건물이 커지는 정도에 견줘 얼마나 커지는지. 길이 넓어지는 정도(ROAD.far)와 같다.
@@ -427,7 +427,7 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
 // 두 건물이 얼마나 넓은 차도로 이어졌는지. 내내 4차선이나 8차선이면 그 몫(WAYS의 haul), 아니면 1
 const wideBetween = (roads, a, b) => WAYS[['boulevard', 'avenue'].find((net) => roads.linked(a, b, net)) || 'street'].haul;
 const trucksIn = (garage) => (stepOf(garage)?.trucks || RECIPES[garage.kind].trucks || 0);
-// 창고와 일터를 어느 차고가 맡을지 나눈다(항구도 같이 쓴다). 건물마다 맡는 곳은 하나다. 차도로 이어진 곳이 먼저고, 그 가운데 가장 가까운 곳이다. 이어지지 않아도 가까우면 맡는다.
+// 창고와 일터를 어느 항구나 공항이 맡을지 나눈다. 건물마다 맡는 곳은 하나다. 차도로 이어진 곳이 먼저고, 그 가운데 가장 가까운 곳이다. 이어지지 않아도 가까우면 맡는다.
 function shareOut(yards, list, roads) {
   list.forEach((item) => {
     const [first] = yards.map((yard) => ({ yard, far: yard.garage.up.distanceTo(item.up) * RADIUS, tied: roads.linked(yard.garage, item, 'street') })).filter(({ far, tied }) => tied || far < TOWN.near).sort((a, b) => b.tied - a.tied || a.far - b.far);
@@ -443,15 +443,31 @@ const steamOf = (station) => stepOf(station)?.steam || 0; // 0이면 기관차�
 
 // landAt(자리): 산을 뺀 땅 높이(터널 속), wind: 바람(연기가 흘러가는 쪽)
 // onDrop(창고, 물건): 짐차가 짐을 내렸을 때
-// 돌려주는 것: { check 이어진 곳을 다시 센다, joined(일터, 창고) 날라주는지, gainOf(일터) 몇 배로 모으는지, truckGain, trainGain, yardOf(차고), yardsNow, yardBy(건물) 그 건물을 맡은 차고, loadOn(보내는 길) 한 달에 몇 개를 옮기는지, lineOf(역), linesNow, sharing(자리) 그 자리에서 창고를 함께 쓰는 역들, trucks, trains, clear, update }
+// 돌려주는 것: { check 이어진 곳을 다시 센다, joined(일터, 창고) 기차가 날라주는지, gainOf(일터) 몇 배로 모으는지, truckGain, trainGain, yardOf(차고), yardsNow, yardBy(창고) 그 창고를 맡은 차고, whyRoom(자리, 옮기는 차고) 그 자리에 차고를 못 두는 까닭('none'이나 거기 창고를 맡은 차고. 둘 수 있으면 ''), loadOn(보내는 길) 한 달에 몇 개를 옮기는지, lineOf(역), linesNow, sharing(자리) 그 자리에서 창고를 함께 쓰는 역들, trucks, trains, clear, update }
 function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roads, tunnels, wind, onDrop }) {
   const SPAN = RADIUS / BODY;
   const mine = (fits) => homes.list.filter((item) => item.mine && item.built === 1 && fits(item));
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
 
-  // 차고마다 { garage, many 짐차 수, works 맡은 일터, boxes 맡은 창고, links 그 가운데 차도로도 이어진 것, eats 거기서 꺼내 쓰는 물건, peers 차도로 이어진 다른 차고들, routes 보내기로 한 것, quick 짐차 덕분에 더 모으는 일터 → 길 너비의 몫(WAYS의 haul) }
+  // 차고마다 { garage, many 짐차 수, boxes 맡은 창고, works 가까운 일터, eats 가까이에서 꺼내 쓰는 물건, peers 차도로 이어진 다른 차고들, routes 보내기로 한 것, quick 짐차 덕분에 더 모으는 일터 → 길 너비의 몫(WAYS의 haul) }
   // routes: { key, item, from 보내는 차고, to 받는 차고(둘 다 yards의 것), wide 길 너비의 몫, part 옮기다 만 것, busy 요즘 옮겼는지(0~1), why 못 옮기는 까닭 }. part, busy, why는 town.js가 적는다.
   let yards = [];
+  const near = (a, b) => gap(a, b) < TOWN.near;
+  // 창고마다 가장 가까운 차고 하나가 맡는다. 멀면 맡는 차고가 없다.
+  const keeperOf = (depot, garages) => garages.filter((garage) => near(garage, depot)).sort((a, b) => gap(a, depot) - gap(b, depot))[0];
+  function whyRoom(place, moving) {
+    const garages = mine(trucksIn).filter((item) => item !== moving);
+    const depots = mine(({ kind }) => RECIPES[kind].keeps);
+    const around = depots.filter((depot) => near(depot, place));
+    if (!around.length) return 'none';
+    const taken = around.filter((depot) => keeperOf(depot, [...garages, place]) === place);
+    if (!taken.length) return keeperOf(around[0], garages);
+    // 다른 차고의 하나뿐인 창고를 빼앗지 않는다.
+    return garages.find((garage) => {
+      const own = depots.filter((depot) => keeperOf(depot, garages) === garage);
+      return own.length && own.every((depot) => taken.includes(depot));
+    }) || '';
+  }
   let lines = []; // 기찻길로 이어진 역들 { stations, steam, running 기차가 다니는지, key }
   let checked = '';
   // 길이나 건물이 달라졌을 때만 다시 센다.
@@ -461,17 +477,23 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     if (key === checked) return;
     checked = key;
     const old = new Map(yards.flatMap(({ routes }) => routes).map((route) => [route.key, route]));
-    yards = list.filter(trucksIn).map((garage) => ({ garage, many: trucksIn(garage), works: [], boxes: [], links: new Set(), eats: new Set([RECIPES.garage.burns.item]) }));
-    if (yards.length) shareOut(yards, list.filter((item) => !trucksIn(item)), roads);
+    yards = list.filter(trucksIn).map((garage) => ({ garage, many: trucksIn(garage), works: [], boxes: [], eats: new Set([RECIPES.garage.burns.item]) }));
+    const garages = yards.map(({ garage }) => garage);
+    if (yards.length) list.filter((item) => RECIPES[item.kind].keeps).forEach((depot) => yards.find(({ garage }) => garage === keeperOf(depot, garages))?.boxes.push(depot));
     yards.forEach((yard) => {
-      const { garage, works, links } = yard;
+      const { garage, works } = yard;
+      list.filter((item) => near(item, garage) && !trucksIn(item)).forEach((item) => {
+        const yields = yieldsOf(item);
+        if (yields && !yields.alone && (!yields.herd || item.herd?.length)) works.push(item);
+        [burnsOf(item)?.item, ...Object.keys(yields?.uses || {})].filter(Boolean).forEach((id) => yard.eats.add(id));
+      });
       yard.peers = yards.filter((other) => other !== yard && roads.linked(garage, other.garage, 'street'));
       yard.routes = yard.peers.flatMap((to) => (garage.sends?.[to.garage.no] || []).map((item) => {
         const key = `${garage.no}>${to.garage.no} ${item}`;
         return { part: 0, busy: 0, why: '', ...old.get(key), key, item, from: yard, to, wide: wideBetween(roads, garage, to.garage) };
       }));
-      // 차도로 이어진 일터와, 다른 차고로 보낼 것을 모으는 일터가 더 바빠진다.
-      yard.quick = new Map(works.map((work) => [work, Math.max(links.has(work) ? wideBetween(roads, garage, work) : 0, ...yard.routes.filter(({ item }) => item === yieldsOf(work).item).map(({ wide }) => wide))]).filter(([, wide]) => wide));
+      // 다른 차고로 보낼 것을 모으는 가까운 일터가 더 바빠진다.
+      yard.quick = new Map(works.map((work) => [work, Math.max(0, ...yard.routes.filter(({ item }) => item === yieldsOf(work).item).map(({ wide }) => wide))]).filter(([, wide]) => wide));
     });
     lines = [];
     const rails = roads.list.filter(({ kind }) => kind === 'rail').map(({ no, points }) => `${no}.${points.length}`).join(); // 기찻길이 달라지면 기차가 다시 떠난다.
@@ -505,20 +527,14 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
   let seen = -1; // 건물이 달라졌는지 본 번호
   const doorOf = (garage) => spotBy(new THREE.Vector3(), garage, [0, 1.1]);
   const reachOf = (place) => (HOME_SIZE[place.kind].size + 5) * BODY + WAYS.boulevard.wide - WAYS.street.wide; // 넓은 길은 가운데가 그만큼 멀다.
-  // 짐차가 할 일들: 고른 물건을 다른 차고로 보내기, 맡은 일터에서 맡은 창고로 나르기. { item, from 싣는 곳, to 내리는 곳 }
-  // 차도가 창고 앞까지 이어지지 않았으면 차고 앞에서 싣고 내린다.
+  // 짐차가 할 일들: 고른 물건을 다른 차고로 보내기. { item, from 싣는 차고, to 내리는 차고 }
   const pick = (list, i) => list[i % Math.max(list.length, 1)];
-  function jobsOf(yard, turn) {
-    const { garage, works, boxes, links } = yard;
-    const [depots, posts] = [boxes, works].map((list) => list.filter((place) => links.has(place)));
-    const out = yard.routes.filter(({ busy }) => busy > 0).map(({ item, to }, i) => ({ item, from: depots.find(({ bag }) => bag?.[item] > 0) || posts.find((work) => yieldsOf(work).item === item) || garage, to: pick(to.boxes.filter((depot) => to.links.has(depot)), turn + i) || to.garage }));
-    return [...out, ...posts.map((work, i) => ({ item: yieldsOf(work).item, from: work, to: pick(depots, turn + i) || garage }))];
-  }
+  const jobsOf = ({ garage, routes }) => routes.filter(({ busy }) => busy > 0).map(({ item, to }) => ({ item, from: garage, to: to.garage }));
   // 다음에 갈 곳까지의 길. 제 차고에서는 문에서 나오고 문으로 들어간다. 갈 곳이 없으면 false
   function depart(truck, yard, all) {
     const { garage } = yard;
     if (!truck.load) {
-      truck.job = pick(jobsOf(yard, truck.trip), truck.trip) || null;
+      truck.job = pick(jobsOf(yard), truck.trip) || null;
       if (truck.job?.from === truck.at) truck.load = truck.job.item;
     }
     const to = (truck.load ? truck.job.to : truck.job?.from) || garage;
@@ -731,13 +747,11 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     linesNow: () => lines,
     yardOf: (garage) => yards.find((yard) => yard.garage === garage),
     yardsNow: () => yards,
-    yardBy: (place) => yards.find(({ works, boxes }) => works.includes(place) || boxes.includes(place)),
+    yardBy: (depot) => yards.find(({ boxes }) => boxes.includes(depot)),
+    whyRoom,
     loadOn: ({ from: { garage, many }, wide }) => HAUL.truck.carry * many * wide * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1),
-    // 그 일터의 짐을 창고까지 날라주는지. 같은 차고가 맡고 둘 다 차도로 이어졌거나, 둘 다 기차가 다니는 역에서 가까우면 된다. 차고가 쓸 기름도 이렇게 가져온다.
-    joined(work, depot) {
-      if (yards.some(({ garage, links }) => links.has(depot) && (links.has(work) || garage === work))) return true;
-      return linesBy(work).some(({ stations }) => stations.some((station) => gap(station, depot) < TOWN.near));
-    },
+    // 멀리 있는 일터의 짐을 창고까지 날라주는지. 둘 다 기차가 다니는 역에서 가까우면 된다.
+    joined: (work, depot) => linesBy(work).some(({ stations }) => stations.some((station) => near(station, depot))),
     // 짐차와 기차 덕분에 몇 배로 모으는지
     truckGain: (work) => HAUL.truck.gain * Math.max(...yards.filter(({ quick }) => quick.has(work)).map(({ garage, many, quick }) => many * quick.get(work) * (1 + HAUL.focus / quick.size) * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1)), 0),
     trainGain: (work) => HAUL.train.gain * Math.max(...linesBy(work).map((line) => line.steam), 0),

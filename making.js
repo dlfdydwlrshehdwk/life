@@ -465,7 +465,7 @@ const stepOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier - 1]; // 지금 단계
 const nextOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier]; // 다음 단계. 다 키웠으면 undefined
 // 지은 건물의 이름. 나라마다 다른 이름은 styles.js와 decors.js의 STYLE_NAMES에 있다.
 // label: 차고에 붙인 이름, seat: 맡은 마을의 모닥불이면 그 마을
-const titleOf = (item) => item.label || (item.seat ? `${VILLAGES[item.seat].name} ` : '') + (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}${RECIPES[item.kind].land && !item.tier ? ' 터' : ''}`); // 나라의 명소는 터부터 닦는다(wonders.js).
+const titleOf = (item) => item.label || (item.seat ? `${VILLAGES[item.seat].name} ` : '') + (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}${RECIPES[item.kind].land && !item.tier && !HOME_SIZE[item.kind].moves ? ' 터' : ''}`); // 나라의 명소는 터부터 닦는다(wonders.js).
 const pictureOf = (item) => stepOf(item)?.icon || RECIPES[item.kind].icon;
 // 이웃이 거기서 모으는 것. 광산은 산맥마다(mines.js), 모닥불은 나라마다(rebuild.js) 다르다.
 const yieldsOf = (item) => {
@@ -486,7 +486,7 @@ const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', pl
 // 묶음마다 맨 위에 적는 한마디. 화면 글자는 이렇게 고정된 말로 하고, 계속 바뀌는 값은 재료 개수만 보여준다.
 const TAB_WORDS = {
   tool: '좋은 연장 하나면 하루가 길어져요', ride: '멀리 갈수록 이야깃거리가 늘어요', work: '일터 가까이에 빈집을 두면 이웃이 이사 와서 일해요', home: '같은 집도 짓는 나라에 따라 모습이 달라요', place: '쉴 곳이 있으면 이웃이 신나서 재료를 더 모아요',
-  wonder: '두고두고 이름날 명소예요. 세 번에 나눠 짓고, 다 지으면 온 세상이 좋아져요',
+  wonder: '두고두고 이름날 명소예요. 정해진 터에 여러 번 나눠 짓고, 다 지으면 온 세상이 좋아져요',
   road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', bag: '물건을 누르면 개수를 정해서 옮기거나 버릴 수 있어요. 한 칸에 30개까지 쌓여요',
 };
 const aboutOf = (item) => stepOf(item)?.gift || RECIPES[item.kind].effect; // 지은 건물을 소개하는 한마디
@@ -803,11 +803,13 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, r
       });
       card.querySelector('.steps').textContent = progress(id);
       card.style.order = rank(id) || '';
-      const why = owned(id) ? '가지고 있어요' : locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
+      const why = owned(id) ? '가지고 있어요' : locked(id) || (!enough(id) && group !== 'wonder' && '재료가 모자라요') || blocked(id); // 명소는 재료가 모자라도 터를 미리 볼 수 있다.
       card.classList.toggle('owned', owned(id));
       button.disabled = Boolean(why);
-      button.classList.toggle('main', !why);
-      button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (['work', 'home', 'place', 'wonder', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
+      const peek = group === 'wonder' && !enough(id);
+      button.classList.toggle('main', !why && !peek);
+      button.classList.toggle('peek', !why && peek);
+      button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (group === 'wonder' && (enough(id) ? '지으러 가기' : '터 미리 보기')) || (['work', 'home', 'place', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
       if (!undo) return;
       const no = RECIPES[id].lay ? whyLift(RECIPES[id].lay) : whyScrap(id);

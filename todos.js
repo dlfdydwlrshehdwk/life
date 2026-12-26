@@ -81,7 +81,7 @@ const TODOS = [
   { id: 'digger', make: 'digger', after: () => ['smithy'] },
   { id: 'cement', make: 'cement', after: () => ['smithy', 'quarry', 'well'] },
   { id: 'garage', make: 'garage', after: () => ['smithy', 'depot'] },
-  { id: 'street', name: '차고 둘을 차도로 잇기', why: '이쪽 창고의 물건을 저쪽 창고로 보낼 수 있어요', join: 'street', after: () => ['garage'], done: ({ garages, hauling }) => garages > 1 || hauling },
+  { id: 'street', name: '차고 둘을 차도로 잇기', why: '이쪽 창고의 물건을 저쪽 창고로 보낼 수 있어요', join: 'street', after: () => ['garage'], done: ({ garages }) => garages > 1 },
   { id: 'send', name: '차고에서 보낼 물건 고르기', why: '필요한 곳에 필요한 물건이 알아서 쌓여요', join: 'send', after: () => ['street'], done: ({ sending }) => sending },
   { id: 'stop', make: 'stop', after: () => ['smithy', 'town 1'] },
   { id: 'busline', name: '정류장끼리 차도로 잇기', why: '집이 멀어도 버스를 타고 일하러 가요', join: 'bus', after: () => ['stop'], done: ({ stops }) => stops > 1 },

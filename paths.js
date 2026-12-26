@@ -10,16 +10,18 @@ const PATHS = {
   again: 0.4, // 앞이 막혔는지 다시 보는 간격(초)
 };
 
-// dry(자리): 바다나 못 오르는 비탈이 아닌지, walls(자리, 거리, 살피기): 그 둘레에서 길을 막는 것들을 (자리, 반지름)으로 하나씩 준다.
-function buildPaths({ radius, dry, walls }) {
+// fine(자리): 벽이 얇은 명소 가까이라서 촘촘히 살펴야 하는지(없어도 된다), rise(자리): 거기서 발 디딜 높이(키), step: 한 번에 넘을 수 있는 턱, dry(자리): 바다나 못 오르는 비탈이 아닌지, walls(자리, 거리, 살피기): 그 둘레에서 길을 막는 것들을 (자리, 반지름)으로 하나씩 준다.
+function buildPaths({ radius, dry, walls, fine = () => false, rise = () => 0, step = Infinity }) {
   const SPAN = radius / BODY;
   const [side, fore, spot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const origin = new THREE.Vector3();
+  let grain = 0.5; // 곧은 길을 이만한 간격으로 살핀다.
   // origin 둘레를 평평하게 보고 (x, z)로 적는다.
   function lay(up) {
     origin.copy(up);
     side.set(0, 1, 0).cross(up).normalize();
     fore.crossVectors(up, side);
+    grain = fine(up) ? 0.2 : 0.5;
   }
   const at = (x, z, out = spot) => out.copy(origin).addScaledVector(side, x / SPAN).addScaledVector(fore, z / SPAN).normalize();
   const flat = (up) => {
@@ -52,8 +54,20 @@ function buildPaths({ radius, dry, walls }) {
       return px * px + pz * pz < size * size && (k > 0 || (x - ax) * dx + (z - az) * dz > 0); // 벌써 붙어 있어도 멀어지는 쪽이면 괜찮다.
     });
     if (hit) return false;
-    const steps = Math.ceil(long / 0.5);
-    for (let i = 1; i <= steps; i += 1) if (!dry(at(mix(ax, bx, i / steps), mix(az, bz, i / steps)))) return false;
+    return open(ax, az, dx, dz, Math.ceil(long / grain));
+  }
+
+  // (x, z)에서 (dx, dz)만큼 가는 동안 n번 살펴서 막힌 데나 너무 높은 턱이 없는지
+  function open(x, z, dx, dz, n) {
+    let high = grain < 0.5 ? rise(at(x, z)) : 0;
+    for (let i = 1; i <= n; i += 1) {
+      const spot = at(x + (dx * i) / n, z + (dz * i) / n);
+      if (!dry(spot)) return false;
+      if (grain === 0.5) continue;
+      const next = rise(spot);
+      if (Math.abs(next - high) > step) return false;
+      high = next;
+    }
     return true;
   }
 
@@ -134,6 +148,7 @@ function buildPaths({ radius, dry, walls }) {
           if (state[next] === 2) continue;
           const far = cost[now] + (a && b ? 1.4142 : 1) * cell;
           if (far >= cost[next]) continue;
+          if (grain < cell && !open(xOf(now), zOf(now), a * cell, b * cell, a && b ? 3 : 2)) continue;
           cost[next] = far;
           back[next] = now;
           push(next, far + leftOf(next));

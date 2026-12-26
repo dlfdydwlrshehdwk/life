@@ -131,7 +131,10 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 다 지은 나라의 명소들. 어디에 있든 온 세상을 돕는다(wonders.js). what: 무엇을 돕는지(WONDERS의 gain)
   const wonders = () => pickOnce('wonders', (_, item) => isWonder(item));
   const blessed = (what) => wonders().some(({ kind }) => WONDERS[kind].gain.includes(what));
-  const blessOf = (item) => (blessed(item) ? WONDER.more : 1);
+  // 여러 단계로 나눠 짓는 명소는 지은 만큼만 돕는다. most: 다 지었을 때의 배수
+  const parts = () => pickOnce('parts', (_, { kind }) => WONDERS[kind]?.stages);
+  const blessBy = (what, most) => 1 + (most - 1) * (blessed(what) ? 1 : Math.max(0, ...parts().filter(({ kind }) => WONDERS[kind].gain.includes(what)).map(({ kind, tier = 0 }) => tier / WONDERS[kind].stages.length)));
+  const blessOf = (item) => blessBy(item, WONDER.more);
   const spots = { place: () => pickOnce('places', ({ group }, item) => group === 'place' || isWonder(item)), decor: () => pickOnce('decors', ({ group, bore }) => group === 'decor' && !bore) };
   // 그 건물을 두고 한 번 셈한 것을 기억해둔다. 건물이 그대로면 답도 그대로인 것만 이걸로 센다. key: 무엇을 셈한 것인지
   function keepBy(key, place, make) {
@@ -144,8 +147,8 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 고른 것(pick: plants처럼 pickOnce로 만든 것) 가운데 그 건물 가까이에 있는 것들. 건물이 그대로면 다시 찾지 않는다.
   // 어느 건물이 가까운지만 기억한다. 말의 수나 석탄처럼 저절로 바뀌는 것은 받아서 그때그때 읽는다. 받은 목록은 고치지 않는다.
   const nearTo = (pick, place) => keepBy(pick, place, () => pick().filter((item) => gap(item, place) < TOWN.near));
-  const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: Math.round((keepsIn(depot) + STAGES[stageBy(depot)].room) * (blessed('keep') ? WONDER.keep : 1)) });
-  // 그 일터에서 모은 것이 저절로 가는 창고들. 멀어도 짐차나 기차가 다니면 간다.
+  const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: Math.round((keepsIn(depot) + STAGES[stageBy(depot)].room) * blessBy('keep', WONDER.keep)) });
+  // 그 일터에서 모은 것이 저절로 가는 창고들. 멀어도 기차가 다니면 간다.
   const reaches = (item, depot) => gap(depot, item) < TOWN.near || haul.joined(item, depot);
   function depotsBy(item) {
     const { routes } = keepNow();
@@ -300,7 +303,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   function feed(work, passed) {
     const burns = burnsOf(work);
     // 쉬고 있으면 태우지 않는다: 빈 목장, 재료가 떨어진 가마, 나를 것이 없는 차고와 공항
-    if (!burns || work.short || (RECIPES[work.kind].pens && !work.herd?.length) || (RECIPES[work.kind].trucks && !haul.yardOf(work)?.quick.size && !haul.yardOf(work)?.routes.length) || (planesIn(work) && !airports.portOf(work)?.routes.length)) return;
+    if (!burns || work.short || (RECIPES[work.kind].pens && !work.herd?.length) || (trucksIn(work) && !haul.yardOf(work)?.routes.length) || (planesIn(work) && !airports.portOf(work)?.routes.length)) return;
     work.fuel = (work.fuel || 0) - passed * burns.month * (blessed('fuel') ? WONDER.fuel : 1);
     while (work.fuel <= 0) {
       if (!draw(work, burns.item, 1)) {
@@ -351,7 +354,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     return shares.get(depot);
   }
 
-  // 차고끼리, 항구끼리, 공항끼리 보내기로 한 것(haul.js, harbor.js, airport.js의 routes)을 옮긴다. 보내는 곳이 맡은 창고와 일터 앞에서 꺼내, 받는 곳이 맡은 창고에 넣는다. 옮긴 것이 있으면 true
+  // 차고끼리, 항구끼리, 공항끼리 보내기로 한 것(haul.js, harbor.js, airport.js의 routes)을 옮긴다. 보내는 곳이 맡은 창고에서 꺼내, 받는 곳이 맡은 창고에 넣는다. 항구와 공항은 맡은 일터 앞에 쌓인 것도 가져간다. 옮긴 것이 있으면 true
   const hubs = () => [...haul.yardsNow(), ...harbors.portsNow(), ...airports.portsNow()];
   function ship(passed) {
     let moved = false;
@@ -360,14 +363,14 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
       const { loadOn } = (shipsIn(yard.garage) && harbors) || (planesIn(yard.garage) && airports) || haul;
       const ready = yard.routes.map((route) => {
         const { item, to } = route;
-        const piles = [...yard.boxes.map((depot) => [boxOf(depot).things, item]), ...yard.works.filter((work) => work.stock > 0 && yieldsOf(work).item === item).map((work) => [work, 'stock'])];
+        const piles = [...yard.boxes.map((depot) => [boxOf(depot).things, item]), ...(trucksIn(yard.garage) ? [] : yard.works).filter((work) => work.stock > 0 && yieldsOf(work).item === item).map((work) => [work, 'stock'])];
         const boxes = to.boxes.map((depot) => ({ ...boxOf(depot), share: shareOf(depot) }));
         const spaceIn = ({ things, size, share }) => Math.max(Math.min(roomFor(things, size, item), share - things[item]), 0);
         // 보내는 쪽에서도 쓰는 물건은 조금 남긴다.
         const many = () => Math.max(sum(piles.map(([place, key]) => place[key])) - (yard.eats.has(item) ? TOWN.leave : 0), 0);
         const space = () => sum(boxes.map(spaceIn));
         route.busy = Math.max(route.busy - passed, 0);
-        route.why = (!boxes.length && 'box') || (!space() && 'full') || (!many() && 'none') || '';
+        route.why = (!yard.boxes.length && 'home') || (!boxes.length && 'box') || (!space() && 'full') || (!many() && 'none') || '';
         if (route.why) route.part = 0;
         return { route, piles, boxes, spaceIn, many, space };
       }).filter(({ route }) => !route.why);

@@ -38,11 +38,12 @@
 | `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
 | `lands.js` | 어느 고장에 어떤 동물이 사는지, 야생마 초원과 고장마다 사는 말 | `LANDS`, `SACRED`, `PLAINS`, `STEEDS`, `wildAt` |
 | `beasts.js` | 동물 모형과 움직임, 사람을 대하는 태도, 내 말 | `HERD_LOOK`, `BEASTS`, `BEAST_MODELS`, `HORSE` |
-| `homes.js` | 집, 일터, 꾸밀 거리 모형, 놓기, 층 쌓기, 멀리서 크게 그리기, 굴뚝 연기(`buildSmoke`), 유적 | `HOME_MODELS`, `HOME_SIZE`, `STOREY` |
+| `homes.js` | 집, 일터, 꾸밀 거리 모형, 놓기, 층 쌓기, 멀리서 크게 그리기, 굴뚝 연기(`buildSmoke`), 마을 사람의 모형(`folkParts`), 유적 | `HOME_MODELS`, `HOME_SIZE`, `STOREY` |
 | `flats.js` | 크게 키운 건물의 모형: 나라마다 다른 아파트, 철공소, 공장, 자동차 공장 | `FLAT_NAMES`, `HOME_MODELS`에 더하는 것 |
 | `rides.js` | 탈것마다의 값(자전거, 자동차, 포크레인, 화물차, 길 까는 차까지)과 배 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `wheels.js` | 자전거, 자동차, 포크레인, 화물차와 짐칸의 짐, 길 까는 차의 모형, 바퀴와 페달 굴리기, 비탈에 맞춰 기울이기, 전조등, 포크레인의 팔 | `WHEELS`, `WHEEL_MODELS`, `TRUCK_LOADS` |
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
+| `weather.js` | 날씨: 고장마다의 기후(`climateAt`), 비·눈·모래를 뿌리기(`buildFlurry`), 번개, 무지개와 금항아리, 오로라, 눈사람, 발자국 | `WEATHER`, `SKIES`, `CLIMATES`, `skyName` |
 | `village.js` | 마을 자리, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `SHIP_AFTER` |
 | `asks.js` | 마을마다 하나씩 있는 이야기(부탁 셋과 명소, `TALES`), 마을을 맡은 다음의 부탁(`ASKS`), 보러 가는 볼거리, 버는 돈, 지으려다 만 빈터의 모형, 명소의 터를 세우고 치우기 | `TALES`, `ASKS`, `SIGHTS`, `ASK_PAY` |
 | `making.js` | 물건, 제작법, 건물을 키우는 차례, 가방과 짐칸(`buildStore`), 만들기 화면과 가방 창(지금 연 창고 하나만 곁에 보여준다) | `ITEMS`, `RECIPES`, `GROWS` |
@@ -65,6 +66,7 @@
 | `greatwall.js` | 만리장성: 지나는 길과 관문의 자리, 성벽과 망루의 모형, 이은 데까지 그리기, 막기, 성벽 위의 높이(`buildWall`) | `WALL` |
 | `halls.js` | 명소 안으로 걸어 들어가기: 모형을 재서 칸마다 디딜 높이와 막힌 데를 정한다(`buildHalls`) | `HALLS` |
 | `bus.js` | 버스: 나라마다 다른 정류장과 버스 모형, 어느 정류장끼리 이어졌는지, 정류장을 돌며 이웃을 태우는 모습 | `BUS`, `BUSES`, `STOP_LOOKS` |
+| `feasts.js` | 축제 20가지: 언제 어디서 열리는지, 마당과 한가운데의 모형, 옷과 손에 든 것, 춤추는 모양, 용·연·불꽃놀이, 마당 차리고 치우기(`buildFeasts`) | `FEAST`, `FEASTS`, `FEAST_PROPS`, `FEAST_STEPS`, `FEAST_AIRS` |
 | `town.js` | 내 마을: 이웃이 이사 오기, 일하기 편한 집(우물과 길), 마을이 커지는 단계, 출퇴근, 포근한 동네, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `STAGES`, `NAMES`, `chatOf` |
 | `quests.js` | 의뢰 화면: 메뉴에서 여는 목록을 그리기만 한다 | `buildQuests` |
 | `signs.js` | 명소의 터에 선 표지판의 글과 읽는 창, 큰일을 해냈을 때 뜨는 알림 창 | `SIGNS` |
@@ -73,7 +75,7 @@
 | `sound.js` | 소리 내기: 짧은 소리, 울음소리, 이어지는 소리, 악기를 모두 숫자로 만든다(소리 파일이 없다). 음악 틀기, 크기 기억하기 | `SOUND`, `HITS`, `CRIES`, `BEDS`, `VOICES` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `SHARP`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 부탁과 볼거리 → 의뢰와 재료를 얻는 곳 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 포크레인 → 터널 지나가기 → 산꼭대기 → 만리장성 위 걷기 → 배 → 항구와 공항(여객선, 비행기 타고 가기) → 하늘 → 말과 자전거와 자동차, 차고에 넣기, 차만 따로 보내기(`sendCar`), 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 건물 옮기기 → 터널 뚫기와 산 깎기 → 길 깔기와 넓히기, 길 까는 차 → 건물 창과 차고에 넣은 내 차 → 차고와 항구의 이름과 보낼 물건(`showCargo`) → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터 이름표 → 카메라와 빛 → 소리 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 부탁과 볼거리 → 의뢰와 재료를 얻는 곳 → 유적 → 이야기 적기 → 시작과 저장 → 날씨 → 되감기와 엔딩 → 걷기 → 포크레인 → 터널 지나가기 → 산꼭대기 → 만리장성 위 걷기 → 배 → 항구와 공항(여객선, 비행기 타고 가기) → 하늘 → 말과 자전거와 자동차, 차고에 넣기, 차만 따로 보내기(`sendCar`), 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 건물 옮기기 → 터널 뚫기와 산 깎기 → 길 깔기와 넓히기, 길 까는 차 → 건물 창과 차고에 넣은 내 차 → 차고와 항구의 이름과 보낼 물건(`showCargo`) → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터 이름표 → 카메라와 빛 → 소리 → `frame`.
 
 ## 알아둘 것
 
@@ -219,6 +221,18 @@
 
 **버스와 출퇴근.** `life.js`에서는 `transit`이라고 부르고 `town`에는 `bus`로 넘긴다. 정류장(`stop`)은 차고처럼 `tab: 'road'`이고 이웃을 부르지 않는다. 차도로 이어진 정류장들이 한 노선(`lineOf(정류장)`, `linesNow()`: `{ stops 도는 차례, buses, running }`)이고, 버스 수는 정류장의 `tier`에서 나온다(`busesIn`). 버스는 이어진 정류장 가운데 한 곳에만 들인다(`growthOf`). 노선이 바뀌면 `transit.news()`가 바뀐다. 집에서 일터까지 타고 갈 수 있는지는 `transit.trip(집, 일터)`(`{ line, from, to }`, 없으면 `null`), 이웃이 버스로 다니는지는 `town.rideOf(이웃)`, 걸어서든 버스로든 다닐 수 있는지는 `town.commutes(집, 일터)`다. 그래서 일손을 정하거나 이웃을 들일 때 `TOWN.near`로 바로 재지 않고 `commutes`를 쓴다. 이웃이 기다리고 타고 내리는 모습은 `town.js`의 `stir`에 있고, 타고 있으면 `walk.aboard`가 그 버스다. 버스가 어디를 달리는지, 누가 탔는지는 저장하지 않는다. 짐차와 버스는 `buildCars`의 `roll`로 움직이고 서로를 `others`로 넘겨받아 앞차와 떨어져 선다. 차로의 자리는 `HAUL.lanes`에 있고, 차마다 좋아하는 차로가 `row`, 가려는 차로가 `aim`, 지금 자리가 `lane`이다. 멈추기 전에는 길가 차로로 나온다. 옆에 차가 있으면 차로를 바꾸지 않고(`held`), 돌아설 때는 오는 차를 먼저 보낸다(`crowded`).
 
+**날씨.** `life.js`에서는 `weather`다. 저장하지 않는다. 지구를 고장 160곳으로 나누고, 시간이 흐르면 고장마다 `CLIMATES`의 몫대로 다시 뽑는다. 지금 내 둘레는 `weather.kind()`(`SKIES`의 이름), 다른 자리는 `weather.over(자리)`, 얼마나 세게 오는지는 `weather.now`(`rain`, `snow`, `sand`, `fog`, `gloom`, `wind`, 0~1)로 묻는다.
+- 가까이에서는 내 둘레에만 뿌리고, 멀리서는 고장마다 비구름을 띄운다(`update`가 돌려주는 `fronts` → `clouds.js`). 땅과 하늘의 색은 셰이더의 값으로 바꾼다: `uGloom` 어둑함, `uFog` 안개, `uWet` 젖은 땅, `uFresh` 쌓인 눈, `uFlash` 번개, `uPolar` 오로라의 빛.
+- 도움이 되는 일만 있다(건물이 망가지지 않는다): 비가 오면 우물이 빨리 차고 심은 나무가 빨리 자란다. 바람이 거세면 배가 빨라진다. 번개는 가끔 곁의 나무에 떨어져 `charred`(벼락 맞은 나무)를 남기고, 낮에 비가 그치면 무지개가 뜬다. 그 토막과 금항아리는 저장하지 않고 `findLuck`이 곁에 가면 줍는다.
+- 태어나서 보름 동안과 축제 곁(`feasts.fair()`)에서는 비가 오지 않는다.
+
+**축제.** 마을마다 해마다 같은 철에 열린다(한강은 두 번, 구자라트는 세 번). 열렸는지는 저장하지 않고 달력으로 셈한다: `feastOpen(마을 이름, 달)`, 그해가 몇 번째인지는 `feastTurn`이다. 마당은 언제나 하나만 차리고(`feasts.now()`: `{ feast, up, way, bare, host }`), `FEAST.near` 안에 들어오면 세우고 멀어지거나 철이 지나면 치운다.
+- 마당은 모닥불에서 남쪽 빈 땅에 차린다. 자리가 되는지는 `feastRoom`이 정하고, 빈 땅이 없으면 모닥불 둘레에서 춤만 춘다(`bare`). 한가운데 모형은 `homes.add`로 놓은 `'feast 이름'` 건물이고 `mine`이 없어서 저장되지 않는다. 마당에는 집을 못 짓는다(`inWay`).
+- **내 놀이마당(`play`)에서도 그 나라에서 가장 가까운 마을의 축제가 열린다.** 이때 `host`가 그 놀이마당이고, 맡은 마을이면 모닥불이다.
+- 춤추기(`#dance`, G)는 `me.dance`다. 도는 자리는 `feasts.slot`이 정하고 `FEAST.time`초를 다 추면 `doneDance`가 한다: `game.feasts`에 `{ 축제 이름: 마지막으로 춘 해 }`를 적고, 그해 처음이면 특산물을 주고, 배운 춤 하나마다 모든 일터가 조금 더 모으고(`FEAST.dance`), `host`가 있으면 그 건물의 `joy`(흥이 끝나는 달)를 적는다. 둘 다 `town.joyOf(일터)`가 읽어 `rateOf`에 곱한다. 움직이거나 다른 일을 하면 그만둔 것이고 아무것도 얻지 않는다.
+- `night: true`인 축제는 춤추는 동안 `sunShift`를 밀어서 해가 진다.
+- 언제 열리는지 미리 알려주지 않는다. 지도의 마을 이름표에 등(`FEAST_ICON`)이 걸리고, 그 마을에서 온 이웃이 이야기한다(`hint`).
+
 **시간.** `game.months`가 태어난 뒤 지난 달 수다. 걷거나 배나 열기구로 움직이거나 일할 때만 흐른다. 큰일은 `RECIPES`의 `months`만큼 한꺼번에 흐른다.
 
 **상태.** `game`은 저장되는 것(가방, 돈, 도구, 설계도, 기록), `me`는 캐릭터가 지금 하는 일, `cam`은 카메라, `story`는 되감기다. 지은 집은 `homes.list`에 `mine: true`로 있다.
@@ -241,14 +255,14 @@
 - 옛 노래는 **전해오는 노래나 저작권이 끝난 것만** 쓴다. 가락은 기억으로 적지 말고 악보를 찾아서 옮긴다.
 
 **저장.** `localStorage`의 `life-globe-2`(지금 인생)와 `life-globe-relics`(유적). 저장할 내용은 `packLife()`가 모으고 `begin(나라, 저장)`이 되살린다.
-- 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다. 길은 `roads`(길마다 `kind`, 없으면 도보길), 차고의 이름은 `label`(없으면 `nameHub`가 붙인다), 다른 차고로 보낼 것은 `sends`(없으면 아무것도 안 보낸다), 마을 단계는 `stage`, 건물을 키운 횟수는 건물마다 `tier`에 있고 없으면 `[]`와 0이다. 묶은 동물은 `herd`이고 없으면 `[]`다. 헬리콥터의 짐은 `trunk`이고 없으면 빈 짐칸이다. 깃발을 꽂은 산은 `peaks`, 만난 산은 `met`이고 없으면 `[]`다. 유적에도 `tier`가 있다. 맡은 마을은 건물의 `seat`(모닥불)와 `old`(물려받은 집)에 있고, 없으면 맡지 않은 것이다. 깎은 산은 `hills`(없으면 `{}`), 땅속에서 캔 양은 `dug`(없으면 `{}`), 광산이 판 산의 번호는 건물의 `lode`(없으면 `begin`이 가장 가까운 산을 찾는다), 본 볼거리는 `saw`(없으면 `[]`), 마을마다 들은 부탁은 `heard`(없으면 `{}`. 예전 저장의 `pin`은 없앤 '다음 할 일'의 것이라 읽지 않는다), 터널 속에서 저장했으면 `under`가 참, 만리장성 위에서 저장했으면 `atop`이 참, 터널의 문에는 짝의 번호 `to`가 있다. 나라의 모습은 건물과 유적의 `style`(없으면 서 있는 나라), 광산에서 나는 것은 건물의 `ore`(없으면 돌로 친다), 철광산과 시추탑이 선 곳은 `field`, 발전소의 석탄과 목장의 소금은 `fuel`이고 없으면 0이다. 창고와 가방에 없는 물건 칸은 `begin`이 `emptyBag()`으로 채운다.
+- 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다. 길은 `roads`(길마다 `kind`, 없으면 도보길), 차고의 이름은 `label`(없으면 `nameHub`가 붙인다), 다른 차고로 보낼 것은 `sends`(없으면 아무것도 안 보낸다), 마을 단계는 `stage`, 건물을 키운 횟수는 건물마다 `tier`에 있고 없으면 `[]`와 0이다. 묶은 동물은 `herd`이고 없으면 `[]`다. 헬리콥터의 짐은 `trunk`이고 없으면 빈 짐칸이다. 배운 춤은 `feasts`(없으면 `{}`), 축제의 흥이 남은 건물에는 `joy`. 깃발을 꽂은 산은 `peaks`, 만난 산은 `met`이고 없으면 `[]`다. 유적에도 `tier`가 있다. 맡은 마을은 건물의 `seat`(모닥불)와 `old`(물려받은 집)에 있고, 없으면 맡지 않은 것이다. 깎은 산은 `hills`(없으면 `{}`), 땅속에서 캔 양은 `dug`(없으면 `{}`), 광산이 판 산의 번호는 건물의 `lode`(없으면 `begin`이 가장 가까운 산을 찾는다), 본 볼거리는 `saw`(없으면 `[]`), 마을마다 들은 부탁은 `heard`(없으면 `{}`. 예전 저장의 `pin`은 없앤 '다음 할 일'의 것이라 읽지 않는다), 터널 속에서 저장했으면 `under`가 참, 만리장성 위에서 저장했으면 `atop`이 참, 터널의 문에는 짝의 번호 `to`가 있다. 나라의 모습은 건물과 유적의 `style`(없으면 서 있는 나라), 광산에서 나는 것은 건물의 `ore`(없으면 돌로 친다), 철광산과 시추탑이 선 곳은 `field`, 발전소의 석탄과 목장의 소금은 `fuel`이고 없으면 0이다. 창고와 가방에 없는 물건 칸은 `begin`이 `emptyBag()`으로 채운다.
 - 지금 저장의 `sites`는 2다. 2보다 작으면 러시아·미국·호주에 마을이 생기기 전의 저장이라, `settleIn`이 `VILLAGES`의 `late`인 마을 자리(`VILLAGE_ROOM`)에 걸리는 내 건물, 길, 세워둔 탈것을 비켜 세운다. 마을을 또 더하면 `late`를 적고 `sites`를 하나 올린다(먼저 더한 마을은 이미 비켜 세웠으니 다시 해도 괜찮다).
 - 명소를 정해진 자리에만 짓게 된 다음의 저장에는 `sites`가 1 이상이다. 없으면 `toSites`가 명소와 그 기록을 제자리로 옮기고, `tier` 2였던 것은 다 지은 것으로 친다. 터에 걸린 내 건물은 `clearPlot`이 비켜 세우고 길은 걷어낸다. 유적의 명소도 `toSite`가 옮긴다.
 - 자전거, 자동차, 포크레인, 화물차, 길 까는 차는 `bike`, `car`, `digger`, `truck`, `paver`이고 없으면 `null`이다. 차고에 넣었으면 그 칸의 `in`이 차고의 번호(그 차고가 없으면 `begin`이 지운다), 길 까는 차를 꺼내 온 차고는 `base`다. 배나 비행기로 보내는 중이면 `trip`이 있고, 그 항구가 없으면 남은 항구나 떠난 자리에 내려놓는다. 화물차의 짐은 `load`이고 없으면 빈 짐칸이다. `mounted`는 예전에 `true`(말)였으므로 `begin`이 `'horse'`로 바꿔 읽는다.
 - 철광맥은 번호가 밀리지 않게 맨 뒤에 놓는다. 새 자연물도 이렇게 뒤에 붙이면 예전 저장이 이어진다. 나중에 더하는 철산은 `IRON`의 맨 끝에 `late: true`로 적는다(재령). 그러면 다른 자연물을 모두 놓은 다음에 놓인다. 예전 저장의 건물이나 길과 겹치는 `nature.late` 광맥은 `begin`이 치운다. `IRON`의 자리나 개수, 순서를 바꾸면 캔 광맥이 어긋난다(나무는 괜찮다). 산에 심은 나무와 샘은 철광맥 뒤에 있어서, `RANGE_LOOKS`나 `PEAKS`의 `trees`, `ponds` 개수를 바꾸면 산에서 벤 나무만 어긋난다. `RANGES`와 `rangeSpots`는 바꾸지 않는다.
 - 벤 나무는 번호로 저장한다. `NATURE_LOOK`의 개수, 나무를 놓는 순서, `RANGES`를 바꾸면 번호가 달라지므로 `SAVE_KEY`의 숫자를 올려야 하고, 그러면 하던 인생이 사라진다. 꼭 필요할 때만, 먼저 물어보고 한다.
 
-**기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다. 날아간 걸음(`walk`)에는 `by: 'balloon'`처럼 탈것 이름이, 땅에서 타고 간 걸음에는 `by: 'horse'`, `'bike'`, `'car'`, `'digger'`, `'truck'`, `'paver'`가, 여객선으로 간 걸음에는 `by: 'ferry'`, 비행기로 간 걸음에는 `by: 'plane'`이 붙는다. 도구나 탈것을 해체하면 `scrap` 기록(`id`)이 남는다. 자전거와 자동차를 만들면 배처럼 `tool` 기록이 남는다. 깃발을 꽂으면 `peak` 기록(`id` 산 이름)이 남는다. 산을 깎으면 `hill` 기록(`{ i 산 번호, k2 남은 크기 }`)이, 터널을 뚫으면 문마다 `home` 기록이 남는다(`to`는 짝의 번호, 둘째 문은 `pair: 1`이라 되감기에서 말하지 않는다). 건물을 옮기면 `shift` 기록(`{ no, up, way, land, style }`)이 남는다. 이름이 `move`인 기록은 이웃이 이사 온 것이다. 지은 건물의 `home` 기록에는 고른 나라의 모습 `style`이 같이 남는다(서 있는 나라 그대로면 없다). 마을을 맡으면 `trust` 기록(`id` 마을)이 남고, 바로 뒤에 물려받은 건물의 `home` 기록이 이어진다(`pair: 1`이라 말하지 않고, `old`나 `seat`, 살던 이웃 `folks`가 같이 있다). 길을 깔면 `road` 기록(`{ no, kind }`, `kind`가 없으면 도보길)이 남는다. 헬리콥터가 다 되면 `tool` 기록에 헬기장 번호(`no`)가 같이 들어가서, 되감기에서 그 헬기장 위에 나타난다. 목장과 마구간은 `pen` 기록으로 되살린다: 들어오면 `{ no 건물, kind, breed, look, born 태어났는지 }`, 나가면 `{ no, out 몇 번째였는지 }`. 그래서 `herd`에 넣고 뺄 때는 언제나 `note('pen', …)`을 같이 부른다.
+**기록.** 새로 생긴 큰일은 `note(무슨 일, 내용, 자리)`로 `game.log`에 남겨야 되감기에 나온다. 종류를 더하면 `story.js`의 맨 위 설명, `FILM_HOLD`, `play`, `sayBeat`도 같이 고친다. `FILM_HOLD`에 없는 종류가 있으면 되감기가 깨진다. 날아간 걸음(`walk`)에는 `by: 'balloon'`처럼 탈것 이름이, 땅에서 타고 간 걸음에는 `by: 'horse'`, `'bike'`, `'car'`, `'digger'`, `'truck'`, `'paver'`가, 여객선으로 간 걸음에는 `by: 'ferry'`, 비행기로 간 걸음에는 `by: 'plane'`이 붙는다. 도구나 탈것을 해체하면 `scrap` 기록(`id`)이 남는다. 자전거와 자동차를 만들면 배처럼 `tool` 기록이 남는다. 축제에서 춤을 처음 배우면 `feast` 기록(`id` 축제 이름)이 남는다. 깃발을 꽂으면 `peak` 기록(`id` 산 이름)이 남는다. 산을 깎으면 `hill` 기록(`{ i 산 번호, k2 남은 크기 }`)이, 터널을 뚫으면 문마다 `home` 기록이 남는다(`to`는 짝의 번호, 둘째 문은 `pair: 1`이라 되감기에서 말하지 않는다). 건물을 옮기면 `shift` 기록(`{ no, up, way, land, style }`)이 남는다. 이름이 `move`인 기록은 이웃이 이사 온 것이다. 지은 건물의 `home` 기록에는 고른 나라의 모습 `style`이 같이 남는다(서 있는 나라 그대로면 없다). 마을을 맡으면 `trust` 기록(`id` 마을)이 남고, 바로 뒤에 물려받은 건물의 `home` 기록이 이어진다(`pair: 1`이라 말하지 않고, `old`나 `seat`, 살던 이웃 `folks`가 같이 있다). 길을 깔면 `road` 기록(`{ no, kind }`, `kind`가 없으면 도보길)이 남는다. 헬리콥터가 다 되면 `tool` 기록에 헬기장 번호(`no`)가 같이 들어가서, 되감기에서 그 헬기장 위에 나타난다. 목장과 마구간은 `pen` 기록으로 되살린다: 들어오면 `{ no 건물, kind, breed, look, born 태어났는지 }`, 나가면 `{ no, out 몇 번째였는지 }`. 그래서 `herd`에 넣고 뺄 때는 언제나 `note('pen', …)`을 같이 부른다.
 
 **되감는 동안(`story.on`).** 실제 `game`과 지구를 바꿔가며 보여준다. 카메라는 나를 따라가고, 명소를 짓는 장면에서만 `admire`가 명소를 바라보며 물러선다. 그래서 이때는 저장과 조작을 막는다. 끝나면 다시 태어나는 길뿐이라 되돌리지 않는다. 새 조작이나 화면 글자를 더하면 `story.on`일 때 빠지게 한다.
 
@@ -285,6 +299,8 @@
 - **짧은 소리 추가:** `sound.js`의 `HITS`(두드리고 부딪히는 소리)나 `CRIES`(울음소리, 고동)에 넣고 `sound.play('이름')`을 부른다. 값의 뜻은 저마다의 바로 위에 적혀 있다. 동물은 `BEASTS`의 이름과 똑같이 적으면 곁에 있을 때 저절로 운다. 새는 `BIRDS`나 `NIGHT_BIRDS`에 어디에서 우는지도 적는다. 크기(`loud`)는 비슷한 소리에 맞춘다.
 - **이어지는 소리 추가:** `BEDS`에 넣고 `hear`에 `bed('이름', 세기 0~1, 빠르기)`를 한 줄 넣는다. 미리 만들어 돌리는 것은 `LOOPS`에 만드는 함수를 넣는다. 탈것의 크기는 `BEDS`의 차(`car`)와 견준다.
 - **나라 음악 추가:** `TUNES`에 나라 이름으로 악기(`lead`, `under`, `drum`), 음계(`scale`), 화음을 적는다. 옛 노래가 있으면 `SONGS`에 ABC 악보로 넣고 `songs`에 이름을 적는다. 마디마다 길이가 맞는지 본다. 악기마다 크기가 달라서 나라끼리 크기가 비슷해지게 `loud`를 맞춘다(귀로 듣거나 `AnalyserNode`로 잰다).
+- **날씨의 고장 추가:** `CLIMATES`에 `[고장, [위도, 경도, 남북 반지름, 동서 반지름], 비 대신 눈이 오는 달, (달) => { 날씨: 몫 }]`을 넣는다. 앞의 것부터 보므로 좁은 고장을 앞에 둔다. 실제 기후를 따르고, 몫을 모두 더해 0.8쯤을 넘기지 않는다(맑은 날이 있어야 한다). 그 고장에서 부르는 이름은 `skyName`에 적는다(장마, 몬순, 캄신).
+- **축제 추가:** `FEASTS`에 넣는다. 값의 뜻은 바로 위에 적혀 있다. 이름은 저장되니 바꾸지 않는다. 한가운데 모형은 `FEAST_PROPS`(반지름 1.8키 안), 줄에 거는 것은 `HANGS`, 머리는 `FEAST_TOPS`, 손에 든 것은 `FEAST_HELD`다. 춤은 `FEAST_STEPS`에서 고르거나 더하고, 내 자리가 있게 `FEAST.many`보다 하나 더 많은 자리로 셈한다. 같은 마을의 축제끼리는 철이 겹치지 않게 한다. 그 나라에서 실제로 하는 축제와 춤만 넣는다.
 - **광물 추가:** `ORES`에 한 달에 캐는 양과 색(묻힌 양은 여기에 `LODE.reach`를 곱해서 저절로 정해진다), `ITEMS`에 물건, `PRICES.worth`에 값, `VEINS`에 나는 산맥을 적는다. `VEINS`는 `earth.js`의 `RANGES`와 같은 순서이고, 실제로 그것으로 이름난 곳만 넣는다. 한 산맥에서 여럿이 나면 북쪽부터 위도의 끝을 적는다. 지금 서 있는 산이 하나도 없으면(`m.k`가 0) 지도와 안내에서 저절로 빠진다.
 - **유전 추가:** `works.js`의 `OIL`에 이름, 자리, `rich`, `tale`을 넣는다. 실제로 석유로 이름난 곳만 넣고, 둘레 40키 안에 지을 땅이 넉넉한지 본다. 이름은 저장되니 바꾸지 않는다.
 - **이름난 산 추가:** `peaks.js`의 `PEAKS` 맨 끝에 넣는다(가운데에 넣으면 산에서 벤 나무의 번호가 어긋난다). 값의 뜻은 `PEAKS` 바로 위에 적혀 있다. `shape(x, z)`는 `coneAt`, `domeAt`, `craterAt`, `bluffAt`을 섞어 만들고, 그 나라다운 것은 `props`에 `put`으로 놓고(건물이면 `base`와 `say`도) 산길은 `trail`로 낸다. 마을, 철산, 초원의 한가운데와 겹치지 않게 한다. 꼭대기까지 갈 수 있는지(`steepAt`이 1.5를 넘지 않는 길이 있으면 맨손, 아니면 밧줄)와 그 나라에 집 지을 땅이 넉넉히 남는지 본다. 오르지 않는 산은 `closed`에 까닭을 적는다.
@@ -303,7 +319,7 @@
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, tunnels, villages, town, story, relics, pack, store, fleet, wheels, beasts, ranch, wind, roads, freight, transit, harbors, airports, hugShore, hugStrip, setOff, mountains, sights, halls, wall, sound, askOf, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, tunnels, villages, town, story, relics, pack, store, fleet, wheels, beasts, ranch, wind, roads, freight, transit, harbors, airports, hugShore, hugStrip, setOff, mountains, sights, halls, wall, sound, weather, feasts, askOf, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
   - 이웃 부르기: 집 두 채와 일터를 지은 뒤 `L.game.months += 1.6`. 쌓인 것 보기: `L.town.works().map((w) => w.stock)`, 마을 단계 보기: `L.town.hamlets()`
   - 목장에 동물 넣기: `목장.herd = [{ kind: 'cow', breed: '한우', look: 'brown' }]`. 새끼 보기: 둘을 넣고 `L.game.months += 6`. 곁에 동물 놓기: `L.beasts.release({ kind, breed, look, up, way, shown: 1 })`
@@ -324,6 +340,8 @@
   - 공항 짓지 않고 놓기: `L.homes.add({ kind: 'airport', no: 700, tier: 0, up, way, home: '대한민국', mine: true, built: 1, stock: 0, part: 0, folks: [] })`(활주로는 `way` 쪽). 하나 더 놓고(프랑스는 48, 2.5) `L.airports.check()`를 부르면 이어진다. 바다 위에 놓지 않게 `L.heightAt(up)`을 먼저 본다. 타고 가기: `L.setOff(공항, 저쪽 공항)`, 떠 있는 비행기: `L.airports.planes()`
   - 밤낮 빨리 돌리기: `L.uniforms.uSun.value.copy`를 바꿔 해를 더 돌린다
   - 안내 글 다시 보기: `localStorage.removeItem('life-globe-told')`를 하고 새로고침
+  - 날씨 고르기: `L.weather.want('storm')`(`SKIES`의 이름. `''`이면 다시 저절로). 눈은 겨울이어야 땅에도 쌓인다: `L.game.months = 33.6`(1월). 날씨를 고른 채 두면 축제 곁에서도 비가 온다.
+  - 축제 보기: 철을 맞추고 그 마을 곁에 선다. `L.game.months = 24 + ((FEASTS.ganggang.from + 0.25 - 1 - LIFE.startMonth) % 12 + 12) % 12`, `L.me.up.copy(…)`. 마당은 `L.feasts.now()`, 내 놀이마당에서 열기: `L.homes.add({ kind: 'play', … })` 곁에 선다.
   - 소리 들여다보기: 화면을 한 번 누른 다음 `L.sound.look()`(`state`가 `'running'`이면 켜진 것, `song` 지금 곡, `now` 어디에서 무엇을 하는지, `beds` 이어지는 소리들). 소리 하나 내보기: `L.sound.play('gong')`, `L.sound.cheer(true)`. 다른 나라 음악 듣기: `L.me.up.copy(direction(30, 31))`로 옮기고 7초쯤 기다린다. 크기 바꾸기: `L.sound.change({ music: 10 })`
   - 산 깎아 두기: `L.mountains.shave({ 산 번호: 0.42 }); L.mountains.fit()`
   - 되감기와 엔딩 보기: `L.look()` 또는 `L.game.months = 780`. 끝까지 보고 '다시 태어나기'를 누르면 하던 인생이 지워진다.

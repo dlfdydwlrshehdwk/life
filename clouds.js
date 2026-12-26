@@ -143,6 +143,8 @@ function cloudGeometry(THREE, seed) {
 
 const CLOUD_VERTEX = `
   attribute float aOpen;
+  attribute float dark; // 비구름일수록 1
+  varying float vDark;
   uniform float uTime;
   varying vec3 vNormalOut, vUpward, vWorld;
   varying float vOpen;
@@ -154,13 +156,14 @@ const CLOUD_VERTEX = `
     vNormalOut = mat3(instanceMatrix) * normal;
     vUpward = mat3(instanceMatrix) * vec3(0.0, 1.0, 0.0);
     vOpen = aOpen;
+    vDark = dark;
     vWorld = (instanceMatrix * vec4(place, 1.0)).xyz;
     gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
   }`;
 
 const cloudFragment = (light) => `
   varying vec3 vNormalOut, vUpward, vWorld;
-  varying float vOpen;
+  varying float vOpen, vDark;
   ${light}
   ${NIGHT_CHUNK}
   void main() {
@@ -171,6 +174,7 @@ const cloudFragment = (light) => `
     vec3 color = mix(vec3(0.60, 0.70, 0.87), vec3(1.0, 0.995, 0.98), lit);
     color *= mix(vec3(0.66, 0.76, 0.91), vec3(1.0), smoothstep(0.15, 0.95, vOpen));
     color *= mix(vec3(0.80, 0.86, 0.95), vec3(1.0), smoothstep(-0.7, 0.1, toSky)); // 바닥은 그늘
+    color *= mix(vec3(1.0), vec3(0.46, 0.52, 0.62), vDark);
     gl_FragColor = vec4(nightScreen(color, vWorld), 1.0);
   }`;
 
@@ -181,7 +185,8 @@ function buildClouds(THREE, { scene, radius, uniforms, light, direction }) {
   const shades = { value: 0 };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: CLOUD_VERTEX, fragmentShader: cloudFragment(light) });
   const meshes = Array.from({ length: shapes }, (_, i) => {
-    const mesh = new THREE.InstancedMesh(cloudGeometry(THREE, i + 1), material, Math.ceil(count / shapes));
+    const most = Math.ceil(count / shapes) + WEATHER.fronts;
+    const mesh = new THREE.InstancedMesh(cloudGeometry(THREE, i + 1).setAttribute('dark', new THREE.InstancedBufferAttribute(new Float32Array(most), 1)), material, most);
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
@@ -200,17 +205,18 @@ function buildClouds(THREE, { scene, radius, uniforms, light, direction }) {
     spots,
     shades,
     // clearings: 구름이 가리면 안 되는 자리 [{ up, wide: 비켜줄 넓이 }]
+    // fronts: 비나 눈을 뿌리는 구름 [{ shape, up, lon, size, tilt, dark }](weather.js)
     // 화면에 들어오는 구름만 그리고, 보이는 땅에 닿는 그림자만 계산한다.
-    update(seconds, clearings, shown, camera) {
+    update(seconds, clearings, shown, camera, fronts) {
       sight.setFromProjectionMatrix(turn.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       const edge = Math.acos(Math.min(radius / camera.position.length(), 1)) + 0.2; // 높은 산은 지평선 너머도 보인다.
       shades.value = 0;
       meshes.forEach((mesh) => { mesh.count = 0; });
-      drifts.forEach(({ lat, lon, pace, size, tilt }, i) => {
-        const up = direction(lat, lon + seconds * pace);
+      const drifted = drifts.map(({ lat, lon, pace, size, tilt }, shape) => ({ shape, up: direction(lat, lon + seconds * pace), lon: lon + seconds * pace, size, tilt, dark: 0 }));
+      [...fronts, ...drifted].forEach(({ shape, up, lon, size, tilt, dark }) => {
         const open = clearings.reduce((small, { up: at, wide }) => Math.min(small, THREE.MathUtils.smoothstep(at.distanceTo(up), wide, wide + 0.14)), shown);
         const shadow = ((size * open) / radius) * 0.42;
-        if (open > 0 && up.angleTo(camera.position) < edge + shadow) {
+        if (open > 0 && shades.value < count && up.angleTo(camera.position) < edge + shadow) {
           spots[shades.value].set(up.x, up.y, up.z, shadow);
           shades.value += 1;
         }
@@ -218,19 +224,21 @@ function buildClouds(THREE, { scene, radius, uniforms, light, direction }) {
         bound.radius = size * open * 0.75;
         if (!open || !sight.intersectsSphere(bound)) return;
         // 길쭉한 쪽이 동서로 눕게
-        const east = direction(0, lon + seconds * pace + 90);
+        const east = direction(0, lon + 90);
         pose.position.copy(up).multiplyScalar(radius + height);
         pose.quaternion.setFromRotationMatrix(turn.makeBasis(east, up, side.crossVectors(east, up)));
         pose.rotateY(tilt);
         pose.scale.setScalar(size * open);
         pose.updateMatrix();
-        const mesh = meshes[i % shapes];
+        const mesh = meshes[shape % shapes];
         mesh.setMatrixAt(mesh.count, pose.matrix);
+        mesh.geometry.attributes.dark.setX(mesh.count, dark);
         mesh.count += 1;
       });
       meshes.forEach((mesh) => {
         mesh.visible = mesh.count > 0;
         mesh.instanceMatrix.needsUpdate = true;
+        mesh.geometry.attributes.dark.needsUpdate = true;
       });
     },
   };

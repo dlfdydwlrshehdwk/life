@@ -8,17 +8,20 @@ const NIGHT_LOOK = {
   seconds: 120, // 하루가 지나는 시간(초)
 };
 
-// uSun: 해가 머리 위에 있는 방향. nightGrade는 밝기에 비례하는 색(리니어)을, nightScreen은 화면 색(sRGB)을 받는다.
+// uSun: 해가 머리 위에 있는 방향, uGloom: 흐린 날의 어둑함, uFlash: 번개, uPolar: 오로라의 빛(weather.js). nightGrade는 밝기에 비례하는 색(리니어)을, nightScreen은 화면 색(sRGB)을 받는다.
 const NIGHT_CHUNK = `
   uniform vec3 uSun;
+  uniform float uGloom, uFlash, uPolar;
   float sunAt(vec3 p) { return dot(normalize(p), uSun); }
   float nightAt(vec3 p) { return 1.0 - smoothstep(-${NIGHT_LOOK.edge.toFixed(3)}, ${(NIGHT_LOOK.edge * 0.8).toFixed(3)}, sunAt(p)); }
   vec3 nightGrade(vec3 color, vec3 p) {
     float grey = dot(color, vec3(0.3, 0.59, 0.11));
+    vec3 bright = color;
+    color = mix(color, grey * vec3(0.80, 0.92, 1.12), uGloom * 0.42) * (1.0 - 0.40 * uGloom); // 흐린 날에는 빛깔이 바랜다.
     vec3 night = mix(color, vec3(grey), 0.35) * vec3(0.55, 0.85, 1.75) * ${NIGHT_LOOK.dark.toFixed(3)} + vec3(0.001, 0.002, 0.006);
     vec3 shaded = mix(color, night, nightAt(p));
     float low = (sunAt(p) - 0.03) / 0.1;
-    return shaded * mix(vec3(1.0), vec3(1.5, 0.86, 0.6), exp(-low * low) * ${NIGHT_LOOK.dusk.toFixed(3)});
+    return shaded * mix(vec3(1.0), vec3(1.5, 0.86, 0.6), exp(-low * low) * ${NIGHT_LOOK.dusk.toFixed(3)} * (1.0 - 0.7 * uGloom)) + bright * (uFlash * vec3(0.85, 0.95, 1.30) + uPolar * vec3(0.03, 0.24, 0.15));
   }
   vec3 nightScreen(vec3 color, vec3 p) {
     return pow(nightGrade(pow(max(color, 0.0), vec3(2.2)), p), vec3(1.0 / 2.2));

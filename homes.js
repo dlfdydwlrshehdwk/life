@@ -901,22 +901,30 @@ const HATS = {
     for (let i = 0; i < 9; i += 1) kit.tube(0.02, 0.02, 0.045, Math.sin(i * 0.698 + 0.35) * 0.28, 0.85, Math.cos(i * 0.698 + 0.35) * 0.28, '#ecd3a4', 5);
   },
 };
-function buildFolk(mergeGeometries, paint, country) {
-  const { coat, skirt, trim, hat, skin = '#e9b98f' } = FOLK[country];
+// 팔의 모양: 오른손이 가는 자리. 왼손은 마주 본다. down 내린 것, wide 손을 잡으려고 벌린 것, up 든 것, front 앞으로 모은 것
+const ARMS = { down: [0.2, 0.42, 0.1], wide: [0.42, 0.52, 0.03], up: [0.3, 0.94, 0.05], front: [0.09, 0.56, 0.25] };
+// 마을 사람 한 명의 조각들. wear: 나라의 옷 대신 입을 것과 머리(FEAST_TOPS의 이름)와 치마폭, held(kit): 손에 든 것. 축제의 사람들도 이것으로 만든다(feasts.js).
+function folkParts(country, { wear = {}, arms = 'down', held } = {}) {
+  const { coat, skirt, trim, hat, skin = '#e9b98f', top, wide = 1 } = { ...FOLK[country], ...wear };
   const kit = landmarkKit(THREE);
-  kit.tube(0.14, 0.24, 0.42, 0, 0, 0, skirt, 9);
+  kit.tube(0.14, 0.24 * wide, 0.42, 0, 0, 0, skirt, 9);
   kit.tube(0.11, 0.165, 0.3, 0, 0.36, 0, coat, 9);
   kit.tube(0.17, 0.17, 0.045, 0, 0.38, 0, trim, 9);
   kit.beam([-0.09, 0.64, 0.08], [0.05, 0.42, 0.165], 0.035, trim);
   [-1, 1].forEach((side) => {
-    kit.beam([side * 0.12, 0.62, 0], [side * 0.2, 0.42, 0.1], 0.085, coat);
-    kit.ball(0.04, side * 0.2, 0.4, 0.12, skin, 6);
+    const [x, y, z] = ARMS[arms];
+    kit.beam([side * 0.12, 0.62, 0], [side * x, y, z], 0.085, coat);
+    kit.ball(0.04, side * x, y + (arms === 'up' ? 0.03 : -0.02), z + 0.02, skin, 6);
     kit.ball(0.02, side * 0.06, 0.83, 0.152, '#2b211c', 6);
   });
   kit.ball(0.165, 0, 0.82, 0, skin, 12);
   kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), '#3a2b24', 0, 0.835, -0.012);
-  HATS[country](kit, hat, trim);
-  const mesh = new THREE.Mesh(mergeGeometries(kit.parts), paint);
+  (top ? FEAST_TOPS[top] : HATS[country])(kit, hat, trim);
+  held?.(kit);
+  return kit.parts;
+}
+function buildFolk(mergeGeometries, paint, country) {
+  const mesh = new THREE.Mesh(mergeGeometries(folkParts(country)), paint);
   Object.assign(mesh, { castShadow: true, visible: false });
   return mesh;
 }

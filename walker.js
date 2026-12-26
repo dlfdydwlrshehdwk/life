@@ -243,7 +243,7 @@ function buildWalker(mergeGeometries, paint) {
     wear(on) {
       fur.forEach((part) => { part.visible = on; });
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'dance' 손을 들고 춤추기, 'join' 손잡고 춤추기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
     animate({ moved, pose, beat, clock, seconds, holding, seated, pedal = 0, steer = 0 }) {
       const sits = RIDES[seated]?.sits || seated; // 화물차는 자동차처럼, 길 까는 차는 포크레인처럼 앉는다.
       const row = pose === 'row';
@@ -302,6 +302,15 @@ function buildWalker(mergeGeometries, paint) {
         const spin = Math.sin(clock * 0.9) * 0.16;
         arms[0].rotation.set(-1.3 + spin, 0, 0.12);
         arms[1].rotation.set(-1.3 - spin, 0, -0.12);
+      }
+      if (pose === 'dance' || pose === 'join') {
+        // 두 손을 들고 흔들거나, 양옆 사람과 손을 잡고 박자에 맞춰 발을 옮긴다. 축제에서 함께 춤출 때(feasts.js)
+        const sway = Math.sin(clock * 5.9);
+        const up = pose === 'dance';
+        arms.forEach((arm, i) => arm.rotation.set(up ? -0.2 : -0.12, 0, (i ? 1 : -1) * (up ? 2.45 : 1.35) + sway * (up ? 0.22 : 0.08)));
+        legs.forEach((leg, i) => { leg.rotation.x = Math.max((i ? 1 : -1) * sway, 0) * -0.7; });
+        body.rotation.set(0, 0, sway * 0.07);
+        body.position.y = 0.32;
       }
       if (pose === 'fly') {
         // 한 손은 머리 위의 불 줄을 당기고, 한 손은 바구니를 잡는다.

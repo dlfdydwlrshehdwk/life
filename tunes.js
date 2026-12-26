@@ -116,6 +116,9 @@ const UNDERS = {
   pick: (size) => (size % 3 ? [0, 1, 2, 3, 4, 3, 2, 1] : [0, 1, 2, 4, 3, 2, 0, 1, 2, 4, 3, 2]).slice(0, size).map((n, i) => [i, i ? n : 'b', 3, i ? 0.24 : 0.46]),
 };
 
+// 축제에서 북이 없는 음악에 더하는 장단. 한 마디의 길이마다
+const FEAST_BEATS = { 4: ['m.o.', 'm.oo'], 6: ['m.om.o', 'm.omoo'], 8: ['m.o.m.oo', 'm.oom.o.'], 12: ['m..o..m.oo..', 'm..o..m..ooo'] };
+
 // 가락을 짓는다. 네 마디짜리 가락 둘(가, 나)을 지어 가 - 가(끝을 다르게) - 나 - 가(으뜸음으로)로 엮는다. roll(): 0~1의 무작위 수
 function improvise({ tonic, scale, rest = [0], span: [low, high], bar, steps, chords }, roll) {
   const ladder = [];
@@ -156,13 +159,14 @@ function improvise({ tonic, scale, rest = [0], span: [low, high], bar, steps, ch
   return [...close(first, 3, false), ...close(first, 7, true), ...close(second, 11, false), ...close(first, 15, true)].flatMap((line, n) => line.map(({ at, long, spot }) => ({ at: n * bar + at, long, note: reach[spot].note })));
 }
 
-// 그 고장의 음악 한 곡. turn: 몇 번째 곡인지(짝수면 옛 노래, 홀수면 짓는 가락), night: 밤이면 느리고 조용하게
+// 그 고장의 음악 한 곡. turn: 몇 번째 곡인지(짝수면 옛 노래, 홀수면 짓는 가락), night: 밤이면 느리고 조용하게, feast: 축제면 조금 빠르게, 북을 크게
 // 돌려주는 것: { long 몇 초짜리인지, notes 시간 순서대로 [{ at 언제(초), voice 악기나 hit 북, note 음(60이 가운데 도), long 몇 초, hard 세기, side 왼쪽(-1)~오른쪽(1) }] }
-function composeTune(place, { turn = 0, night = false, roll = Math.random }) {
+function composeTune(place, { turn = 0, night = false, feast = false, roll = Math.random }) {
   const look = TUNES[place] || TUNES[''];
   const { songs = [] } = look;
   const song = songs.length && (look.always || turn % 2 === 0) ? SONGS[songs[(turn >> 1) % songs.length]] : null;
-  const { bar, tempo, first = 0, swing = 0, chords, lead, under, drum, loud: even = 1 } = song || look;
+  const { bar, tempo: plain, first = 0, swing = 0, chords, lead, under, drum: beats, loud: even = 1 } = song || look;
+  const [tempo, drum] = feast ? [plain * 1.14, beats || FEAST_BEATS[bar]] : [plain, beats];
   // 짓는 가락이 너무 짧으면 하나 더 지어 잇는다.
   const more = song || (bar * 16 * 60) / tempo > 36 ? 1 : 2;
   const { notes: tune, long } = song ? readAbc(song.abc, song.key) : { notes: Array.from({ length: more }, (_, k) => improvise(look, roll).map((note) => ({ ...note, at: note.at + k * bar * 16 }))).flat(), long: bar * 16 * more };
@@ -200,7 +204,7 @@ function composeTune(place, { turn = 0, night = false, roll = Math.random }) {
         }));
         if (look.pad) parts.forEach(({ root, tones: set }, k) => set.slice(0, 3).forEach((tone) => add(from + (k * bar) / parts.length, bar / parts.length, { voice: 'pad', note: 52 + ((root - 4 + 12) % 12) + tone, hard: 0.3, side: tone % 2 ? 0.4 : -0.4 })));
       }
-      if (drum && !night) [...drum[n % drum.length]].forEach((letter, i) => (DRUMS[letter] || []).forEach(([hit, loud]) => add(from + i, 1, { hit, hard: loud * (i ? 0.85 : 1), side: 0.05 })));
+      if (drum && !night) [...drum[n % drum.length]].forEach((letter, i) => (DRUMS[letter] || []).forEach(([hit, loud]) => add(from + i, 1, { hit, hard: loud * (i ? 0.85 : 1) * (feast ? 1.35 : 1), side: 0.05 })));
     }
   });
   notes.sort((a, b) => a.at - b.at);

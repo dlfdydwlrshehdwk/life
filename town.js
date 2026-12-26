@@ -17,7 +17,7 @@ const TOWN = {
   commute: 22 * BODY, // 집이 일터에서 이보다 멀면 버스로 다니고, 버스가 없으면 밤에 일터에서 잔다. 나르는 이웃도 이 안에 있는 창고까지만 다닌다.
   see: 70 * BODY, // 이만큼 가까운 이웃만 그린다.
   handy: 0.5, // 집 가까이에 우물이 있으면, 그리고 집에서 일터까지 길이나 버스로 이어졌으면 저마다 이만큼 더 모은다. 둘 다면 두 배
-  flag: 0.03, // 이름난 산에 꽂은 깃발마다 이만큼 더 모은다.
+  flag: 0.03, // 이름난 산에 꽂은 깃발마다 이만큼 더 모은다. 축제에서 배운 춤은 FEAST.dance(feasts.js)
   leave: 20, // 시멘트 공장이 재료를 꺼내 쓸 때 창고에 남겨두는 개수
   lion: 0.1, // 가까운 옥 사자상마다 이만큼 더 모은다.
   lions: 3, // 옥 사자상은 이만큼까지만 힘을 보탠다.
@@ -95,7 +95,7 @@ const PILE_MODELS = {
 // 돌려주는 것: { mates() 이웃들(한 집씩), matesIn(건물) 그 건물에 사는 이웃들, works() 재료가 쌓이는 일터와 우물, jobs() 이웃이 일하는 일터들, depots() 창고들, start(지금 달), grow(지금 달, 내가 마을 곁에 있는지), update, … }
 // onMove(이웃): 이웃이 이사 왔을 때, onHouse(이웃들): 모닥불 곁에서 기다리던 이웃들이 새집에 들어갔을 때, onStrike(일터, 자리, 사람 자리): 이웃이 한 번 두드릴 때
 // onStage(단계): 마을이 커졌을 때, onBack(모인 것, 태어난 새끼들): 오래 떠나 있다가 돌아왔을 때, onBorn(목장, 새끼, 바로 알릴지): 새끼가 태어났을 때
-function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, harbors, airports, bus, villages, lodes, game, onMove, onHouse, onStrike, onStage, onBack, onBorn, onLow }) {
+function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, homes, roads, haul, harbors, airports, bus, villages, lodes, game, onMove, onHouse, onStrike, onStage, onBack, onBorn, onLow }) {
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
   // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, nears: 물어본 것마다 건물 → 답(nearTo, 편의시설, 포근한 정도). routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
   const kept = { news: -1, all: [], picks: new Map(), nears: new Map(), routes: new Map(), shares: new Map() };
@@ -329,15 +329,18 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     return 1 + (TOWN.place * kinds('place') + TOWN.decor * Math.min(kinds('decor'), TOWN.decors)) * (blessed('fun') ? WONDER.fun : 1);
   }
   // 한 달에 모으는 개수. 일하는 이웃마다, 그 이웃의 집 가까이에 우물이 있거나 일터까지 길이 이어졌으면, 그 동네가 포근할수록, 버스로 다니면, 산에 꽂은 깃발마다 늘고, 가까이에 철공소나 공장, 발전소, 쉬는 말, 옥 사자상이 있거나 짐차와 기차가 다니면 더 는다. 편의시설과 꾸미기도 종류마다 보태고, 그 재료를 돕는 나라의 명소가 있으면 또 는다. 기계(self)는 일손이 없어도 제 몫을 한다.
+  // 가까운 모닥불이나 놀이마당에 축제의 흥이 남아 있으면 몇 배로 모으는지. 축제에서 배운 춤마다 어디서나 조금씩 더 모은다.
+  const joyful = () => pickOnce('joyful', (_, { seat, kind }) => seat || kind === 'play');
+  const joyOf = (work) => (nearTo(joyful, work).some(({ joy }) => joy > game.months) ? FEAST.joy : 1) * (1 + FEAST.dance * Object.keys(game.feasts).length);
   function rateOf(work) {
     const { item, month, alone, herd, self = 0 } = yieldsOf(work);
-    if (work.seat) return month * (1 + TRUST.stage * stageBy(work)) * cheerOf(work) * blessOf('gift'); // 모닥불의 특산물은 마을을 다시 잘 지을수록 많이 모인다.
-    if (alone) return month * blessOf(item);
+    if (work.seat) return month * (1 + TRUST.stage * stageBy(work)) * cheerOf(work) * joyOf(work) * blessOf('gift'); // 모닥불의 특산물은 마을을 다시 잘 지을수록 많이 모인다.
+    if (alone) return month * blessOf(item) * (rains(work.up) ? WEATHER.well : 1); // 비가 오면 우물이 빨리 찬다.
     if (work.dry) return 0;
     const helper = helperOf(work);
     const hands = handsOf(work).reduce((sum, mate) => sum + 1 + handyOf(mate.house) + cozyOf(mate.house).more + BUS.gain * (rides.has(mate) ? rides.get(mate).line.buses * rides.get(mate).line.quick : 0), 0);
     // 목장에는 돌보는 이웃이 없어도 동물마다 조금씩 모인다.
-    return blessOf(item) * (helper ? stepOf(helper).quick : 1) * powerOf(work) * saltOf(work) * lionsOf(work) * cheerOf(work) * cartOf(work) * haul.gainOf(work) * (1 + TOWN.flag * game.peaks.length) * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
+    return blessOf(item) * (helper ? stepOf(helper).quick : 1) * powerOf(work) * saltOf(work) * lionsOf(work) * cheerOf(work) * cartOf(work) * haul.gainOf(work) * joyOf(work) * (1 + TOWN.flag * game.peaks.length) * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
   }
   // 커진 마을을 알린다.
   function cheer() {
@@ -706,7 +709,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
 
   let checked = -1;
   return {
-    mates, matesIn, campBy, camp, works, jobs, depots, depotsBy, keeping, vacancy, boxOf, fullOf, rateOf, helperOf, cartOf, powerOf, saltOf, lionsOf, cheerOf, funBy, plants, blessed, grow,
+    mates, matesIn, campBy, camp, works, jobs, depots, depotsBy, keeping, vacancy, boxOf, fullOf, rateOf, joyOf, helperOf, cartOf, powerOf, saltOf, lionsOf, cheerOf, funBy, plants, blessed, grow,
     // 그 마을에 살던 사람들 many명. 마을을 맡으면 그 집들에 그대로 산다.
     natives({ id, home }, many) {
       const taken = namesNow();
@@ -781,10 +784,25 @@ function campChat({ folk, no, walk }) {
   return `${folk.name}: ${CAMP_CHATS[(no + walk.chats) % CAMP_CHATS.length]}`;
 }
 // 이웃이 건네는 말. work: 일하는 곳, full: 쌓아둘 데가 없는지, stored: 가까이에 창고가 있는지, ease: 일하기 편한지(easeOf), porter: 나르는 이웃인지, fun: 가까운 편의시설과 꾸미기, rider: 버스로 다니는지, cozy: 집이 얼마나 포근한지(cozyOf)
-function chatOf({ folk, no, floor, walk }, { work, full, stored, ease, porter, fun, rider, cozy }) {
+// 날씨마다 이웃이 하는 말
+const SKY_CHATS = {
+  rain: ['비 오는 날에는 우물이 금방 차요. 물 길으러 가기 좋은 날이에요', '빗소리를 들으면 부침개 생각이 나요'],
+  drizzle: ['이 정도 비는 맞을 만해요. 심어둔 나무도 좋아할 거예요'],
+  storm: ['천둥 치는 날에는 큰 나무 밑에 서 있지 마세요', '바람이 이렇게 불면 배는 날아가듯 간대요'],
+  snow: ['눈이 쌓이면 집 앞에 눈사람을 만들 거예요', '첫 발자국은 제가 찍으려고 했는데요'],
+  blizzard: ['눈보라가 치면 문이 안 열려요. 창으로 드나들어요'],
+  fog: ['안개가 짙어서 우리 집도 두 번 지나쳤어요'],
+  sand: ['모래바람이 부는 날에는 말을 아껴요. 입에 모래가 들어가거든요'],
+};
+
+// season: 고향에서 지금 열린 축제. 없으면 undefined
+function chatOf({ folk, no, floor, walk }, { sky, season, work, full, stored, ease, porter, fun, rider, cozy }) {
   const from = VILLAGES[folk.from].name;
   const thing = work ? ITEMS[yieldsOf(work).item].name : '재료';
   const lines = [
+    ...(SKY_CHATS[sky] || []),
+    ...(season ? [`지금쯤 고향에서는 ${season.name}${subjectOf(season.name)} 한창이겠네요. ${season.dance}${objectOf(season.dance)} 추던 때가 그리워요`] : []),
+    ...feastsOf(folk.from).map(({ hint }) => `${VILLAGES[folk.from].name} 이야기 하나 해드릴까요? ${hint}`),
     ...(porter ? ['둘이서 하니 훨씬 빨리 쌓여요. 나르는 건 저한테 맡겨주세요'] : []),
     ...((ease.well && ease.road && ['우물도 가깝고 길도 좋으니 힘이 절로 나요. 남들보다 두 배로 모으고 있어요']) || [ease.well ? '출근길에 풀이 무릎까지 와요. 길이 나면 날아다닐 텐데요' : '물 길으러 다녀오면 아침이 다 가요. 우물이 가까우면 좋겠어요']),
     ...((work && {

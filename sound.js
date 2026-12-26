@@ -33,6 +33,12 @@ const HITS = {
   crack: { long: 0.9, modes: [[210, 0.5, 0.03], [330, 0.4, 0.03, 0.16], [260, 0.5, 0.03, 0.29], [390, 0.5, 0.03, 0.38]], hiss: [[0.5, 0.02, 700, 4000], [0.4, 0.02, 800, 4000, 0.16], [0.5, 0.02, 700, 4000, 0.29], [0.6, 0.03, 600, 4000, 0.38], [0.3, 0.25, 1500, 6000, 0.4]], loud: 0.4 },
   thud: { long: 1.1, modes: [[62, 1, 0.16], [96, 0.5, 0.1]], hiss: [[0.5, 0.12, 60, 700], [0.35, 0.28, 1500, 6000, 0.02]], drop: 0.4, loud: 0.7 },
   crumble: { long: 1, modes: [[58, 0.6, 0.18]], hiss: [[0.7, 0.07, 80, 900], [0.6, 0.06, 100, 1300, 0.09], [0.5, 0.08, 80, 800, 0.2], [0.35, 0.06, 200, 1600, 0.33], [0.25, 0.25, 80, 600, 0.02]], loud: 0.6 },
+  thunder: { long: 3.4, modes: [[41, 1, 0.5], [58, 0.6, 0.5, 0.25], [36, 0.8, 0.8, 0.7]], hiss: [[0.8, 0.05, 200, 4200], [0.8, 0.3, 50, 700, 0.04], [0.6, 0.7, 40, 320, 0.45]], loud: 0.75 },
+  // 잇달아 터지는 폭죽, 하늘에서 터지는 불꽃, 불꽃이 올라가는 소리, 여럿이 치는 손뼉
+  cracker: { long: 0.9, modes: [[180, 0.3, 0.02], [240, 0.3, 0.02, 0.21]], hiss: [0, 0.07, 0.12, 0.21, 0.25, 0.34, 0.45, 0.52, 0.66].map((at, i) => [0.75 - (i % 3) * 0.14, 0.014, 500, 6500, at]), loud: 0.34 },
+  burst: { long: 1.9, modes: [[64, 1, 0.2], [101, 0.5, 0.12]], hiss: [[0.7, 0.05, 80, 1400], [0.32, 0.4, 1800, 8000, 0.14]], drop: 0.3, loud: 0.42 },
+  fuse: { long: 0.95, modes: [[620, 0.3, 0.4]], hiss: [[0.12, 0.4, 2500, 7000]], drop: -1.1, glide: 0.75, loud: 0.1 },
+  claps: { long: 1.7, hiss: Array.from({ length: 16 }, (_, i) => [0.42 + 0.16 * scatter(i), 0.016, 900, 5200, i * 0.088 + 0.05 * scatter(i + 0.4)]), loud: 0.34 },
   soil: { long: 0.3, modes: [[130, 0.4, 0.03]], hiss: [[0.6, 0.05, 250, 1800], [0.3, 0.05, 400, 2600, 0.07]], loud: 0.4 },
   loom: { long: 0.3, modes: [[330, 0.5, 0.02], [420, 0.5, 0.02, 0.11]], hiss: [[0.3, 0.01, 900, 4000], [0.35, 0.012, 900, 4000, 0.11]], loud: 0.36 },
   coin: { long: 0.7, modes: [[2093, 0.5, 0.09], [4186, 0.12, 0.05], [2794, 0.5, 0.15, 0.075], [5588, 0.12, 0.08, 0.075]], loud: 0.26 },
@@ -100,6 +106,9 @@ const BEDS = {
   foam: { low: 1100, high: 4800, sway: [0.11, 0.95], loud: 0.1 },
   wind: { low: 150, high: 620, sway: [0.09, 0.6], loud: 0.32 },
   gust: { low: 500, high: 1500, sway: [0.17, 0.9], loud: 0.09 },
+  rain: { low: 1500, high: 9000, sway: [0.23, 0.15], loud: 0.11 },
+  pour: { low: 220, high: 2400, sway: [0.31, 0.3], loud: 0.16 }, // 세차게 쏟아지는 비
+  howl: { low: 260, high: 900, sway: [0.27, 0.85], loud: 0.24 }, // 폭풍과 모래바람
   leaves: { low: 1800, high: 6500, sway: [0.21, 0.8], loud: 0.055 },
   wake: { low: 350, high: 2600, sway: [0.6, 0.35], loud: 0.075 }, // 뱃전을 스치는 물
   burner: { low: 90, high: 900, sway: [5, 0.25], loud: 0.2 }, // 열기구의 불
@@ -738,7 +747,8 @@ function buildSound({ place }) {
     const turn = song.turn[want] || 0;
     song.turn[want] = turn + 1;
     song.place = want;
-    song.piece = composeTune(want, { turn, night: now.night > 0.6 && now.on });
+    const feast = want.endsWith('!'); // 축제의 음악은 고장 이름 뒤에 느낌표를 붙여 부른다.
+    song.piece = composeTune(feast ? want.slice(0, -1) : want, { turn, feast, night: now.night > 0.6 && now.on && !feast });
     song.out = band.gainOf(1);
     song.out.connect(mix.tune);
     Object.assign(song, { next: 0, from: ctx.currentTime + 0.15 });
@@ -750,12 +760,13 @@ function buildSound({ place }) {
       return;
     }
     // 고장이 바뀌면 조금 머문 다음 그 고장의 음악으로 넘어간다.
-    if (now.place !== song.want) {
+    const place = now.feast ? `${now.place}!` : now.place;
+    if (place !== song.want) {
       song.stay += seconds;
-      if (song.want === null || song.stay > SOUND.settle || now.place === '길' || song.want === '길') {
-        song.want = now.place;
-        stopTune(2.4);
-        song.wait = 1.4;
+      if (song.want === null || song.stay > (now.feast ? 0.5 : SOUND.settle) || place === '길' || song.want === '길') {
+        song.want = place;
+        stopTune(now.feast ? 1 : 2.4);
+        song.wait = now.feast ? 0.5 : 1.4;
       }
     } else song.stay = 0;
     if (!song.piece) {
@@ -772,7 +783,7 @@ function buildSound({ place }) {
     }
     if (ctx.currentTime < song.from + long) return;
     song.piece = null;
-    song.wait = TUNES[song.want]?.always ? 1 : SOUND.rest[0] + Math.random() * (SOUND.rest[1] - SOUND.rest[0]);
+    song.wait = TUNES[song.want]?.always || now.feast ? 1 : SOUND.rest[0] + Math.random() * (SOUND.rest[1] - SOUND.rest[0]);
   }
 
   /* 둘레의 소리 */
@@ -790,7 +801,7 @@ function buildSound({ place }) {
     const heat = 27 - 0.0065 * lat * lat + Math.cos(((month - 6.5) / 6) * Math.PI) * Math.min(Math.abs(lat), 50) * 0.28; // 어림한 기온(℃)
     Object.assign(now, next, { month, warm: clamp01((heat - 8) / 12) });
     if (!awake()) return;
-    const { on, near, night, coast, high, trees, ground, fire, ride, speed, burn, spin, passing, cave } = now;
+    const { on, near, night, coast, high, trees, ground, fire, ride, speed, burn, spin, passing, cave, rain = 0, gale = 0 } = now;
     if (!on) {
       beds.forEach((each) => each.set(0)); // 시작 화면과 되감기에는 음악만 있다.
       return;
@@ -804,9 +815,12 @@ function buildSound({ place }) {
     bed('foam', shore * open);
     bed('wind', clamp01(0.14 + high * 0.06 + (aloft ? 0.55 : 0) + (coast > 0.3 ? 0.35 : 0) + (ground === 'snow' ? 0.35 : 0) + (ground === 'sand' ? 0.3 : 0) + 0.25 * (1 - near)) * open);
     bed('gust', clamp01(high * 0.08 + (ground === 'snow' ? 0.6 : 0) + (ground === 'sand' ? 0.5 : 0) + (coast > 1 ? 0.4 : 0)) * open);
-    bed('leaves', trees * open * near);
-    bed('crickets', clamp01((heat - 12) / 7) * clamp01(night * 1.6 - 0.4) * clamp01(-coast * 3) * (ground === 'sand' ? 0.25 : 1) * open * near * (aloft ? 0 : 1));
-    bed('cicada', clamp01((heat - 24) / 3) * day * clamp01(trees * 2) * (Math.abs(lat) > 20 && Math.abs(lat) < 45 ? 1 : 0) * open * near * (aloft ? 0 : 1));
+    bed('rain', rain * open);
+    bed('pour', clamp01(rain * 1.6 - 0.8) * open);
+    bed('howl', gale * open);
+    bed('leaves', trees * open * near * (1 + gale));
+    bed('crickets', clamp01((heat - 12) / 7) * clamp01(night * 1.6 - 0.4) * clamp01(1 - rain * 1.4) * clamp01(-coast * 3) * (ground === 'sand' ? 0.25 : 1) * open * near * (aloft ? 0 : 1));
+    bed('cicada', clamp01((heat - 24) / 3) * day * clamp01(1 - rain * 2) * clamp01(trees * 2) * (Math.abs(lat) > 20 && Math.abs(lat) < 45 ? 1 : 0) * open * near * (aloft ? 0 : 1));
     bed('fire', fire ? fire.near * near : 0, 1, fire?.side);
     bed('wake', (ride === 'boat' && 0.12 + 0.88 * speed) || (ride === 'ferry' && 0.35 + 0.65 * speed) || 0);
     bed('steamer', ride === 'ferry' ? 0.45 + 0.55 * speed : 0, 0.9 + 0.3 * speed);
@@ -825,7 +839,9 @@ function buildSound({ place }) {
     if (pace.bird > 0) return;
     pace.bird = 2.2 + Math.random() * 6;
     if (['heli', 'plane', 'jet', 'ferry', 'balloon'].includes(now.ride) || now.ground === 'snow') return;
-    const [list, share] = now.night > 0.7 ? [NIGHT_BIRDS, 0.45] : now.night < 0.45 ? [BIRDS, 0.9] : [{}, 0];
+    const wet = now.rain > 0.2;
+    if (now.gale > 0.6 || (wet && Math.random() < 0.6)) return; // 비가 오면 새는 조용하고 개구리가 신이 난다.
+    const [list, share] = now.night > 0.7 ? [NIGHT_BIRDS, 0.45] : now.night < 0.45 ? [wet ? { frog: NIGHT_BIRDS.frog } : BIRDS, 0.9] : [{}, 0];
     const odds = Object.entries(list).map(([name, test]) => [name, test(now)]).filter(([, n]) => n > 0.02);
     const all = odds.reduce((sum, [, n]) => sum + n, 0);
     if (!all || Math.random() > share * Math.min(0.35 + all, 1)) return;
@@ -845,7 +861,7 @@ function buildSound({ place }) {
       pace[name] %= 1;
       then();
     };
-    if (ride === 'walk') every('walk', SOUND.step, () => play(STEPS[ground], { loud: near * (cave ? 1.6 : 1) }));
+    if (ride === 'walk') every('walk', SOUND.step, () => play(STEPS[now.foot || ground], { loud: near * (cave ? 1.6 : 1) }));
     if (ride === 'horse') every('gallop', SOUND.gallop, () => [0, 0.09, 0.19].forEach((late, i) => play('hoof', { late, loud: near * [0.7, 0.8, 1][i], pitch: [1.1, 1.18, 0.95][i] })));
     if (ride === 'bike') every('chain', 0.8, () => play('chain', { loud: near }));
     if (ride === 'boat' && now.row) every('oar', 4.2, () => play('oar', { loud: near }));

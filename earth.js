@@ -57,8 +57,12 @@ const LIGHT_CHUNK = `
 // 멀리 갈수록 하늘색에 묻히는 공기와, 밤에 캐릭터 둘레를 밝히는 횃불
 const AIR_CHUNK = `
   uniform vec3 uAir, uWalker;
-  uniform float uHaze, uAfloat;
-  vec3 hazy(vec3 color, vec3 p) { return mix(color, uAir, uHaze * smoothstep(${bodies(16)}, ${bodies(137)}, distance(cameraPosition, p) - distance(cameraPosition, uWalker)) * 0.8); }
+  uniform float uHaze, uAfloat, uFog;
+  // 안개나 모래바람(uFog)이 짙으면 바로 앞까지 묻힌다.
+  vec3 hazy(vec3 color, vec3 p) {
+    float far = distance(cameraPosition, p) - distance(cameraPosition, uWalker);
+    return mix(color, uAir, uHaze * smoothstep(mix(${bodies(16)}, ${bodies(-5)}, uFog), mix(${bodies(137)}, ${bodies(21)}, sqrt(uFog)), far) * mix(0.8, 0.95, uFog) + uHaze * uFog * 0.16);
+  }
   float torchLight(vec3 p) {
     float far = distance(p, uWalker) / ${bodies(4.5)};
     return exp(-far * far) * nightAt(uWalker) * uHaze;
@@ -66,7 +70,7 @@ const AIR_CHUNK = `
 
 // 계절. 북쪽과 남쪽이 반대이고, 적도 가까이에는 계절이 없다. uYear: 한 해가 지난 정도(0이면 1월 1일)
 const SEASON_CHUNK = `
-  uniform float uYear;
+  uniform float uYear, uFresh, uWet; // uFresh: 내 둘레에 새로 쌓인 눈, uWet: 비에 젖은 정도(weather.js)
   // [봄, 가을, 겨울]이 깊은 정도
   vec3 seasonAt(vec3 p) {
     float high = normalize(p).y;
@@ -265,6 +269,9 @@ function shadeWorld(material, uniforms, kind) {
         if (veil * 1.05 > fract(dot(floor(gl_FragCoord.xy), vec2(0.75, 0.5)) + 0.125)) discard;
         }
         vec3 season = seasonAt(vPlace);
+        float around = 1.0 - smoothstep(${bodies(110)}, ${bodies(230)}, distance(vPlace, uWalker));
+        season.z = max(season.z, uFresh * around);
+        float damp = uWet * around * (1.0 - season.z);
         vec3 paint = diffuseColor.rgb;
         ${lamps ? `float lamp = 1.0 - step(0.015, distance(paint, vec3(${new THREE.Color(LAMP).toArray().map((v) => v.toFixed(4)).join(', ')})));` : ''}
         float green = smoothstep(0.01, 0.08, paint.g - max(paint.r, paint.b));
@@ -279,7 +286,13 @@ function shadeWorld(material, uniforms, kind) {
           paint = mix(paint, paint * vec3(1.12, 1.08, 0.86), smoothstep(0.6, 0.7, softNoise(spot * 4.9)) * 0.6 * close * close);
         }
         paint = mix(paint, vec3(0.60, 0.42, 0.16) * (0.8 + 0.3 * patches), green * season.y * 0.45);
-        paint = mix(paint, vec3(0.80, 0.86, 0.94), season.z * smoothstep(0.25, 0.5, patches + 0.25 * season.z) * 0.92);` : `
+        paint = mix(paint, vec3(0.80, 0.86, 0.94), season.z * smoothstep(0.25, 0.5, patches + 0.25 * season.z) * 0.92);
+        if (damp > 0.0) {
+          // 젖은 땅은 짙어지고, 움푹한 데에는 하늘이 비치는 웅덩이가 고인다.
+          paint *= 1.0 - 0.3 * damp;
+          float pool = smoothstep(0.0, 0.035, softNoise(spot * 0.75 + 40.0) + 0.12 * softNoise(spot * 3.1) - mix(0.98, 0.76, damp));
+          paint = mix(paint, uAir * vec3(0.55, 0.64, 0.72) + paint * 0.25, pool * close * 0.75);
+        }` : `
         ${mountain ? `
         // 바위와 숲의 얼룩. 숲이 덮인 곳은 가을에 울긋불긋해진다.
         float close = 1.0 - smoothstep(${bodies(16)}, ${bodies(105)}, distance(cameraPosition, vPlace));
@@ -301,6 +314,7 @@ function shadeWorld(material, uniforms, kind) {
         paint = mix(paint, autumn * (0.75 + paint.g), green * season.y * 0.92);
         paint = mix(paint, vec3(0.92, 0.52, 0.62), green * step(0.62, each) * smoothstep(0.0, 0.12, season.x - fract(each * 17.0) * 0.8) * 0.85);` : ''}
         paint = mix(paint, vec3(0.86, 0.91, 0.97), season.z * smoothstep(0.25, 0.6, vRise) * ${(road && '0.45') || (cave && '0.0') || '0.9'});`} // 길은 사람이 다녀서 눈이 덜 쌓이고, 터널 속에는 쌓이지 않는다.
+        ${ground || cave ? '' : `paint *= 1.0 - ${road ? '0.34' : '0.14'} * damp;`}
         ${cap ? 'paint = innerRock(vPlace, vUp - uCut);' : ''}
         diffuseColor.rgb = paint * (1.0 - 0.3 * cloudShadow(vPlace));`)
       .replace('#include <opaque_fragment>', `

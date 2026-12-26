@@ -38,6 +38,7 @@
   <script src="heli.js" defer></script>
   <script src="mines.js" defer></script>
   <script src="works.js" defer></script>
+  <script src="paving.js" defer></script>
   <script src="roads.js" defer></script>
   <script src="tunnels.js" defer></script>
   <script src="haul.js" defer></script>
@@ -202,6 +203,10 @@
       <p id="buildingText"></p>
       <label class="looks" id="buildingLook" hidden>모습 <select id="buildingStyle"></select></label>
       <ul id="herd" hidden></ul>
+      <section class="cargo" id="cargo" hidden>
+        <p id="cargoText"></p>
+        <ul id="cargoList"></ul>
+      </section>
       <form method="dialog">
         <div class="grow" id="grow">
           <div><h3 id="growName"></h3><p id="growGift"></p><p class="needs" id="growNeeds"></p></div>

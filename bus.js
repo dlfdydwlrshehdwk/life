@@ -532,7 +532,7 @@ const busesIn = (stop) => stepOf(stop)?.buses || 0; // 그 정류장에 들인 �
 // 돌려주는 것: { news 노선이 바뀔 때마다 바뀌는 번호, check 노선을 다시 센다, lineOf(정류장), linesNow, trip(집, 일터) 타고 다닐 노선과 정류장(없으면 null), same(건물, 건물) 버스가 다니는 같은 노선의 정류장들인지, at(정류장, 갈 정류장) 거기 서 있는 버스, cars, clear, update }
 function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, roads, tunnels }) {
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
-  let lines = []; // 이어진 정류장들 { stops 도는 차례대로, buses 버스 수, running 버스가 다니는지 }
+  let lines = []; // 이어진 정류장들 { stops 도는 차례대로, buses 버스 수, running 버스가 다니는지, quick 얼마나 넓은 길로 이어졌는지(WAYS의 haul) }
   let checked = '';
   let version = 0;
   // 길이나 건물이 달라졌을 때만 다시 센다.
@@ -561,7 +561,7 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
         rest.delete(next);
       }
       const buses = stops.reduce((sum, stop) => sum + busesIn(stop), 0);
-      lines.push({ stops, buses, running: buses > 0 && stops.length > 1 });
+      lines.push({ stops, buses, running: buses > 0 && stops.length > 1, quick: Math.min(...stops.slice(1).map((stop, i) => wideBetween(roads, stops[i], stop)), WAYS.boulevard.haul) });
     });
     legs.clear();
     if (before !== lines.map(({ stops, buses }) => `${buses} ${stops.map(({ no }) => no)}`).join('|')) version += 1;
@@ -582,7 +582,7 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
   const cars = buildCars({ scene, mergeGeometries, paint, floorOf }, BUS_MODELS, { tire: 100, ...Object.fromEntries(Object.keys(BUSES).map((land) => [`bus ${land}`, 12])) });
   const [front, back] = [new THREE.Vector3(), new THREE.Vector3()];
   const legs = new Map(); // 정류장에서 정류장까지의 길. 길이 그대로면 다시 찾지 않는다.
-  const reach = (HOME_SIZE.stop.size + 5) * BODY;
+  const reach = (HOME_SIZE.stop.size + 5) * BODY + WAYS.boulevard.wide - WAYS.street.wide; // 넓은 길은 가운데가 그만큼 멀다.
   function legOf(a, b) {
     const key = `${a.no} ${b.no}`;
     if (!legs.has(key)) {
@@ -595,12 +595,13 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
   const buses = new Map();
   // 그 정류장 앞 차도에 세운다.
   function park(bus, stop) {
-    const met = roads.near(stop.up, reach, ({ kind }) => kind === 'street');
+    const met = roads.near(stop.up, reach, ({ kind }) => WAYS[kind].lanes);
     if (!met) return;
+    const { lanes, high } = WAYS[met.road.kind];
     const { points } = met.road;
-    Object.assign(bus, { at: stop, track: null, pace: 0, up: met.point.clone(), way: new THREE.Vector3().subVectors(points[Math.min(met.i + 1, points.length - 1)], points[Math.max(met.i - 1, 0)]) });
+    Object.assign(bus, { at: stop, track: null, pace: 0, high: high + 0.03, lane: laneFor(lanes, 9), up: met.point.clone(), way: new THREE.Vector3().subVectors(points[Math.min(met.i + 1, points.length - 1)], points[Math.max(met.i - 1, 0)]) });
     bus.way.addScaledVector(bus.up, -bus.way.dot(bus.up)).normalize();
-    bus.up.addScaledVector(front.crossVectors(bus.up, bus.way), ((LEFTIES.includes(dressOf(bus.stop)) ? 1 : -1) * HAUL.lane * BODY) / RADIUS).normalize();
+    bus.up.addScaledVector(front.crossVectors(bus.up, bus.way), ((LEFTIES.includes(dressOf(bus.stop)) ? 1 : -1) * bus.lane * BODY) / RADIUS).normalize();
   }
   function drive(bus, { stops }, { me, seconds, all }) {
     if (!bus.track) {
@@ -614,9 +615,13 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
         bus.wait = 2;
         return;
       }
-      const track = trackOf(path);
+      const track = trackOf(path, roads.lanesAt);
       const turns = track.at(front, 1.4).sub(track.at(back, 0)).dot(bus.way) < 0; // 온 길로 돌아가면 반대쪽 차로로 넘어간다.
-      Object.assign(bus, { to, track, s: 0, pace: 0, lane: turns ? -bus.lane : bus.lane });
+      if (turns && cars.crowded(bus, all)) {
+        bus.wait = 0.5;
+        return;
+      }
+      Object.assign(bus, { to, track, s: 0, pace: 0, line: null, lane: turns ? -bus.lane : bus.lane });
     }
     if (cars.roll(bus, BUS, { me, seconds, all }) > 0.02) return;
     Object.assign(bus, { at: bus.to, track: null, wait: BUS.wait, pace: 0 });
@@ -627,11 +632,13 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
     const land = busLook(dressOf(bus.stop));
     const { shape } = BUSES[land];
     const half = HALF[shape] || 0.82;
-    bus.lane += (HAUL.lane - bus.lane) * follow(5, seconds);
-    if (bus.track) cars.steer(bus, { land: dressOf(bus.stop), half, k, seconds });
+    if (bus.track) {
+      cars.steer(bus, { land: dressOf(bus.stop), half, k, seconds });
+      bus.high = wayBy(bus.track.lanesAt(bus.s)).high + 0.03;
+    }
     if (k > 1.05 && tunnels.inside(bus.up)) return;
     const [a, b] = [-half, half].map((far) => new THREE.Vector3().copy(bus.up).addScaledVector(bus.way, (far * k * BODY) / RADIUS).normalize());
-    cars.seat(a, b, WAYS.street.high + 0.02, k);
+    cars.seat(a, b, bus.high, k);
     cars.put(`bus ${land}`);
     BUS_WHEELS[shape].forEach(([x, z, r]) => cars.put('tire', '#ffffff', [x, r, z], (bus.spun * 0.24) / r, r, shape === 'tuktuk' ? r * 0.6 : r));
   }
@@ -674,7 +681,7 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
           for (let i = 0; i < busesIn(stop); i += 1) {
             const key = `${stop.no}.${i}`;
             live.add(key);
-            if (!buses.has(key)) buses.set(key, { stop, at: null, to: null, dir: 1, track: null, s: 0, pace: 0, wait: 1.5 + turn, lane: HAUL.lane, spun: 0, up: null, way: null });
+            if (!buses.has(key)) buses.set(key, { stop, at: null, to: null, dir: 1, track: null, s: 0, pace: 0, wait: 1.5 + turn, row: 9, lane: HAUL.lane, spun: 0, up: null, way: null });
             const bus = buses.get(key);
             if (!line.stops.includes(bus.at) || (bus.track && !line.stops.includes(bus.to))) park(bus, line.stops[turn % line.stops.length]); // 새로 들였거나 있던 정류장이 없어졌다.
             turn += 1;

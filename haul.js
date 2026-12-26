@@ -1,6 +1,6 @@
 // 짐 나르기: 차고와 짐차, 기차역과 증기기관차. 모형, 어디와 어디가 이어졌는지, 길을 따라 달리는 모습
 //
-// 짐차는 차도(roads.js의 street)로 이어진 일터와 창고 사이를, 기차는 기찻길(rail)로 이어진 역 사이를 오간다.
+// 짐차는 차도로 이어진 일터와 창고 사이를, 기차는 기찻길(rail)로 이어진 역 사이를 오간다. 차고에서 나르지 않기로 고른 재료는 차고의 skip에 있다.
 // 재료가 정말로 옮겨지는 셈은 town.js가 한다. 여기서는 이어졌는지(joined)와 얼마나 더 모으는지(gainOf)를 알려주고, 달리는 모습을 그린다.
 // 짐차와 기차가 지금 어디를 달리는지는 저장하지 않는다. 몇 대인지는 건물을 키운 횟수(tier)에 있다(making.js의 GROWS).
 
@@ -8,7 +8,9 @@
 const HAUL = {
   truck: { speed: 8.5, ease: 4, room: 2.7, wait: 2.6, gain: 0.2 }, // speed: 가장 빠를 때, ease: 1초에 빨라지거나 느려지는 정도, room: 앞차와 벌리는 거리, wait: 싣고 내리는 시간(초), gain: 한 대마다 이어진 일터가 더 모으는 몫
   train: { speed: 12, ease: 3.2, wait: 4.5, gain: 0.3 }, // gain: 기관차를 들였을 때와 화차를 더 달았을 때마다
-  lane: 0.56, // 차도 가운데에서 짐차가 비켜 달리는 거리
+  lane: 0.56, // 두 차로짜리 차도 가운데에서 짐차가 비켜 달리는 거리
+  lanes: { 2: [0.56], 4: [0.54, 1.62], 8: [0.87, 1.87, 2.87, 3.88] }, // 차로 수마다, 가운데에서 비켜 달리는 거리. 안쪽 차로부터
+  focus: 1, // 나르는 일터가 하나뿐이면 이만큼(몇 배) 더 모은다. 일터가 늘수록 나눠 가진다.
   heed: 4.1, // 앞에 사람이 이만큼 가까우면 멈춘다.
   swath: 0.8, // 차가 지나가는 자리의 너비(가운데에서 한쪽으로)
   far: 0.45, // 멀리서 볼 때 건물이 커지는 정도에 견줘 얼마나 커지는지. 길이 넓어지는 정도(ROAD.far)와 같다.
@@ -261,20 +263,31 @@ Object.assign(HOME_SIZE, {
 
 /* ---------- 길을 따라 달리는 것이 같이 쓰는 도구. 짐차와 기차, 그리고 버스(bus.js) ---------- */
 
-// 자리들을 이은 길 { list 자리들, long 길이(사람 키의 몇 배), at(담을 것, 첫머리에서 간 거리), nearest(자리) }
-function trackOf(points) {
+// 넓은 길에서는 여러 차로로 나눠 달린다. row: 안쪽에서 몇 번째 차로를 좋아하는지
+const wayBy = (lanes) => Object.values(WAYS).find((way) => way.lanes === lanes) || WAYS.street;
+const laneFor = (lanes, row) => (HAUL.lanes[lanes] || HAUL.lanes[2])[Math.min(row, (HAUL.lanes[lanes] || HAUL.lanes[2]).length - 1)];
+// 자리들을 이은 길 { list 자리들, long 길이(사람 키의 몇 배), at(담을 것, 첫머리에서 간 거리), lanesAt(간 거리) 거기가 몇 차선인지, nearest(자리) }. lanesBy(자리): 차도이면 몇 차선인지
+function trackOf(points, lanesBy = () => 2) {
   const span = RADIUS / BODY;
   const list = points.filter((point, i) => !i || point.distanceTo(points[i - 1]) * span > 0.05);
   const sums = [0];
   for (let i = 1; i < list.length; i += 1) sums.push(sums[i - 1] + list[i].distanceTo(list[i - 1]) * span);
   let near = 1;
+  function seek(s) {
+    const far = Math.min(Math.max(s, 0), sums.at(-1));
+    while (near < list.length - 1 && sums[near] < far) near += 1;
+    while (near > 1 && sums[near - 1] > far) near -= 1;
+    return far;
+  }
   return {
     list,
     long: sums.at(-1),
+    lanesAt(s) {
+      seek(s);
+      return lanesBy(list[near]);
+    },
     at(out, s) {
-      const far = Math.min(Math.max(s, 0), sums.at(-1));
-      while (near < list.length - 1 && sums[near] < far) near += 1;
-      while (near > 1 && sums[near - 1] > far) near -= 1;
+      const far = seek(s);
       return out.lerpVectors(list[near - 1], list[near], (far - sums[near - 1]) / (sums[near] - sums[near - 1] || 1)).normalize();
     },
     // 그 자리에서 가장 가까운 곳까지 간 거리
@@ -286,7 +299,7 @@ function trackOf(points) {
   };
 }
 // 달리는 것의 조각을 모아 그린다. models: 조각마다 모형, most: 조각마다 몇 개까지
-// 달리는 차는 { up 자리, way 앞쪽, track 따라가는 길, s 간 거리, pace, lane 가운데에서 비켜선 정도, spun 바퀴가 돈 각도, parked 세워둔 것인지 }를 가진다.
+// 달리는 차는 { up 자리, way 앞쪽, track 따라가는 길, s 간 거리, pace, row 좋아하는 차로, lane 가운데에서 비켜선 정도, aim 들어가려는 차로, line 길이 가는 쪽, yaw 차로를 바꾸느라 비스듬한 정도, spun 바퀴가 돈 각도, parked 세워둔 것인지 }를 가진다.
 function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
   const span = RADIUS / BODY;
   const meshes = {};
@@ -329,7 +342,7 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
     // 길을 따라 나아가고 남은 거리를 돌려준다. 앞에 사람이나 다른 차가 있으면 멈춰서 기다린다. room: 앞차와 벌리는 거리
     roll(car, { speed, ease: gain, room }, { me, seconds, all }) {
       const left = car.track.long - car.s;
-      let limit = Math.min(speed, Math.sqrt(2 * gain * Math.max(left, 0)) + 0.35);
+      let limit = Math.min(speed * wayBy(car.track.lanesAt(car.s)).pace, Math.sqrt(2 * gain * Math.max(left, 0)) + 0.35);
       // 앞에 있으면 떨어진 거리, 아니면 Infinity. 가까운 것은 비스듬한 앞까지, 먼 것은 차가 지나갈 자리에 있는 것만 본다.
       const ahead = (up, close) => {
         const far = spot.subVectors(up, car.up).length();
@@ -340,15 +353,34 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
       if (me && ahead(me.up, 0) < HAUL.heed) limit = 0;
       // 앞차가 가까울수록 천천히 가서 room만큼 떨어져 선다.
       all.forEach((other) => {
-        if (other === car || other.parked || other.way.dot(car.way) < 0.4) return;
+        if (other === car || other.parked || other.way.dot(car.way) < 0.4 || (Math.abs(other.lane - car.lane) > 0.75 && Math.abs(other.aim - car.aim) > 0.75)) return; // 옆 차로의 차는 앞을 막지 않는다.
         const gap = ahead(other.up, room) - room;
         if (gap < 9) limit = Math.min(limit, Math.sqrt(4 * gain * Math.max(gap, 0)));
       });
+      // 차로를 바꿀 쪽에 나란히 가는 차가 있으면 바꾸지 않고 기다린다. 길가로 나가려던 차는 천천히 가서 그 차를 먼저 보낸다.
+      car.aim = laneFor(car.track.lanesAt(car.s), left < 9 ? 9 : car.row);
+      const turn = Math.sign(car.aim - car.lane);
+      const beside = all.find((other) => {
+        const aside = (other.lane - car.lane) * turn;
+        return other !== car && !other.parked && aside > 0.1 && aside < 1.7 && other.way.dot(car.way) > 0.4 && Math.abs(spot.subVectors(other.up, car.up).dot(car.way)) * span < 2.5 && spot.lengthSq() * span * span < 9;
+      });
+      car.held = !!beside && Math.abs(car.aim - car.lane) > 0.05 && car.lane <= laneFor(car.track.lanesAt(car.s), 9) + 0.3;
+      if (car.held && turn > 0) limit = Math.min(limit, Math.max(beside.pace * 0.6, 1.2));
       car.pace += Math.min(Math.max(limit - car.pace, -gain * 4 * seconds), gain * seconds);
       const moved = Math.min(car.pace * seconds, left);
       car.s += moved;
+      car.moved = moved;
       car.spun += moved / 0.24;
       return left - moved;
+    },
+    // 넓은 길에서 돌아서려면 여러 차로를 가로지른다. 오는 차가 있으면 참이고, 조금 뒤에 다시 묻는다. 차가 끊이지 않으면 열 번만 기다린다.
+    crowded(car, all) {
+      const busy = Math.abs(car.lane) > 1 && (car.asked || 0) < 10 && all.some((other) => {
+        const far = spot.subVectors(car.up, other.up).length() * span;
+        return other !== car && other.track && other.pace > 0.5 && far < 16 && spot.dot(other.way) * span > -2;
+      });
+      car.asked = busy ? (car.asked || 0) + 1 : 0;
+      return busy;
     },
     // 길 위의 자기 차로에 놓고 길이 가는 쪽을 보게 한다. land: 어느 나라의 차인지(왼쪽으로 다니는 나라가 있다), half: 가운데에서 바퀴까지, k: 그리는 크기
     steer(car, { land, half, k, seconds }) {
@@ -356,12 +388,22 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
       car.track.at(back, car.s - half);
       fore.subVectors(front, back);
       car.track.at(car.up, car.s);
+      car.line ||= car.way.clone();
       if (fore.lengthSq() > 1e-16) {
-        const angle = Math.atan2(side.crossVectors(car.way, fore.normalize()).dot(car.up), car.way.dot(fore));
-        car.way.applyAxisAngle(car.up, angle * follow(7, seconds)).addScaledVector(car.up, -car.way.dot(car.up)).normalize();
+        const angle = Math.atan2(side.crossVectors(car.line, fore.normalize()).dot(car.up), car.line.dot(fore));
+        car.line.applyAxisAngle(car.up, angle * follow(7, seconds)).addScaledVector(car.up, -car.line.dot(car.up)).normalize();
       }
-      side.crossVectors(car.up, car.way).normalize();
-      car.up.addScaledVector(side, ((LEFTIES.includes(land) ? 1 : -1) * car.lane * k) / span).normalize();
+      // 차로는 나아가는 만큼만 비스듬히 바꾼다. 멈출 때가 가까우면 길가 차로로 나온다.
+      const hand = LEFTIES.includes(land) ? 1 : -1;
+      const [moved, most] = [car.moved || 0, (car.moved || 0) * 0.8 + 0.1 * seconds];
+      car.aim ??= car.lane;
+      const slip = car.held ? 0 : Math.min(Math.max(car.aim - car.lane, -most), most);
+      car.lane += slip;
+      car.moved = 0;
+      car.yaw = (car.yaw || 0) + ((moved > 1e-4 ? hand * Math.atan2(slip, moved) : 0) - (car.yaw || 0)) * follow(6, seconds);
+      car.way.copy(car.line).applyAxisAngle(car.up, car.yaw);
+      side.crossVectors(car.up, car.line).normalize();
+      car.up.addScaledVector(side, (hand * car.lane * k) / span).normalize();
     },
     clear: () => Object.values(meshes).forEach((mesh) => { mesh.count = 0; }),
     show: () => Object.values(meshes).forEach((mesh) => {
@@ -376,28 +418,33 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
 
 /* ---------- 이어진 곳 ---------- */
 
+// 두 건물이 얼마나 넓은 차도로 이어졌는지. 내내 4차선이나 8차선이면 그 몫(WAYS의 haul), 아니면 1
+const wideBetween = (roads, a, b) => WAYS[['boulevard', 'avenue'].find((net) => roads.linked(a, b, net)) || 'street'].haul;
 const trucksIn = (garage) => (stepOf(garage)?.trucks || RECIPES[garage.kind].trucks || 0);
 const steamOf = (station) => stepOf(station)?.steam || 0; // 0이면 기관차가 없고, 1이면 있고, 2면 화차를 더 달았다.
 
 // landAt(자리): 산을 뺀 땅 높이(터널 속), wind: 바람(연기가 흘러가는 쪽)
+// onDrop(창고, 물건): 짐차가 짐을 내렸을 때
 // 돌려주는 것: { check 이어진 곳을 다시 센다, joined(일터, 창고) 날라주는지, gainOf(일터) 몇 배로 모으는지, truckGain, trainGain, yardOf(차고), lineOf(역), linesNow, sharing(자리) 그 자리에서 창고를 함께 쓰는 역들, trucks, trains, clear, update }
-function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roads, tunnels, wind }) {
+function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roads, tunnels, wind, onDrop }) {
   const SPAN = RADIUS / BODY;
   const mine = (fits) => homes.list.filter((item) => item.mine && item.built === 1 && fits(item));
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
 
-  let yards = []; // 차고마다 { garage, many 짐차 수, works 이어진 일터, boxes 이어진 창고 }
+  let yards = []; // 차고마다 { garage, many 짐차 수, links 이어진 일터 모두, works 그 가운데 짐차가 들르는 일터, boxes 이어진 창고, quick 일터 → 얼마나 넓은 길로 이어졌는지(WAYS의 haul) }
   let lines = []; // 기찻길로 이어진 역들 { stations, steam, running 기차가 다니는지, key }
   let checked = '';
   // 길이나 건물이 달라졌을 때만 다시 센다.
   function check() {
     const list = mine(({ kind }) => RECIPES[kind].group === 'work');
-    const key = `${roads.news()} ${homes.news()} ${list.map(({ herd }) => (herd?.length ? 1 : 0)).join('')}`;
+    const key = `${roads.news()} ${homes.news()} ${list.map(({ herd, skip }) => `${herd?.length ? 1 : 0}${skip?.length ? skip : ''}`).join('')}`;
     if (key === checked) return;
     checked = key;
     yards = list.filter(trucksIn).map((garage) => {
       const joinedTo = list.filter((item) => item !== garage && roads.linked(garage, item, 'street'));
-      return { garage, many: trucksIn(garage), works: joinedTo.filter((item) => yieldsOf(item) && !yieldsOf(item).alone && (!yieldsOf(item).herd || item.herd?.length)), boxes: joinedTo.filter(({ kind }) => RECIPES[kind].keeps) };
+      const links = joinedTo.filter((item) => yieldsOf(item) && !yieldsOf(item).alone && (!yieldsOf(item).herd || item.herd?.length));
+      const works = links.filter((item) => !garage.skip?.includes(yieldsOf(item).item));
+      return { garage, many: trucksIn(garage), links, works, boxes: joinedTo.filter(({ kind }) => RECIPES[kind].keeps), quick: new Map(works.map((item) => [item, wideBetween(roads, garage, item)])) };
     });
     lines = [];
     const rails = roads.list.filter(({ kind }) => kind === 'rail').map(({ no, points }) => `${no}.${points.length}`).join(); // 기찻길이 달라지면 기차가 다시 떠난다.
@@ -414,7 +461,6 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
       lines.push({ stations, steam, running: steam > 0 && stations.length > 1, key: `${rails} ${stations.map(({ no }) => no).join()}` });
     });
   }
-  const yardsBy = (item) => yards.filter(({ garage, works, boxes }) => garage === item || works.includes(item) || boxes.includes(item));
   const lineOf = (station) => lines.find(({ stations }) => stations.includes(station));
   // 그 자리에서 가까운 역을 지나는, 기차가 다니는 기찻길들
   const linesBy = (place) => lines.filter(({ running, stations }) => running && stations.some((station) => gap(station, place) < TOWN.near));
@@ -430,9 +476,10 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
 
   const trucks = new Map(); // 차고 → 짐차들 { turn 몇 번째인지, trip 몇 번 다녔는지, at 지금 있는 건물, to 가는 건물, track, s 간 거리, pace, wait, load 실은 것, lane 비켜선 정도, spun 바퀴가 돈 각도, up 자리, way 앞쪽, home 차고 }
   const doorOf = (garage) => spotBy(new THREE.Vector3(), garage, [0, 1.1]);
-  const reachOf = (place) => (HOME_SIZE[place.kind].size + 5) * BODY;
+  const reachOf = (place) => (HOME_SIZE[place.kind].size + 5) * BODY + WAYS.boulevard.wide - WAYS.street.wide; // 넓은 길은 가운데가 그만큼 멀다.
   // 다음에 갈 곳까지의 길. 차고에서는 문에서 나오고 문으로 들어간다.
-  function depart(truck, { garage, works, boxes }) {
+  function depart(truck, { garage, works, boxes: depots }, all) {
+    const boxes = depots.filter(({ deny }) => !deny?.includes(truck.load)); // 그 재료를 받는 창고로만 간다.
     const to = truck.load ? boxes[truck.trip % Math.max(boxes.length, 1)] || garage : works[truck.trip % Math.max(works.length, 1)] || garage;
     if (to === truck.at) return false;
     const [a, b] = [truck.at, to].map((place) => reachOf(place));
@@ -440,17 +487,21 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     if (!path.length) return false;
     const points = [...(truck.at === garage ? [doorOf(garage)] : []), ...path, ...(to === garage ? [doorOf(garage)] : [])];
     if (points.length < 2) return false;
-    const track = trackOf(points);
+    const track = trackOf(points, roads.lanesAt);
     // 온 길로 돌아가면 반대쪽 차로로 넘어간다.
     const turns = track.at(front, 1.4).sub(track.at(back, 0)).dot(truck.way) < 0;
-    Object.assign(truck, { to, track, s: 0, pace: 0, lane: (truck.at === garage && 0) || (turns ? -truck.lane : truck.lane) });
+    if (turns && truck.at !== garage && cars.crowded(truck, all)) {
+      truck.wait = 0.5;
+      return true;
+    }
+    Object.assign(truck, { to, track, s: 0, pace: 0, line: null, lane: (truck.at === garage && 0) || (turns ? -truck.lane : truck.lane) });
     return true;
   }
   function drive(truck, yard, { me, seconds, all }) {
     const { wait } = HAUL.truck;
     if (!truck.track) {
       truck.wait -= seconds;
-      if (truck.wait > 0 || depart(truck, yard)) return;
+      if (truck.wait > 0 || depart(truck, yard, all)) return;
       truck.wait = 2;
       return;
     }
@@ -460,13 +511,15 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     Object.assign(truck, { at: to, track: null, wait: wait * (0.8 + 0.4 * scatter(truck.trip + truck.turn * 3.1)), pace: 0 });
     if (yard.works.includes(to)) truck.load = yieldsOf(to).item;
     else {
-      if (truck.load) truck.trip += 1;
+      if (truck.load) {
+        truck.trip += 1;
+        if (to !== yard.garage) onDrop(to, truck.load);
+      }
       truck.load = '';
     }
   }
   function showTruck(truck, yard, i, seconds, k) {
     const { garage } = yard;
-    truck.lane += (HAUL.lane - truck.lane) * follow(5, seconds);
     truck.parked = truck.at === garage && !truck.track;
     if (!truck.up || truck.parked) {
       // 차고 앞에 나란히 세워둔다.
@@ -476,7 +529,8 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     } else if (truck.track) cars.steer(truck, { land: garage.home, half: 0.7, k, seconds });
     if (k > 1.05 && tunnels.inside(truck.up)) return;
     const [a, b] = [-0.7, 0.7].map((far) => (far < 0 ? back : lane).copy(truck.up).addScaledVector(truck.way, (far * k) / SPAN).normalize());
-    seat(a.clone(), b.clone(), truck.track || truck.at !== garage ? WAYS.street.high + 0.02 : 0.08, k);
+    seat(a.clone(), b.clone(), (truck.track && wayBy(truck.track.lanesAt(truck.s)).high + 0.03) || (truck.at === garage ? 0.08 : truck.high || 0.1), k);
+    if (truck.track) truck.high = wayBy(truck.track.lanesAt(truck.s)).high + 0.03;
     put('truck');
     put('truckPaint', TRUCK_PAINT[garage.home] || '#c8553d');
     [[-0.39, 0.76], [0.39, 0.76], [-0.39, -0.86], [0.39, -0.86]].forEach(([x, z]) => put('tire', '#ffffff', [x, 0.24, z], truck.spun, 0.24));
@@ -634,7 +688,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
       return linesBy(work).some(({ stations }) => stations.some((station) => gap(station, depot) < TOWN.near));
     },
     // 짐차와 기차 덕분에 몇 배로 모으는지
-    truckGain: (work) => HAUL.truck.gain * Math.max(...yardsBy(work).map(({ garage, many }) => many * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1)), 0),
+    truckGain: (work) => HAUL.truck.gain * Math.max(...yards.filter(({ works }) => works.includes(work)).map(({ garage, many, works, quick }) => many * quick.get(work) * (1 + HAUL.focus / works.length) * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1)), 0),
     trainGain: (work) => HAUL.train.gain * Math.max(...linesBy(work).map((line) => line.steam), 0),
     gainOf(work) { return 1 + this.truckGain(work) + this.trainGain(work); },
     // 기차로 이어져서 여기서도 쓸 수 있는 자리인지. me에서 가까운 역과 이어진 역들
@@ -665,7 +719,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
       yards.forEach((yard) => {
         const list = trucks.get(yard.garage) || [];
         trucks.set(yard.garage, list);
-        while (list.length < yard.many) list.push({ turn: list.length, trip: list.length, at: yard.garage, to: null, track: null, s: 0, pace: 0, wait: 0.6 + list.length * 3, load: '', lane: HAUL.lane, spun: 0, up: null, way: null, home: yard.garage });
+        while (list.length < yard.many) list.push({ turn: list.length, trip: list.length, at: yard.garage, to: null, track: null, s: 0, pace: 0, wait: 0.6 + list.length * 3, load: '', row: list.length, lane: HAUL.lane, spun: 0, up: null, way: null, home: yard.garage });
         list.length = yard.many;
       });
       [...trucks.keys()].forEach((garage) => { if (!yards.some((yard) => yard.garage === garage)) trucks.delete(garage); });

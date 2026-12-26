@@ -349,13 +349,25 @@ dialog button:disabled { opacity: .45; }
 #herd span { flex: 1; font-size: 16px; font-weight: 600; }
 #herd small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
 #herd button { flex: none; padding: 5px 14px; font-size: 15px; }
+/* 차고에서 나를 것, 창고에서 받을 것 고르기 */
+.cargo { margin-top: 14px; }
+.cargo p { font-size: 15px; font-weight: 400; color: var(--sub); }
+.cargo ul { max-height: 232px; margin-top: 8px; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: thin; border-block: 1px solid var(--line); }
+.cargo li + li { border-top: 1px solid var(--line); }
+.cargo label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 4px; cursor: pointer; }
+.cargo svg { flex: none; width: 28px; height: 28px; transition: opacity .15s; }
+.cargo span { flex: 1; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.cargo small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
+.cargo input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--sun); color-scheme: dark; cursor: pointer; }
+.cargo li:has(input:not(:checked)) svg { opacity: .4; }
+.cargo li:has(input:not(:checked)) span { color: var(--sub); }
 .grow { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 14px 0; border-block: 1px solid var(--line); }
 .grow > div { flex: 1; }
 .grow h3 { margin: 0; font-size: 17px; }
 .grow p { font-size: 15px; font-weight: 400; color: var(--sub); }
 .grow .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .grow button { flex: none; }
-#herd:not([hidden]) + form .grow { border-top: 0; padding-top: 0; }
+#herd:not([hidden]) + .cargo[hidden] + form .grow, .cargo:not([hidden]) + form .grow { border-top: 0; padding-top: 0; }
 
 .status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: #0b1230; font-size: 17px; text-align: center; transition: opacity .7s, visibility .7s; }
 .status.done { opacity: 0; visibility: hidden; }

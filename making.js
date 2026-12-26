@@ -240,6 +240,14 @@ const RECIPES = {
     group: 'decor', tab: 'road', name: '차도', called: '차도를', effect: '두 차로짜리 넓은 길. 짐차와 자동차가 씽씽 달려요', needs: { stone: 1 }, months: 0, takes: '두 걸음마다', seconds: 0, lay: 'street', span: 2,
     icon: '<path d="M9 2h10l7 24H2z" fill="#5d5f66"/><path d="M9 2 2 26M19 2l7 24" stroke="#c3bcab" stroke-width="1.800"/><path d="M14 3v4M14 10v5M14 19v6" stroke="#eebf4d" stroke-width="2"/>',
   },
+  avenue: {
+    group: 'decor', tab: 'road', name: '4차선 차도', called: '4차선 차도를', effect: '추월은 안쪽 차로로! 짐차가 막힘없이 달려요', needs: { stone: 2 }, months: 0, takes: '두 걸음마다', seconds: 0, lay: 'avenue', span: 2, base: { kind: 'forge', tier: 1 },
+    icon: '<path d="M7 2h14l6 24H1z" fill="#5d5f66"/><path d="M7 2 1 26M21 2l6 24" stroke="#c3bcab" stroke-width="1.800"/><path d="M13.300 2 13 26M14.700 2l.300 24" stroke="#eebf4d" stroke-width="1"/><path d="m10 3-.700 4M9 10l-.900 5M7.500 19l-1 5M18 3l.700 4M19 10l.900 5M20.500 19l1 5" stroke="#f1ede2" stroke-width="1.300"/>',
+  },
+  boulevard: {
+    group: 'decor', tab: 'road', name: '8차선 대로', called: '8차선 대로를', effect: '가운데엔 나무 울타리, 양옆엔 네 차로씩. 도시는 길부터예요', needs: { stone: 3, cement: 1 }, months: 0, takes: '두 걸음마다', seconds: 0, lay: 'boulevard', span: 2, base: { kind: 'forge', tier: 2 },
+    icon: '<path d="M5 2h18l5 24H0z" fill="#5d5f66"/><path d="M5 2 0 26M23 2l5 24" stroke="#c3bcab" stroke-width="1.600"/><path d="M13 2h2l1 24h-4z" fill="#4f8a41"/><path d="m10.500 3-.800 5M9.200 11l-.900 6M7.900 20l-.700 5M8 3l-1 5M6.200 11l-1.200 6M4.500 20l-.900 5M17.500 3l.800 5M18.800 11l.900 6M20.100 20l.700 5M20 3l1 5M21.800 11l1.200 6M23.500 20l.900 5" stroke="#f1ede2" stroke-width="1"/>',
+  },
   rail: {
     group: 'decor', tab: 'road', name: '기찻길', called: '기찻길을', effect: '역에서 역까지 이어요. 칙칙폭폭은 덤이에요', needs: { wood: 1, stone: 1 }, months: 0, takes: '네 걸음마다', seconds: 0, lay: 'rail', span: 4,
     icon: '<path d="M10 2h8l7 24H3z" fill="#98907f"/><path d="M8.500 5h11M7 10h14M5.500 15.500h17M4 21.500h20" stroke="#6b4a30" stroke-width="2.600"/><path d="M11.500 2 7.500 26M16.500 2l4 24" stroke="#e3e8ec" stroke-width="1.700"/>',

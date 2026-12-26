@@ -23,6 +23,7 @@ const HARBOR = {
   view: 42, // 타고 갈 때의 카메라 거리
   hold: 13, // 자리가 빌 때까지 항구에서 이만큼 떨어져 기다린다.
   far: 0.6, // 멀리서 볼 때 배가 커지는 정도(건물은 1)
+  car: [0.58, 0.55], // 차를 싣는 배에서 차가 서는 자리: 갑판의 높이, 배 한가운데에서 앞으로
 };
 const shipsIn = (item) => stepOf(item)?.ships || RECIPES[item.kind].ships || 0; // 항구에 있는 배의 수. 항구가 아니면 0
 
@@ -421,20 +422,23 @@ GROWN.harbor = ['harbor', 'harbor 1', 'harbor 2'];
 
 /* ---------- 배의 모형. 물에 닿는 높이가 원점, 앞쪽이 +Z ---------- */
 
-// 쇠로 만든 배의 몸. long: 길이, half: 너비의 반, top: 옆면의 높이. paint: 옆면, belly: 물에 잠기는 데, floor: 갑판
-function shipHull(kit, { long, half, top, paint, belly, floor, stripe }) {
+// 쇠로 만든 배의 몸. long: 길이, half: 너비의 반, top: 옆면의 높이. paint: 옆면, belly: 물에 잠기는 데, floor: 갑판, blunt: 차가 드나들게 뱃머리가 뭉툭한지
+function shipHull(kit, { long, half, top, paint, belly, floor, stripe, blunt = false }) {
   const cuts = Array.from({ length: 15 }, (_, i) => {
     const k = i / 14;
-    const wide = half * (k < 0.16 ? mix(0.74, 1, ease(0, 0.16, k)) : k < 0.66 ? 1 : 1 - ((k - 0.66) / 0.34) ** 2.1) + 0.015;
-    return { z: long * (k - 0.5) + 0.35 * Math.max(k - 0.9, 0), half: wide, top: top + 0.42 * Math.max((k - 0.72) / 0.28, 0) ** 2 + 0.1 * Math.max(1 - k / 0.12, 0), mid: 0.1, low: -0.45 };
+    const wide = half * (k < 0.16 ? mix(0.74, 1, ease(0, 0.16, k)) : blunt ? 1 - 0.3 * Math.max((k - 0.8) / 0.2, 0) ** 2 : k < 0.66 ? 1 : 1 - ((k - 0.66) / 0.34) ** 2.1) + 0.015;
+    return { z: long * (k - 0.5) + 0.35 * Math.max(k - 0.9, 0), half: wide, top: top + (blunt ? 0.1 : 0.42) * Math.max((k - 0.72) / 0.28, 0) ** 2 + 0.1 * Math.max(1 - k / 0.12, 0), mid: 0.1, low: -0.45 };
   });
   const { strip, line } = hullOf(cuts);
   strip(kit, belly, ({ half: wide, mid }) => [wide * 0.84, mid], ({ low }) => [0, low]);
   [[0, 0.22, belly], [0.22, 0.86, paint], [0.86, 1, stripe]].forEach(([a, b, color]) => {
     strip(kit, color, (cut) => line(cut, b), (cut) => line(cut, a));
-    const [{ z }] = cuts;
-    const [[p, q], [r, s]] = [line(cuts[0], a), line(cuts[0], b)];
-    kit.triangles([-p, q, z, -r, s, z, p, q, z, p, q, z, -r, s, z, r, s, z], color);
+    // 뒤를 막는다. 뱃머리가 뭉툭하면 앞도 막는다.
+    [[cuts[0], 1], ...(blunt ? [[cuts.at(-1), -1]] : [])].forEach(([cut, face]) => {
+      const [[p, q], [r, s]] = [line(cut, a), line(cut, b)].map(([x, y]) => [x * face, y]);
+      const { z } = cut;
+      kit.triangles([-p, q, z, -r, s, z, p, q, z, p, q, z, -r, s, z, r, s, z], color);
+    });
   });
   // 갑판
   const high = (cut) => cut.top - 0.12;
@@ -505,6 +509,30 @@ const SHIP_MODELS = {
       kit.triangles([0, h, z - 0.09, 0, h, z + 0.09, 0, h - 0.2, z, 0, h, z - 0.09, 0, h - 0.2, z, 0, h, z + 0.09], ['#e0533c', '#f0c65c', '#3f7fc4'][i % 3]);
     }
   },
+  // 차를 싣는 배: 섬을 오가는 배처럼 앞이 트인 갑판에 차가 서고, 뱃머리의 문을 접어 올렸다.
+  roro(kit) {
+    shipHull(kit, { long: 5.6, half: 0.98, top: 0.7, paint: '#f7f4ec', belly: '#a8443a', floor: '#5d7f74', stripe: '#dfe3e6', blunt: true });
+    const y = shipHouse(kit, 0.58, [[1.66, 0.86, 0.46, -2.1], [1.4, 0.76, 0.38, -2.1], [1.06, 0.52, 0.34, -1.98]], '#fbf9f3');
+    kit.beam([0, y, -2.05], [0, y + 0.62, -2.12], 0.035, '#e9e6dc');
+    kit.box(0.5, 0.03, 0.05, 0, y + 0.42, -2.1, '#e9e6dc');
+    // 갑판 양옆의 난간 벽과 바닥의 줄
+    [-1, 1].forEach((s) => {
+      kit.box(0.07, 0.34, 3.3, s * 0.92, 0.56, 0.06, '#fbf9f3');
+      kit.box(0.09, 0.04, 3.3, s * 0.92, 0.9, 0.06, '#d9d5c8');
+      for (let i = 0; i < 6; i += 1) kit.box(0.015, 0.08, 0.16, s * 0.962, 0.7, -1.2 + i * 0.52, LAMP);
+      kit.box(0.04, 0.012, 3.2, s * 0.62, 0.575, 0.2, '#f1ede2');
+      lifeboat(kit, s * 0.8, 1.2, -2.1);
+      // 문을 당겨 올리는 기둥과 줄
+      kit.box(0.1, 1.15, 0.12, s * 0.78, 0.6, 2.36, '#e0a83a');
+      kit.beam([s * 0.78, 1.72, 2.36], [s * 0.62, 1.4, 3.04], 0.018, '#3a3f4a');
+    });
+    plateOf(kit, [[-0.66, 0.66, 2.8], [0.66, 0.66, 2.8], [0.62, 1.48, 3.08], [-0.62, 1.48, 3.08]], [0, 0, 0.06], '#8f969c');
+  },
+  roroPaint(kit) {
+    [-1, 1].forEach((s) => funnel(kit, 1.1, -2.62, 0.13, 0.7, '#ffffff', s * 0.5));
+    plateOf(kit, [[-0.6, 1.06, 2.965], [0.6, 1.06, 2.965], [0.59, 1.3, 3.05], [-0.59, 1.3, 3.05]], [0, 0, 0.05], '#ffffff');
+    [-1, 1].forEach((s) => kit.box(0.02, 0.14, 4.1, s * 0.99, 0.42, -0.3, '#ffffff'));
+  },
   // 갑판에 실은 짐: 화물선의 상자와 자루, 큰 화물선의 컨테이너 한 줄
   goods(kit) { crates(kit, [[-0.22, -0.16, 0, 0.4, '#ffffff', 0.1], [0.24, -0.1, 0, 0.36, '#f0ece2', -0.2], [0, 0.24, 0, 0.38, '#ffffff', 0.3], [0, 0, 0.32, 0.34, '#f7f4ec', 0.5]]); },
   box(kit) { container(kit, 0, 0, 0, '#ffffff', Math.PI / 2); },
@@ -521,7 +549,7 @@ const SHIP_MODELS = {
 };
 const shipPaint = (land) => TRUCK_PAINT[land] || '#d8743a';
 
-// 돌려주는 것: { check 맡은 곳을 다시 센다, portsNow, portOf(항구), berthOf(항구) 배를 대는 자리, laneOf(항구, 항구) 바닷길, seaBy(자리) 배가 나갈 수 있는 바다인지, loadOn(보내는 길), place 배를 바닷길 위에 놓기, taken(항구) 짐 싣는 배가 자리를 쓰는지, floorOf(자리), clear, update }
+// 돌려주는 것: { check 맡은 곳을 다시 센다, portsNow, portOf(항구), berthOf(항구) 배를 대는 자리, laneOf(항구, 항구) 바닷길, seaBy(자리) 배가 나갈 수 있는 바다인지, loadOn(보내는 길), place 배를 바닷길 위에 놓기, taken(항구) 짐 싣는 배가 자리를 쓰는지, outBy(항구, 배) 부두에서 떨어져 댈 거리, floorOf(자리), hides(자리) 배를 그리지 않는 좁은 해협인지, swell(카메라 거리) 배의 크기, sendOff 내려준 배를 돌려보낸다, clear, update }
 // 항구마다 { garage 항구, many 배의 수, works, boxes, links, eats, sea 어느 바다인지, berth 배를 대는 자리, side 거기 댄 배가 보는 쪽, peers 바다로 이어진 항구들, routes }. 나머지 뜻은 haul.js의 yards와 같다.
 function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes, roads }) {
   const SPAN = RADIUS / BODY;
@@ -530,7 +558,7 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
   let clock = 0;
   // 배가 뜨는 높이. 지도에는 땅인 좁은 해협을 지날 때는 땅 위로 올려서 파묻히지 않게 한다.
   const floorOf = (up) => Math.max(seaAt(up, clock), heightAt(up));
-  const cars = buildCars({ scene, mergeGeometries, paint, floorOf }, SHIP_MODELS, { steamer: 24, steamerPaint: 24, boxship: 24, boxshipPaint: 24, liner: 2, goods: 48, box: 240, wake: 50 });
+  const cars = buildCars({ scene, mergeGeometries, paint, floorOf }, SHIP_MODELS, { steamer: 24, steamerPaint: 24, boxship: 24, boxshipPaint: 24, liner: 4, roro: 10, roroPaint: 10, goods: 48, box: 240, wake: 50 });
   const spotAt = (item, far) => spotBy(new THREE.Vector3(), item, [0, far]);
   const berthOf = (item) => spotAt(item, HARBOR.berth);
 
@@ -592,21 +620,29 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
     if (out && dock) up.addScaledVector(port.garage.way, (out * dock) / SPAN).normalize();
     return ship;
   }
-  // 여객선이 드나드는 동안에는 짐 싣는 배가 기다려준다.
-  const cleared = (item, liner) => [liner, gone].every((ship) => !ship || !portOf(item) || ship.up.distanceTo(portOf(item).berth) * SPAN > HARBOR.hold * 2);
-  let gone = null; // 손님을 내려주고 떠나는 여객선. 조금 가다가 사라진다.
+  let liner = null; // 내가 타고 가는 여객선
+  let parcels = []; // 내 차를 싣고 가는 배들
+  let gone = []; // 손님이나 차를 내려주고 떠나는 배들. 조금 가다가 사라진다.
+  const nearBy = (ship, item, far) => Boolean(portOf(item)) && ship.up.distanceTo(portOf(item).berth) * SPAN < far;
+  const guests = () => [...(liner ? [liner] : []), ...parcels, ...gone];
+  // 여객선이나 차를 실은 배가 드나드는 동안에는 짐 싣는 배가 기다려준다.
+  const cleared = (item) => !guests().some((ship) => nearBy(ship, item, HARBOR.hold * 2));
   function sailOff(seconds) {
-    if (!gone) return;
-    gone.pace = Math.min(gone.pace + 2.4 * seconds, HARBOR.speed);
-    gone.s += gone.pace * seconds;
-    if (gone.s > Math.min(64, gone.lane.long * 0.9) || !gone.ends.every(portOf)) gone = null;
-    else place(gone, { out: gone.out, seconds });
+    gone.forEach((ship) => {
+      ship.pace = Math.min(ship.pace + 2.4 * seconds, HARBOR.speed);
+      ship.s += ship.pace * seconds;
+    });
+    gone = gone.filter(({ s, lane, ends }) => s < Math.min(64, lane.long * 0.9) && ends.every(portOf));
+    gone.forEach((ship) => place(ship, { out: ship.out, seconds }));
   }
-  function showLiner(liner, k) {
-    const at = (out, far) => out.copy(liner.up).addScaledVector(liner.way, (far * k) / SPAN).normalize();
+  // kind: 'liner' 여객선, 'roro' 차를 싣는 배
+  function showGuest(ship, k) {
+    const { up, way, s, lane, kind = 'liner', land } = ship;
+    const at = (out, far) => out.copy(up).addScaledVector(way, (far * k) / SPAN).normalize();
     cars.seat(at(back, -2.4), at(front, 2.4), 0, k);
-    cars.put('liner');
-    if (liner.s > 3 && liner.s < liner.lane.long - 3) cars.put('wake', '#ffffff', [0, 0, 0], 0, 1.25);
+    cars.put(kind);
+    if (kind === 'roro') cars.put('roroPaint', shipPaint(land));
+    if (s > 3 && s < lane.long - 3) cars.put('wake', '#ffffff', [0, 0, 0], 0, 1.25);
   }
   // 다른 배 때문에 얼마나 늦춰야 하는지. 같은 쪽으로 가면 뒤의 배가 줄을 서고, 가로질러 만나면 뒤에 나온 배가 기다린다. 마주 오는 배와는 저마다 오른쪽으로 비켜 지나간다.
   function roomFor(ship) {
@@ -620,10 +656,10 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
       return yields ? Math.min(least, Math.max(far * SPAN - 8, 0) * 0.8) : least;
     }, Infinity);
   }
-  function drive(ship, port, seconds, liner) {
+  function drive(ship, port, seconds) {
     const { garage } = port;
     if (ship.wait > 0) {
-      if (cleared(ship.dock, liner)) ship.wait -= seconds;
+      if (cleared(ship.dock)) ship.wait -= seconds;
       return;
     }
     if (ship.lane && ship.s >= ship.lane.long && !ship.home) {
@@ -643,17 +679,17 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
         // 할 일이 없으면 한 척만 부두에 매어둔다. 다른 항구의 배가 오가면 자리를 비워준다.
         const quiet = !ship.turn && !port.routes.length && !ports.some(({ routes }) => routes.some(({ to }) => to === port));
         if (quiet && !held) ship.way.copy(port.side);
-        Object.assign(ship, { lane: null, load: '', dock: quiet && (!held || held === ship) ? garage : null, wait: 0.5 });
+        Object.assign(ship, { lane: null, load: '', dock: quiet && (held === ship || (!held && cleared(garage))) ? garage : null, wait: 0.5 });
       }
       return;
     }
     const { long } = ship.lane;
     const [goal, left] = [ship.ends[1], long - ship.s];
     if (ship.s > 7 && ship.dock === ship.ends[0]) ship.dock = null;
-    if (left < HARBOR.hold && !ship.dock && !taken(goal) && cleared(goal, liner)) ship.dock = goal;
+    if (left < HARBOR.hold && !ship.dock && !taken(goal) && cleared(goal)) ship.dock = goal;
     const near = Math.min(ship.s, left);
     let speed = Math.min(0.8 + near * 0.55, HARBOR.speed + Math.max(near - 40, 0) * 0.3, HARBOR.speed + long / HARBOR.haste);
-    if (ship.dock !== goal && left < HARBOR.hold * 2.2 && (taken(goal) || !cleared(goal, liner))) speed = Math.min(speed, Math.max(left - HARBOR.hold + 1, 0) * 0.5);
+    if (ship.dock !== goal && left < HARBOR.hold * 2.2 && (taken(goal) || !cleared(goal))) speed = Math.min(speed, Math.max(left - HARBOR.hold + 1, 0) * 0.5);
     speed = Math.min(speed, roomFor(ship));
     ship.stuck = speed < 0.3 && ship.dock !== goal && left > HARBOR.hold + 2 ? ship.stuck + seconds : 0;
     ship.pace += (speed - ship.pace) * follow(speed < ship.pace ? 4 : 1.6, seconds);
@@ -678,8 +714,13 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
     } else [-0.2, 1].forEach((z) => cars.put('goods', loadOf(ship.load)[1], [0, 0.98, z]));
   }
 
+  const swell = (away) => 1 + (Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power) - 1) * HARBOR.far; // 멀리서 볼 때 배가 커지는 정도
   return {
     check,
+    swell,
+    // 부두에서 얼마나 떨어져 대야 다른 배와 겹치지 않는지. self: 대려는 배
+    outBy: (item, self) => (taken(item) ? HARBOR.out : 0) + guests().filter((ship) => ship !== self && nearBy(ship, item, 6)).length * HARBOR.out * 1.1,
+    hides: (up) => coastAt(up) < 0, // 지도에는 땅인 좁은 해협인지
     portsNow: () => ports,
     portOf,
     berthOf,
@@ -690,26 +731,27 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
     ships: all,
     seaBy: (up) => seaways.seaOf(up) >= 0,
     loadOn: ({ from: { many } }) => HARBOR.carry * many,
-    sendOff({ ends: [from, to], up, way, out }) { gone = { lane: laneOf(to, from), ends: [to, from], s: 0, pace: 0, up: up.clone(), way: way.clone(), out }; },
+    // 손님이나 차를 내려준 배를 돌려보낸다.
+    sendOff({ ends: [from, to], up, way, out, kind, land }) { gone.push({ kind, land, lane: laneOf(to, from), ends: [to, from], s: 0, pace: 0, up: up.clone(), way: way.clone(), out }); },
     clear() {
       ships.clear();
-      gone = null;
+      gone = [];
       checked = '';
       ports = [];
     },
-    // on: 보여줄지, film: 되감는 중이라 내가 탄 여객선만 보여줄지, away: 카메라 거리, at: 화면 한가운데의 자리, still: 움직이지 않을지, liner: 내가 타고 가는 여객선 { up, way, k 크기 }(없으면 null)
-    update({ on, film, away, at: middle, seconds, still, liner, clock: now }) {
+    // on: 보여줄지, film: 되감는 중이라 내가 탄 여객선만 보여줄지, away: 카메라 거리, at: 화면 한가운데의 자리, still: 움직이지 않을지, liner: 내가 타고 가는 여객선 { up, way, k 크기 }(없으면 null), parcels: 내 차를 싣고 가는 배들
+    update({ on, film, away, at: middle, seconds, still, liner: mineNow, parcels: sent, clock: now }) {
       clock = now;
+      [liner, parcels] = [mineNow, sent];
       eye.copy(middle);
       if (!on || (!ports.length && !liner) || (film && !liner)) {
         cars.hide();
         return;
       }
-      const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
-      const k = 1 + (grow - 1) * HARBOR.far;
+      const k = swell(away);
       cars.clear();
       if (film) {
-        showLiner(liner, liner.k);
+        showGuest(liner, liner.k);
         cars.show();
         return;
       }
@@ -722,12 +764,13 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
       [...ships.keys()].forEach((item) => { if (!ports.some(({ garage }) => garage === item)) ships.delete(item); });
       ports.forEach((port) => ships.get(port.garage).forEach((ship) => {
         if (ship.lane && !ship.ends.every(portOf)) Object.assign(ship, { lane: null, s: 0, dock: null }); // 가던 항구를 허물었다.
-        drive(ship, port, still ? 0 : seconds, liner);
+        drive(ship, port, still ? 0 : seconds);
         if (away < HOME_LOOK.grow * 12) show(ship, port, k, seconds);
       }));
       sailOff(seconds);
-      if (gone) showLiner(gone, k * ease(Math.min(64, gone.lane.long * 0.9), Math.min(44, gone.lane.long * 0.6), gone.s));
-      if (liner) showLiner(liner, liner.k);
+      gone.forEach((ship) => showGuest(ship, k * ease(Math.min(64, ship.lane.long * 0.9), Math.min(44, ship.lane.long * 0.6), ship.s)));
+      parcels.forEach((ship) => { if (coastAt(ship.up) >= 0) showGuest(ship, ship.k); });
+      if (liner) showGuest(liner, liner.k);
       cars.show();
     },
   };

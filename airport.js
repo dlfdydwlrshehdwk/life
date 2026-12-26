@@ -309,6 +309,28 @@ const PLANE_MODELS = {
       plateOf(kit, [[s * 0.372, 0.6, -0.9], [s * 0.372, 0.68, -1.1], [s * 0.378, 0.68, 1.1], [s * 0.378, 0.6, 1.1]], [0.02, 0, 0], '#ffffff');
     });
   },
+  // 차를 싣는 비행기: 등이 불룩하게 솟은 커다란 화물기
+  belly(kit) {
+    hullAlong(kit, [[0.03, -2.2], [0.17, -1.75], [0.38, -0.95], [0.46, -0.1], [0.46, 0.8], [0.36, 1.34], [0.19, 1.62], [0.03, 1.72]], 0.64, HULL, 22);
+    hullAlong(kit, [[0.02, -1.78], [0.28, -1.28], [0.58, -0.6], [0.66, 0.05], [0.63, 0.68], [0.46, 1.06], [0.02, 1.26]], 1.04, HULL, 26);
+    kit.box(0.42, 0.11, 0.22, 0, 0.8, 1.36, PANE);
+    portholes(kit, 0.452, 0.62, 0.3, 1.02, 4, 0.075);
+    wingsOf(kit, [0.1, 0.56, -0.36, 0.54], [1.95, 0.74, -0.16, 0.18], 0.08, HULL);
+    [[0.98, 0.64], [1.52, 0.69]].forEach(([x, y]) => [-1, 1].forEach((s) => kit.add(alongZ(0.12, 0.05, 0.66, 12), BELLY, s * x, y, 0.24)));
+    wingsOf(kit, [0.05, 0.92, -2.12, -1.62], [0.86, 0.98, -2.08, -1.8], 0.05, HULL);
+    [-1, 1].forEach((s) => {
+      [-0.16, 0.14].forEach((z) => wheelAt(kit, s * 0.34, z, 0.12, [s * 0.28, 0.42, z]));
+      kit.ball(0.035, s * 1.96, 0.74, 0.02, LAMP, 6);
+    });
+    wheelAt(kit, 0, 1.3, 0.1, [0, 0.4, 1.28]);
+  },
+  bellyPaint(kit) {
+    finOf(kit, [1.02, -2.2, -1.36], [2.02, -2.3, -1.9], 0.065, '#ffffff');
+    // 불룩한 등에 두른 띠
+    hullAlong(kit, [[0.664, -0.14], [0.672, 0.04], [0.668, 0.22]], 1.04, '#ffffff', 26);
+    hullAlong(kit, [[0.24, 1.55], [0.17, 1.66], [0.03, 1.735]], 0.64, '#ffffff', 16);
+    [[0.98, 0.64], [1.52, 0.69]].forEach(([x, y]) => [-1, 1].forEach((s) => kit.add(alongZ(0.13, 0.145, 0.26, 14), '#ffffff', s * x, y, 0.58)));
+  },
   // 프로펠러. 도는 가운데가 원점
   blades(kit) {
     kit.add(alongZ(0.02, 0.06, 0.12, 10), '#4a5360', 0, 0, 0.03);
@@ -325,9 +347,9 @@ const PLANE_MODELS = {
   },
 };
 const PLANE_KINDS = ['prop', 'twin', 'jet'];
-const PROPS_AT = { prop: [[0, 0.56, 0.98]], twin: [[-0.72, 0.6, 0.78], [0.72, 0.6, 0.78]], jet: [] }; // 프로펠러가 도는 자리
-const PLANE_LONG = { prop: 1, twin: 1.3, jet: 1.6 }; // 가운데에서 앞뒤로 재는 거리
-const PLANE_SIZE = { prop: 1, twin: 0.86, jet: 0.8 }; // 공항에 알맞게 줄인 크기
+const PROPS_AT = { prop: [[0, 0.56, 0.98]], twin: [[-0.72, 0.6, 0.78], [0.72, 0.6, 0.78]], jet: [], belly: [[-1.52, 0.69, 0.73], [-0.98, 0.64, 0.73], [0.98, 0.64, 0.73], [1.52, 0.69, 0.73]] }; // 프로펠러가 도는 자리
+const PLANE_LONG = { prop: 1, twin: 1.3, jet: 1.6, belly: 1.6 }; // 가운데에서 앞뒤로 재는 거리
+const PLANE_SIZE = { prop: 1, twin: 0.86, jet: 0.8, belly: 0.86 }; // 공항에 알맞게 줄인 크기
 // 나라마다 항공사의 색
 const AIRLINES = {
   대한민국: '#4f9fd0', 일본: '#c8323c', 중국: '#d2452f', 우즈베키스탄: '#2f8fa5', 인도: '#e08a2c', 이집트: '#2f4f8a', 프랑스: '#3554a8', 페루: '#b8323c', 미국: '#3a5fa8', 러시아: '#3f7fb8', 영국: '#2c4675', 이탈리아: '#3f8a55', 호주: '#d8502f', 캄보디아: '#7a5fa8', 아랍에미리트: '#b08a3a',
@@ -341,7 +363,7 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
   const { strip, start, stop, gates, roll, land } = AIRPORT;
   const gateOf = (item) => AIRPORT.gate[item.tier || 0];
   const mine = (fits) => homes.list.filter((item) => item.mine && item.built === 1 && fits(item));
-  const cars = buildCars({ scene, mergeGeometries, paint, floorOf: ({ high }) => high }, PLANE_MODELS, { prop: 24, propPaint: 24, twin: 24, twinPaint: 24, jet: 24, jetPaint: 24, blades: 60, goods: 24, streak: 24 });
+  const cars = buildCars({ scene, mergeGeometries, paint, floorOf: ({ high }) => high }, PLANE_MODELS, { prop: 24, propPaint: 24, twin: 24, twinPaint: 24, jet: 24, jetPaint: 24, belly: 10, bellyPaint: 10, blades: 100, goods: 24, streak: 24 });
   const spotAt = (item, at, out = new THREE.Vector3()) => spotBy(out, item, at);
   const kindOf = (item) => PLANE_KINDS[item.tier || 0];
   const groundOf = (item) => heightAt(item.up) + (AIRPORT.lift + AIRPORT.floor) * BODY;
@@ -467,9 +489,11 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
   const planes = new Map(); // 공항 → 비행기들 { turn 몇 번째인지, trip 몇 번 다녔는지, stage 'gate' 세워둠, 'taxi' 땅에서 옮겨감, 'fly' 하늘길, 'drop' 저쪽에서 짐 내리는 중, at 지금 있는 공항, x, z, a 거기서의 자리와 방향, path 지나갈 자리들, face 다 가서 볼 쪽, next 그다음 단계, lane, ends, s, pace, home 돌아가는 중인지, load, strip 활주로를 차지한 공항, wait, up, way, high }
   let guests = []; // 손님을 내려주고 돌아가는 비행기
   let liner = null; // 내가 타고 가는 비행기
+  let parcels = []; // 내 차를 싣고 가는 비행기들
   const all = () => [...planes.values(), guests].flat();
   // 그 활주로를 쓰는 다른 비행기
-  const heldBy = (item, self) => all().find((plane) => plane !== self && plane.strip === item) || (liner && liner !== self && ((liner.ends[0] === item && liner.s < 12) || (liner.ends[1] === item && liner.lane.long - liner.s < AIRPORT.hold * 2)) ? liner : null);
+  const guestsNow = () => [...(liner ? [liner] : []), ...parcels];
+  const heldBy = (item, self) => all().find((plane) => plane !== self && plane.strip === item) || guestsNow().find((plane) => plane !== self && ((plane.ends[0] === item && plane.s < 12) || (plane.ends[1] === item && plane.lane.long - plane.s < AIRPORT.hold * 2)));
   const facing = (side) => (side * Math.PI) / 2; // 활주로에서 옆을 볼 때의 방향
   // 땅에서의 자리(x, z, a)를 지구 위의 자리로 옮긴다.
   function settle(plane) {
@@ -573,8 +597,10 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
     if (plane.load && (plane.stage === 'gate' || plane.stage === 'drop')) cars.put('goods', loadOf(plane.load)[1], [0.62, AIRPORT.floor * -0.3, -0.7], 0, 0.62);
   }
 
+  const swell = (away) => 1 + (Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power) - 1) * AIRPORT.far; // 멀리서 볼 때 비행기가 커지는 정도
   return {
     check,
+    swell,
     portsNow: () => ports,
     portOf,
     laneOf,
@@ -582,7 +608,7 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
     kindOf,
     spotAt,
     planes: all,
-    held: (item) => Boolean(heldBy(item, liner)),
+    held: (item, self = liner) => Boolean(heldBy(item, self)), // self: 그 활주로를 쓰려는 비행기
     loadOn: ({ from: { garage, many } }) => AIRPORT.carry[garage.tier || 0] * many * (garage.fuel > 0 ? burnsOf(garage)?.boost || 1 : 1),
     sendOff({ ends: [from, to], lane, kind, land: home }) {
       guests.push({ guest: true, kind, land: home, turn: 0, trip: 0, stage: 'drop', wait: 1.6, load: '', at: to, x: lane.into * stop, z: strip, a: facing(lane.into), path: [], pace: 0, lane, ends: [from, to], s: 0, home: false, strip: to, up: new THREE.Vector3(), way: new THREE.Vector3() });
@@ -593,9 +619,9 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
       checked = '';
       ports = [];
     },
-    // on: 보여줄지, film: 되감는 중이라 내가 탄 비행기만 보여줄지, away: 카메라 거리, at: 화면 한가운데의 자리, still: 움직이지 않을지, liner: 내가 타고 가는 비행기(없으면 null)
-    update({ on, film, away, at: middle, seconds, still, liner: mineNow }) {
-      liner = film ? null : mineNow;
+    // on: 보여줄지, film: 되감는 중이라 내가 탄 비행기만 보여줄지, away: 카메라 거리, at: 화면 한가운데의 자리, still: 움직이지 않을지, liner: 내가 타고 가는 비행기(없으면 null), parcels: 내 차를 싣고 가는 비행기들
+    update({ on, film, away, at: middle, seconds, still, liner: mineNow, parcels: sent }) {
+      [liner, parcels] = film ? [null, []] : [mineNow, sent];
       eye.copy(middle);
       if (!on || (!ports.length && !mineNow) || (film && !mineNow)) {
         cars.hide();
@@ -603,7 +629,7 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
       }
       spun += still ? 0 : seconds;
       const grown = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
-      const k = 1 + (grown - 1) * AIRPORT.far;
+      const k = swell(away);
       cars.clear();
       if (!film) {
         ports.forEach((port) => {
@@ -624,6 +650,7 @@ function buildAirports({ scene, mergeGeometries, paint, heightAt, homes, roads }
           drive(plane, seconds, null);
           if (seen) show(plane, k, grown, seconds, null);
         });
+        parcels.forEach((plane) => draw(plane, plane.kind, planePaint(plane.land), plane.k, plane.stage === 'go'));
       }
       if (mineNow) draw(mineNow, mineNow.kind, planePaint(mineNow.land), mineNow.k, true);
       cars.show();

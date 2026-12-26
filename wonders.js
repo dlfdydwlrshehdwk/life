@@ -53,7 +53,7 @@ const WONDERS = {
   gyeongbok: {
     land: '대한민국', name: '경복궁 근정전', called: '경복궁 근정전을', gain: ['gift'], at: [38.17, 126.94], big: 2, size: 3.3, tall: 4.3, cut: 2,
     effect: '해치가 지키는 임금님의 마당이에요. 모닥불마다 특산물이 더 모여요', done: '박석 위로 달빛이 쏟아져요. 온 세상 모닥불에 특산물이 더 모여요',
-    needs: [{ stone: 90, wood: 60 }, { wood: 120, iron: 6, cloth: 20 }, { tile: 20, jade: 6, money: 300 }],
+    needs: [{ stone: 90, wood: 60 }, { wood: 140, stone: 40, iron: 6 }, { tile: 20, jade: 6, money: 300 }],
     icon: '<path d="M2 25h24v-3H2zM5 22h18v-2H5z" fill="#cfcabb"/><path d="M7 14h14v6H7z" fill="#8f3a2a"/><path d="M9 14v6M12.500 14v6M15.500 14v6M19 14v6" stroke="#d8a03a"/><path d="M1 15c3-.5 4-2 5.500-4h15C23 13 24 14.500 27 15l-2.500 1.500h-21z" fill="#4a5360"/><path d="M9 8.500h10V11H9z" fill="#8f3a2a"/><path d="M4 9c3-.5 4-2 6-5h8c2 3 3 4.500 6 5l-2 1.300H6z" fill="#39414c"/>',
     build(kit) {
       const [stone, pale, red, tile, green] = ['#c9c4b5', '#e4dfd1', '#8f3a2a', '#4a5360', '#3f7d6a'];
@@ -550,7 +550,7 @@ const WONDERS = {
   meenakshi: {
     land: '인도', name: '미낙시 사원', called: '미낙시 사원을', gain: ['breed'], at: [9.85, 78.1], big: 2.4, size: 3.4, tall: 6.4, cut: 2.2,
     effect: '탑마다 조각이 천오백 개, 같은 얼굴은 하나도 없대요. 목장마다 새끼가 더 빨리 태어나요', done: '조각들이 밤마다 춤을 춰요. 온 세상 목장에 새끼가 더 빨리 태어나요',
-    needs: [{ stone: 120, wood: 40 }, { stone: 120, cement: 50, cloth: 20 }, { marble: 14, gold: 8, glass: 6, money: 400 }],
+    needs: [{ stone: 120, wood: 40 }, { stone: 120, brick: 40, cement: 50 }, { marble: 14, gold: 8, glass: 6, money: 400 }],
     icon: '<path d="M1 27v-5h26v5z" fill="#c2503e"/><path d="M4 22h2v5H4zM9 22h2v5H9zM17 22h2v5h-2zM22 22h2v5h-2z" fill="#f3ead8"/><path d="M6 27v-6h16v6z" fill="#c9b08a"/><path d="M7 17h14v4H7z" fill="#3fa7a0"/><path d="M8 13h12v4H8z" fill="#e06c8a"/><path d="M9 9.500h10V13H9z" fill="#f0b93a"/><path d="M10 6.500h8v3h-8z" fill="#5b7fd0"/><path d="M9.500 6.500c0-4 9-4 9 0z" fill="#3fa7a0"/><path d="M11 3.500V1.500M14 3V1M17 3.500V1.500" stroke="#e8b94a" stroke-width="1.200"/><path d="M12 27v-4h4v4z" fill="#4a3426"/><path d="M9 18h1.500v2.500H9zM12 18h1.500v2.500H12zM15 18h1.500v2.500H15zM18 18h1.500v2.500H18zM10.500 14H12v2.500h-1.500zM13.500 14H15v2.500h-1.500zM16.500 14H18v2.500h-1.500z" fill="#fbf3df"/>',
     build(kit) {
       const cream = '#f3e6cf';
@@ -997,7 +997,7 @@ const WONDERS = {
   basil: {
     land: '러시아', name: '성 바실리 대성당', called: '성 바실리 대성당을', gain: ['fuel'], at: [55.75, 37.6], big: 2.3, size: 3.1, tall: 5.8, cut: 2.2,
     effect: '양파 지붕이 아홉 개, 색은 셀 수가 없어요. 발전소와 목장이 석탄과 소금을 절반만 써요', done: '눈이 와도 미끄러지는 지붕이에요. 온 세상 발전소와 목장이 석탄과 소금을 아껴 써요',
-    needs: [{ stone: 90, wood: 60 }, { brick: 120, cement: 40 }, { gold: 8, glass: 8, cloth: 30, money: 400 }],
+    needs: [{ stone: 90, wood: 60 }, { brick: 120, cement: 40 }, { gold: 8, glass: 8, copper: 16, money: 400 }],
     icon: '<path d="M2 26v-9h24v9z" fill="#b5523e"/><path d="M2 20h24v1.500H2z" fill="#f3efe4"/><path d="M12 17V9h4v8z" fill="#b5523e"/><path d="m11 10 3-8 3 8z" fill="#c8443a"/><path d="M3.500 17v-4h4v4zM20.500 17v-4h4v4z" fill="#f3efe4"/><path d="M3 13c-1-3 2-3.500 2.500-6C6 9.500 9 10 8 13z" fill="#3f8f5a"/><path d="M20 13c-1-3 2-3.500 2.500-6 .5 2.500 3.500 3 2.500 6z" fill="#3f6fc4"/><path d="M12.700 3C12 1.500 13.700 1 14 0c.3 1 2 1.500 1.300 3z" fill="#e8b94a"/><path d="M11 26v-4c0-2 6-2 6 0v4z" fill="#5a2f26"/>',
     build(kit) {
       const [brick, trim] = ['#b5523e', '#f3efe4'];
@@ -1063,7 +1063,7 @@ const WONDERS = {
   kizhi: {
     land: '러시아', name: '키지 목조 교회', called: '키지 목조 교회를', gain: ['wood'], at: [62.07, 35.2], big: 2.3, size: 3.1, tall: 6.4, cut: 2.2,
     effect: '못 하나 없이 나무로만 지붕 스물두 개를 얹었대요. 나무꾼 집마다 나무가 더 모여요', done: '은빛 지붕 스물두 개가 호수에 비쳐요. 온 세상 나무꾼 집에 나무가 더 모여요',
-    needs: [{ stone: 60, wood: 120 }, { wood: 220 }, { wood: 120, silver: 8, cloth: 20, money: 300 }],
+    needs: [{ stone: 60, wood: 120 }, { wood: 220 }, { wood: 160, silver: 8, money: 300 }],
     icon: '<path d="M0 27v-4h28v4z" fill="#5b9cb8"/><path d="M2 24c4-2 20-2 24 0v1H2z" fill="#86a35c"/><path d="M4 17h20v7H4zM9 11h10v6H9z" fill="#8a6242"/><path d="M4 19h20M4 21.500h20M9 13.500h10M9 15.500h10" stroke="#6f4c32"/><path d="M11.500 24v-4.500h5V24z" fill="#4a3426"/><path d="M4 17c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5zM20 17c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5zM8.500 11.500c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5zM15.500 11.500c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5z" fill="#bdbbb0"/><path d="M11 9c-2.500-3.500 2-4.500 3-7.500 1 3 5.500 4 3 7.500z" fill="#cfcdc2"/>',
     build(kit) {
       const [log, dark, frame] = ['#94694a', '#6f4c32', '#d9c6a2'];

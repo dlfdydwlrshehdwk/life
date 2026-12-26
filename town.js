@@ -144,7 +144,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 고른 것(pick: plants처럼 pickOnce로 만든 것) 가운데 그 건물 가까이에 있는 것들. 건물이 그대로면 다시 찾지 않는다.
   // 어느 건물이 가까운지만 기억한다. 말의 수나 석탄처럼 저절로 바뀌는 것은 받아서 그때그때 읽는다. 받은 목록은 고치지 않는다.
   const nearTo = (pick, place) => keepBy(pick, place, () => pick().filter((item) => gap(item, place) < TOWN.near));
-  const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: keepsIn(depot) + STAGES[stageBy(depot)].room });
+  const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: Math.round((keepsIn(depot) + STAGES[stageBy(depot)].room) * (blessed('keep') ? WONDER.keep : 1)) });
   // 그 일터에서 모은 것이 저절로 가는 창고들. 멀어도 짐차나 기차가 다니면 간다.
   const reaches = (item, depot) => gap(depot, item) < TOWN.near || haul.joined(item, depot);
   function depotsBy(item) {
@@ -432,7 +432,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     gather();
     mine(({ burns }) => burns).forEach((work) => feed(work, passed));
     works().forEach((work) => {
-      breedIn(work, passed * saltOf(work), now).forEach((baby) => {
+      breedIn(work, passed * saltOf(work) * (blessed('breed') ? WONDER.breed : 1), now).forEach((baby) => {
         const close = here && now - trip.left < TOWN.missed;
         changed = true;
         if (!close) trip.born.push(baby);

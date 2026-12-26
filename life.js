@@ -189,7 +189,7 @@ async function init() {
   // hills: 깎은 산 { 산줄기 산의 번호: 남은 크기 }, dug: 땅속에서 캔 양 { 산의 번호나 철산, 유전의 이름: 개수 }(mines.js의 LODE)
   // log: 살아온 이야기(story.js), tally: 걷고(walk) 배 타고(sail) 날고(fly) 말 탄(ride) 거리(km), 번 돈
   const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), tools: {}, boat: null, sky: null, horse: null, bike: null, car: null, digger: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, peaks: [], met: [], saw: [], heard: {}, hills: {}, dug: {}, log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, bike: 0, car: 0, earned: 0 } };
-  const lodes = buildLodes({ mountains, game }); // 땅속에 묻힌 것이 얼마나 남았는지(mines.js)
+  const lodes = buildLodes({ mountains, game, deep: () => (town.blessed('deep') ? WONDER.deep : 1) }); // 땅속에 묻힌 것이 얼마나 남았는지(mines.js)
   const rideOf = () => RIDES[game.boat?.kind]; // 지금 가진 배의 성능
   const rideInSky = () => RIDES[game.sky?.kind]; // 지금 가진 하늘 탈것의 성능
   const heli = () => game.sky?.kind === 'heli';
@@ -489,7 +489,7 @@ async function init() {
   function askOf({ id, home }) {
     if ((game.villages[id] || 0) >= TRUST.after && !villages.seatOf(id)) {
       const { text, wait, thanks, build } = BUILDS[id];
-      const own = myWonder(build) || homes.list.find((item) => item.mine && isWonder(item) && WONDERS[item.kind].land === home); // 예전에 지은 그 나라의 다른 명소도 쳐준다.
+      const own = myWonder(build) || homes.list.find((item) => item.mine && isWonder(item) && WONDERS[item.kind].gone && WONDERS[item.kind].land === home); // 작은 나라에 명소가 둘이던 때에 지은 것도 쳐준다.
       const ready = Boolean(own) && isWonder(own);
       return { build, begun: Boolean(own), ready, thanks, say: (ready && thanks) || (own ? wait : text), icon: RECIPES[build].icon, words: `${RECIPES[build].name} 세우기`, go: own ? '짓는 중이에요' : '설계도 펼치기' };
     }
@@ -1672,7 +1672,7 @@ async function init() {
     const left = me.goal ? Math.max(me.up.distanceTo(me.goal.up) * RADIUS - (me.goal.stop || 0) * 0.97, 0) : Infinity;
     // 깔아둔 길 위에서는 빨라진다. 까는 동안에는 그대로 걷는다.
     const way = WAYS[me.under ? 'path' : !me.pave && roads.under(me.up)]; // 터널 바닥에도 돌이 깔려 있다.
-    const quick = (ride && (way?.wheel ? ride.paved * way.wheel : 1)) || (me.mounted ? way?.ride : way?.walk) || 1;
+    const quick = ((ride && (way?.wheel ? ride.paved * way.wheel : 1)) || (me.mounted ? way?.ride : way?.walk) || 1) * (me.mounted && town.blessed('ride') ? WONDER.ride : 1);
     me.brisk += (quick - me.brisk) * follow(7, seconds);
     const moved = ride ? drive(ride, seconds, left) : walk(wish, Math.min((me.mounted ? HORSE.speed * swiftOf(game.horse) * BODY : LIFE.speed) * me.brisk * seconds, left));
     if (moved) game.months += seconds / LIFE.monthSeconds;
@@ -2947,7 +2947,7 @@ async function init() {
   const onHills = (id) => Boolean(RECIPES[id].foot || RECIPES[id].bore || RECIPES[id].level);
   // 누른 자리에서 가장 가까운 알맞은 자리를 찾아 붙는 것: 산에 하는 일과 바닷가에 짓는 항구
   const snaps = (id) => onHills(id) || Boolean(RECIPES[id].shore);
-  const slotsOf = (home) => (COUNTRIES[home]?.slots || OTHER_SLOTS) + TRUST.slots * homes.list.filter(({ mine, seat }) => mine && seat && VILLAGES[seat].home === home).length;
+  const slotsOf = (home) => (COUNTRIES[home]?.slots || OTHER_SLOTS[home]) + TRUST.slots * homes.list.filter(({ mine, seat }) => mine && seat && VILLAGES[seat].home === home).length;
   const housesIn = (home) => homes.list.filter((item) => item.mine && item.home === home && RECIPES[item.kind].group === 'home').length;
   const BLOCKS = { rock: '바위를 캐면 자리가 나요', iron: '철광석을 캐면 자리가 나요', spring: '샘이 있어서 안 돼요', mountain: '산이 있어서 안 돼요', house: '다른 집과 너무 붙어 있어요' };
   // up에서 far(사람 키의 몇 배) 안에 걸리는 것이 있으면 그 까닭. clears: 나무와 바위는 지을 때 치우는 넓은 건물인지

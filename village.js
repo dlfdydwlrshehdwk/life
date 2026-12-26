@@ -1,29 +1,31 @@
 // 마을: 자리와 집 배치, 부탁, 사고팔기, 이야기 화면
 
-// special: 특산물, cost: 그 특산물을 사는 값, house: 마을을 도우면 설계도를 받는 집, slots: 그 나라에 지을 수 있는 집의 수
+// special: 특산물, cost: 그 특산물을 사는 값, house: 마을을 도우면 설계도를 받는 집, slots: 그 나라에 지을 수 있는 집의 수. 땅이 넓을수록 많다.
 // far: 먼 나라. 큰 범선 설계도에는 들어가지 않는다.
 const COUNTRIES = {
   대한민국: { special: 'tile', cost: 10, house: 'hanok', slots: 12 },
   일본: { special: 'tatami', cost: 10, house: 'minka', slots: 16 },
-  중국: { special: 'silk', cost: 10, house: 'pavilion', slots: 40 },
+  중국: { special: 'silk', cost: 10, house: 'pavilion', slots: 50 },
   우즈베키스탄: { special: 'carpet', cost: 18, house: 'madrasa', slots: 14, far: true },
-  인도: { special: 'marble', cost: 18, house: 'haveli', slots: 24, far: true },
-  이집트: { special: 'papyrus', cost: 22, house: 'nile', slots: 14, far: true },
+  인도: { special: 'marble', cost: 18, house: 'haveli', slots: 30, far: true },
+  이집트: { special: 'papyrus', cost: 22, house: 'nile', slots: 18, far: true },
   프랑스: { special: 'glass', cost: 26, house: 'maison', slots: 14, far: true },
-  페루: { special: 'alpaca', cost: 30, house: 'andes', slots: 16, far: true },
+  페루: { special: 'alpaca', cost: 30, house: 'andes', slots: 20, far: true },
 };
-const OTHER_SLOTS = 10; // 마을이 없는 나라
-// 마을은 나라마다 하나다. gone: 예전에 있던 마을. 그때 맡은 인생에서만 그대로 남고, 새로 생기지는 않는다. 이웃의 고향과 기록에 이름이 남아 있어서 지우지 않는다.
+const OTHER_SLOTS = { 러시아: 60, 미국: 50, 호주: 40, 이탈리아: 12, 영국: 12, 캄보디아: 12, 아랍에미리트: 10, '': 60 }; // 마을이 없는 나라. ''는 이름 없는 땅
+// 마을의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 인도는 둘, 중국은 셋. gone: 예전에 있던 마을. 그때 맡은 인생에서만 그대로 남고, 새로 생기지는 않는다. 이웃의 고향과 기록에 이름이 남아 있어서 지우지 않는다.
 const VILLAGES = {
   han: { name: '한강 마을', home: '대한민국', at: [37.25, 127.15] },
   namhae: { name: '남해 마을', home: '대한민국', at: [35.2, 128.2], gone: true },
   fuji: { name: '후지 마을', home: '일본', at: [35.7, 137.4], gone: true },
   kyushu: { name: '규슈 마을', home: '일본', at: [32.8, 131] },
-  hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1], gone: true },
+  hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1] },
   janggang: { name: '창장 마을', home: '중국', at: [31.2, 119.3] },
+  dunhuang: { name: '둔황 마을', home: '중국', at: [40.1, 94.7] }, // 비단길의 오아시스. 바다가 없어서 땅이나 하늘로 간다.
   // 먼 나라. 사마르칸트만 바다가 없어서 걷거나 말이나 열기구로 간다.
   samarkand: { name: '사마르칸트 마을', home: '우즈베키스탄', at: [39.7, 67] },
   gujarat: { name: '구자라트 마을', home: '인도', at: [22.3, 71] },
+  tamil: { name: '타밀 마을', home: '인도', at: [10.8, 78.7] },
   nile: { name: '나일 마을', home: '이집트', at: [30.2, 31] },
   bordeaux: { name: '보르도 마을', home: '프랑스', at: [45, 0] },
   nazca: { name: '나스카 마을', home: '페루', at: [-15, -74.5] },
@@ -47,9 +49,9 @@ function shipPlanOf(done) {
 
 // 특산물이 나는 나라. 특산물이 아니면 undefined
 const sourceOf = (item) => Object.keys(COUNTRIES).find((name) => COUNTRIES[name].special === item);
-// 그 나라의 마을
+// 그 나라의 첫 마을
 const seatIn = (home) => Object.keys(VILLAGES).find((id) => VILLAGES[id].home === home && !VILLAGES[id].gone);
-// 그 나라의 마을까지 몇 km인지
+// 그 나라의 첫 마을까지 몇 km인지
 const routeOf = (id, home) => direction(...VILLAGES[id].at).angleTo(direction(...VILLAGES[seatIn(home)].at)) * EARTH_KM;
 // 그 마을에 팔 때 하나 값
 function worthOf(item, id) {

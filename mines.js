@@ -61,7 +61,8 @@ const LODE = {
 };
 // 묻힌 곳은 광산이면 산줄기 산의 번호(건물의 lode), 철광산과 시추탑이면 그곳의 이름(건물의 field)으로 적는다.
 // 돌려주는 것: { leftOf(건물) 지금 깊이에서 남은 개수, spent(건물) 다 캤는지, low(건물) 바닥이 보이는지, take(건물, 개수) 캔 만큼 적기, has(종류, 묻힌 곳) 끝까지 파면 아직 나올 것이 있는지, lodeBy(자리) 가장 가까운 산의 번호 }
-function buildLodes({ mountains, game }) {
+// deep: 더 깊이 닿게 하는 명소(wonders.js)가 있으면 몇 배로 캘 수 있는지
+function buildLodes({ mountains, game, deep }) {
   const { ranges } = mountains;
   const bases = new Map(); // 묻힌 곳 → 한 달 치 개수. 자리가 바뀌지 않으니 한 번만 센다.
   function baseOf(kind, place) {
@@ -70,7 +71,7 @@ function buildLodes({ mountains, game }) {
     return bases.get(key);
   }
   const placeOf = ({ kind, field, lode }) => (LODE.reach[kind] ? field ?? lode : undefined);
-  const allOf = (item) => LODE.reach[item.kind][item.tier || 0] * baseOf(item.kind, placeOf(item));
+  const allOf = (item) => LODE.reach[item.kind][item.tier || 0] * baseOf(item.kind, placeOf(item)) * deep();
   const leftOf = (item) => (placeOf(item) === undefined ? Infinity : Math.max(allOf(item) - (game.dug[placeOf(item)] || 0), 0));
   return {
     leftOf,
@@ -79,7 +80,7 @@ function buildLodes({ mountains, game }) {
     take(item, n) {
       if (placeOf(item) !== undefined) game.dug[placeOf(item)] = +((game.dug[placeOf(item)] || 0) + n).toFixed(2);
     },
-    has: (kind, place) => LODE.reach[kind].at(-1) * baseOf(kind, place) - (game.dug[place] || 0) >= 1,
+    has: (kind, place) => LODE.reach[kind].at(-1) * baseOf(kind, place) * deep() - (game.dug[place] || 0) >= 1,
     lodeBy: (up) => ranges.reduce((best, m, i) => (up.distanceTo(m.up) - (m.wide * BODY) / RADIUS < up.distanceTo(ranges[best].up) - (ranges[best].wide * BODY) / RADIUS ? i : best), 0),
   };
 }

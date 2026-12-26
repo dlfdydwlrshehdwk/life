@@ -153,8 +153,8 @@ const ENDLESS = [
   { id: 'airports', steps: [3, 4, 5, 7, 10, 13], count: ({ airports }) => airports, name: (n) => `공항 ${n}곳 잇기`, why: '하늘에는 국경도 신호등도 없어요', after: 'flight' },
   { id: 'stops', steps: [3, 4, 5, 6, 8, 10], count: ({ stops }) => stops, name: (n) => `버스 정류장 ${n}곳 잇기`, why: '노선이 길어질수록 이웃이 다닐 일터도 많아져요', after: 'bus' },
   { id: 'cozies', steps: [2, 4, 8, 12, 16, 24, 32, 48], count: ({ cozy }) => cozy, name: (n) => `포근한 동네에 이웃 ${n}명 살기`, why: '편의시설과 꾸미기가 여러 가지일수록 재료를 더 모아요', after: 'cozy' },
-  { id: 'trusts', steps: [2, 3, 5, 8], count: ({ trusts }) => trusts, trust: true, name: (n) => `마을 ${n}곳 맡기`, why: '나라마다 다른 특산물이 저절로 모여요', after: 'trust' },
-  { id: 'wonders', steps: [2, 3, 5, 8, 11, 15], count: ({ wonders }) => wonders, wonder: true, name: (n) => `나라의 명소 ${n}곳 짓기`, why: '명소마다 다른 재료가 더 많이 모여요', after: 'wonder' },
+  { id: 'trusts', steps: [2, 3, 5, 8, 11], count: ({ trusts }) => trusts, trust: true, name: (n) => `마을 ${n}곳 맡기`, why: '나라마다 다른 특산물이 저절로 모여요', after: 'trust' },
+  { id: 'wonders', steps: [2, 3, 5, 8, 11, 15, 18, 21], count: ({ wonders }) => wonders, wonder: true, name: (n) => `나라의 명소 ${n}곳 짓기`, why: '명소마다 다른 재료가 더 많이 모여요', after: 'wonder' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];
 

@@ -138,7 +138,7 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   const parts = () => pickOnce('parts', (_, { kind }) => WONDERS[kind]?.stages);
   const blessBy = (what, most) => 1 + (most - 1) * (blessed(what) ? 1 : Math.max(0, ...parts().filter(({ kind }) => WONDERS[kind].gain.includes(what)).map(({ kind, tier = 0 }) => tier / WONDERS[kind].stages.length)));
   const blessOf = (item) => blessBy(item, WONDER.more);
-  const spots = { place: () => pickOnce('places', ({ group }, item) => group === 'place' || isWonder(item)), decor: () => pickOnce('decors', ({ group, bore }) => group === 'decor' && !bore) };
+  const spots = { place: () => pickOnce('places', ({ group }, item) => group === 'place' || (isWonder(item) && !isGrand(item))), decor: () => pickOnce('decors', ({ group, bore }) => group === 'decor' && !bore) };
   // 그 건물을 두고 한 번 셈한 것을 기억해둔다. 건물이 그대로면 답도 그대로인 것만 이걸로 센다. key: 무엇을 셈한 것인지
   function keepBy(key, place, make) {
     const { nears } = keepNow();
@@ -318,7 +318,10 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   }
   // 소금을 먹는 목장이나 석탄을 때는 시멘트 가마면 몇 배로 모으는지, 돌아가는 발전소가 가까우면 몇 배로 모으는지, 옥 사자상 덕분에 몇 배로 모으는지
   const saltOf = (work) => (RECIPES[work.kind].yields && work.fuel > 0 ? burnsOf(work)?.boost || 1 : 1);
-  const powerOf = (work) => Math.max(...nearTo(plants, work).filter(({ fuel }) => fuel > 0).map((plant) => burnsOf(plant).boost), 1);
+  // 가까운 발전소에 석탄이 있거나, 다 지은 댐의 전기가 닿으면 몇 배로 모으는지. 겹치면 큰 쪽만 센다.
+  const dams = () => pickOnce('dams', (_, item) => Boolean(WONDERS[item.kind]?.gain.includes('power')) && isWonder(item));
+  const wired = (work) => dams().some((dam) => gap(dam, work) < GRAND.power * BODY);
+  const powerOf = (work) => Math.max(...nearTo(plants, work).filter(({ fuel }) => fuel > 0).map((plant) => burnsOf(plant).boost), wired(work) ? GRAND.boost : 1);
   const lionsOf = (work) => 1 + TOWN.lion * Math.min(nearTo(lions, work).length, TOWN.lions);
   // 가까운 편의시설과 꾸미기 덕분에 몇 배로 모으는지. 같은 것을 여럿 지어도 한 가지로 센다.
   const funBy = (place, name) => keepBy(name, place, () => [...new Map(nearTo(spots[name], place).map((item) => [item.kind, item])).values()]);
@@ -331,16 +334,19 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   // 한 달에 모으는 개수. 일하는 이웃마다, 그 이웃의 집 가까이에 우물이 있거나 일터까지 길이 이어졌으면, 그 동네가 포근할수록, 버스로 다니면, 산에 꽂은 깃발마다 늘고, 가까이에 철공소나 공장, 발전소, 쉬는 말, 옥 사자상이 있거나 짐차와 기차가 다니면 더 는다. 편의시설과 꾸미기도 종류마다 보태고, 그 재료를 돕는 나라의 명소가 있으면 또 는다. 기계(self)는 일손이 없어도 제 몫을 한다.
   // 가까운 모닥불이나 놀이마당에 축제의 흥이 남아 있으면 몇 배로 모으는지. 축제에서 배운 춤마다 어디서나 조금씩 더 모은다.
   const joyful = () => pickOnce('joyful', (_, { seat, kind }) => seat || kind === 'play');
-  const joyOf = (work) => (nearTo(joyful, work).some(({ joy }) => joy > game.months) ? FEAST.joy : 1) * (1 + FEAST.dance * Object.keys(game.feasts).length);
+  const joyOf = (work) => (nearTo(joyful, work).some(({ joy }) => joy > game.months) ? FEAST.joy : 1) + FEAST.dance * Object.keys(game.feasts).length;
+  // 보탬(1.5배, 2배, …)들을 한데 모은다. 곱하면 뒤로 갈수록 끝없이 불어나서, 저마다 처음 양에서 더해지는 만큼만 더한다.
+  const heap = (...times) => times.reduce((sum, each) => sum + each - 1, 1);
   function rateOf(work) {
     const { item, month, alone, herd, self = 0 } = yieldsOf(work);
-    if (work.seat) return month * (1 + TRUST.stage * stageBy(work)) * cheerOf(work) * joyOf(work) * blessOf('gift'); // 모닥불의 특산물은 마을을 다시 잘 지을수록 많이 모인다.
+    if (work.seat) return month * (1 + TRUST.stage * stageBy(work)) * heap(cheerOf(work), joyOf(work)) * blessOf('gift'); // 모닥불의 특산물은 마을을 다시 잘 지을수록 많이 모인다.
     if (alone) return month * blessOf(item) * (rains(work.up) ? WEATHER.well : 1); // 비가 오면 우물이 빨리 찬다.
     if (work.dry) return 0;
     const helper = helperOf(work);
     const hands = handsOf(work).reduce((sum, mate) => sum + 1 + handyOf(mate.house) + cozyOf(mate.house).more + BUS.gain * (rides.has(mate) ? rides.get(mate).line.buses * rides.get(mate).line.quick : 0), 0);
     // 목장에는 돌보는 이웃이 없어도 동물마다 조금씩 모인다.
-    return blessOf(item) * (helper ? stepOf(helper).quick : 1) * powerOf(work) * saltOf(work) * lionsOf(work) * cheerOf(work) * cartOf(work) * haul.gainOf(work) * joyOf(work) * (1 + TOWN.flag * game.peaks.length) * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
+    const more = heap(helper ? stepOf(helper).quick : 1, powerOf(work), saltOf(work), lionsOf(work), cheerOf(work), cartOf(work), haul.gainOf(work), joyOf(work), 1 + TOWN.flag * game.peaks.length);
+    return blessOf(item) * more * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
   }
   // 커진 마을을 알린다.
   function cheer() {

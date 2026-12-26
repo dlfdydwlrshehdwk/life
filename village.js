@@ -44,6 +44,8 @@ const VILLAGES = {
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
 const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20, charred: 60 } };
+// 한곳에 많이 팔면 값이 내려간다. 다른 마을에 팔거나 기다리면 된다. lot: 이만큼 팔 때마다, fall: 값이 몇 배가 되는지, least: 아무리 내려가도 제값의 몇 배인지, heal: 한 달에 몇 개를 판 만큼 되돌아오는지
+const GLUT = { lot: 30, fall: 0.85, least: 0.3, heal: 20 };
 const PLAN_AFTER = 2; // 부탁을 이만큼 들어주면 전통집 설계도를 준다. 그다음은 명소의 설계도다(rebuild.js의 TRUST.after).
 
 const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
@@ -71,6 +73,31 @@ function worthOf(item, id) {
   const { cost } = COUNTRIES[from];
   if (from === VILLAGES[id].home) return Math.round(cost * PRICES.athome);
   return Math.round(cost * (routeOf(id, from) > PRICES.route ? PRICES.distant : PRICES.abroad));
+}
+
+// 마을마다 물건이 얼마나 넘치는지. sold: 저장되는 것 { 마을: { 물건: [넘치는 개수, 그때(달)] } }, now(): 지금 달
+// 돌려주는 것: { over(마을, 물건) 넘치는 개수, sum(마을, 물건, 제값, 개수) 그만큼 팔면 모두 얼마인지, add(마을, 물건, 개수) }
+function buildMarket(sold, now) {
+  const over = (id, item) => {
+    const [many, when] = sold()[id]?.[item] || [0, 0];
+    return Math.max(many - (now() - when) * GLUT.heal, 0);
+  };
+  return {
+    over,
+    sum(id, item, worth, n) {
+      let [had, left, total] = [Math.round(over(id, item)), n, 0];
+      while (left > 0) {
+        const part = Math.min(left, GLUT.lot - (had % GLUT.lot));
+        total += part * Math.max(Math.round(worth * Math.max(GLUT.fall ** Math.floor(had / GLUT.lot), GLUT.least)), 1);
+        had += part;
+        left -= part;
+      }
+      return total;
+    },
+    add(id, item, n) {
+      (sold()[id] ||= {})[item] = [+(over(id, item) + n).toFixed(1), +now().toFixed(2)];
+    },
+  };
 }
 
 /* ---------- 마을을 땅에 놓기 ---------- */
@@ -177,9 +204,9 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// store: 가방과 짐칸, deal(물건, 개수, 하나 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지
+// store: 가방과 짐칸, market: 시세(buildMarket), deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지
 // ask(마을): 그 마을의 지금 부탁이 어디까지 됐는지(life.js의 askOf), markup(): 값을 몇 배로 쳐주는지
-function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trusted, closed }) {
+function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, take, trusted, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
@@ -193,7 +220,7 @@ function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trus
   find('goods').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
-    deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.price));
+    deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.sum));
     refresh();
   });
   const showAmount = buildAmount({ range: find('dealMany'), less: find('dealLess'), more: find('dealMore'), text: find('dealText') }, (many) => {
@@ -209,12 +236,16 @@ function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trus
   // 살 수 있는 만큼, 팔 수 있는 만큼으로 줄인다.
   function price(button, id, verb, most) {
     if (!button) return;
-    const each = Number(button.dataset.price);
+    const [each, buys] = [Number(button.dataset.price), verb === '사기'];
     const n = Math.min(bulk, most);
+    const costs = (many) => (buys ? many * each : market.sum(now.id, id, each, many));
+    const sum = costs(Math.max(n, 1));
     button.disabled = n < 1;
-    button.dataset.n = verb === '사기' ? n : -n;
-    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${each}냥` : `${verb} ${n}개<small>${n * each}냥</small>`;
-    button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${Math.max(n, 1) * each}냥에 ${verb}`);
+    button.dataset.n = buys ? n : -n;
+    button.dataset.sum = sum;
+    button.classList.toggle('low', !buys && costs(1) < each); // 많이 팔아서 값이 내려간 것
+    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${costs(1)}냥` : `${verb} ${n}개<small>${sum}냥</small>`;
+    button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${sum}냥에 ${verb}`);
   }
   function refresh() {
     if (!now) return;

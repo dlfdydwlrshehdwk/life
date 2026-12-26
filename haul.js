@@ -593,7 +593,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
       (truck.up ||= new THREE.Vector3()).copy(front);
       (truck.way ||= new THREE.Vector3()).copy(garage.way);
     } else if (truck.track) cars.steer(truck, { land: garage.home, half: 0.7, k, seconds });
-    if (k > 1.05 && tunnels.inside(truck.up)) return;
+    if (tunnels.hides(truck.up, k)) return;
     const [a, b] = [-0.7, 0.7].map((far) => (far < 0 ? back : lane).copy(truck.up).addScaledVector(truck.way, (far * k) / SPAN).normalize());
     seat(a.clone(), b.clone(), (truck.track && wayBy(truck.track.lanesAt(truck.s)).high + 0.03) || (truck.at === garage ? 0.08 : truck.high || 0.1), k);
     if (truck.track) truck.high = wayBy(truck.track.lanesAt(truck.s)).high + 0.03;
@@ -667,7 +667,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     const place = (s, half) => {
       track.at(front, s + dir * half * k);
       track.at(back, s - dir * half * k);
-      const inside = k > 1.05 && tunnels.inside(front);
+      const inside = tunnels.hides(front, k);
       if (!inside) seat(back.clone(), front.clone(), WAYS.rail.high + 0.12, k);
       return !inside;
     };

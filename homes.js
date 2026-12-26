@@ -940,8 +940,8 @@ const dressOf = ({ style, home }) => style || home;
 // 그 건물을 어떤 모형으로 그리는지. tier: 몇 번 키웠는지. 집은 두 층까지 올리고, 그다음은 나라마다 다른 아파트가 된다.
 // 나라마다 모습이 다른 것은 '종류 나라'라는 모형이 있다(styles.js, decors.js).
 function lookOf(item, more = 0) {
-  const { kind, home, up, tier = 0 } = item;
-  if (kind === 'tunnel') return `tunnel ${gateOf({ home, up })}`; // 문의 모습은 고장마다 다르다(tunnels.js).
+  const { kind, home, up, tier = 0, sea } = item;
+  if (kind === 'tunnel') return `${sea ? 'tunnel down' : 'tunnel'} ${gateOf({ home, up })}`; // 문의 모습은 고장마다 다르다(tunnels.js).
   if (kind === 'station') return `station ${stationOf({ home, up })}`; // 역도 나라마다 다르다(haul.js). 키워도 모습은 그대로다.
   const now = tier + more;
   const dressed = (name) => (`${name} ${dressOf(item)}` in HOME_MODELS ? `${name} ${dressOf(item)}` : name);

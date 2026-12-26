@@ -636,7 +636,7 @@ function buildBus({ scene, mergeGeometries, paint, heightAt, landAt, homes, road
       cars.steer(bus, { land: dressOf(bus.stop), half, k, seconds });
       bus.high = wayBy(bus.track.lanesAt(bus.s)).high + 0.03;
     }
-    if (k > 1.05 && tunnels.inside(bus.up)) return;
+    if (tunnels.hides(bus.up, k)) return;
     const [a, b] = [-half, half].map((far) => new THREE.Vector3().copy(bus.up).addScaledVector(bus.way, (far * k * BODY) / RADIUS).normalize());
     cars.seat(a, b, bus.high, k);
     cars.put(`bus ${land}`);

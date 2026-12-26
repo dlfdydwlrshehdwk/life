@@ -18,6 +18,10 @@ function treadsOf(geometry, reach, tall) {
   const [floors, tops, walls] = [0, 1, 2].map(() => Array.from({ length: many }, () => null)); // 칸마다 바닥의 높이들, 천장의 높이들, 벽이 차지한 높이들(아래, 위, 아래, 위 …)
   const add = (list, at, ...values) => (list[at] ||= []).push(...values);
   const { array } = geometry.attributes.position;
+  const tints = geometry.attributes.color.array;
+  const lake = new THREE.Color(LAKE);
+  // 댐에 고인 물인지(grand.js). 물빛은 조금씩 다르다.
+  const watery = (i) => Math.abs(tints[i] - lake.r) + Math.abs(tints[i + 1] - lake.g) + Math.abs(tints[i + 2] - lake.b) < 0.09;
   // 지금 보는 면이 걸친 칸들과, 칸마다 가장 낮은 데와 가장 높은 데
   const [mark, low, top] = [new Int32Array(many).fill(-1), new Float32Array(many), new Float32Array(many)];
   const cells = [];
@@ -50,7 +54,8 @@ function treadsOf(geometry, reach, tall) {
     const lies = ny / area;
     for (let k = 0; k < cells.length; k += 1) {
       const at = cells[k];
-      if (Math.abs(lies) < steep) add(walls, at, low[at], top[at]);
+      if (lies > 0.99 && watery(i)) add(walls, at, low[at] - 1.5, top[at] + 0.7); // 물에는 들어가지 못한다.
+      else if (Math.abs(lies) < steep) add(walls, at, low[at], top[at]);
       else add(lies > 0 ? floors : tops, at, (low[at] + top[at]) / 2);
     }
   }

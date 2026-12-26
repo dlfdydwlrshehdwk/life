@@ -138,6 +138,7 @@ const seaFragment = (light) => `
   ${NIGHT_CHUNK}
   ${AIR_CHUNK}
   ${GRAIN_CHUNK}
+  ${DUG_CHUNK}
   // 색이 뚝 끊기되 계단처럼 깨지지는 않게
   float cut(float edge, float v, float soft) { return smoothstep(edge - soft, edge + soft, v); }
   void main() {
@@ -147,6 +148,11 @@ const seaFragment = (light) => `
     vec2 map = vec2(fract(atan(n.z, -n.x) / 6.2831853), asin(clamp(n.y, -1.0, 1.0)) / 3.1415927 + 0.5);
     float coast = texture2D(uCoast, map).r * 2.0 - 1.0;
     float far = max(3.0 * coast / max(1.0 - coast, 0.05), 0.0);
+    // 파낸 물길(canals.js)은 얕은 바다색이다. 어귀에서는 서서히 바깥 바다로 바뀐다. 바다 밑 터널이 열려 있으면 바다를 연다.
+    vec3 dug = far < 0.6 ? dugIn(vWorld) : vec3(-1.0); // 물길은 모두 땅 가까이에 있다.
+    if (dug.z > 0.5) discard;
+    float ditch = step(0.0, dug.x) * step(far, 0.5);
+    far = mix(far, max(far, 0.05 + 0.75 * smoothstep(0.0, 0.3, dug.x)), ditch);
     float soft = clamp(length(fwidth(n)) * 40.0, 0.01, 0.5); // 화면 한 칸이 덮는 거리(도)
     float wobble = softNoise(n * 26.0 + vec3(0.0, t * 0.15, 0.0));
 
@@ -179,7 +185,7 @@ const seaFragment = (light) => `
     float foam = 1.0 - cut(mix(0.22 + 0.3 * ragged, 0.02 + 0.2 * lace + 0.07 * fine, near), far, soft);
     for (int i = 0; i < 2; i++) {
       float way = fract(t * 0.055 + float(i) * 0.5 + wobble * 0.25);
-      float line = abs(far - mix(2.3, 0.4, way) + (ragged - 0.5) * 0.35);
+      float line = abs(far - mix(2.3, 0.4, way) + (ragged - 0.5) * 0.35) + ditch;
       foam = max(foam, (1.0 - cut((0.05 + 0.1 * way) * mix(1.0, 0.25 + 0.5 * lace, near), line + (fine - 0.5) * 0.06 * near, soft)) * smoothstep(0.0, 0.35, way) * step(0.42, softNoise(n * 38.0 + float(i) * 7.0)));
     }
     // 가까이서만 보이는 잔물결
@@ -253,9 +259,11 @@ function shadeWorld(material, uniforms, kind) {
         ${AIR_CHUNK}
         ${SEASON_CHUNK}
         ${ground || mountain ? GRAIN_CHUNK : ''}
+        ${ground ? DUG_CHUNK : ''}
         ${cut ? CUT_CHUNK : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${cut ? `if (vUp ${cap ? '<' : '>'} uCut || inBore(vPlace)) discard;` : ''}
+        ${ground ? 'if (dugIn(vPlace).x >= 0.0) discard; // 파낸 자리(canals.js)로는 바다가 보인다.' : ''}
         ${(ground && 'if (uAfloat > 0.0) {') || ((road || mountain) && 'if (false) {') || '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
         float hole = mix(1.0, 2.6, uAfloat);
@@ -480,7 +488,7 @@ function buildEarth({ scene, radius, uniforms }) {
   coast.wrapS = THREE.RepeatWrapping;
   coast.generateMipmaps = false;
   coast.minFilter = THREE.LinearFilter;
-  Object.assign(uniforms, { uCoast: { value: coast }, uWave: { value: EARTH_LOOK.wave }, uClouds: { value: clouds.spots }, uShades: clouds.shades, uGrain: { value: buildGrain() } });
+  Object.assign(uniforms, { uCoast: { value: coast }, uWave: { value: EARTH_LOOK.wave }, uClouds: { value: clouds.spots }, uShades: clouds.shades, uGrain: { value: buildGrain() } }, dugUniforms());
 
   const sea = new THREE.Mesh(new THREE.IcosahedronGeometry(radius - EARTH_LOOK.sea, 72), new THREE.ShaderMaterial({
     uniforms, vertexShader: SEA_VERTEX, fragmentShader: seaFragment(LIGHT_CHUNK),
@@ -488,6 +496,7 @@ function buildEarth({ scene, radius, uniforms }) {
   const { geometry, tops } = buildLand(THREE, map, radius);
   const ground = new THREE.Mesh(geometry, shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), uniforms, 'ground'));
   ground.receiveShadow = true;
+  sea.renderOrder = 1; // 땅에 가려진 바다까지 셈하지 않게 땅과 건물을 먼저 그린다.
   scene.add(sea, ground);
 
   const spots = [];
@@ -500,5 +509,6 @@ function buildEarth({ scene, radius, uniforms }) {
   const sky = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
   const stars = new THREE.Points(sky, new THREE.PointsMaterial({ color: 0xcfdcff, size: 0.02, transparent: true, opacity: 0.75 }));
   scene.add(stars);
-  return { map, heightAt: buildAtlas(map, tops), clouds, stars };
+  const landBy = buildAtlas(map, tops);
+  return { map, heightAt: (up) => dugHeight(up, landBy), clouds, stars };
 }

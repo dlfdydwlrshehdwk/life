@@ -274,6 +274,7 @@ canvas:focus-visible { outline: none; }
 .goods button { padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; white-space: nowrap; }
 .goods button:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / .1); }
 .goods button small { display: block; margin: 0; font-size: 12px; }
+.goods button.low { border-style: dashed; color: #f0b98a; } /* 많이 팔아서 값이 내려간 것 */
 .goods button:disabled { opacity: .4; cursor: default; }
 
 /* 지도 위 마을 이름과 부탁 */

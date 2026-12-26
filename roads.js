@@ -37,11 +37,11 @@ function lampModel(kit) {
 }
 
 // landOf(자리): 어느 나라인지
-// 돌려주는 것: { list 길들 { no, kind 종류(WAYS), points 지나는 자리들, cut 걷어내고 남은 길이면 앞에서 없어진 토막 수, groups 갈래(NETS)마다 이어진 길끼리 같은 번호 }, add, settle 여럿을 한꺼번에 더한 뒤에 부른다, extend, remove, cut, under 밟은 길, absorb 넓은 길에 덮이는 좁은 길을 걷는다, widen 넓은 길로 바꾼다, chain 한 줄로 이어진 길들, tipBy 가까운 길 끝, course 깔 길을 부드럽게 정하기(paving.js), openAt, clear, near, pieceAt, linked, route, sketch 깔 길을 미리 보여준다, light, reveal, tie 터널처럼 길을 이어주는 것, update }
+// 돌려주는 것: { list 길들 { no, kind 종류(WAYS), points 지나는 자리들, cut 걷어내고 남은 길이면 앞에서 없어진 토막 수, groups 갈래(NETS)마다 이어진 길끼리 같은 번호 }, add, settle 여럿을 한꺼번에 더한 뒤에 부른다, extend, remove, cut, under 밟은 길, absorb 넓은 길에 덮이는 좁은 길을 걷는다, widen 넓은 길로 바꾼다, chain 한 줄로 이어진 길들, tipBy 가까운 길 끝, course 깔 길을 부드럽게 정하기(paving.js), openAt, clear, near, pieceAt, linked, route, sketch 깔 길을 미리 보여준다, light, reveal, tie 터널과 다리처럼 길을 이어주는 것, update }
 function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), uniforms, 'road');
   const list = [];
-  let ties = []; // 길을 이어주기만 하는 것(터널). 그리거나 걷어내지 않지만 이어졌는지 셀 때는 길과 같이 친다.
+  let ties = []; // 길을 이어주기만 하는 것(터널, 운하의 다리). 그리거나 걷어내지 않지만 이어졌는지 셀 때는 길과 같이 친다.
   const every = () => [...list, ...ties];
   const [along, side, up, spot, edge] = Array.from({ length: 5 }, () => new THREE.Vector3());
   const still = new THREE.Matrix4();
@@ -406,11 +406,13 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
       ties.forEach(({ mates }) => mates.clear());
       regroup();
     },
-    // lines: 터널마다 지나는 자리들. 앞에 이은 것은 지우고 새로 잇는다.
-    tie(lines) {
-      every().forEach(({ mates }) => ties.forEach((old) => mates.delete(old)));
-      ties = lines.map((points) => ({ no: 0, points, mates: new Set(), groups: {} }));
-      ties.forEach((each) => join(each, each.points));
+    // lines: 터널이나 다리마다 지나는 자리들. 같은 이름(by)으로 앞에 이은 것은 지우고 새로 잇는다.
+    tie(lines, by = 'tunnel') {
+      const olds = ties.filter((each) => each.by === by);
+      every().forEach(({ mates }) => olds.forEach((old) => mates.delete(old)));
+      const fresh = lines.map((points) => ({ no: 0, by, points, mates: new Set(), groups: {} }));
+      ties = [...ties.filter((each) => each.by !== by), ...fresh];
+      fresh.forEach((each) => join(each, each.points));
       regroup();
     },
     near,

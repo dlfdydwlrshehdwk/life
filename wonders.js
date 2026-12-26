@@ -43,7 +43,7 @@ const [WHITE, PURE] = ['#f3efe6', '#fbf9f3'];
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 앞이 +Z ---------- */
 
-// land: 어느 나라에 짓는지, gone: 작은 나라에 명소가 둘이던 때의 것. 새로 짓지는 못하고, 그때 짓던 것은 이어 짓고 덕도 그대로 본다. gain: 다 지으면 좋아지는 것(물건의 이름이거나 'gift', 'price', 'fun', 'folks', 'fuel', 'haste', 'sail', 'quiet', 'haul', 'keep', 'breed', 'deep', 'ride')
+// land: 어느 나라에 짓는지, work: 큰 공사인지(grand.js), gone: 작은 나라에 명소가 둘이던 때의 것. 새로 짓지는 못하고, 그때 짓던 것은 이어 짓고 덕도 그대로 본다. gain: 다 지으면 좋아지는 것(물건의 이름이거나 'gift', 'price', 'fun', 'folks', 'fuel', 'haste', 'sail', 'quiet', 'haul', 'keep', 'breed', 'deep', 'ride')
 // at: 지을 자리 [위도, 경도](gone은 없다), climb: 걸어서 오를 수 있는 높이(없으면 7), big: 모형을 몇 배로 키우는지(없으면 1), turn: 앞이 보는 쪽(남쪽에서 동쪽으로 도는 각도. 없으면 남쪽)
 // effect: 소개와 좋아지는 점, done: 다 지었을 때 하는 말, needs: 세 번에 나눠 드는 재료, size: 차지하는 반지름, tall: 높이, cut: 뼈대만 섰을 때의 높이(셋 다 big을 곱하기 전)
 // buds: 한 단계마다 새로 생기는 것만 땅에서 솟는지(피라미드. build(kit, 단계, true)가 그것만 만든다)
@@ -1728,8 +1728,9 @@ const plotsOf = (id) => (WONDERS[id].moves ? WALL.gates : [0]).map((_, step) => 
 /* ---------- 만들기와 키우기에 넣기 ---------- */
 
 const [MONTHS, SPANS] = [WONDER.months, ['여섯 달', '열 달', '한 해']];
+Object.assign(WONDERS, GRANDS); // 큰 공사(grand.js)도 명소와 같은 길을 지난다.
 const wondersNow = Object.keys(WONDERS).filter((id) => !WONDERS[id].gone); // 새로 지을 수 있는 명소들
-Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect, icon, size, tall, cut, big = 1, climb, stages, moves, buds, build }]) => {
+Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect, icon, size, tall, cut, big = 1, climb, stages, moves, buds, work, build }]) => {
   const whole = (step, only) => (kit) => kit.within([0, LIFT * big, 0], 0, big, () => build(kit, step, only));
   RECIPES[id] = { group: 'wonder', land, ...(gone && { gone }), name, called, effect, needs: stages ? needs : needs[0], months: MONTHS[0], takes: SPANS[0], seconds: 6, icon };
   GROWS[id] = stages || [
@@ -1737,7 +1738,7 @@ Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect,
     { verb: '마지막 손질하기', go: '완성하기', name: () => name, gift: effect, needs: needs[2], months: MONTHS[2], takes: SPANS[2], seconds: 8, story: `${land}의 명소, ${called} 완성했어요` },
   ];
   GROWN[id] = [id, ...GROWS[id].map((_, i) => `${id} ${i + 1}`)];
-  HOME_MODELS[id] = moves ? whole(0) : (kit) => groundOf(kit, id);
+  HOME_MODELS[id] = moves || work ? whole(0) : (kit) => groundOf(kit, id);
   // big: 멀리서 덜 키워 그리는 정도, slim: 가운데의 둥근 벽 대신 halls.js가 벽을 막는다. 예전의 두 곳은 다른 건물과 같다.
   const wide = size * big;
   // 만리장성은 관문의 문으로 지나다니니 막는 자리를 greatwall.js가 따로 둔다.
@@ -1746,7 +1747,7 @@ Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect,
     const last = i === GROWS[id].length - 1;
     if (buds) HOME_MODELS[`${id} new ${i + 1}`] = whole(i + 1, true);
     HOME_MODELS[`${id} ${i + 1}`] = stages || last ? whole(i + 1) : (kit) => frameOf(kit, id);
-    HOME_SIZE[`${id} ${i + 1}`] = { tall: ((last || moves) && tall * big) || stage.tall || cut * big + 1.6 };
+    HOME_SIZE[`${id} ${i + 1}`] = { tall: ((last || moves || work) && tall * big) || stage.tall || cut * big + 1.6 };
   });
   if (gone) return;
   // 비워둔 터. 마을 집처럼 세워두기만 하고 걸을 때 막지 않는다.
@@ -1754,7 +1755,7 @@ Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect,
   HOME_SIZE[`plot ${id}`] = { size: wide, tall: 1.4, rank: 4, block: 0, big: wide / 3.2 };
 });
 Object.values(SIGHTS).filter(({ find }) => find).forEach((sight) => { sight.at = WONDERS[sight.find].at; }); // 표지판은 그 명소가 설 터에 있다.
-// 다 지은 나라의 명소인지
+// 다 지은 나라의 명소인지. 큰 공사도 들어 있으니, 명소만 셀 때는 isGrand(grand.js)를 뺀다.
 const isWonder = ({ kind, tier = 0 }) => Boolean(RECIPES[kind].land) && tier >= GROWS[kind].length;
 // 그 명소가 설 빈터의 볼거리 이름(asks.js의 SIGHTS). 볼거리로 적지 않은 터면 undefined
 const lotOf = (id) => Object.keys(SIGHTS).find((sight) => SIGHTS[sight].find === id);

@@ -32,15 +32,17 @@ const shipsIn = (item) => stepOf(item)?.ships || RECIPES[item.kind].ships || 0; 
 // 지도에서는 막혔지만 배가 지나다니는 좁은 바다. 앞뒤 끝은 가까운 큰바다에 이어진다. [위도, 경도]
 const STRAITS = [
   [[25.9, 55], [26.45, 56.4], [25.6, 57]], // 호르무즈 해협
-  [[13.9, 42.6], [12.6, 43.3], [12, 44.3]], // 바브엘만데브 해협
+  [[13.95, 42.34], [13.2, 42.98], [12.5, 43.58], [12, 44.1]], // 바브엘만데브 해협
   [[39.7, 25.4], [40.2, 26.4], [40.7, 27.7], [41.1, 29.05], [41.7, 29.4]], // 다르다넬스와 보스포루스 해협
 ];
-// 돌려주는 것: { seaOf(자리) 어느 바다인지(닿는 바다가 없으면 -1), lane(자리, 자리) 바닷길을 이루는 점들(없으면 null) }
-function buildSeaways(coastAt) {
+// opens(): 지금 열려 있는 운하들의 이름(canals.js). 열린 운하의 route도 좁은 바다로 친다.
+// 돌려주는 것: { seaOf(자리) 어느 바다인지(닿는 바다가 없으면 -1), lane(자리, 자리) 바닷길을 이루는 점들(없으면 null), reset 운하가 열리거나 닫히면 다시 찾게 한다 }
+function buildSeaways(coastAt, opens) {
   const ROWS = 180;
   const { clear } = HARBOR;
   const mid = new THREE.Vector3();
   let [nodes, cells, seas] = [null, null, null]; // 바다에 1도마다 찍은 점들, 칸 번호 → 점 번호, 점마다 어느 바다인지
+  let wide = 0; // 큰바다에 찍은 점의 수. 그 뒤의 점은 좁은 바다의 것이다.
   const countOf = (row) => Math.max(Math.round(360 * Math.cos(THREE.MathUtils.degToRad(row - 90))), 4);
   // 두 자리 사이가 내내 바다인지
   function open(a, b, wide = clear * 0.8, step = 0.3) {
@@ -75,7 +77,16 @@ function buildSeaways(coastAt) {
         nodes.push({ up, near: far < 0.7, links: null });
       }
     }
-    const straits = STRAITS.map((list) => {
+    wide = nodes.length;
+  }
+  // 좁은 바다와 열린 운하를 잇고, 어디까지 한 바다인지 다시 센다.
+  function wire() {
+    if (!nodes) build();
+    else {
+      for (let node = 0; node < wide; node += 1) if (nodes[node].links) nodes[node].links = nodes[node].links.filter((to) => to < wide);
+      nodes.length = wide;
+    }
+    const straits = [...STRAITS, ...opens().map((id) => CANALS[id].route)].map((list) => {
       const first = nodes.length;
       list.forEach(([lat, lon], i) => nodes.push({ up: direction(lat, lon), near: true, links: [i ? first + i - 1 : -1, i < list.length - 1 ? first + i + 1 : -1].filter((n) => n >= 0) }));
       return [first, nodes.length - 1];
@@ -113,7 +124,7 @@ function buildSeaways(coastAt) {
   // 항구 앞에서 곧장 나갈 수 있는 가장 가까운 점
   const doors = new Map();
   function doorOf(up) {
-    if (!nodes) build();
+    if (!seas) wire();
     const key = up.toArray().map((n) => n.toFixed(6)).join();
     if (!doors.has(key)) {
       const list = [];
@@ -184,6 +195,10 @@ function buildSeaways(coastAt) {
     return list.reverse();
   }
   return {
+    reset() {
+      doors.clear();
+      if (seas) wire();
+    },
     seaOf: (up) => (doorOf(up) < 0 ? -1 : seas[doorOf(up)]),
     // a와 b는 배를 대는 자리, outA와 outB는 거기서 곧게 나온 자리
     lane(a, outA, outB, b) {
@@ -551,20 +566,30 @@ const shipPaint = (land) => TRUCK_PAINT[land] || '#d8743a';
 
 // 돌려주는 것: { check 맡은 곳을 다시 센다, portsNow, portOf(항구), berthOf(항구) 배를 대는 자리, laneOf(항구, 항구) 바닷길, seaBy(자리) 배가 나갈 수 있는 바다인지, loadOn(보내는 길), place 배를 바닷길 위에 놓기, taken(항구) 짐 싣는 배가 자리를 쓰는지, outBy(항구, 배) 부두에서 떨어져 댈 거리, floorOf(자리), hides(자리) 배를 그리지 않는 좁은 해협인지, swell(카메라 거리) 배의 크기, sendOff 내려준 배를 돌려보낸다, clear, update }
 // 항구마다 { garage 항구, many 배의 수, works, boxes, links, eats, sea 어느 바다인지, berth 배를 대는 자리, side 거기 댄 배가 보는 쪽, peers 바다로 이어진 항구들, routes }. 나머지 뜻은 haul.js의 yards와 같다.
-function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes, roads }) {
+// opens(): 지금 열려 있는 운하들의 이름
+function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes, roads, opens }) {
   const SPAN = RADIUS / BODY;
-  const seaways = buildSeaways(coastAt);
+  const seaways = buildSeaways(coastAt, opens);
   const mine = (fits) => homes.list.filter((item) => item.mine && item.built === 1 && fits(item));
   let clock = 0;
   // 배가 뜨는 높이. 지도에는 땅인 좁은 해협을 지날 때는 땅 위로 올려서 파묻히지 않게 한다.
-  const floorOf = (up) => Math.max(seaAt(up, clock), heightAt(up));
+  const floorOf = (up) => Math.max(seaAt(up, clock), wetAt(up) ? 0 : heightAt(up)); // 다리 밑은 물이다.
   const cars = buildCars({ scene, mergeGeometries, paint, floorOf }, SHIP_MODELS, { steamer: 24, steamerPaint: 24, boxship: 24, boxshipPaint: 24, liner: 4, roro: 10, roroPaint: 10, goods: 48, box: 240, wake: 50 });
   const spotAt = (item, far) => spotBy(new THREE.Vector3(), item, [0, far]);
   const berthOf = (item) => spotAt(item, HARBOR.berth);
 
   let ports = [];
   let checked = '';
+  let routed = ''; // 지난번에 열려 있던 운하들
   function check() {
+    // 운하가 열리거나 닫히면 바닷길을 다시 찾는다.
+    if (routed !== opens().join()) {
+      routed = opens().join();
+      seaways.reset();
+      lanes.clear();
+      ships.clear();
+      checked = '';
+    }
     const list = mine(({ kind }) => RECIPES[kind].group === 'work');
     const key = `${roads.news()} ${homes.news()} ${list.map(({ herd, sends }) => `${herd?.length ? 1 : 0}${sends ? JSON.stringify(sends) : ''}`).join('')}`;
     if (key === checked) return;
@@ -730,7 +755,7 @@ function buildHarbors({ scene, mergeGeometries, paint, heightAt, coastAt, homes,
     floorOf,
     ships: all,
     seaBy: (up) => seaways.seaOf(up) >= 0,
-    loadOn: ({ from: { many } }) => HARBOR.carry * many,
+    loadOn: ({ from: { many } }) => HARBOR.carry * many * (1 + GRAND.port * opens().length), // 운하가 열리면 질러가서 더 나른다.
     // 손님이나 차를 내려준 배를 돌려보낸다.
     sendOff({ ends: [from, to], up, way, out, kind, land }) { gone.push({ kind, land, lane: laneOf(to, from), ends: [to, from], s: 0, pace: 0, up: up.clone(), way: way.clone(), out }); },
     clear() {

@@ -154,6 +154,7 @@ async function init() {
   const mountains = buildMountains({ scene, mergeGeometries, radius: RADIUS, uniforms, landAt: earth.heightAt });
   const { heightAt } = mountains; // 산비탈까지 센 땅의 높이
   const nature = buildNature({ scene, mergeGeometries, radius: RADIUS, uniforms, map: earth.map, heightAt, mountains });
+  openNarrows(); // 지도에는 막혀 있지만 실제로는 바다인 곳(canals.js)
   mountains.meet(nature);
   const daylight = buildDaylight({ scene, uniforms });
   const paint = buildPaint(uniforms);
@@ -184,6 +185,7 @@ async function init() {
   const sights = buildSights({ homes, heightAt, mountains, nature });
   const halls = buildHalls({ homes, heightAt });
   const wall = buildWall({ scene, mergeGeometries, homes, heightAt, nature, roads });
+  const canals = buildCanals({ scene, mergeGeometries, paint: homes.paint, homes, nature, roads, heightAt });
   readRelics().forEach(addRelic);
   // 명소는 자리가 하나뿐이라, 같은 명소를 이번 생에 짓기 시작하면 지난 생의 유적은 걷어둔다.
   function mindRelics() {
@@ -194,7 +196,8 @@ async function init() {
       else if (!stands && wanted) homes.add(relic);
     });
   }
-  const coastAt = await buildCoast();
+  const coastBy = await buildCoast();
+  const coastAt = (up) => dugCoast(up, coastBy(up)); // 파낸 물길까지 센 해안까지의 거리
   walker.object.visible = false;
   scene.add(walker.object);
   const chips = buildChips(scene);
@@ -226,9 +229,10 @@ async function init() {
   // saw: 보고 온 볼거리(asks.js의 SIGHTS)와 부탁받아 보고 온 산, heard: 마을마다 몇 번째 부탁까지 들었는지
   // herd: 밧줄에 묶여 따라오는 동물들. 목장과 마구간의 동물은 homes.list에 붙어 있다(ranch.js).
   // hills: 깎은 산 { 산줄기 산의 번호: 남은 크기 }, dug: 땅속에서 캔 양 { 산의 번호나 철산, 유전의 이름: 개수 }(mines.js의 LODE)
+  // glut: 마을마다 내가 많이 팔아서 값이 내려간 물건(village.js의 buildMarket)
   // log: 살아온 이야기(story.js), tally: 걷고(walk) 배 타고(sail) 날고(fly) 말 탄(ride) 거리(km), 번 돈
   // load: 화물차의 짐. 차고에 넣어둔 차에는 in(차고의 번호)이, 차고에서 꺼내 온 길 까는 차에는 base(재료를 꺼내 쓸 차고의 번호)가 있다.
-  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), load: emptyBag(), tools: {}, boat: null, sky: null, horse: null, bike: null, car: null, digger: null, truck: null, paver: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, peaks: [], met: [], saw: [], heard: {}, hills: {}, dug: {}, feasts: {}, log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, bike: 0, car: 0, digger: 0, truck: 0, paver: 0, earned: 0 } };
+  const game = { playing: false, home: '', months: 0, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), load: emptyBag(), tools: {}, boat: null, sky: null, horse: null, bike: null, car: null, digger: null, truck: null, paver: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, peaks: [], met: [], saw: [], heard: {}, hills: {}, dug: {}, feasts: {}, glut: {}, log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, bike: 0, car: 0, digger: 0, truck: 0, paver: 0, earned: 0 } };
   const lodes = buildLodes({ mountains, game, deep: () => (town.blessed('deep') ? WONDER.deep : 1) }); // 땅속에 묻힌 것이 얼마나 남았는지(mines.js)
   const rideOf = () => RIDES[game.boat?.kind]; // 지금 가진 배의 성능
   const rideInSky = () => RIDES[game.sky?.kind]; // 지금 가진 하늘 탈것의 성능
@@ -353,18 +357,26 @@ async function init() {
       canvas.focus({ preventScroll: true });
     },
   });
+  const market = buildMarket(() => game.glut, () => game.months);
   const talk = buildTalk({
     game,
     store,
+    market,
     ask: askOf,
     needsHtml: (needs) => needsHtml(needs),
     markup: () => (town.blessed('price') ? WONDER.price : 1),
-    deal(item, n, price) {
-      if (!n || (n > 0 ? game.money < n * price || store.free(item) < n : store.have(item) < -n)) return;
-      if (n > 0) store.put(item, n);
-      else store.take(item, -n);
-      game.money -= n * price;
-      if (n < 0) game.tally.earned -= n * price;
+    deal(item, n, sum) {
+      if (!n || (n > 0 ? game.money < sum || store.free(item) < n : store.have(item) < -n)) return;
+      if (n > 0) {
+        store.put(item, n);
+        game.money -= sum;
+      } else {
+        store.take(item, -n);
+        game.money += sum;
+        game.tally.earned += sum;
+        market.add(talk.at().id, item, -n);
+        if (market.over(talk.at().id, item) >= GLUT.lot) teach('glut', '한곳에 많이 팔면 값이 내려가요. 다른 마을에도 팔고, 시간이 지나면 다시 올라요');
+      }
       sound.play('coin');
       showBag();
       save();
@@ -900,19 +912,21 @@ async function init() {
   }
   function packLife() {
     // 여객선이나 비행기를 타고 가는 중이면 나도, 실은 것도 벌써 내린 것으로 적는다.
+    // 바다 밑 터널 속이면 가까운 문 앞에 나와 있는 것으로 적는다.
     const { spots } = me.ferry || {};
+    const mouth = me.under?.sea ? me.under.lane.spot(new THREE.Vector3(), me.under.lane.local(me.up).s < me.under.lane.length / 2 ? -1.2 : me.under.lane.length + 1.2) : null;
     let ashore = 0;
     const placeOf = ({ up, aboard }) => {
       ashore += aboard && spots ? 1 : 0;
-      return (aboard && spots ? spots[ashore % spots.length] : up).toArray();
+      return ((aboard && spots ? spots[ashore % spots.length] : mouth && sunkAt(up) && mouth) || up).toArray();
     };
     // 짓다 만 탈것은 저장하지 않는다.
     const rides = Object.fromEntries(SLOTS.map((slot) => [slot, me.craft && RIDES[me.craft.id] && slotOf(me.craft.id) === slot ? me.craft.old : game[slot]])
       .map(([slot, ride]) => [slot, ride && { kind: ride.kind, up: placeOf(ride), way: ride.way.toArray(), ...(ride.aboard && !spots && { aboard: true }), ...(ride.in && { in: ride.in }), ...(ride.base && { base: ride.base }), ...(ride.trip && { trip: ride.trip }) }]));
     const beastly = ({ kind, up, way, aboard, breed, look }) => ({ ...(kind && { kind }), up: placeOf({ up, aboard }), way: way.toArray(), aboard: Boolean(aboard) && !spots, breed, look });
     const horse = game.horse && beastly(game.horse);
-    return { sites: 2, home: game.home, months: game.months, bag: game.bag, tools: game.tools, hold: game.hold, trunk: game.trunk, ...(game.truck && { load: game.load }), ...rides, horse, sailing: me.sailing, flying: me.flying, mounted: me.mounted, money: game.money, villages: game.villages, plans: game.plans,
-      coming: game.coming, stage: game.stage, peaks: game.peaks, met: game.met, saw: game.saw, heard: game.heard, hills: game.hills, dug: game.dug, feasts: game.feasts, under: Boolean(me.under), ...(me.atop && { atop: true }), herd: game.herd.map(beastly),
+    return { sites: 3, home: game.home, months: game.months, bag: game.bag, tools: game.tools, hold: game.hold, trunk: game.trunk, ...(game.truck && { load: game.load }), ...rides, horse, sailing: me.sailing, flying: me.flying, mounted: me.mounted, money: game.money, villages: game.villages, plans: game.plans,
+      coming: game.coming, stage: game.stage, peaks: game.peaks, met: game.met, saw: game.saw, heard: game.heard, hills: game.hills, dug: game.dug, feasts: game.feasts, glut: game.glut, under: Boolean(me.under && !mouth), ...(me.atop && { atop: true }), herd: game.herd.map(beastly),
       roads: roads.list.map(({ no, kind, points }) => ({ no, ...(kind !== 'path' && { kind }), points: points.map(short) })),
       homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no, tier, folks, stock, part, bag, herd, due, ore, lode, field, fuel, to, style, label, sends, seat, old, joy }) => ({
         ...(style && { style }), ...(label && { label }), ...(sends && { sends }), ...(seat && { seat }), ...(old && { old }), ...(joy > game.months && { joy }),
@@ -920,27 +934,29 @@ async function init() {
       })),
       trees: game.trees.map(({ node, born, no }) => ({ kind: node.kind, up: node.up.toArray(), born, no })),
       log: game.log, tally: game.tally,
-      up: (spots?.[0] || me.up).toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone }) => gone).map(({ id }) => id) };
+      up: (spots?.[0] || mouth || me.up).toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone }) => gone).map(({ id }) => id) };
   }
   function clearHomes() {
     roads.clear();
     homes.list.filter(({ mine }) => mine).forEach(homes.remove);
   }
+  // 건물 하나를 up에서 far(사람 키의 몇 배) 밖의 빈 땅으로 옮긴다.
+  function budge(item, up, far) {
+    const out = flatten(new THREE.Vector3().subVectors(item.up, up).addScaledVector(item.way, 1e-6), up);
+    for (let room = far + HOME_SIZE[item.kind].size + 0.4; room < far + 40; room += 1.6) {
+      for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.5, -1.5, 2.1, -2.1, 3.1]) {
+        const spot = beside(new THREE.Vector3(), up, out, turn, room * BODY);
+        const way = flatten(item.way.clone(), spot);
+        if (whyPlan({ id: item.kind, up: spot, way, moving: item })) continue;
+        homes.move(item, spot, way, countryAt(spot));
+        note('shift', { no: item.no, up: spot.toArray(), way: way.toArray(), land: item.home, ...(item.style && { style: item.style }) }, me.up);
+        return;
+      }
+    }
+  }
   // 제자리로 옮겨 온 명소나 새로 생긴 마을에 걸리는 내 건물은 비켜 세우고, 길은 걷어낸다.
   function clearPlot({ kind, up, far = sizeOf(kind) }) {
-    homes.list.filter((item) => item.mine && item.up !== up && !RECIPES[item.kind].bore && item.up.distanceTo(up) * RADIUS < (far + HOME_SIZE[item.kind].size) * BODY).forEach((item) => {
-      const out = flatten(new THREE.Vector3().subVectors(item.up, up).addScaledVector(item.way, 1e-6), up);
-      for (let room = far + HOME_SIZE[item.kind].size + 0.4; room < far + 40; room += 1.6) {
-        for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.5, -1.5, 2.1, -2.1, 3.1]) {
-          const spot = beside(new THREE.Vector3(), up, out, turn, room * BODY);
-          const way = flatten(item.way.clone(), spot);
-          if (whyPlan({ id: item.kind, up: spot, way, moving: item })) continue;
-          homes.move(item, spot, way, countryAt(spot));
-          note('shift', { no: item.no, up: spot.toArray(), way: way.toArray(), land: item.home, ...(item.style && { style: item.style }) }, me.up);
-          return;
-        }
-      }
-    });
+    homes.list.filter((item) => item.mine && item.up !== up && !RECIPES[item.kind].bore && item.up.distanceTo(up) * RADIUS < (far + HOME_SIZE[item.kind].size) * BODY).forEach((item) => budge(item, up, far));
     for (let met = roads.near(up, far * BODY); met; met = roads.near(up, far * BODY)) roads.cut(met.road, Math.min(met.i, met.road.points.length - 2)); // 맨 끝점에서 만나면 그 앞 토막을 걷는다.
   }
   // 나중에 생긴 마을(late)의 자리에 먼저 지은 내 건물과 세워둔 것은 비켜 세운다.
@@ -962,6 +978,54 @@ async function init() {
         }
       });
     });
+  }
+  // 큰 공사가 생기기 전의 저장: 새 터와 운하가 지나갈 자리, 새로 트인 좁은 바다에 걸리는 것을 비켜 세운다.
+  function makeRoom() {
+    Object.keys(GRANDS).filter((id) => !myWonder(id)).forEach((id) => clearPlot({ kind: id, up: plotAt(id).up }));
+    homes.list.filter((item) => item.mine && !isGrand(item) && !RECIPES[item.kind].bore).forEach((item) => {
+      const { size } = HOME_SIZE[item.kind];
+      const id = canals.keeps(item.up, size);
+      const cut = id ? null : dugAt(item.up, size + 0.4)?.cut;
+      const lane = id ? canals.laneBy(id) : cut?.lane;
+      if (lane) budge(item, lane.spot(new THREE.Vector3(), Math.min(Math.max(lane.local(item.up).s, 0), lane.length)), (cut?.half || CANALS[id]?.half || TUNNEL.wide) + 0.4);
+    });
+    game.trees.filter(({ node }) => canals.keeps(node.up, 0.4) || sights.plotBy(node.up, 0.4) || dugAt(node.up, 0.4)).forEach(({ node, no }) => {
+      nature.uproot(node);
+      game.log = game.log.filter((item) => item.k !== 'tree' || item.no !== no);
+      game.trees = game.trees.filter((each) => each.node !== node);
+    });
+    dryOff();
+  }
+  // 새로 판 물길에 걸린 길은 걷어서 재료를 돌려받고, 물에 빠진 것은 물가로 건져낸다.
+  function dryOff() {
+    const got = {};
+    ditches.filter(({ sunk }) => !sunk).forEach(({ lane, half, from, to }) => {
+      const banks = [me, ...(riding() ? [] : MOUNTS.map((id) => game[id])), ...game.herd].filter((each) => each && !each.aboard && !each.in && !(each === me && riding()));
+      banks.forEach(({ up }) => {
+        const { s, t } = lane.local(up);
+        if (s > from - 0.4 && s < to + 0.4 && Math.abs(t) < half + 0.4 && !bridgeAt(up)) lane.spot(up, s, (t < 0 ? -1 : 1) * (half + 1.2));
+      });
+      beasts.list.forEach((beast) => {
+        const { s, t } = lane.local(beast.up);
+        if (s > from && s < to && Math.abs(t) < half + 0.2) beast.gone = true;
+      });
+      alongLane(lane, 1, (up) => {
+        for (let met = roads.near(up, (half + 0.3) * BODY); met; met = roads.near(up, (half + 0.3) * BODY)) {
+          const { kind, no } = met.road;
+          roads.cut(met.road, Math.min(met.i, met.road.points.length - 2));
+          forget([no]);
+          got[kind] = (got[kind] || 0) + 1;
+        }
+      }, from, to);
+    });
+    const kinds = Object.entries(got);
+    if (!kinds.length) return;
+    kinds.forEach(([kind, pieces]) => {
+      const { needs, span } = RECIPES[WAYS[kind].id];
+      Object.entries(needs).forEach(([item, n]) => store.put(item, Math.min(n * Math.ceil(pieces / span), store.free(item))));
+    });
+    showBag();
+    tell('물길이 지나가는 데의 길을 걷고 재료를 돌려받았어요');
   }
   // 심은 나무는 한 해 동안 자란다.
   /* 날씨. 무엇이 언제 오는지는 weather.js가 정하고, 여기서는 게임에 어떤 일이 생기는지를 맡는다. */
@@ -1042,12 +1106,12 @@ async function init() {
     game.trees.forEach(({ node, born }) => nature.grow(node, clamp01((game.months - born) / 12)));
   }
   function begin(home, saved) {
-    // sites: 1이면 명소를 정해진 자리에만 짓게 된 다음의 저장, 2면 러시아와 미국과 호주에도 마을이 생긴 다음의 저장
+    // sites: 1이면 명소를 정해진 자리에만 짓게 된 다음의 저장, 2면 러시아와 미국과 호주에도 마을이 생긴 다음의 저장, 3이면 큰 공사가 생긴 다음의 저장
     const old = saved?.homes && !saved.sites ? toSites(saved) : saved;
     wrecks.length = 0;
     nature.restore();
     tunnels.shut();
-    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, load: { ...emptyBag(), ...old?.load }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, bike: null, car: null, digger: null, truck: null, paver: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])], hills: { ...old?.hills }, dug: { ...old?.dug }, feasts: { ...old?.feasts }, saw: [...(old?.saw || [])], heard: { ...old?.heard } });
+    Object.assign(game, { playing: true, home, months: old?.months || 0, bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, load: { ...emptyBag(), ...old?.load }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, bike: null, car: null, digger: null, truck: null, paver: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])], hills: { ...old?.hills }, dug: { ...old?.dug }, feasts: { ...old?.feasts }, glut: structuredClone(old?.glut || {}), saw: [...(old?.saw || [])], heard: { ...old?.heard } });
     mountains.shave(game.hills); // 내가 깎은 산
     mountains.fit([...relics, ...(old?.homes || []).filter(({ kind }) => kind !== 'tunnel')].map(clearingOf)); // 건물에 걸리는 산은 작게 세운다. 터널은 산에 붙어 있어야 한다.
     game.log = old ? storyOf(old, direction(...HOMES[home]).toArray()) : [];
@@ -1065,6 +1129,7 @@ async function init() {
     }));
     tidyVeins();
     homes.list.filter(({ mine }) => mine).sort((a, b) => a.no - b.no).forEach(nameHub); // 이름이 없던 때의 저장
+    canals.plan(); // 내가 뚫은 운하를 열고 해저터널의 문을 놓는다.
     tunnels.sync();
     old?.roads?.forEach(({ no, kind, points }) => roads.add({ no, kind, points: points.map((at) => new THREE.Vector3().fromArray(at).normalize()) }, true));
     roads.settle();
@@ -1151,6 +1216,7 @@ async function init() {
     }
     if (old !== saved) homes.list.filter(({ kind, mine }) => mine && WONDERS[kind]?.at).forEach(clearPlot);
     if (old && (old.sites || 0) < 2) settleIn();
+    if (old && (old.sites || 0) < 3) makeRoom();
     cam.from.copy(cam.up);
     Object.assign(cam, { start: reducedMotion ? 1 : 0, goal: LIFE.look, pitchGoal: LIFE.pitch, show: null, peek: null });
     if (reducedMotion) cam.away = LIFE.look;
@@ -1440,7 +1506,7 @@ async function init() {
   };
   // 산비탈의 그 자리에 못 가면 BARS의 이름, 갈 수 있으면 ''. tilt: 거기까지의 기울기(오르막이면 양수), trail: 산길 위인지
   function barAt(up, tilt, trail) {
-    if (mountains.covered(up) && !me.under) return 'shut'; // 방금 나온 터널의 산이 아직 열려 있다.
+    if (!me.under && (mountains.covered(up) || sunkAt(up))) return 'shut'; // 방금 나온 터널의 산이나 바다가 아직 열려 있다.
     const there = mountains.at(up);
     if (!there || there.rise < 0.3) return '';
     const { cold = 9, ice = 9, closed } = there.m.look;
@@ -1809,6 +1875,7 @@ async function init() {
   // 나왔으면 따라오던 동물까지 나온 다음 산을 덮는다. 너무 늦으면 문 앞으로 데려온다.
   function mindTunnel(seconds) {
     tunnels.sync();
+    tunnels.glide(seconds);
     const tunnel = tunnels.opened();
     if (!tunnel || me.under) return;
     const { lane } = tunnel;
@@ -1872,12 +1939,28 @@ async function init() {
     }
     return wayTo(front);
   }
+  // 곧장 갈 때 바다에 빠지는 몫(0~1)
+  function wetOn(from, to) {
+    const steps = Math.min(Math.ceil((from.distanceTo(to) * RADIUS) / BODY / 1.2), 120);
+    let wet = 0;
+    for (let i = 1; i < steps; i += 1) if (!heightAt(probe.lerpVectors(from, to, i / steps).normalize())) wet += 1;
+    return wet * from.distanceTo(to) / Math.max(steps, 1);
+  }
   // 산을 넘거나 돌아가는 것보다 터널이 가까우면 { tunnel, end }
   function shortcut(up) {
     const far = farFrom({ up }) / BODY;
     if (far < 6) return null;
     const steps = Math.min(Math.ceil(far / 1.2), 120);
     let climb = 0;
+    // 바다 건너편이면 바다 밑 터널을 찾는다. 들어가기 전과 나온 다음에는 바다가 없어야 한다.
+    if (tunnels.list.some(({ sea }) => sea)) {
+      const wet = wetOn(me.up, up);
+      const best = wet ? tunnels.short(me.up, up, far * 4, true) : null;
+      if (best) {
+        const [door, leave] = [best.tunnel.doors[best.end], best.tunnel.doors[1 - best.end]];
+        if (wetOn(me.up, door.up) + wetOn(leave.up, up) < wet * 0.7) return best;
+      }
+    }
     for (let i = 1; i < steps; i += 1) if (mountains.at(probe.lerpVectors(me.up, up, i / steps).normalize())?.rise > 0.3) climb += 1;
     return climb ? tunnels.short(me.up, up, far * (1 + (climb / steps) * (TUNNEL.climb - 1))) : null;
   }
@@ -1958,7 +2041,7 @@ async function init() {
   function feastRoom(up, strict) {
     const line = flatten(new THREE.Vector3(0, 1, 0.01), up);
     const dry = Array.from({ length: 18 }, (_, i) => beside(new THREE.Vector3(), up, line, i * 0.524, (i < 12 ? 4.7 : 2.4) * BODY)).every((spot) => heightAt(spot) > 0 && !onSlope(spot));
-    if (!dry || onSlope(up) || sights.plotBy(up, 4.6) || (strict && roads.near(up, 3.4 * BODY))) return false;
+    if (!dry || onSlope(up) || sights.plotBy(up, 4.6) || canals.keeps(up, 3.6) || (strict && roads.near(up, 3.4 * BODY))) return false;
     if (homes.list.some((item) => item.up.distanceTo(up) * RADIUS < (HOME_SIZE[item.kind].size + 3.4) * BODY)) return false;
     let wild = 0;
     nature.around(up, 3.6 * BODY, ({ gone, id, kind }) => { if (!gone && id !== undefined && kind !== 'mountain') wild += 1; });
@@ -2106,10 +2189,12 @@ async function init() {
   };
   const [probe, north, spotFound, over] = Array.from({ length: 4 }, () => new THREE.Vector3());
   // 배가 땅에 걸리지 않고 뜰 수 있는 자리인지. wide: 땅에서 떨어져야 하는 거리
+  const afloat = (up) => !heightAt(up) || wetAt(up); // 다리 밑도 바다다.
   function floats(up, wide = rideOf().wide) {
-    if (heightAt(up)) return false;
+    if (!afloat(up)) return false;
+    const room = canals.narrow(up) ? Math.min(wide, DIG.slim) : wide; // 운하와 좁은 바다에서는 큰 배도 바짝 붙어 지나간다.
     flatten(north.set(0, 1, 0.01), up);
-    for (let i = 0; i < 8; i += 1) if (heightAt(beside(probe, up, north, i * 0.7854, wide * BODY))) return false;
+    for (let i = 0; i < 8; i += 1) if (!afloat(beside(probe, up, north, i * 0.7854, room * BODY))) return false;
     return true;
   }
   // 둘레를 가까운 곳부터 살펴서 맞는 자리를 찾는다. 없으면 null
@@ -2409,7 +2494,7 @@ async function init() {
     const hall = halls.at(up);
     return hall && !hall.shut && hall.high ? Math.max(hall.floor, heightAt(up)) : deckAt(up);
   };
-  const deckAt = (up) => (story.on && tunnels.inside(up) ? earth.heightAt(up) : heightAt(up)) + (homes.list.some(({ kind, up: at }) => HOME_SIZE[kind].deck && at.distanceTo(up) * RADIUS < HOME_SIZE[kind].size * BODY) ? HOME_SIZE.helipad.deck * BODY : 0) + homes.list.reduce((most, item) => (planesIn(item) ? Math.max(most, apronOf(item, up)) : most), 0) * BODY;
+  const deckAt = (up) => (story.on && tunnels.inside(up) ? earth.heightAt(up) || RADIUS - EARTH_LOOK.sea - 1.4 * BODY : heightAt(up)) + (homes.list.some(({ kind, up: at }) => HOME_SIZE[kind].deck && at.distanceTo(up) * RADIUS < HOME_SIZE[kind].size * BODY) ? HOME_SIZE.helipad.deck * BODY : 0) + homes.list.reduce((most, item) => (planesIn(item) ? Math.max(most, apronOf(item, up)) : most), 0) * BODY;
   const padsNow = () => worksNow().filter(({ kind }) => RECIPES[kind].pad);
   const openPads = () => padsNow().filter(({ tier }) => !tier); // 헬리콥터가 내릴 수 있는 헬기장
   // 헬리콥터가 헬기장 위에 있는지. 헬기장을 모두 허물었으면 어디서든 타고 내린다.
@@ -3202,7 +3287,7 @@ async function init() {
       sound.play('door', { up: depot.up, loud: 0.6 });
     },
   }); // 짐차와 기차
-  const harbors = buildHarbors({ scene, mergeGeometries, paint: homes.paint, heightAt, coastAt, homes, roads }); // 항구와 화물선
+  const harbors = buildHarbors({ scene, mergeGeometries, paint: homes.paint, heightAt, coastAt, homes, roads, opens: canals.openNow }); // 항구와 화물선
   const airports = buildAirports({ scene, mergeGeometries, paint: homes.paint, heightAt, homes, roads }); // 공항과 비행기
   // 물건을 보내는 곳들: 차고와 항구와 공항
   const hubsNow = () => [...freight.yardsNow(), ...harbors.portsNow(), ...airports.portsNow()];
@@ -3375,6 +3460,8 @@ async function init() {
   function inWay(up, far, { moving, own, skip = [], clears }) {
     const plot = sights.plotBy(up, far);
     if (plot && plot.id !== own) return myWonder(plot.id) ? BLOCKS.house : emptyFor(plot.id);
+    const dig = !own && canals.keeps(up, far);
+    if (dig) return drawnFor(dig) ? `${RECIPES[dig].name}${subjectOf(RECIPES[dig].name)} 지나갈 자리예요. 비워둬요` : '깃발이 줄지어 서 있어요. 비워둬요';
     if (!own && wall.keeps(up, far)) return drawnFor('greatwall') ? '만리장성이 지나갈 자리예요. 비워둬요' : '옛 담장의 흔적이 있어요. 비워둬요';
     const open = feasts.now();
     if (open && !open.bare && open.up.distanceTo(up) * RADIUS < (3.4 + far) * BODY) return BLOCKS.feast;
@@ -4188,12 +4275,14 @@ async function init() {
   const plotOpen = ({ id, step }) => Boolean(WONDERS[id].moves) && (myWonder(id)?.tier ?? -1) >= step;
   function plotUnder(at, wide) {
     const plot = sights.plotBy(at, wide / BODY);
-    return plot && !plotOpen(plot) ? plot : null;
+    if (plot && !plotOpen(plot)) return plot;
+    const id = canals.shaftBy(at, wide / BODY); // 바다 밑으로 내려가는 길의 위
+    return id ? { id } : null;
   }
   // 그 자리에 길을 깔 만큼 비었는지. 넓은 길은 건물에 덜 붙는다.
   function openFor(kind, at) {
     const { wide, lanes } = WAYS[kind];
-    if (!heightAt(at) || onSlope(at) || onEdge(at, wide * 0.9) || plotUnder(at, wide)) return false;
+    if (!heightAt(at) || onSlope(at) || onEdge(at, wide * 0.9) || plotUnder(at, wide) || bridgeAt(at, 0.2)) return false;
     let free = true;
     nature.around(at, 0.012, (node, distance) => {
       if (node.wall || ((TREE_KINDS.includes(node.kind) || node.kind === 'rock') && !node.planted)) return;
@@ -4216,6 +4305,11 @@ async function init() {
     if (far < ROAD.step) return null;
     const shut = plotUnder(to, WAYS[job.kind].wide);
     if (shut) return skipTight(job, shut);
+    // 운하의 다리에는 벌써 길이 놓여 있다.
+    if (bridgeAt(to, 0.2)) {
+      Object.assign(job, { road: null, last: to.clone(), prev: null });
+      return null;
+    }
     if (!turn) return to.clone();
     const angleTo = flatten(push.subVectors(to, job.last), job.last);
     let way = angleTo.clone();
@@ -4246,6 +4340,7 @@ async function init() {
         if (node.wall || ((TREE_KINDS.includes(node.kind) || node.kind === 'rock') && !node.planted) || node.kind === 'mountain') return;
         visit(node.up, (wallOf(node) || 0) + wide * (lanes > 2 ? 0.95 : 0.6) + 0.15 * BODY);
       });
+      canals.shafts.forEach((spot) => { if (spot.distanceTo(up) * RADIUS < far + TUNNEL.wide * BODY) visit(spot, TUNNEL.wide * BODY + wide); });
       sights.plots.forEach((plot) => { if (!plotOpen(plot) && plot.up.distanceTo(up) * RADIUS < far + plot.far * BODY) visit(plot.up, plot.far * BODY + wide); });
     },
   });
@@ -4941,6 +5036,9 @@ async function init() {
     $('buildingKeep').focus();
   }
   // 곁까지 걸어가서 다음 단계로 키운다.
+  const DIG_VIEW = 32 * BODY;
+  // 물러섰던 카메라를 되돌린다. 그사이 직접 키우거나 줄였으면 그대로 둔다.
+  const lookBack = ({ id, step, near }) => { if (step && CANALS[id] && cam.goal === DIG_VIEW) cam.goal = near; };
   function startGrow(item) {
     const step = growthOf(item);
     if (!step || !pack.affords(step.needs) || riding() || me.hop || me.craft) return;
@@ -4954,7 +5052,8 @@ async function init() {
     goBeside({ id: item.kind, up: item.up, way: item.way, ...(RECIPES[item.kind].pad && { room: 0.6 }) }, () => {
       if (!pack.affords(step.needs) || !homes.list.includes(item)) return;
       me.goal = null;
-      me.craft = { id: item.kind, step, item, time: 0, beat: 0, up: item.up.clone() };
+      me.craft = { id: item.kind, step, item, time: 0, beat: 0, up: item.up.clone(), near: cam.goal };
+      if (CANALS[item.kind]) cam.goal = Math.max(cam.goal, DIG_VIEW); // 물길이 나아가는 것까지 보이게 물러선다.
     });
   }
 
@@ -5066,6 +5165,7 @@ async function init() {
       if (old) buildRide(old.kind, 1);
     }
     const { id, item, step, pair, hill, shift } = me.craft;
+    lookBack(me.craft);
     if (hill) mountains.peel(null, null);
     if (pair) homes.remove(pair);
     if (shift) {
@@ -5144,7 +5244,9 @@ async function init() {
     if (build === item.kind && ready) takeOn(village, { title, done: whole ? done : '' }); // 바라던 명소를 다 지었으면 마을을 맡는다.
     else if (whole) shown.news = { title, text: done };
     const { size, tall } = shapeOf(item);
-    const { up, wide } = moves ? wall.span(item.tier) : { up: item.up, wide: size };
+    // 땅의 모양이 바뀌는 것은 물길 전체를 보여준다.
+    const lane = CANALS[item.kind] || (GRANDS[item.kind]?.gates && whole) ? canals.laneBy(item.kind) : null;
+    const { up, wide } = (moves && wall.span(item.tier)) || (lane && { up: lane.spot(new THREE.Vector3(), lane.length / 2), wide: lane.length * 0.62 }) || { up: item.up, wide: size };
     if (!reducedMotion && cam.away < LIFE.reach) cam.show = { peak: { up, wide, k: 1, top: { high: tall } }, time: 0 };
   }
   function craft(seconds) {
@@ -5168,7 +5270,10 @@ async function init() {
     if (RIDES[id]) buildRide(id, me.craft.time / whole);
     else if (hill) peel(hill, me.craft.time / whole, time / whole, up);
     else if (shift) homes.sink(item, me.craft.time / whole);
-    else if (growth) homes.raise(item, ease(0, 1, me.craft.time / whole));
+    else if (growth) {
+      homes.raise(item, ease(0, 1, me.craft.time / whole));
+      if (CANALS[id] && canals.dig(id, me.craft.time / whole)) dryOff();
+    }
     else if (item && !size) homes.build(item, me.craft.time < whole ? ease(0, 1, me.craft.time / whole) : 1);
     if (pair) homes.build(pair, Math.min(item.built, 0.99));
     if (me.craft.time < whole) return;
@@ -5206,6 +5311,7 @@ async function init() {
     else if (item && !growth) note('home', { no: item.no, kind: id, up: item.up.toArray(), way: item.way.toArray(), land: item.home, ...(item.ore && { ore: item.ore }), ...(item.field && { field: item.field }), ...(item.style && { style: item.style }) }, me.up);
     else if (!item) note('tool', { id }, me.up);
     if (item && !size) nameHub(item);
+    lookBack(me.craft);
     me.craft = null;
     walker.carry(game.tools);
     if (!RECIPES[id].chain) pop((size && `${called} 심었어요`) || (growth && (growth.done || (!growth.name && '한 층 올렸어요'))) || `${item && !size ? titleOf(item) : name} 완성`, me.up);
@@ -5999,7 +6105,7 @@ async function init() {
     for (let i = 1; i <= 16; i += 1) {
       const far = (cam.away * Math.cos(pitch) * i) / 16;
       if (far > cam.away * Math.cos(least)) break; // 더 위에서 내려다보면 카메라가 가까워져서 뒤의 산은 상관없다.
-      const rise = heightAt(beside(over, cam.up, cam.north, Math.PI, far)) - here.length() + (me.under && mountains.covered(over) && Math.abs(me.under.lane.local(over).t) > TUNNEL.half ? (TUNNEL.low + 0.6) * BODY : 0); // 터널 속에서는 앞쪽 벽이 나를 가리지 않게 한다.
+      const rise = (heightAt(beside(over, cam.up, cam.north, Math.PI, far)) || (me.under?.sea ? RADIUS - EARTH_LOOK.sea : 0)) - here.length() + (me.under && mountains.covered(over) && Math.abs(me.under.lane.local(over).t) > TUNNEL.half ? (TUNNEL.low + 0.6) * BODY : 0); // 터널 속에서는 앞쪽 벽이 나를 가리지 않게 한다.
       if (rise > -BODY) least = Math.max(least, Math.min(Math.atan2(rise + BODY, far), 1.42));
     }
     return least;
@@ -6524,6 +6630,7 @@ async function init() {
     homes.update(cam.away, seconds, camera);
     roads.update(cam.away);
     wall.update(cam.away);
+    if (canals.plan() && game.playing && !story.on) dryOff();
     villages.update({ away: cam.away, me, clock, seconds });
     freight.update({ me: game.playing && !story.on ? me : null, on: game.playing && (!story.on || story.card), away: cam.away, seconds, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)), still: reducedMotion, others: transit.cars() });
     transit.update({ me: game.playing && !story.on ? me : null, on: game.playing && (!story.on || story.card), away: cam.away, seconds, still: reducedMotion, others: freight.cars() });
@@ -6559,7 +6666,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { sound, weather, feasts, tunnels, game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wheels, wind, beasts, ranch, harbors, airports, hugShore, hugStrip, setOff, town, freight, transit, roads, mountains, sights, halls, wall, askOf };
+  return { sound, weather, feasts, tunnels, game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, villages, story, look, relics, store, fleet, wheels, wind, beasts, ranch, harbors, airports, hugShore, hugStrip, setOff, town, freight, transit, roads, mountains, sights, halls, wall, canals, askOf };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

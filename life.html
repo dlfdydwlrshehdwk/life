@@ -52,6 +52,7 @@
   <script src="styles.js" defer></script>
   <script src="decors.js" defer></script>
   <script src="places.js" defer></script>
+  <script src="crops.js" defer></script>
   <script src="grand.js" defer></script>
   <script src="wonders.js" defer></script>
   <script src="greatwall.js" defer></script>
@@ -234,7 +235,7 @@
     <dialog id="building" aria-labelledby="buildingName">
       <h2 id="buildingName"></h2>
       <p id="buildingText"></p>
-      <label class="looks" id="buildingLook" hidden>모습 <select id="buildingStyle"></select></label>
+      <label class="looks" id="buildingLook" hidden><span id="buildingLookName">모습</span> <select id="buildingStyle"></select></label>
       <ul id="herd" hidden></ul>
       <section class="cargo" id="cargo" hidden>
         <label class="looks">이름 <input id="hubName" maxlength="10" autocomplete="off" spellcheck="false"></label>

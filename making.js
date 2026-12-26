@@ -31,6 +31,21 @@ const ITEMS = {
   gzhel: { name: '그젤 도자기', icon: '<path d="M20 12c5-1 5 7 0 8" fill="none" stroke="#dbe5f0" stroke-width="2.200"/><path d="m7 15-4.500-3.500" stroke="#dbe5f0" stroke-width="2.600" stroke-linecap="round"/><path d="M9 10h10c3 3 4 6 4 9 0 4-3 6-9 6s-9-2-9-6c0-3 1-6 4-9z" fill="#f7fafd"/><path d="M8.500 10c1-3 10-3 11 0z" fill="#3a66b4"/><circle cx="14" cy="6.500" r="1.600" fill="#3a66b4"/><path d="M5.500 21c4 2 13 2 17 0" fill="none" stroke="#3a66b4" stroke-width="1.500"/><path d="M14 12.500c2 0 2 2 1.200 2.800 1.300-.300 2.800.700 2 2.300-.700 1.500-2.200.800-3.200-.100-1 .900-2.500 1.600-3.200.100-.800-1.600.700-2.600 2-2.300-.800-.800-.800-2.800 1.200-2.800z" fill="#3a66b4"/><circle cx="14" cy="16" r="1" fill="#f7fafd"/>' },
   rocker: { name: '흔들의자', icon: '<path d="M3 22c6 5 16 5 22 0" fill="none" stroke="#7a4d2b" stroke-width="2.200" stroke-linecap="round"/><path d="M8.500 16 8 24M19.500 16l.500 8" stroke="#a9682f" stroke-width="2"/><path d="M6 3c0 6 1 9 2.500 13" fill="none" stroke="#a9682f" stroke-width="2.600" stroke-linecap="round"/><path d="M9.500 4c0 5 .500 8 1.800 11" fill="none" stroke="#c98a4a" stroke-width="1.500"/><path d="M6 3h4M7 10h13v6" fill="none" stroke="#a9682f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14.500h12.500v3H8z" fill="#c8443a"/><path d="M8 14.500h12.500v1H8z" fill="#e8705c"/>' },
   opal: { name: '오팔', icon: '<path d="M14 3c6.500 0 10.500 5 10.500 11S20.500 25 14 25 3.500 20 3.500 14 7.500 3 14 3z" fill="#dff0ee"/><path d="M8 8c3-3 7-3 9-1l-4 6-6-1z" fill="#7fd8d0"/><path d="m17 7 5 4-1 6-8-4z" fill="#f6a8c4"/><path d="m7 12 6 1 1 7-5 2c-3-2-4-6-2-10z" fill="#8fb4f0"/><path d="m13 13 8 4-3 5-4 1z" fill="#ffd27a"/><path d="m11 10 5 1-1 4-4-1z" fill="#a8eab0"/><path d="M9 7c2-2 4-2 5-2" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>' },
+  // 밭에서 거두는 것(crops.js)
+  rice: { name: '벼', icon: '<path d="M9 26c1-8 3-13 6-19M14 26c0-7 1-11 3-15M19 26c0-6 0-9 1-12" fill="none" stroke="#b9a24a" stroke-width="1.600"/><path d="M15 7c-4-3-8-2-10 1 3 2 7 2 10-1zM17 11c1-5 4-7 8-7 0 4-3 7-8 7zM14.500 8c-2-1-5 1-6 5 3 0 5-2 6-5zM20 14c0-3 2-5 6-5 0 3-2 5-6 5z" fill="#edb93f"/><path d="M9 20h11v3H9z" fill="#8a5c34"/>' },
+  wheat: { name: '밀', icon: '<path d="M14 26V9" stroke="#b98f3c" stroke-width="1.800"/><path d="M14 2c2 2 2 5 0 7-2-2-2-5 0-7zM14 9c1-3 3-4 6-4 0 3-3 5-6 5zM14 9c-1-3-3-4-6-4 0 3 3 5 6 5zM14 14c1-3 3-4 6-4 0 3-3 5-6 5zM14 14c-1-3-3-4-6-4 0 3 3 5 6 5zM14 19c1-3 3-4 6-4 0 3-3 5-6 5zM14 19c-1-3-3-4-6-4 0 3 3 5 6 5z" fill="#ecc05c"/>' },
+  corn: { name: '옥수수', icon: '<path d="M14 2c5 3 6 13 3 20h-6C8 15 9 5 14 2z" fill="#f5c93f"/><path d="M10.500 8h7M10 12h8M10 16h8M11 5h6M14 3v18M11.500 5v16M16.500 5v16" stroke="#d99f26" stroke-width=".8"/><path d="M14 26C7 25 5 17 7 11c4 3 6 8 7 15zM14 26c7-1 9-9 7-15-4 3-6 8-7 15z" fill="#79ad4a"/>' },
+  potato: { name: '감자', icon: '<path d="M6 9c5-5 13-4 16 2s1 13-6 14S2 17 6 9z" fill="#c79a62"/><path d="M8 9c4-3 9-3 12 0-4 0-8 1-11 5-2-1-2-3-1-5z" fill="#ddb680"/><path d="M11 17h2M17 13h2M16 20h2" stroke="#8f6b40" stroke-width="1.600" stroke-linecap="round"/>' },
+  cotton: { name: '목화', icon: '<path d="M14 26v-8" stroke="#8a5c34" stroke-width="2"/><circle cx="9.500" cy="12" r="5" fill="#ffffff"/><circle cx="18.500" cy="12" r="5" fill="#f3efe4"/><circle cx="14" cy="8" r="5" fill="#ffffff"/><circle cx="14" cy="14" r="4.500" fill="#e9e4d6"/><path d="M14 21c-5 0-8-2-9-6 4 0 7 1 9 6zM14 21c5 0 8-2 9-6-4 0-7 1-9 6z" fill="#8a6a42"/>' },
+  sunflower: { name: '해바라기', icon: '<path d="m14 1 2.500 5 5-3-.5 5.500 6 .5-4 4.500 4 4.500-6 .5.5 5.500-5-3L14 27l-2.500-5-5 3 .5-5.500-6-.5 4-4.500L1 10l6-.5L6.500 4l5 2z" fill="#f7c32e"/><circle cx="14" cy="14" r="6" fill="#6b4428"/><path d="M11 12h1M14 11h1M17 13h1M12 15h1M15 16h1M14 13.500h1" stroke="#a9763f" stroke-width="1.400" stroke-linecap="round"/>' },
+  tulip: { name: '튤립', icon: '<path d="M14 26V14" stroke="#5f9a48" stroke-width="2"/><path d="M14 25c-5 0-8-4-8-10 5 1 8 5 8 10zM14 25c4-1 7-3 8-8-5 0-8 3-8 8z" fill="#79ad5b"/><path d="M8 3c2 1 3 2 3 4 1-3 2-4 3-5 1 1 2 2 3 5 0-2 1-3 3-4 1 7 0 13-6 13S7 10 8 3z" fill="#e8413c"/><path d="M14 2c2 3 3 9 0 14-3-5-2-11 0-14z" fill="#f77a6c"/>' },
+  tealeaf: { name: '찻잎', icon: '<path d="M14 26V13" stroke="#5f8a3a" stroke-width="1.800"/><path d="M14 14C10 11 10 5 14 1c4 4 4 10 0 13z" fill="#a9d650"/><path d="M13.500 19C7 20 3 16 2 10c6-1 11 3 11.500 9zM14.500 19c6.500 1 10.500-3 11.500-9-6-1-11 3-11.500 9z" fill="#5f9a3f"/><path d="M4 11.500c4 1 7 3 9 7M24 11.500c-4 1-7 3-9 7" fill="none" stroke="#8fbf4e"/>' },
+  grape: { name: '포도', icon: '<path d="M14 7V2" stroke="#7a4d2b" stroke-width="2"/><path d="M14 6c4-4 8-3 10 0-3 3-7 3-10 0z" fill="#79ad4a"/><path d="M8 7a3.200 3.200 0 1 0 0 .1zM14 7" fill="#6a3f8c"/><circle cx="8.500" cy="10" r="3.300" fill="#7d4fa3"/><circle cx="14" cy="10" r="3.300" fill="#6a3f8c"/><circle cx="19.500" cy="10" r="3.300" fill="#7d4fa3"/><circle cx="11" cy="15" r="3.300" fill="#5b3478"/><circle cx="17" cy="15" r="3.300" fill="#7d4fa3"/><circle cx="14" cy="20" r="3.300" fill="#6a3f8c"/><path d="M12.500 9h1M18 9h1M9.500 14h1" stroke="#c9a9e0" stroke-width="1.400" stroke-linecap="round"/>' },
+  mandarin: { name: '귤', icon: '<circle cx="14" cy="16" r="10" fill="#f28a1e"/><path d="M6 13c2-4 7-6 11-5-4 1-8 4-9 8-2 0-2.500-1.500-2-3z" fill="#f9b254"/><path d="M14 7c1-4 5-6 9-5-1 4-5 6-9 5z" fill="#5f9a3f"/><path d="M14 8V5" stroke="#6b4c34" stroke-width="1.800"/>' },
+  olive: { name: '올리브', icon: '<path d="M4 4c8 2 14 8 19 20" fill="none" stroke="#8a7a56" stroke-width="1.600"/><path d="M9 6c2-4 7-4 10-2-2 4-7 5-10 2zM8 7c-4 1-6 5-5 9 4-1 6-5 5-9zM17 13c3-3 7-3 10 0-3 3-7 3-10 0z" fill="#9db08a"/><ellipse cx="12" cy="17" rx="4" ry="5" fill="#7d8a3f"/><ellipse cx="18" cy="22" rx="3.500" ry="4.500" fill="#4b3a55"/><path d="M10.500 14.500c.5-1 1.500-1.500 2.500-1.500" stroke="#c9d08a" stroke-width="1.300" fill="none"/>' },
+  coffee: { name: '커피콩', icon: '<path d="M5 12c2-7 11-9 14-5s0 12-6 14S3 19 5 12z" fill="#7a4a2c"/><path d="M18 6c-3 1-3 5-6 7s-6 3-6 7" fill="none" stroke="#4a2c1a" stroke-width="1.800"/><path d="M15 19c1-4 7-6 10-3s0 9-4 10-7-3-6-7z" fill="#8f5a36"/><path d="M24 15c-2 1-2 4-4 5s-4 2-4 4" fill="none" stroke="#5a361f" stroke-width="1.500"/>' },
+  lavender: { name: '라벤더', icon: '<path d="M8 26c1-6 2-9 4-13M14 26V12M20 26c-1-6-2-9-4-13" fill="none" stroke="#7f9a6c" stroke-width="1.500"/><path d="M8 13c-2-3-2-7 0-10 2 3 3 7 3 10zM14 12c-2-3-2-8 0-11 2 3 2 8 0 11zM20 13c2-3 2-7 0-10-2 3-3 7-3 10z" fill="#8a6cc4"/><path d="M8 4v7M14 2v9M20 4v7" stroke="#b9a0ea" stroke-width="1.300" stroke-dasharray="1.500 1.500"/><path d="M9 20h10v2.500H9z" fill="#c8a0c8"/>' },
+  date: { name: '대추야자', icon: '<path d="M14 2v7M14 5 8 11M14 5l6 6" stroke="#c9a45c" stroke-width="1.700" fill="none"/><ellipse cx="7.500" cy="16" rx="3.500" ry="5.500" fill="#8a4a1e"/><ellipse cx="14" cy="15" rx="3.500" ry="5.500" fill="#a5521e"/><ellipse cx="20.500" cy="16" rx="3.500" ry="5.500" fill="#8a4a1e"/><ellipse cx="11" cy="21" rx="3.500" ry="5" fill="#b9682a"/><ellipse cx="17" cy="21" rx="3.500" ry="5" fill="#a5521e"/><path d="M10 18.500c0-1 .5-1.500 1-1.500M13 12.500c0-1 .5-1.500 1-1.500" stroke="#e8a86a" stroke-width="1.200" fill="none"/>' },
 };
 const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="14" cy="14" r="8" fill="#f0c65c"/><path d="M11 11h6v6h-6z" fill="#8a6420"/>';
 const nameOf = (id) => ITEMS[id]?.name || '돈';
@@ -48,6 +63,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // tab: 만들기 화면에서 group과 다른 묶음에 보일 때, trucks: 차고에 있는 짐차 수, rail: 기차역인지. 짐차와 기차는 haul.js에 있다.
 // shore: 물가에만 짓는지, ships: 항구에 있는 배의 수(harbor.js), planes: 공항에 있는 비행기의 수(airport.js)
 // bus: 버스 정류장인지(bus.js), loud: 가까이 살면 시끄러운 일터인지(town.js의 cozyOf)
+// soil: 밭인지. 무엇이 나는지는 심은 것에 따라 다르다(crops.js), treat: 창고에 있으면 조금씩 꺼내 쓰고 더 잘 돌아가는 것 { items 그 가운데 아무거나, month 한 달에 몇 개, boost 몇 배로 모으는지(편의시설은 두 가지로 친다), on과 off 있을 때와 없을 때 건물 창에 적는 말 }
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '돌을 묶었을 뿐인데 제법 잘 베여요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -153,12 +169,16 @@ const RECIPES = {
     group: 'work', loud: true, name: '나무꾼 집', called: '나무꾼 집을', effect: '이웃이 콧노래를 부르며 나무를 쌓아둬요', needs: { wood: 14, stone: 6 }, months: 3, takes: '석 달', seconds: 4.4, yields: { item: 'wood', month: 6, keep: 30 },
     icon: '<path d="M4 13h20v12H4z" fill="#a9763f"/><path d="M4 16h11M4 19h11M4 22h11" stroke="#7a5330"/><path d="M15 13h9v12h-9z" fill="#5f4129"/><path d="M1 14 14 4l13 10z" fill="#5d7350"/><circle cx="17.500" cy="22.500" r="2.300" fill="#e0bd86"/><circle cx="22" cy="22.500" r="2.300" fill="#e0bd86"/><circle cx="19.800" cy="18.600" r="2.300" fill="#e0bd86"/><path d="M7 18h4v7H7z" fill="#5f4129"/>',
   },
+  patch: {
+    group: 'work', name: '밭', called: '밭을', effect: '땅마다 좋아하는 씨앗이 따로 있어요. 철이 되면 한꺼번에 익어요', needs: { wood: 12, seed: 3 }, months: 1, takes: '한 달', seconds: 3.6, soil: true, yields: { soil: true, month: 24, keep: 40 },
+    icon: '<path d="M1 25 6 9h16l5 16z" fill="#8a6643"/><path d="M8.500 9 5 25M12.500 9 11 25M16.500 9l2 16M20 9l5 16" stroke="#6b4c30" stroke-width="1.300"/><path d="M7 14c-3-1-3-4-2-6 2 1 3 3 2 6zM7 14c2-1 4-3 3-6-2 1-3 3-3 6zM14 15c-3-1-4-5-2-8 2 2 3 5 2 8zM14 15c3-1 4-5 2-8-2 2-3 5-2 8zM21 14c-2-1-4-3-3-6 2 1 3 3 3 6zM21 14c3-1 3-4 2-6-2 1-3 3-2 6z" fill="#8fc24a"/><path d="M10 22c-3-1-4-4-2-7 2 2 3 4 2 7zM10 22c3-1 4-4 2-7-2 2-3 4-2 7zM19 22c-3-1-4-4-2-7 2 2 3 4 2 7zM19 22c3-1 4-4 2-7-2 2-3 4-2 7z" fill="#a9d65a"/>',
+  },
   quarry: {
     group: 'work', loud: true, name: '채석장', called: '채석장을', effect: '깡깡! 이웃이 돌을 캐서 쌓아둬요', needs: { wood: 14, stone: 10 }, months: 3, takes: '석 달', seconds: 4.4, yields: { item: 'stone', month: 5, keep: 30 },
     icon: '<path d="M2 25V8l5-3 6 2v6h5v6h5v6z" fill="#969899"/><path d="M2 8l5-3 6 2-5 2zM8 13h10l-1 2H8zM13 19h10l-1 2h-9z" fill="#cfccc2"/><path d="M8 9v16M13 15v10" stroke="#7d7e7d"/><path d="M25 25 20 3M16 3h9" stroke="#8a5c34" stroke-width="1.800"/><path d="M17 3v5" stroke="#e6d3a4"/><path d="M14.500 8h5v4h-5z" fill="#c0beb6"/>',
   },
   loom: {
-    group: 'work', name: '베 짜는 집', called: '베 짜는 집을', effect: '달칵달칵, 실이 옷감이 되는 집이에요', needs: { wood: 16, seed: 4 }, months: 4, takes: '넉 달', seconds: 4.8, yields: { item: 'cloth', month: 2, keep: 20 },
+    group: 'work', name: '베 짜는 집', called: '베 짜는 집을', effect: '달칵달칵, 실이 옷감이 되는 집이에요', needs: { wood: 16, seed: 4 }, months: 4, takes: '넉 달', seconds: 4.8, yields: { item: 'cloth', month: 2, keep: 20 }, treat: { items: ['cotton'], month: 2, boost: 1.5, on: '목화솜이 넉넉해서 베틀이 신났어요', off: '창고에 목화가 있으면 훨씬 술술 짤 텐데요' },
     icon: '<path d="M4 14h20v11H4z" fill="#efe2c8"/><path d="M1 15 14 4l13 11z" fill="#b5694a"/><path d="M6 25V16M15 25V16" stroke="#8a5c34" stroke-width="1.500"/><path d="M7 16.500h7V19H7z" fill="#c8443a"/><path d="M7 19h7v2H7z" fill="#f0c65c"/><path d="M7 21h7v2.500H7z" fill="#3f7fc4"/><path d="M18 17h4v8h-4z" fill="#5f4129"/>',
   },
   pit: {
@@ -190,7 +210,7 @@ const RECIPES = {
     icon: '<path d="M7 25 12.500 5h3L21 25" fill="none" stroke="#a9763f" stroke-width="2"/><path d="m9 18 10-4M10.500 12l6-3M19.500 20 9 15M18 14l-6-4M8 21h12" stroke="#6b4c34" stroke-width="1.300"/><path d="M11 3h6v3h-6z" fill="#4a5360"/><path d="M14 7v18" stroke="#6f7b8a" stroke-width="1.500"/><path d="M3 25h22" stroke="#8a5c34" stroke-width="2.500"/><path d="M24 14c1.500 2 2.500 3 2.500 4.500a2.500 2.500 0 0 1-5 0c0-1.500 1-2.500 2.500-4.500z" fill="#26242a"/>',
   },
   ranch: {
-    group: 'work', name: '목장', called: '목장을', effect: '음매! 동물을 데려오면 가죽이 저절로 모여요', needs: { wood: 36, stone: 14 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, burns: { item: 'salt', month: 1, boost: 1.5 }, yields: { item: 'hide', keep: 20, herd: true },
+    group: 'work', name: '목장', called: '목장을', effect: '음매! 동물을 데려오면 가죽이 저절로 모여요', needs: { wood: 36, stone: 14 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, burns: { item: 'salt', month: 1, boost: 1.5 }, yields: { item: 'hide', keep: 20, herd: true }, treat: { items: ['rice', 'wheat', 'corn', 'potato'], month: 2, boost: 1.5, on: '여물통이 그득해서 다들 포동포동해요', off: '창고에 벼나 밀, 옥수수가 있으면 여물로 준대요' },
     icon: '<path d="M8 10 15 4l7 6v7H8z" fill="#a9743f"/><path d="M6 11 15 3l9 8-1.500 1.500L15 6 7.500 12.500z" fill="#9c4432"/><path d="M12.500 11h5v6h-5z" fill="#3a2a20"/><path d="M1 19h26M1 23h26" stroke="#d3a869" stroke-width="2"/><path d="M3 15v11M10 15v11M18 15v11M25 15v11" stroke="#8a5c34" stroke-width="2"/>',
   },
   stable: {
@@ -259,19 +279,19 @@ const RECIPES = {
     icon: '<path d="M1 25c0-9 5-16 13-16s13 7 13 16z" fill="#c98a5a"/><path d="M3 18c6-2 16-2 22 0l1 3.500c-7-2-17-2-24 0z" fill="#e2b384"/><path d="M8 10V4h2v5.500zM18 10V5h2v6z" fill="#e8ecef"/><path d="M7 4h4v1.500H7zM17 5h4v1.500h-4z" fill="#b9c2c8"/><path d="M11 25v-6a3 3 0 0 1 6 0v6z" fill="#2f6f6a"/><path d="M5 20h4v3.500H5zM19 20h4v3.500h-4z" fill="#ffd98a"/><path d="m8 15 2 1M17.500 14l2 1" stroke="#7fe0d0" stroke-width="1.800" stroke-linecap="round"/><path d="m11.500 14.500 1.500.800M21 15.500l1.300.800" stroke="#f6a8c4" stroke-width="1.800" stroke-linecap="round"/><path d="M8.500 17.500h11l1 1.500h-13z" fill="#a9b4ba"/>',
   },
   tea: {
-    group: 'place', name: '찻집', called: '찻집을', effect: '일 끝나고 한 잔. 수다가 제일 맛있는 안주예요', needs: { wood: 44, stone: 24, water: 10 }, months: 3, takes: '석 달', seconds: 4.6,
+    group: 'place', name: '찻집', called: '찻집을', effect: '일 끝나고 한 잔. 수다가 제일 맛있는 안주예요', needs: { wood: 44, stone: 24, water: 10 }, months: 3, takes: '석 달', seconds: 4.6, treat: { items: ['tealeaf', 'coffee'], month: 1, on: '갓 우린 향기가 골목 끝까지 가요', off: '창고에 찻잎이나 커피콩이 있으면 손님이 곱절로 온대요' },
     icon: '<path d="M5 11h15v7a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z" fill="#f3efe4"/><path d="M20 13h2a3 3 0 0 1 0 7h-2.500" fill="none" stroke="#f3efe4" stroke-width="2.200"/><path d="M6.500 11h12v2h-12z" fill="#a5683c"/><path d="M9 8c-1-2 1-3 0-5M13 8c-1-2 1-3 0-5M17 8c-1-2 1-3 0-5" fill="none" stroke="#b9c4cc" stroke-width="1.500" stroke-linecap="round"/><path d="M3 25h19" stroke="#8a5c34" stroke-width="2" stroke-linecap="round"/>',
   },
   market: {
-    group: 'place', name: '장터', called: '장터를', effect: '에누리 없는 장사가 어딨어요. 덤도 있어요', needs: { wood: 50, stone: 20, cloth: 8 }, months: 3, takes: '석 달', seconds: 4.6,
+    group: 'place', name: '장터', called: '장터를', effect: '에누리 없는 장사가 어딨어요. 덤도 있어요', needs: { wood: 50, stone: 20, cloth: 8 }, months: 3, takes: '석 달', seconds: 4.6, treat: { items: ['mandarin', 'grape', 'date', 'olive', 'corn', 'potato'], month: 1, on: '밭에서 막 온 것들로 좌판이 알록달록해요', off: '창고에 귤이나 포도, 옥수수가 있으면 좌판이 그득할 텐데요' },
     icon: '<path d="M3 11 6 4h16l3 7z" fill="#c8443a"/><path d="M9 4 7.500 11h4.300L12 4zM16 4l.200 7h4.300L19 4z" fill="#f7f4ec"/><path d="M4 11v14M24 11v14" stroke="#8a5c34" stroke-width="2"/><path d="M4 17h20v8H4z" fill="#b9824a"/><circle cx="9" cy="16" r="2.200" fill="#e8862e"/><circle cx="13" cy="15.500" r="2.200" fill="#e2453b"/><circle cx="17" cy="16" r="2.200" fill="#6fae5a"/><circle cx="20.500" cy="16.200" r="1.700" fill="#f0c65c"/>',
   },
   bath: {
-    group: 'place', name: '목욕탕', called: '목욕탕을', effect: '어깨까지 푹. 묵은 피로가 때처럼 밀려나요', needs: { stone: 60, water: 30, wood: 20 }, months: 4, takes: '넉 달', seconds: 5,
+    group: 'place', name: '목욕탕', called: '목욕탕을', effect: '어깨까지 푹. 묵은 피로가 때처럼 밀려나요', needs: { stone: 60, water: 30, wood: 20 }, months: 4, takes: '넉 달', seconds: 5, treat: { items: ['lavender', 'mandarin'], month: 1, on: '탕에 띄운 향기에 다들 나올 생각을 안 해요', off: '창고에 라벤더나 귤이 있으면 탕에 띄운대요' },
     icon: '<path d="M3 15h22c0 6-3 10-11 10S3 21 3 15z" fill="#a9784a"/><path d="M3 15h22v2.500H3z" fill="#7a4d2b"/><ellipse cx="14" cy="15" rx="10" ry="2.200" fill="#6fc3de"/><path d="M8 11c-2-3 2-4 0-8M14 11c-2-3 2-4 0-8M20 11c-2-3 2-4 0-8" fill="none" stroke="#c3ccd6" stroke-width="2" stroke-linecap="round"/>',
   },
   play: {
-    group: 'place', name: '놀이마당', called: '놀이마당을', effect: '지고도 웃는 사람이 진짜 고수예요', needs: { wood: 36, stone: 30, cloth: 6 }, months: 3, takes: '석 달', seconds: 4.6,
+    group: 'place', name: '놀이마당', called: '놀이마당을', effect: '지고도 웃는 사람이 진짜 고수예요', needs: { wood: 36, stone: 30, cloth: 6 }, months: 3, takes: '석 달', seconds: 4.6, treat: { items: ['tulip', 'sunflower'], month: 1, on: '이긴 사람 목에 꽃목걸이가 걸려 있어요', off: '창고에 튤립이나 해바라기가 있으면 꽃목걸이를 만든대요' },
     icon: '<ellipse cx="14" cy="21" rx="12" ry="5" fill="#e2c48c"/><ellipse cx="14" cy="21" rx="8" ry="3" fill="#cfae78"/><path d="M6 20V3" stroke="#8a5c34" stroke-width="1.800"/><path d="m7 3 9 3-9 4z" fill="#c8443a"/><circle cx="17" cy="17" r="4" fill="#f7f4ec"/><path d="m17 14.500 2 1.500-.800 2.300h-2.400l-.800-2.300z" fill="#33302f"/>',
   },
   flowers: {
@@ -403,6 +423,12 @@ const GROWS = {
     { name: () => '기계 제재소', gift: '증기 기관이 나무를 켜요. 이웃이 쉬어도 톱은 안 쉬어요', needs: { brick: 40, cement: 20, copper: 6 }, months: 6, takes: '여섯 달', seconds: 6, yields: { item: 'wood', month: 14, keep: 120, self: 1 },
       icon: '<path d="M20 25V3h4v22z" fill="#8c4433"/><path d="M2 25V13l6-5v5l6-5v5l6-5v17z" fill="#a8573f"/><path d="M8 8v5l-6 0zM14 8v5H8zM20 8v5h-6z" fill="#5d7350"/><circle cx="9" cy="20" r="4.500" fill="#e9eef4"/><circle cx="9" cy="20" r="1.300" fill="#4a5360"/><path d="M14.500 18h4v3h-4z" fill="#ffd968"/>' },
   ],
+  patch: [
+    { verb: '물길 내기', gift: '도랑이 졸졸졸. 가물어도 밭은 목마를 일이 없어요', done: '물길을 냈어요', story: '밭에 물길을 냈어요', needs: { stone: 30, wood: 20 }, months: 2, takes: '두 달', seconds: 4.4,
+      icon: '<path d="M1 25 6 7h16l5 18z" fill="#8a6643"/><path d="M4 25C6 18 9 19 11 14s1-5 2-7h4c-1 4 0 6-2 10s-3 3-4 8z" fill="#6fb7d6"/><path d="M8 25c2-6 4-4 6-9" fill="none" stroke="#c3e6f2" stroke-width="1.300"/><path d="M20 14c-3-1-3-4-2-6 2 1 3 3 2 6zM20 14c2-1 4-3 3-6-2 1-3 3-3 6zM21 23c-3-1-4-4-2-7 2 2 3 4 2 7zM21 23c3-1 4-4 2-7-2 2-3 4-2 7zM7 14c-2-1-2-3-1-5 1 1 2 3 1 5z" fill="#a9d65a"/>' },
+    { verb: '농기계 들이기', gift: '탈탈탈! 일손이 없어도 척척 거두고, 이삭 하나 안 흘려요', done: '농기계를 들였어요', story: '밭에 농기계를 들였어요', needs: { iron: 6, brick: 30, copper: 4 }, months: 4, takes: '넉 달', seconds: 5.2, yields: { soil: true, month: 30, keep: 60, self: 1.5 },
+      icon: '<path d="M10 6h8l2 7H8z" fill="none" stroke="#8c2f28" stroke-width="2"/><path d="M7 12h17v7H7z" fill="#c8443a"/><path d="M21 6h2v7h-2z" fill="#4a5360"/><circle cx="9" cy="19" r="7" fill="#2b2b2e"/><circle cx="9" cy="19" r="3.500" fill="#f0c65c"/><circle cx="22" cy="21.500" r="4.500" fill="#2b2b2e"/><circle cx="22" cy="21.500" r="2" fill="#f0c65c"/>' },
+  ],
   quarry: [
     { name: () => '큰 채석장', gift: '기중기가 큰 돌도 번쩍 들어요', needs: { wood: 50, stone: 40, iron: 3 }, months: 4, takes: '넉 달', seconds: 5.2, yields: { item: 'stone', month: 9, keep: 60 },
       icon: '<path d="M1 25v-7h7v-6h8V7h11v18z" fill="#969899"/><path d="M1 18h7v2H1zM8 12h8v2H8zM16 7h11v2H16z" fill="#cfccc2"/><path d="M7 12V3l12 3" fill="none" stroke="#8a5c34" stroke-width="2"/><path d="M3 6V4l4-1" fill="none" stroke="#e6d3a4"/><path d="M1 6h5v4H1z" fill="#c0beb6"/>' },
@@ -510,11 +536,12 @@ const nextOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier]; // 다음 단계. �
 // 지은 건물의 이름. 나라마다 다른 이름은 styles.js와 decors.js의 STYLE_NAMES에 있다.
 // label: 차고에 붙인 이름, seat: 맡은 마을의 모닥불이면 그 마을
 const titleOf = (item) => item.label || (item.seat ? `${VILLAGES[item.seat].name} ` : '') + (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}${RECIPES[item.kind].land && !item.tier && !HOME_SIZE[item.kind].moves ? ' 터' : ''}`); // 나라의 명소는 터부터 닦는다(wonders.js).
-const pictureOf = (item) => stepOf(item)?.icon || RECIPES[item.kind].icon;
-// 이웃이 거기서 모으는 것. 광산은 산맥마다(mines.js), 모닥불은 나라마다(rebuild.js) 다르다.
+const pictureOf = (item) => (isPatch(item) && ITEMS[soilOf(item).crop].icon) || stepOf(item)?.icon || RECIPES[item.kind].icon;
+// 이웃이 거기서 모으는 것. 광산은 산맥마다(mines.js), 모닥불은 나라마다(rebuild.js), 밭은 심은 것마다(crops.js) 다르다.
 const yieldsOf = (item) => {
   const yields = stepOf(item)?.yields || RECIPES[item.kind].yields;
   if (yields?.gift) return giftOf(item.seat, yields);
+  if (yields?.soil) return harvestOf(item, yields);
   return yields?.plus ? digOf(item.ore, yields) : yields;
 };
 const keepsIn = (item) => stepOf(item)?.keeps || RECIPES[item.kind].keeps || 0; // 창고의 칸 수. 창고가 아니면 0

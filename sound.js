@@ -26,6 +26,7 @@ const HITS = {
   iron: { long: 0.6, modes: [[300, 0.4, 0.03], [980, 0.3, 0.1], [2310, 0.42, 0.14], [3980, 0.26, 0.1], [5400, 0.12, 0.07]], hiss: [[0.4, 0.012, 2000, 8000]], loud: 0.36 },
   anvil: { long: 1, modes: [[620, 0.3, 0.2], [1730, 0.45, 0.3], [3150, 0.3, 0.22], [4720, 0.15, 0.14]], hiss: [[0.3, 0.01, 2000, 8000]], loud: 0.3 },
   hammer: { long: 0.2, modes: [[245, 0.7, 0.035], [610, 0.5, 0.025], [1180, 0.25, 0.015]], hiss: [[0.4, 0.008, 1000, 5000]], loud: 0.45 },
+  reap: { long: 0.3, hiss: [[0.5, 0.05, 700, 2600], [0.35, 0.06, 500, 2000, 0.07]], loud: 0.4 }, // 낫으로 거둔다.
   hide: { long: 0.25, modes: [[115, 0.8, 0.045]], hiss: [[0.5, 0.03, 200, 1500]], loud: 0.5 },
   water: { long: 0.4, modes: [[640, 0.6, 0.06], [860, 0.35, 0.05, 0.09]], hiss: [[0.25, 0.09, 400, 2500]], drop: -0.45, glide: 0.05, loud: 0.4 },
   splash: { long: 1.1, modes: [[150, 0.4, 0.07]], hiss: [[0.8, 0.16, 300, 4000], [0.45, 0.32, 800, 6000, 0.05]], loud: 0.42 },
@@ -100,16 +101,17 @@ const CRIES = {
 /* ---------- 이어지는 소리 ---------- */
 
 // 거친 소리를 잘라서 만드는 것. low, high: 어디부터 어디까지(Hz), sway: 커졌다 작아졌다 하는 것 [1초에 몇 번, 깊이], loud: 크기
+// airy: 바람처럼 둥근 소리. 높은 소리를 두 번 깎고, 커질 때 소리가 이만큼(센트) 열렸다 닫힌다. 2,000Hz 위가 남으면 바람막이를 비비는 소리처럼 귀에 거슬린다.
 // 엔진은 tone(밑음, Hz)과 waves(배수, 모양, 세기)까지 있고, 빨리 달리면 음이 올라간다.
 const BEDS = {
   sea: { low: 70, high: 520, sway: [0.11, 0.6], loud: 0.32 },
-  foam: { low: 1100, high: 4800, sway: [0.11, 0.95], loud: 0.1 },
-  wind: { low: 150, high: 620, sway: [0.09, 0.6], loud: 0.32 },
-  gust: { low: 500, high: 1500, sway: [0.17, 0.9], loud: 0.09 },
+  foam: { airy: 500, low: 500, high: 1900, sway: [0.11, 0.95], loud: 0.21 },
+  wind: { airy: 1100, low: 70, high: 300, sway: [0.07, 0.75], loud: 0.52 },
+  gust: { airy: 1300, low: 160, high: 520, sway: [0.12, 0.95], loud: 0.23 },
   rain: { low: 1500, high: 9000, sway: [0.23, 0.15], loud: 0.11 },
   pour: { low: 220, high: 2400, sway: [0.31, 0.3], loud: 0.16 }, // 세차게 쏟아지는 비
-  howl: { low: 260, high: 900, sway: [0.27, 0.85], loud: 0.24 }, // 폭풍과 모래바람
-  leaves: { low: 1800, high: 6500, sway: [0.21, 0.8], loud: 0.055 },
+  howl: { airy: 900, low: 110, high: 520, sway: [0.21, 0.8], loud: 0.46 }, // 폭풍과 모래바람
+  leaves: { airy: 600, low: 380, high: 1250, sway: [0.13, 0.9], loud: 0.1 },
   wake: { low: 350, high: 2600, sway: [0.6, 0.35], loud: 0.075 }, // 뱃전을 스치는 물
   burner: { low: 90, high: 900, sway: [5, 0.25], loud: 0.2 }, // 열기구의 불
   rotor: { low: 60, high: 1100, sway: [11, 0.95], loud: 0.2 },
@@ -424,6 +426,21 @@ function buildBand(ctx) {
     return node;
   };
   const hush = () => keep('hush', () => bufferOf([3, 4].map((seed) => Float32Array.from({ length: LOW * 5 }, noisy(seed))), LOW));
+  // 낮은 소리가 많은 부드러운 거친 소리. 바람의 바탕이다.
+  const breeze = () => keep('breeze', () => bufferOf([5, 6].map((seed) => {
+    const noise = noisy(seed);
+    let [slow, mid] = [0, 0];
+    const wave = Float32Array.from({ length: LOW * 7 }, () => {
+      const x = noise();
+      slow += (x - slow) * 0.02;
+      mid += (x - mid) * 0.16;
+      return slow * 2.6 + mid * 0.7;
+    });
+    // 이어지는 데가 튀지 않게 끝을 처음과 섞는다.
+    const seam = LOW / 2;
+    for (let i = 0; i < seam; i += 1) wave[wave.length - seam + i] = wave[wave.length - seam + i] * Math.sqrt(1 - i / seam) + wave[i] * Math.sqrt(i / seam);
+    return wave.slice(seam);
+  }), LOW));
   const waveOf = (name, shape) => keep(`shape ${name}`, () => ctx.createPeriodicWave(new Float32Array(shape.length + 1), Float32Array.from([0, ...shape])));
 
   // 만들어둔 소리를 한 번 낸다. until: 그때부터 잦아든다, bend(소스): 음을 흔들 때
@@ -567,7 +584,7 @@ function buildBand(ctx) {
     },
     // 이어지는 소리 하나를 켠다. set(세기 0~1, 빠르기, 옆)으로 바꾼다.
     bed(name, to) {
-      const { low, high, sway: beat, loud, tone, waves, loop } = BEDS[name];
+      const { low, high, sway: beat, loud, tone, waves, loop, airy } = BEDS[name];
       const level = gainOf(0);
       const side = sideOf(0, to);
       level.connect(side);
@@ -579,14 +596,25 @@ function buildBand(ctx) {
         air.buffer = loopOf(name);
         air.connect(level);
       } else {
-        air.buffer = hush();
+        air.buffer = airy ? breeze() : hush();
         soft = filterOf('lowpass', high);
-        const [turn, deep, swell] = [ctx.createOscillator(), gainOf(beat[1] / 2), gainOf(1 - beat[1] / 2)];
-        turn.frequency.value = beat[0];
-        turn.connect(deep).connect(swell.gain);
-        turn.start();
+        const swell = gainOf(1 - beat[1] / 2);
         const under = filterOf('highpass', low);
-        air.connect(under).connect(soft).connect(swell).connect(level);
+        const second = airy ? filterOf('lowpass', high * 1.3) : null;
+        // 바람은 두 박자로 흔들려서 언제 불어올지 모른다.
+        (airy ? [[1, 0.3], [0.37, 0.2]] : [[1, 0.5]]).forEach(([times, share]) => {
+          const [turn, deep] = [ctx.createOscillator(), gainOf(beat[1] * share)];
+          turn.frequency.value = beat[0] * times;
+          turn.connect(deep).connect(swell.gain);
+          if (airy) {
+            const open = gainOf(airy * share);
+            turn.connect(open);
+            [soft, second].forEach((each) => open.connect(each.detune));
+          }
+          turn.start();
+        });
+        air.connect(under).connect(soft);
+        (second ? soft.connect(second) : soft).connect(swell).connect(level);
         if (tone) {
           waves.forEach(([times, shape, strong]) => {
             const [plate, gain] = [ctx.createOscillator(), gainOf(strong)];

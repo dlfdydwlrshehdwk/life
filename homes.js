@@ -945,6 +945,7 @@ function lookOf(item, more = 0) {
   if (kind === 'station') return `station ${stationOf({ home, up })}`; // 역도 나라마다 다르다(haul.js). 키워도 모습은 그대로다.
   const now = tier + more;
   const dressed = (name) => (`${name} ${dressOf(item)}` in HOME_MODELS ? `${name} ${dressOf(item)}` : name);
+  if (item.show) return `${kind} show ${dressOf(item)}`; // 심을 것을 고르는 동안에는 다 익은 모습으로(crops.js)
   if (!now) return dressed(kind);
   if (GROWN[kind]) return dressed(GROWN[kind][now]);
   if (now < 3) return `${dressed(kind)} ${now}`;
@@ -1050,14 +1051,14 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   const meshes = {};
   function meshOf(look) {
     if (!meshes[look]) {
-      meshes[look] = copiesOf(mergeGeometries(piecesOf(look)), ROOM);
+      meshes[look] = copiesOf(mergeGeometries(piecesOf(look)), ROOM, look.startsWith('patch') ? -1 : 0); // 넓은 밭은 땅보다 먼저 그려서 가려진 땅을 셈하지 않게 한다.
     }
     return meshes[look];
   }
   // 같은 모형을 many개까지 한 번에 그리는 메시
-  function copiesOf(geometry, many) {
+  function copiesOf(geometry, many, renderOrder = 0) {
     const mesh = new THREE.InstancedMesh(geometry, paint, many);
-    Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
+    Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false, renderOrder });
     mesh.setColorAt(0, new THREE.Color('#ffffff')); // 유적만 이끼 낀 색으로 물들인다.
     scene.add(mesh);
     return mesh;
@@ -1067,7 +1068,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     let room = mesh.instanceMatrix.count;
     if (many <= room) return mesh;
     while (room < many) room *= 2;
-    const wide = copiesOf(mesh.geometry, room);
+    const wide = copiesOf(mesh.geometry, room, mesh.renderOrder);
     wide.instanceMatrix.array.set(mesh.instanceMatrix.array);
     wide.instanceColor.array.set(mesh.instanceColor.array);
     Object.assign(wide, { count: mesh.count, visible: mesh.visible, userData: mesh.userData });
@@ -1079,12 +1080,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
   const [fresh, mossy, bright] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c'), new THREE.Color(1.4, 1.34, 1.12)];
   let glowing = null; // 눌러서 고른 건물. 조금 밝게 그린다.
-  const poseAt = (out, { kind, up, way, relic }, wide, high) => {
+  const poseAt = (out, { kind, up, way, relic, lift = 0 }, wide, high) => {
     fore.copy(way).addScaledVector(up, -way.dot(up)).normalize();
     out.makeBasis(side.crossVectors(up, fore), up, fore).scale(big.set(wide, high, wide));
     const sunk = relic && !HOME_SIZE[kind].hall && !HOME_SIZE[kind].moves; // 명소의 유적은 커서 기울이지 않고 이끼만 낀다.
     if (sunk) out.multiply(lean);
-    return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) - (sunk ? high * 0.16 : 0)));
+    return out.setPosition(side.copy(up).multiplyScalar((heightAt(up) || RADIUS) + lift - (sunk ? high * 0.16 : 0)));
   };
   // 멀리서 크게 그린 건물은 산에 파묻히지 않게 산 반대쪽으로 비켜 세운다. out에는 비켜선 거리가 담긴다.
   const shift = new THREE.Vector3();
@@ -1110,9 +1111,18 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
 
   // 건물이 땅을 차지하게 한다.
   function anchor(item) {
+    if (HOME_SIZE[item.kind].level) item.lift = liftOf(item, heightAt);
     item.node = Object.assign(nature.block(item.up, blockOf(item)), { slim: slimOf(item) });
     item.poles = (HOME_SIZE[item.kind].posts || []).map(([x, r, z = 0, slim = r]) => Object.assign(nature.block(spotBy(new THREE.Vector3(), item, [x, z]), r * BODY), { slim: slim * BODY }));
   }
+
+  // 내 밭들. 밭은 땅보다 조금 높아서, 그 위에 서는 것은 흙의 높이에 맞춘다.
+  let fields = { news: -1, list: [] };
+  const fieldsNow = () => {
+    if (fields.news !== news) fields = { news, list: list.filter((item) => isPatch(item) && item.built === 1) };
+    return fields.list;
+  };
+  const bedOf = (item) => (heightAt(item.up) || RADIUS) + item.lift + PATCH.top * BODY;
 
   // 지을 자리를 보여주는 반투명한 모형
   const ghost = new THREE.Mesh(meshOf('cabin').geometry, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false }));
@@ -1158,14 +1168,14 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     const seen = [];
     const before = new Set(places.keys());
     list.forEach((item) => {
-      const { size, still, moves, buds } = HOME_SIZE[item.kind];
-      const own = growBy(item, grow);
-      const covered = still ? grow > SMALL : grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size * own + HOME_SIZE[other.kind].size * growBy(other, grow)) * BODY * 0.8));
+      const { size, still, moves, buds, flat } = HOME_SIZE[item.kind];
+      const own = flat ? 1 : growBy(item, grow); // 밭은 땅처럼 멀리서도 제 크기다.
+      const covered = flat ? false : still ? grow > SMALL : grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size * own + HOME_SIZE[other.kind].size * growBy(other, grow)) * BODY * 0.8));
       const goal = covered ? 0 : 1;
       item.shown += (goal - item.shown) * follow(9, seconds);
       if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
       else dirty = true;
-      if (!covered && !still) seen.push(item);
+      if (!covered && !still && !flat) seen.push(item);
       if (item.rising) {
         item.sunk = Math.max(item.sunk - seconds / HOME_LOOK.rise, 0);
         item.rising = item.sunk > 0;
@@ -1265,8 +1275,15 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   return {
     list,
     paint,
+    fieldsNow,
+    // 그 자리를 덮은 밭의 흙 높이(지구 중심에서). 밭이 아니면 0
+    bedAt(up) {
+      const field = fieldsNow().find((item) => overPatch(item, up));
+      return field ? bedOf(field) : 0;
+    },
     news: () => news, // 이 값이 그대로면 건물도 그대로다. 건물을 고르는 셈을 기억해둘 때 본다.
     shapeBy: (item) => meshOf(lookOf(item)).geometry, // 그 건물의 모형
+    placeBy: (item) => places.get(item), // 지금 그리는 자리와 크기(pose)와 화면에 들어오는지(seen). 밭 위에 작물을 얹을 때 쓴다(crops.js).
     // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0), hollow 그리지 않을지(들어가 있는 터널의 문) }
     add(item) {
       Object.assign(item, { built: item.built ?? 1, shown: 1 });
@@ -1344,7 +1361,9 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     // 시선(Raycaster)이 처음 닿는 건물. 벽과 지붕에 정말 닿은 것만 센다. { item, point 닿은 자리, distance 눈에서의 거리 }
     hitBy(ray) {
       const hits = [];
-      Object.values(meshes).filter(({ visible }) => visible).forEach((mesh) => {
+      // 밭은 땅처럼 눌려서 그 위로 걸어 들어간다.
+      Object.entries(meshes).forEach(([look, mesh]) => {
+        if (!mesh.visible || look.startsWith('patch')) return;
         mesh.boundingSphere = null; // 건물이 늘거나 커졌을 수 있으니 다시 잰다.
         ray.intersectObject(mesh, false, hits);
       });

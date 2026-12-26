@@ -43,7 +43,7 @@ const VILLAGES = {
 };
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
-const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20, charred: 60 } };
+const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20, charred: 60, rice: 2, wheat: 2, corn: 2, potato: 2, sunflower: 3, grape: 4, mandarin: 4, olive: 4, date: 4, cotton: 4, lavender: 5, tealeaf: 5, coffee: 5, tulip: 5 } };
 // 한곳에 많이 팔면 값이 내려간다. 다른 마을에 팔거나 기다리면 된다. lot: 이만큼 팔 때마다, fall: 값이 몇 배가 되는지, least: 아무리 내려가도 제값의 몇 배인지, heal: 한 달에 몇 개를 판 만큼 되돌아오는지
 const GLUT = { lot: 30, fall: 0.85, least: 0.3, heal: 20 };
 const PLAN_AFTER = 2; // 부탁을 이만큼 들어주면 전통집 설계도를 준다. 그다음은 명소의 설계도다(rebuild.js의 TRUST.after).
@@ -69,7 +69,7 @@ const routeOf = (id, home) => direction(...VILLAGES[id].at).angleTo(direction(..
 // 그 마을에 팔 때 하나 값
 function worthOf(item, id) {
   const from = sourceOf(item);
-  if (!from) return PRICES.worth[item] || PRICES.plain;
+  if (!from) return Math.round((PRICES.worth[item] || PRICES.plain) * (CROPS[item] && !growsIn(VILLAGES[id].home, item) ? PATCH.abroad : 1)); // 밭에서 거둔 것은 그것이 안 나는 나라에서 더 쳐준다.
   const { cost } = COUNTRIES[from];
   if (from === VILLAGES[id].home) return Math.round(cost * PRICES.athome);
   return Math.round(cost * (routeOf(id, from) > PRICES.route ? PRICES.distant : PRICES.abroad));

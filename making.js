@@ -102,7 +102,7 @@ const RECIPES = {
     icon: '<path d="M9 5 3 10l2 9 4-1v8h10v-8l4 1 2-9-6-5z" fill="#a8683a"/><path d="M9 5c1 4 9 4 10 0l2 1.500c-1 6-13 6-14 0z" fill="#f4ecd8"/><path d="M8.500 23h11v3.500h-11zM2.500 17l3.500-1 .8 3-3.500 1zM25.500 17 22 16l-.8 3 3.500 1z" fill="#f4ecd8"/><path d="M14 10v13" stroke="#7a4322" stroke-width="1.500"/><circle cx="16.500" cy="14" r="1" fill="#f0c65c"/><circle cx="16.500" cy="18.500" r="1" fill="#f0c65c"/>',
   },
   digger: {
-    group: 'ride', name: '포크레인', called: '포크레인을', effect: '나무도 바위도 한 바퀴면 싹! 심은 나무는 조심조심 비켜 가요', needs: { iron: 14, hide: 4, wood: 6 }, months: 5, takes: '다섯 달', seconds: 6, at: 'forge', base: { kind: 'forge', tier: 1 },
+    group: 'ride', name: '포크레인', called: '포크레인을', effect: '나무도 바위도 한 바퀴면 싹! 심은 나무는 조심조심 비켜 가요', needs: { iron: 14, hide: 4, wood: 6 }, months: 5, takes: '다섯 달', seconds: 6, at: 'carworks',
     icon: '<rect x="2" y="20" width="15" height="6.500" rx="3.200" fill="#33302e"/><circle cx="5.500" cy="23.200" r="1.700" fill="#cfd6da"/><circle cx="13.500" cy="23.200" r="1.700" fill="#cfd6da"/><path d="M2 13h14v6H2z" fill="#f2b632"/><path d="M8 6h7v7H8z" fill="#bfe3ea"/><path d="M7 5h9v2H7z" fill="#d3922a"/><path d="M2 13h4v6H2z" fill="#d3922a"/><path d="m15 15 5-10 5 6" fill="none" stroke="#f2b632" stroke-width="2.600" stroke-linejoin="round"/><path d="m25 11-1 6" stroke="#d3922a" stroke-width="2.200"/><path d="M20 16h6.500l-1 5.500-4.500.500c-1.200-2-1.500-4-1-6z" fill="#5a636c"/>',
   },
   bike: {
@@ -110,8 +110,16 @@ const RECIPES = {
     icon: '<circle cx="7" cy="19" r="5.200" fill="none" stroke="#33302e" stroke-width="1.800"/><circle cx="21" cy="19" r="5.200" fill="none" stroke="#33302e" stroke-width="1.800"/><path d="m7 19 4-8h8l2 8M11 11l3 8h-7M14 19l5-8" fill="none" stroke="#b9793f" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.500h5" stroke="#a8642f" stroke-width="2.600" stroke-linecap="round"/><path d="M19 11V7h-3" fill="none" stroke="#8a5a30" stroke-width="1.800" stroke-linecap="round"/><path d="M20 6h6l-1 5h-4z" fill="#dcb878"/><circle cx="21.500" cy="5" r="1.500" fill="#e2574c"/><circle cx="24.500" cy="5" r="1.500" fill="#f2c33d"/>',
   },
   car: {
-    group: 'ride', name: '자동차', called: '자동차를', effect: '바람이 머리를 빗겨줘요. 차도에서 가장 신나요', needs: { iron: 10, hide: 4, cloth: 4, wood: 6 }, months: 8, takes: '여덟 달', seconds: 7, at: 'forge', base: { kind: 'forge', tier: 2 },
+    group: 'ride', name: '자동차', called: '자동차를', effect: '바람이 머리를 빗겨줘요. 차도에서 가장 신나요', needs: { iron: 10, hide: 4, cloth: 4, wood: 6 }, months: 8, takes: '여덟 달', seconds: 7, at: 'carworks',
     icon: '<path d="M2 18c0-4 2-5 6-5h4l2 0h6c4 0 6 2 6 5v3H2z" fill="#7fc4b2"/><path d="M9 13V9.500c0-.8.6-1 1.200-.8.6 1.800 1.200 3 1.200 4.300z" fill="#a8642f"/><path d="m17 13-1.800-5.500" stroke="#cfd6da" stroke-width="1.600" stroke-linecap="round"/><path d="M3 14.500 4.500 10h4v3z" fill="#8c5a34"/><path d="M2 21c0-7 10-7 10 0zM16 21c0-7 10-7 10 0z" fill="#f5ecd6"/><circle cx="7" cy="21" r="3.300" fill="#33302e"/><circle cx="21" cy="21" r="3.300" fill="#33302e"/><circle cx="7" cy="21" r="1.500" fill="#cfd6da"/><circle cx="21" cy="21" r="1.500" fill="#cfd6da"/><circle cx="25" cy="15.500" r="1.500" fill="#ffd98a"/>',
+  },
+  truck: {
+    group: 'ride', name: '화물차', called: '화물차를', effect: '집 몇 채는 싣고 떠나요. 새 땅에 가도 재료 걱정이 없어요', needs: { iron: 8, wood: 24, hide: 4 }, months: 5, takes: '다섯 달', seconds: 6, at: 'carworks',
+    icon: '<path d="M1 20h25v2.500H1z" fill="#3a3f45"/><path d="M1 13h15v7H1z" fill="#b9793f"/><path d="M1 15.200h15M1 17.500h15" stroke="#8a5a30"/><path d="M3 8h6v5H3z" fill="#dcb878"/><path d="M9.500 9.500H14V13H9.500z" fill="#c8553d"/><path d="M17 6h6c2 0 3 2 3.500 7v7.500H17z" fill="#3f7fb5"/><path d="M19 8.500h4c.8 0 1.300 1.500 1.600 4.500H19z" fill="#d8f2fa"/><path d="M17 16h9.500v1.500H17z" fill="#f5ecd6"/><circle cx="6.500" cy="22.500" r="3.200" fill="#33302e"/><circle cx="21" cy="22.500" r="3.200" fill="#33302e"/><circle cx="6.500" cy="22.500" r="1.400" fill="#cfd6da"/><circle cx="21" cy="22.500" r="1.400" fill="#cfd6da"/>',
+  },
+  paver: {
+    group: 'ride', name: '길 까는 차', called: '길 까는 차를', effect: '묵직한 쇠바퀴가 지나가면 길이 돼요. 재료는 차고의 창고에서 꺼내 써요', needs: { iron: 8, stone: 30, wood: 8 }, months: 5, takes: '다섯 달', seconds: 6, at: 'carworks',
+    icon: '<path d="M1 25h26v2H1z" fill="#5a5f66"/><circle cx="21" cy="19.500" r="5.500" fill="#9aa4ab"/><circle cx="21" cy="19.500" r="3.600" fill="#cfd6da"/><circle cx="21" cy="19.500" r="1.200" fill="#5a636c"/><circle cx="7" cy="21" r="4" fill="#33302e"/><circle cx="7" cy="21" r="1.800" fill="#cfd6da"/><path d="M2 12h11l3 2v5H11a4.300 4.300 0 0 0-8 0H2z" fill="#e8743c"/><path d="m14 14 7 4.500" stroke="#c2562a" stroke-width="2.600" stroke-linecap="round"/><path d="M4 5h11v2H4z" fill="#f5ecd6"/><path d="M5.500 7v5M13.500 7v5.500" stroke="#c2562a" stroke-width="1.400"/><path d="M6 10h3v2.500H6z" fill="#a8642f"/>',
   },
   raft: {
     group: 'ride', name: '뗏목', called: '뗏목을', effect: '통나무 몇 개면 바다도 건너요. 너무 멀리는 말고요', needs: { wood: 16 }, months: 2, takes: '두 달', seconds: 5,
@@ -274,6 +282,10 @@ const RECIPES = {
     group: 'decor', tab: 'road', name: '기찻길', called: '기찻길을', effect: '역에서 역까지 이어요. 칙칙폭폭은 덤이에요', needs: { wood: 1, stone: 1 }, months: 0, takes: '네 걸음마다', seconds: 0, lay: 'rail', span: 4,
     icon: '<path d="M10 2h8l7 24H3z" fill="#98907f"/><path d="M8.500 5h11M7 10h14M5.500 15.500h17M4 21.500h20" stroke="#6b4a30" stroke-width="2.600"/><path d="M11.500 2 7.500 26M16.500 2l4 24" stroke="#e3e8ec" stroke-width="1.700"/>',
   },
+  carworks: {
+    group: 'work', loud: true, name: '자동차 공장', called: '자동차 공장을', effect: '바퀴 달린 것은 모두 여기서 굴러 나와요', needs: { stone: 60, wood: 60, iron: 4 }, months: 5, takes: '다섯 달', seconds: 5.6, base: { kind: 'forge', tier: 1 },
+    icon: '<path d="M2 12C5 4 23 4 26 12z" fill="#4a5f6e"/><path d="M4 12C7 6.500 21 6.500 24 12z" fill="#5f7a8c"/><path d="M2 12h24v13H2z" fill="#e6dcc4"/><path d="M5 14.500h18V25H5z" fill="#33363c"/><path d="M5 14.500h18v1.800H5z" fill="#ffd98a"/><path d="M8 20.500c0-2 1-2.600 3-2.600h5c2.500 0 4 .7 4 2.600v2H8z" fill="#7fc4b2"/><path d="M11 18l1-1.800h3.500l1.500 1.800z" fill="#d8f2fa"/><circle cx="11" cy="23" r="1.700" fill="#17181a"/><circle cx="17.500" cy="23" r="1.700" fill="#17181a"/><circle cx="14" cy="8.700" r="2.400" fill="#e0a83a"/><circle cx="14" cy="8.700" r="1" fill="#4a5f6e"/>',
+  },
   garage: {
     group: 'work', loud: true, tab: 'road', name: '차고', called: '차고를', effect: '차고끼리 차도로 이으면 이쪽 창고의 물건을 저쪽 창고로 보내요. 빵빵!', needs: { wood: 36, stone: 36, iron: 4 }, months: 4, takes: '넉 달', seconds: 5, base: { kind: 'forge', tier: 1 }, trucks: 1, burns: { item: 'oil', month: 1, boost: 2 },
     icon: '<path d="M1 11 14 3l13 8v3H1z" fill="#5d6876"/><path d="M3 13h22v12H3z" fill="#efe4c9"/><path d="M6 15h16v10H6z" fill="#3a3633"/><path d="M8 18h7v5H8z" fill="#a06c3a"/><path d="M15 16.500h3.500l2 3V23H15z" fill="#3f7fc0"/><path d="M16.500 17.500h1.500l1.200 2h-2.700z" fill="#cfe6f2"/><circle cx="10.500" cy="23.500" r="1.800" fill="#24252a"/><circle cx="18" cy="23.500" r="1.800" fill="#24252a"/>',
@@ -431,6 +443,10 @@ const GROWS = {
     { name: ({ ore }) => `${ore ? `${ITEMS[ore].name} ` : ''}기계 광산`, gift: '증기 기관이 산 밑바닥까지 캐요. 산이 간지러워해요', needs: { brick: 40, cement: 20, copper: 8, coal: 20 }, months: 7, takes: '일곱 달', seconds: 6.4, yields: { plus: 2.5, keep: 90, self: 1 },
       icon: '<path d="M1 25 8 13l6 4 5-4 8 12z" fill="#8d857b"/><path d="M2 14h9v11H2z" fill="#b5513a"/><path d="M1 12h11v2H1z" fill="#4a5360"/><path d="M3 4h3v8H3z" fill="#8c4433"/><path d="M5 17h3v4H5z" fill="#ffd98a"/><path d="m15 25 3-17h2l3 17M16 19h6M17 13h4" stroke="#5c6676" stroke-width="1.700" fill="none"/><circle cx="17" cy="5.500" r="3" fill="none" stroke="#4a5360" stroke-width="1.500"/><circle cx="22" cy="5.500" r="3" fill="none" stroke="#4a5360" stroke-width="1.500"/>' },
   ],
+  carworks: [
+    { name: () => '큰 자동차 공장', gift: '조립 줄이 쉬지 않아요. 짐차도 내 화물차도 짐을 훨씬 많이 실어요', needs: { brick: 40, cement: 20, copper: 6 }, months: 6, takes: '여섯 달', seconds: 6, hauls: 1.5, hold: 10,
+      icon: '<path d="M22 3h3v12h-3z" fill="#8c4433"/><path d="M1 13V8.500l6-3.500v4l6-4v4l6-4V13z" fill="#4a5f6e"/><path d="M1 12h26v13H1z" fill="#b5654a"/><path d="M3 14.500h22V25H3z" fill="#33363c"/><path d="M3 14.500h22v1.500H3z" fill="#ffd98a"/><path d="M5 20.500c0-1.700.8-2.200 2.400-2.200h2.800c1.800 0 2.800.6 2.800 2.200v1.700H5z" fill="#7fc4b2"/><path d="M15 17h5l1.500 1.800H24v3.400h-9z" fill="#3f7fb5"/><circle cx="7" cy="22.700" r="1.400" fill="#17181a"/><circle cx="11.200" cy="22.700" r="1.400" fill="#17181a"/><circle cx="17" cy="22.700" r="1.400" fill="#17181a"/><circle cx="22" cy="22.700" r="1.400" fill="#17181a"/><path d="M2 24h24v1.500H2z" fill="#e0a83a"/>' },
+  ],
   garage: [
     { verb: '짐차 한 대 더 들이기', go: '들이기', done: '짐차 두 대', gift: '짐차 두 대가 번갈아 떠나요. 저쪽 창고가 심심할 틈이 없어요', needs: { iron: 4, wood: 24, hide: 2 }, months: 3, takes: '석 달', seconds: 4.6, trucks: 2, story: '짐차를 한 대 더 들였어요' },
     { verb: '짐차 한 대 더 들이기', go: '들이기', done: '짐차 세 대', gift: '세 대가 줄지어 달려요. 빵빵 소리가 끊이지 않아요', needs: { iron: 5, wood: 30, copper: 4 }, months: 4, takes: '넉 달', seconds: 4.6, trucks: 3, story: '짐차가 세 대가 됐어요' },
@@ -499,7 +515,7 @@ const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', pl
 // 묶음마다 맨 위에 적는 한마디. 화면 글자는 이렇게 고정된 말로 하고, 계속 바뀌는 값은 재료 개수만 보여준다.
 const TAB_WORDS = {
   tool: '좋은 연장 하나면 하루가 길어져요', ride: '멀리 갈수록 이야깃거리가 늘어요', work: '일터 가까이에 빈집을 두면 이웃이 이사 와서 일해요', home: '같은 집도 짓는 나라에 따라 모습이 달라요', place: '쉴 곳이 있으면 이웃이 신나서 재료를 더 모아요',
-  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', bag: '한 칸에 30개까지 쌓여요. 창고와 배의 짐은 그 곁에서 열어요',
+  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', bag: '한 칸에 30개까지 쌓여요. 창고와 배, 화물차의 짐은 그 곁에서 열어요',
 };
 const aboutOf = (item) => stepOf(item)?.gift || RECIPES[item.kind].effect; // 지은 건물을 소개하는 한마디
 const tabOf = (id) => RECIPES[id].tab || RECIPES[id].group; // 만들기 화면의 어느 묶음에 있는지
@@ -529,14 +545,14 @@ const cellsOf = (things) => Object.values(things).reduce((all, n) => all + Math.
 // 그 물건을 더 담을 수 있는 개수: 쌓다 만 칸의 남은 자리와 빈칸
 const roomFor = (things, size, id) => Math.max(size - cellsOf(things), 0) * STACK + Math.ceil(things[id] / STACK) * STACK - things[id];
 
-// 물건을 담는 곳을 함께 다룬다: 가방('bag'), 헬리콥터의 짐칸('trunk'), 배의 짐칸('hold'), 창고('depot').
+// 물건을 담는 곳을 함께 다룬다: 가방('bag'), 화물차의 짐칸('load'), 헬리콥터의 짐칸('trunk'), 배의 짐칸('hold'), 창고('depot').
 // size(): 가방 칸, boxes(): 가방 말고 가진 것 [{ id, things 담긴 것, size 칸, near 가까이 있어서 쓸 수 있는지 }]. 창고는 여러 채일 수 있다.
 function buildStore({ game, size, boxes }) {
   let held = null; // 한꺼번에 여러 번 셈하는 동안 기억해둔, 담는 곳들
   const all = (place) => (place === 'bag' ? [{ id: 'bag', things: game.bag, size: size(), near: true }] : (held || boxes()).filter(({ id }) => id === place));
   const open = (place) => all(place).filter(({ near }) => near);
   const sum = (list, count) => list.reduce((total, box) => total + count(box), 0);
-  const [FILL, SPEND] = [['bag', 'trunk', 'hold', 'depot'], ['depot', 'hold', 'trunk', 'bag']]; // 채우는 차례와 쓰는 차례
+  const [FILL, SPEND] = [['bag', 'load', 'trunk', 'hold', 'depot'], ['depot', 'hold', 'trunk', 'load', 'bag']]; // 채우는 차례와 쓰는 차례
   const fill = (id, n, place) => open(place).reduce((rest, { things, size: many }) => {
     const put = Math.min(rest, roomFor(things, many, id));
     things[id] += put;
@@ -570,6 +586,16 @@ function buildStore({ game, size, boxes }) {
         held = null;
       }
     },
+    // run을 하는 동안에는 길 까는 차가 꺼내 쓸 수 있는 먼 창고까지 넣어서 센다.
+    road(run) {
+      const before = held;
+      held = boxes(true);
+      try {
+        return run();
+      } finally {
+        held = before;
+      }
+    },
     // 칸이 정해진 곳 하나에서 다른 하나로 옮긴다. from, to: { things, size }
     shift(id, n, from, to) {
       const many = Math.min(n, from.things[id], roomFor(to.things, to.size, id));
@@ -582,6 +608,7 @@ function buildStore({ game, size, boxes }) {
 
 // 가방 말고 물건을 담는 곳. put: 넣는 단추의 글
 const BOXES = {
+  load: { name: '화물차 짐칸', put: '싣기' },
   trunk: { name: '헬리콥터 짐칸', put: '싣기' },
   hold: { name: '짐칸', put: '싣기' },
   depot: { name: '창고', put: '넣기' },
@@ -624,7 +651,8 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
   const grid = (list, many) => Array.from({ length: many }, () => add(list, '<button type="button"><i></i><b></b></button>').firstElementChild);
   // 가방 곁에 나란히 보여주는 것은 지금 열어둔 창고나 짐칸 하나뿐이다. 없으면 null
   let box = null;
-  const placeOf = (from) => (from === 'bag' ? { name: '가방', things: game.bag, size: store.room() } : box);
+  // 차고에서 짐을 옮길 때는 가방이 있던 자리에 화물차의 짐칸이 온다(box.from).
+  const placeOf = (from) => (from !== 'bag' ? box : box?.from || { name: '가방', things: game.bag, size: store.room() });
   // 칸을 누르면 그 한 칸만 고르고, 막대로 개수를 정해서 옮기거나 버린다. from: 어디에 있는 것인지('bag', 'box'), at: 몇 번째 칸인지
   const picked = { item: '', from: 'bag', at: 0, many: 1 };
   // 고른 칸에 있는 개수. 옮기고 나서 그 칸이 비었으면 같은 물건의 마지막 칸이 대신 골라진다.
@@ -694,7 +722,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
       const to = across();
       const movable = Math.min(many, roomFor(to.things, to.size, item));
       find('carry').disabled = !movable;
-      find('carry').textContent = movable ? `${movable}개 ${from === 'bag' ? box.put : '꺼내기'}` : `${to.name}${subjectOf(to.name)} 꽉 찼어요`;
+      find('carry').textContent = movable ? `${movable}개 ${from === 'bag' ? box.put : box.pull || '꺼내기'}` : `${to.name}${subjectOf(to.name)} 꽉 찼어요`;
     }
     find('toss').textContent = `${many}개 버리기`;
   }
@@ -761,14 +789,15 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
   function showBox() {
     find('chest').hidden = tab !== 'bag' || !box;
     if (find('chest').hidden) return;
-    const { name, put, things, size } = box;
+    const { name, put, pull = '꺼내기', things, size } = box;
+    const mine = placeOf('bag');
     if (boxCells.length < size) boxCells.push(...grid(find('chestCells'), size - boxCells.length));
     find('chestName').textContent = name;
     find('chestRoom').textContent = `${cellsOf(things)}/${size}칸`;
     find('chestIn').textContent = `모두 ${put}`;
-    find('chestOut').textContent = '모두 꺼내기';
-    find('chestIn').disabled = !Object.keys(ITEMS).some((item) => game.bag[item] && roomFor(things, size, item));
-    find('chestOut').disabled = !Object.keys(ITEMS).some((item) => things[item] && roomFor(game.bag, store.room(), item));
+    find('chestOut').textContent = `모두 ${pull}`;
+    find('chestIn').disabled = !Object.keys(ITEMS).some((item) => mine.things[item] && roomFor(things, size, item));
+    find('chestOut').disabled = !Object.keys(ITEMS).some((item) => things[item] && roomFor(mine.things, mine.size, item));
     fill(boxCells, things, 'box');
     boxCells.forEach((cell, i) => { cell.parentElement.hidden = i >= size; });
   }
@@ -791,38 +820,44 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     if (pack.hidden) return;
 
     box = chest();
-    find('packRoom').textContent = `가방 ${total}/${size}칸`;
+    const mine = placeOf('bag');
+    find('packRoom').textContent = `${mine.name} ${cellsOf(mine.things)}/${mine.size}칸`;
+    if (cells.length < mine.size) cells.push(...grid(find('cells'), mine.size - cells.length));
     find('cells').hidden = tab !== 'bag';
     showPick();
     showBox();
     Object.entries(tabs).forEach(([group, button]) => button.setAttribute('aria-pressed', String(group === tab)));
-    fill(cells, game.bag, 'bag');
-    cells.forEach((cell, i) => { cell.parentElement.hidden = i >= size; });
-    Object.entries(cards).forEach(([id, { card, button, undo, group }]) => {
+    fill(cells, mine.things, 'bag');
+    cells.forEach((cell, i) => { cell.parentElement.hidden = i >= mine.size; });
+    Object.entries(cards).forEach(([id, { card }]) => {
       card.hidden = tabOf(id) !== tab || owned(id); // 만든 도구는 재료창 아래 줄에 있으니 여기서는 뺀다.
       if (card.hidden) return;
-      Object.entries(RECIPES[id].needs).forEach(([item, n]) => {
-        const need = card.querySelector(`[data-need="${item}"]`);
-        need.lastElementChild.textContent = `${Math.min(have(item), n)}/${n}`;
-        need.setAttribute('aria-label', `${nameOf(item)} ${n} 중 ${Math.min(have(item), n)}`);
-        need.classList.toggle('short', have(item) < n);
-      });
-      card.querySelector('.steps').textContent = progress(id);
-      const why = locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
-      button.disabled = Boolean(why);
-      button.classList.toggle('main', !why);
-      button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (['work', 'home', 'place', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
-      button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
-      if (!undo) return;
-      const no = RECIPES[id].lay ? whyLift(RECIPES[id].lay) : whyScrap(id);
-      const back = Object.entries(halfOf(RECIPES[id].needs)).map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ');
-      undo.hidden = no === null;
-      undo.disabled = Boolean(no);
-      undo.textContent = no || (RECIPES[id].lay && '걷어내기') || (sure !== id && '해체하기') || `한 번 더 누르면 해체해요${back && ` (${back} 돌려받기)`}`;
-      undo.setAttribute('aria-label', `${RECIPES[id].name}, ${undo.textContent}`);
+      if (RECIPES[id].lay) store.road(() => showCard(id, cards[id]));
+      else showCard(id, cards[id]);
     });
     const none = tab === 'tool' && Object.values(cards).every(({ card }) => card.hidden);
     find('packNote').textContent = none ? '도구는 다 만들었어요. 이제 이걸로 무엇이든 해봐요' : TAB_WORDS[tab];
+  }
+  function showCard(id, { card, button, undo, group }) {
+    Object.entries(RECIPES[id].needs).forEach(([item, n]) => {
+      const need = card.querySelector(`[data-need="${item}"]`);
+      need.lastElementChild.textContent = `${Math.min(have(item), n)}/${n}`;
+      need.setAttribute('aria-label', `${nameOf(item)} ${n} 중 ${Math.min(have(item), n)}`);
+      need.classList.toggle('short', have(item) < n);
+    });
+    card.querySelector('.steps').textContent = progress(id);
+    const why = locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
+    button.disabled = Boolean(why);
+    button.classList.toggle('main', !why);
+    button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (['work', 'home', 'place', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
+    button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
+    if (!undo) return;
+    const no = RECIPES[id].lay ? whyLift(RECIPES[id].lay) : whyScrap(id);
+    const back = Object.entries(halfOf(RECIPES[id].needs)).map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ');
+    undo.hidden = no === null;
+    undo.disabled = Boolean(no);
+    undo.textContent = no || (RECIPES[id].lay && '걷어내기') || (sure !== id && '해체하기') || `한 번 더 누르면 해체해요${back && ` (${back} 돌려받기)`}`;
+    undo.setAttribute('aria-label', `${RECIPES[id].name}, ${undo.textContent}`);
   }
   function close() {
     if (pack.hidden) return;

@@ -657,10 +657,109 @@ Object.assign(HOME_MODELS, {
     kit.box(0.34, 0.1, 0.24, -0.95, 0.42, 1.12, '#c2694a');
     anvilOf(kit);
   },
+  // 자동차 공장: 둥근 지붕 아래 활짝 열린 문 안으로 만들다 만 차가 보인다. 앞마당에는 바퀴를 끼울 뼈대가 받침 위에 올라 있다.
+  carworks(kit) {
+    const [wall, trim, roof, iron] = ['#e6dcc4', '#c9b88f', '#4a5f6e', '#4a5360'];
+    kit.box(4.3, 0.5, 4.1, 0, -0.44, 0.1, '#8f9294');
+    kit.box(3.7, 1.7, 2.3, 0, 0.04, -0.75, wall);
+    kit.box(3.76, 0.36, 2.36, 0, 0.04, -0.75, '#8f6a4c');
+    vaultOver(kit, 3.9, 2.5, 0.72, 1.72, -0.75, roof, trim);
+    [-1.85, 1.85].forEach((x) => [0.4, -0.75, -1.9].forEach((z) => kit.box(0.12, 1.72, 0.14, x, 0.04, z, trim)));
+    [1, -1].forEach((hand) => [-0.18, -1.3].forEach((z) => windowAt(kit, hand * 1.87, 0.82, z, 0.62, 0.52, iron, (hand * Math.PI) / 2)));
+    [-1.1, 0, 1.1].forEach((x) => windowAt(kit, x, 0.82, -1.92, 0.62, 0.52, iron, Math.PI));
+    carworksDoor(kit, 0, 0.42, 2.5, 1.28, iron);
+    halfCar(kit, -0.62, 0.2, 0.52, '#7fc4b2', 1);
+    halfCar(kit, 0.62, 0.2, 0.52, '#d8574a', 0);
+    // 처마 밑의 큰 바퀴 간판
+    kit.add(new THREE.TorusGeometry(0.27, 0.085, 8, 22), TIRE, 0, 1.98, 0.62);
+    kit.add(alongZ(0.18, 0.18, 0.07, 14), '#e0a83a', 0, 1.98, 0.62);
+    kit.add(alongZ(0.06, 0.06, 0.1, 10), iron, 0, 1.98, 0.62);
+    carworksYard(kit);
+  },
+  // 큰 자동차 공장: 벽돌 공장에 톱니 지붕과 굴뚝이 서고, 문이 둘이라 차가 줄지어 나온다.
+  'carworks 1'(kit) {
+    const [brick, band, roof, iron] = ['#b5654a', '#e6dcc4', '#4a5f6e', '#4a5360'];
+    kit.box(4.3, 0.5, 4.1, 0, -0.44, 0.1, '#8f9294');
+    kit.box(3.9, 1.95, 2.4, 0, 0.04, -0.78, brick);
+    [0.66, 1.88].forEach((y) => kit.box(3.96, 0.1, 2.46, 0, y, -0.78, band));
+    [-1.95, 0, 1.95].forEach((x) => kit.box(0.16, 1.98, 0.12, x, 0.04, 0.42, '#96503a'));
+    [-1.3, 0, 1.3].forEach((x) => {
+      kit.within([x, 0, -0.78], Math.PI / 2, 1, () => prism(kit, [[0.65, 1.98], [0.65, 2.05], [-0.62, 2.78], [-0.65, 2.78], [-0.65, 1.98]], 1.25, (i) => (i < 0 ? brick : [iron, roof, iron, LAMP, brick][i])));
+      [-0.98, -0.33, 0.33, 0.98].forEach((z) => kit.box(0.06, 0.78, 0.06, x - 0.65, 2, -0.78 + z, iron));
+      kit.box(0.09, 0.06, 2.5, x - 0.65, 2.76, -0.78, iron);
+    });
+    kit.tube(0.17, 0.26, 3.9, 1.62, 0.2, -1.62, '#96503a', 12);
+    [3.2, 4].forEach((y) => kit.tube(0.2, 0.2, 0.1, 1.62, y, -1.62, band, 12));
+    [1, -1].forEach((hand) => [-0.2, -1.36].forEach((z) => windowAt(kit, hand * 1.97, 0.9, z, 0.62, 0.7, iron, (hand * Math.PI) / 2)));
+    [-1.2, 0, 1.2].forEach((x) => windowAt(kit, x, 0.9, -2, 0.66, 0.7, iron, Math.PI));
+    [-0.98, 0.98].forEach((x) => carworksDoor(kit, x, 0.45, 1.5, 1.3, iron));
+    halfCar(kit, -0.98, 0.2, 0.54, '#7fc4b2', 1);
+    halfCar(kit, 0.98, 0.2, 0.54, '#3f7fb5', 1);
+    gearOf(kit, 0, 1.52, 0.52, 0.3, '#e0a83a');
+    kit.add(new THREE.TorusGeometry(0.19, 0.055, 8, 20), TIRE, 0, 1.52, 0.6);
+    carworksYard(kit);
+  },
 });
+// 활짝 열린 넓은 문. 안은 어둡고 위에 등이 켜져 있다.
+function carworksDoor(kit, x, z, wide, high, iron) {
+  kit.box(wide + 0.16, high + 0.08, 0.06, x, 0.04, z, iron);
+  kit.box(wide, high, 0.08, x, 0.04, z, '#26282c');
+  kit.box(wide * 0.7, 0.09, 0.09, x, high - 0.14, z, LAMP);
+  // 말아 올린 문
+  kit.add(new THREE.CylinderGeometry(0.1, 0.1, wide + 0.1, 12).rotateZ(Math.PI / 2), '#a9b4bb', x, high + 0.06, z + 0.06);
+}
+// 만들다 만 차의 앞모습. on: 바퀴를 끼웠는지
+function halfCar(kit, x, y, z, color, on) {
+  kit.box(0.74, 0.26, 0.3, x, y + 0.1, z, color);
+  kit.box(0.6, 0.12, 0.24, x, y + 0.36, z - 0.04, color);
+  kit.box(0.5, 0.2, 0.05, x, y + 0.46, z - 0.06, '#d8f2fa');
+  kit.box(0.3, 0.1, 0.02, x, y + 0.17, z + 0.15, '#f5ecd6');
+  [-0.27, 0.27].forEach((side) => {
+    kit.add(alongZ(0.065, 0.065, 0.04, 10), LAMP, x + side, y + 0.24, z + 0.16);
+    if (on) kit.add(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14).rotateZ(Math.PI / 2), TIRE, x + side * 1.3, y + 0.02, z + 0.02);
+    else kit.box(0.14, 0.2, 0.14, x + side, y - 0.12, z, '#8a5c34');
+  });
+}
+// 앞마당: 받침에 올린 뼈대와 엔진을 든 작은 기중기, 쌓아둔 바퀴, 공구 상자. 만들기는 오른쪽 앞에서 한다.
+function carworksYard(kit) {
+  const [iron, steel] = ['#4a5360', '#c9d0d6'];
+  // 뼈대
+  [-0.2, 0.2].forEach((z) => kit.box(1.24, 0.07, 0.08, -0.95, 0.42, 1.46 + z, iron));
+  [-0.5, 0, 0.5].forEach((x) => kit.box(0.07, 0.07, 0.44, -0.95 + x, 0.42, 1.46, iron));
+  [-0.44, 0.44].forEach((x) => kit.box(0.12, 0.36, 0.5, -0.95 + x, 0.06, 1.46, '#8a5c34'));
+  [-0.3, 0.3].forEach((z) => kit.add(alongZ(0.18, 0.18, 0.1, 16), TIRE, -1.4, 0.4, 1.46 + z));
+  // 엔진을 매단 기중기
+  kit.beam([-1.75, 0.05, 0.86], [-1.75, 1.5, 0.86], 0.09, '#e0a83a');
+  kit.beam([-1.75, 1.46, 0.86], [-0.72, 1.62, 1.4], 0.08, '#e0a83a');
+  kit.beam([-1.75, 1, 0.86], [-1.3, 1.52, 1.1], 0.05, '#e0a83a');
+  kit.beam([-0.74, 1.6, 1.39], [-0.74, 1.08, 1.39], 0.025, iron);
+  kit.box(0.3, 0.24, 0.24, -0.74, 0.84, 1.39, '#6f7b8a');
+  [-0.08, 0.08].forEach((x) => kit.tube(0.045, 0.045, 0.1, -0.74 + x, 1.08, 1.39, steel, 8));
+  // 쌓아둔 바퀴와 공구 상자, 기름통
+  [0, 1, 2, 3].forEach((i) => kit.add(new THREE.TorusGeometry(0.18, 0.08, 7, 16).rotateX(Math.PI / 2), TIRE, 1.72, 0.14 + i * 0.15, 1.72));
+  [0, 1].forEach((i) => kit.add(new THREE.TorusGeometry(0.18, 0.08, 7, 16).rotateX(Math.PI / 2), TIRE, 1.72, 0.14 + i * 0.15, 1.3));
+  kit.box(0.46, 0.5, 0.3, 0.86, 0.06, 1.24, '#c8443a');
+  [0.2, 0.36].forEach((y) => kit.box(0.4, 0.03, 0.31, 0.86, y, 1.24, steel));
+  kit.beam([0.74, 0.58, 1.22], [1, 0.58, 1.3], 0.035, steel);
+  kit.tube(0.14, 0.14, 0.4, 1.78, 0.06, 0.86, '#3f7fa0', 12);
+}
+// 앞뒤가 막힌 둥근 지붕. 가로가 넓고(wide), 반달 모양의 앞뒤 벽에는 wall 색을 칠한다.
+function vaultOver(kit, wide, deep, high, y, z, color, wall) {
+  const round = (w, h) => Array.from({ length: 13 }, (_, i) => [Math.cos((i * Math.PI) / 12) * (w / 2), y + Math.sin((i * Math.PI) / 12) * h]);
+  const shapeOver = (points, long) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([a, b]) => new THREE.Vector2(a, b))), { depth: long, bevelEnabled: false }).translate(0, 0, -long / 2);
+  kit.add(shapeOver(round(wide - 0.14, high - 0.06), deep - 0.1), wall, 0, 0, z);
+  const [outer, inner] = [round(wide, high), round(wide - 0.16, high - 0.09).reverse()];
+  kit.add(shapeOver([...outer, ...inner], deep), color, 0, 0, z);
+  [-0.8, 0, 0.8].forEach((side) => {
+    const [a, b] = [round(wide + 0.05, high + 0.03), round(wide - 0.06, high - 0.04).reverse()];
+    kit.add(shapeOver([...a, ...b], 0.09), '#5f7a8c', 0, 0, z + side);
+  });
+}
 
 // 크기는 원래 집의 size를 그대로 쓴다(homes.js의 shapeOf). 여기에는 높이와 일하는 자리만 적는다.
+Object.assign(GROWN, { carworks: ['carworks', 'carworks 1'] });
 Object.assign(HOME_SIZE, {
+  carworks: { size: 2.3, tall: 2.6, rank: 1, stand: [0.3, 2.52], craft: [0.3, 1.9] }, 'carworks 1': { tall: 4.2, stand: [0.3, 2.52], craft: [0.3, 1.9], smoke: [1.62, 4.25, -1.62] },
   flat: { tall: 4.8 }, 'flat 대한민국': { tall: 5.7 }, 'flat 일본': { tall: 5.8 }, 'flat 중국': { tall: 3.7 }, 'flat 우즈베키스탄': { tall: 5 }, 'flat 인도': { tall: 5.2 }, 'flat 이집트': { tall: 6.2 }, 'flat 프랑스': { tall: 5.2 }, 'flat 페루': { tall: 5 },
   'flat 미국': { tall: 6 }, 'flat 러시아': { tall: 7 }, 'flat 영국': { tall: 5.3 }, 'flat 이탈리아': { tall: 5.2 }, 'flat 호주': { tall: 4.4 }, 'flat 캄보디아': { tall: 6 }, 'flat 아랍에미리트': { tall: 5.4 },
   smithy: { tall: 3.7, stand: [0.4, 2.08], craft: [0.4, 1.45], smoke: [-0.92, 3.85, -0.86] },

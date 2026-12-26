@@ -468,6 +468,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
       return own.length && own.every((depot) => taken.includes(depot));
     }) || '';
   }
+  let hauls = 1; // 큰 자동차 공장이 있으면 짐차가 몇 배로 싣는지
   let lines = []; // 기찻길로 이어진 역들 { stations, steam, running 기차가 다니는지, key }
   let checked = '';
   // 길이나 건물이 달라졌을 때만 다시 센다.
@@ -477,6 +478,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     if (key === checked) return;
     checked = key;
     const old = new Map(yards.flatMap(({ routes }) => routes).map((route) => [route.key, route]));
+    hauls = Math.max(1, ...list.map((item) => stepOf(item)?.hauls || 1));
     yards = list.filter(trucksIn).map((garage) => ({ garage, many: trucksIn(garage), works: [], boxes: [], eats: new Set([RECIPES.garage.burns.item]) }));
     const garages = yards.map(({ garage }) => garage);
     if (yards.length) list.filter((item) => RECIPES[item.kind].keeps).forEach((depot) => yards.find(({ garage }) => garage === keeperOf(depot, garages))?.boxes.push(depot));
@@ -749,7 +751,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     yardsNow: () => yards,
     yardBy: (depot) => yards.find(({ boxes }) => boxes.includes(depot)),
     whyRoom,
-    loadOn: ({ from: { garage, many }, wide }) => HAUL.truck.carry * many * wide * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1),
+    loadOn: ({ from: { garage, many }, wide }) => HAUL.truck.carry * many * wide * hauls * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1),
     // 멀리 있는 일터의 짐을 창고까지 날라주는지. 둘 다 기차가 다니는 역에서 가까우면 된다.
     joined: (work, depot) => linesBy(work).some(({ stations }) => stations.some((station) => near(station, depot))),
     // 짐차와 기차 덕분에 몇 배로 모으는지

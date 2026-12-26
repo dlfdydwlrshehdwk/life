@@ -1207,6 +1207,8 @@ const GREYS = { '#a5a6a5': ['stone', 0], '#b5b4af': ['stone', 0.05], '#b4b3ae': 
 const PAINTS = {
   forge: { ...GREYS, '#8a5c34': ['beam', 0], '#e6d3a4': ['cloth', 0, 1] },
   smithy: { '#a9614a': ['stone', 0], '#c98a6e': ['stone', 0.08], '#c0beb6': ['stone', 0.1], '#5a4a44': ['beam', 0] },
+  carworks: { '#e6dcc4': ['wall', 0], '#c9b88f': ['beam', 0], '#8f6a4c': ['base', 0], '#4a5f6e': ['tint', 0], '#5f7a8c': ['tint', 0.06] },
+  'carworks 1': { '#b5654a': ['stone', 0], '#96503a': ['stone', -0.1], '#e6dcc4': ['wall', 0], '#4a5f6e': ['tint', 0] },
   lumber: { '#6b4c34': ['beam', 0], '#5f4129': ['door', 0], '#8d8577': ['base', 0] },
   'lumber 1': { '#6b4c34': ['beam', 0], '#8d8577': ['base', 0] },
   quarry: GREYS,

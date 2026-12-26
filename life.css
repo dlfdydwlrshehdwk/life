@@ -365,7 +365,7 @@ dialog button:disabled { opacity: .45; }
 .looks { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 16px; font-weight: 600; }
 .looks :is(select, input) { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #222938; color: var(--ink); font: inherit; font-weight: 400; }
 /* 목장과 마구간에 있는 동물들 */
-#herd { max-height: 196px; padding: 0; list-style: none; margin-top: 14px; overflow-y: auto; scrollbar-width: thin; border-top: 1px solid var(--line); }
+#herd { max-height: 236px; padding: 0; list-style: none; margin-top: 14px; overflow-y: auto; scrollbar-width: thin; border-top: 1px solid var(--line); }
 #herd li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 #herd span { flex: 1; font-size: 16px; font-weight: 600; }
 #herd small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }

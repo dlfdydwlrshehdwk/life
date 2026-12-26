@@ -1,7 +1,7 @@
-// 땅에서 타는 바퀴: 자전거와 자동차, 포크레인의 모형, 바퀴 굴리기, 비탈에 맞춰 기울이기
+// 땅에서 타는 바퀴: 자전거와 자동차, 포크레인, 화물차, 길 까는 차의 모형, 바퀴 굴리기, 비탈에 맞춰 기울이기
 //
 // 빠르기와 앉는 자리는 rides.js의 RIDES(path: 'land'), 모는 느낌은 life.js의 drive에 있다.
-// 배나 하늘 탈것과 달리 저마다 한 대씩 따로 가진다(game.bike, game.car, game.digger).
+// 배나 하늘 탈것과 달리 저마다 한 대씩 따로 가진다(game.bike, game.car, game.digger, game.truck, game.paver).
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const WHEELS = {
@@ -238,7 +238,175 @@ function diggerBucket(kit) {
   disc(kit, 0.05, 0.2, dark, 0, 0, 0, 10);
 }
 
-// piece(모형, { turret 몸통이 도는 자리인지, arm 팔의 마디('boom', 'stick', 'bucket'), at 자리, on 붙을 곳, part 재질, steers 앞바퀴처럼 꺾이는지, rolls 구르는 바퀴의 반지름, pedal 페달인지, helm 운전대인지, leg 세워둘 때만 보이는 받침대인지 })
+// 화물차. 앞머리는 하늘색이고 뒤에는 나무 짐칸이 있다. 앞머리의 아래쪽은 속이 차 있어서 다리가 가려진다.
+const TRUCK = { r: 0.27, front: 0.86, back: -0.8, wide: 0.5, blue: '#3f7fb5', deep: '#2f6492', cream: '#f5ecd6', dark: '#3a3f45', wood: '#b9793f', post: '#8a5a30', floor: 0.56 };
+function truckBody(kit) {
+  const { r, front, back, wide, blue, deep, cream, dark, wood, post, floor } = TRUCK;
+  [-0.24, 0.24].forEach((x) => kit.box(0.1, 0.12, 2.6, x, 0.3, -0.12, dark));
+  [front, back].forEach((z) => kit.box(0.86, 0.08, 0.1, 0, r - 0.04, z, dark));
+  // 앞머리: 아래 몸통, 기둥, 지붕
+  sideCut(kit, [[0.34, 0.34], [0.34, 0.9], [1.2, 0.9], [1.27, 0.84], [1.29, 0.4], [1.24, 0.34]], 1.06, 0, blue, 0.05);
+  kit.box(1.075, 0.07, 0.92, 0, 0.76, 0.8, cream);
+  sideCut(kit, [[0.3, 1.5], [0.3, 1.58], [0.4, 1.63], [1.1, 1.63], [1.28, 1.56], [1.28, 1.5]], 1.06, 0, blue, 0.04);
+  [-1, 1].forEach((side) => {
+    kit.beam([side * 0.49, 0.88, 1.24], [side * 0.48, 1.52, 1.17], 0.055, blue);
+    kit.box(0.06, 0.64, 0.14, side * 0.49, 0.88, 0.4, blue);
+    kit.box(0.012, 0.4, 0.012, side * 0.532, 0.42, 0.46, deep);
+    kit.box(0.012, 0.4, 0.012, side * 0.532, 0.42, 1.12, deep);
+    kit.box(0.03, 0.025, 0.1, side * 0.535, 0.68, 0.56, STEEL); // 문고리
+    kit.box(0.13, 0.05, 0.36, side * 0.5, 0.26, 0.42, dark); // 발판
+    // 옆거울
+    kit.beam([side * 0.5, 1.12, 1.2], [side * 0.62, 1.16, 1.26], 0.02, dark);
+    kit.box(0.09, 0.17, 0.03, side * 0.63, 1.06, 1.27, dark);
+  });
+  // 뒷벽과 그 가운데의 작은 창
+  [-1, 1].forEach((side) => kit.box(0.34, 0.64, 0.05, side * 0.34, 0.88, 0.34, blue));
+  kit.box(0.4, 0.2, 0.05, 0, 0.88, 0.34, blue);
+  kit.box(0.4, 0.14, 0.05, 0, 1.38, 0.34, blue);
+  // 의자와 계기판
+  kit.box(0.92, 0.12, 0.34, 0, 0.86, 0.6, LEATHER);
+  kit.box(0.92, 0.34, 0.08, 0, 0.92, 0.42, '#bd7a3f');
+  kit.box(0.94, 0.08, 0.12, 0, 0.9, 1.12, LEATHER);
+  // 얼굴: 그릴, 범퍼, 전조등 통, 번호판
+  kit.box(0.5, 0.2, 0.04, 0, 0.5, 1.28, cream);
+  [0.53, 0.59, 0.65].forEach((y) => kit.box(0.44, 0.025, 0.05, 0, y - 0.012, 1.285, dark));
+  kit.box(1.08, 0.12, 0.1, 0, 0.27, 1.3, STEEL);
+  kit.box(0.26, 0.085, 0.02, 0, 0.29, 1.36, cream);
+  [-1, 1].forEach((side) => {
+    kit.add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 14).rotateX(Math.PI / 2), STEEL, side * 0.38, 0.6, 1.29);
+    kit.ball(0.03, side * 0.38, 0.46, 1.29, '#f0a63c', 8);
+    kit.box(0.09, 0.05, 0.03, side * 0.42, 0.42, -1.46, '#d8443a'); // 뒷등
+  });
+  // 나무 짐칸
+  const [a, b] = [0.24, -1.42];
+  const middle = (a + b) / 2;
+  kit.box(1.14, 0.08, a - b, 0, floor - 0.08, middle, post);
+  [0, 1, 2].forEach((i) => {
+    const y = floor + 0.02 + i * 0.125;
+    [-1, 1].forEach((side) => kit.box(0.04, 0.11, a - b, side * 0.55, y, middle, i % 2 ? '#c98a4d' : wood));
+    [a - 0.02, b + 0.02].forEach((z) => kit.box(1.06, 0.11, 0.04, 0, y, z, i % 2 ? '#c98a4d' : wood));
+  });
+  [a - 0.03, a - 0.56, a - 1.1, b + 0.03].forEach((z) => [-1, 1].forEach((side) => kit.box(0.045, 0.46, 0.07, side * 0.585, floor - 0.04, z, post)));
+  // 뒷바퀴 흙받이
+  [-1, 1].forEach((side) => {
+    kit.box(0.22, 0.03, 0.66, side * wide, r * 2 + 0.02 - 0.12, back, dark);
+    kit.box(0.2, 0.2, 0.02, side * wide, 0.16, back - 0.36, dark);
+  });
+}
+function truckWheel(kit) {
+  const { r, cream } = TRUCK;
+  disc(kit, r, 0.16, TIRE);
+  [-1, 1].forEach((side) => {
+    disc(kit, r * 0.62, 0.016, cream, side * 0.08);
+    disc(kit, r * 0.4, 0.02, STEEL, side * 0.086);
+    for (let i = 0; i < 6; i += 1) kit.box(0.012, 0.03, 0.03, side * 0.092, Math.sin(i * 1.047) * 0.125 - 0.015, Math.cos(i * 1.047) * 0.125, '#8d959b');
+    disc(kit, 0.04, 0.03, '#f0c65c', side * 0.094, 0, 0, 10);
+  });
+}
+// 짐칸에 실은 것들. 실은 만큼 차례로 나타난다.
+const TRUCK_LOADS = [
+  (kit) => loadCrate(kit, 0.42, -0.27, 0, 0),
+  (kit) => {
+    kit.tube(0.17, 0.17, 0.4, 0.28, 0, 0.02, '#a8642f', 12);
+    [0.06, 0.3].forEach((y) => kit.tube(0.178, 0.178, 0.035, 0.28, y, 0.02, STEEL, 12));
+  },
+  (kit) => [[-0.3, 0, -0.44], [-0.27, 0.13, -0.42]].forEach(([x, y, z], i) => loadSack(kit, x, y, z, i)),
+  (kit) => loadCrate(kit, 0.36, 0.27, 0, -0.46),
+  // 통나무
+  (kit) => [[-0.16, 0.09], [0.04, 0.09], [-0.06, 0.25]].forEach(([x, y]) => {
+    kit.add(new THREE.CylinderGeometry(0.09, 0.09, 0.56, 10).rotateX(Math.PI / 2), '#8a5c34', x - 0.24, y, -1.12);
+    [-0.283, 0.283].forEach((z) => kit.add(new THREE.CylinderGeometry(0.075, 0.075, 0.01, 10).rotateX(Math.PI / 2), '#e2bd77', x - 0.24, y, -1.12 + z));
+  }),
+  (kit) => [0, 1, 2].forEach((row) => [0, 1, 2 - row].slice(0, 3 - row).forEach((i) => kit.box(0.17, 0.1, 0.4, 0.12 + i * 0.18 + row * 0.09, row * 0.105, -1.1, ['#b5654a', '#c2755a', '#a85a40'][(i + row) % 3]))),
+  (kit) => loadCrate(kit, 0.34, -0.25, 0.42, -0.02),
+  (kit) => [[0.26, 0.36, -0.46], [0.24, 0.49, -0.44]].forEach(([x, y, z], i) => loadSack(kit, x, y, z, i + 1)),
+];
+function loadCrate(kit, size, x, y, z) {
+  kit.box(size, size, size, x, y, z, '#d6a567');
+  [0.02, size - 0.07].forEach((up) => kit.box(size + 0.02, 0.05, size + 0.02, x, y + up, z, '#a9763f'));
+  [-1, 1].forEach((side) => [-1, 1].forEach((end) => kit.box(0.045, size, 0.045, x + (side * (size - 0.03)) / 2, y, z + (end * (size - 0.03)) / 2, '#a9763f')));
+}
+function loadSack(kit, x, y, z, i) {
+  kit.add(new THREE.SphereGeometry(0.2, 12, 8).scale(1.05, 0.42, 0.78).rotateY(i * 0.4), i % 2 ? '#e6d3a4' : '#dcc48e', x, y + 0.08, z);
+}
+
+// 길 까는 차. 앞의 쇠바퀴로 땅을 다지고 뒤의 통에서 길을 깐다.
+const PAVER = { drum: 0.34, front: 0.84, r: 0.3, back: -0.52, orange: '#e8743c', deep: '#c2562a', cream: '#f5ecd6', dark: '#3a3f45' };
+function paverBody(kit) {
+  const { r, back, orange, deep, cream, dark } = PAVER;
+  kit.box(0.6, 0.16, 1.3, 0, 0.36, -0.22, dark);
+  // 엔진 덮개
+  sideCut(kit, [[0.14, 0.5], [0.14, 0.88], [0.24, 0.94], [0.44, 0.92], [0.5, 0.84], [0.5, 0.5]], 0.74, 0, orange, 0.05);
+  [0.2, 0.29, 0.38].forEach((z) => [-1, 1].forEach((side) => kit.box(0.02, 0.2, 0.04, side * 0.375, 0.6, z, dark)));
+  kit.box(0.4, 0.18, 0.02, 0, 0.6, 0.505, dark);
+  kit.tube(0.03, 0.034, 0.34, -0.26, 0.92, 0.34, dark, 9); // 굴뚝
+  // 운전대가 달린 앞판, 바닥, 의자
+  kit.box(0.8, 0.06, 0.9, 0, 0.5, -0.24, deep);
+  kit.box(0.4, 0.42, 0.08, 0, 0.54, 0.12, orange);
+  kit.box(0.36, 0.2, 0.32, 0, 0.56, -0.14, LEATHER);
+  kit.box(0.36, 0.34, 0.08, 0, 0.72, -0.33, '#bd7a3f');
+  [-1, 1].forEach((side) => {
+    // 뒷바퀴를 덮는 판
+    sideCut(kit, [[back - 0.36, 0.52], [back - 0.3, 0.66], [back + 0.3, 0.66], [back + 0.38, 0.52]], 0.2, side * 0.44, orange, 0.02);
+    kit.box(0.02, 0.03, 0.56, side * 0.55, 0.57, back, cream);
+    [0.12, -0.66].forEach((z) => kit.beam([side * 0.36, 0.52, z], [side * 0.36, 1.58, z > 0 ? z - 0.02 : z + 0.04], 0.036, deep));
+  });
+  // 지붕과 번쩍이는 등
+  kit.box(0.94, 0.05, 1.04, 0, 1.58, -0.26, cream);
+  kit.box(0.98, 0.025, 1.08, 0, 1.565, -0.26, orange);
+  kit.tube(0.05, 0.055, 0.07, 0.3, 1.63, -0.1, '#ffb13c', 10);
+  // 길 재료가 든 통과 땅에 닿는 판. 노랑과 검정 줄이 있다.
+  sideCut(kit, [[-1.2, 0.2], [-1.24, 0.62], [-0.9, 0.62], [-0.94, 0.2]], 1.06, 0, deep, 0.02);
+  kit.box(0.96, 0.03, 0.26, 0, 0.605, -1.07, '#2c2d30');
+  [[-0.3, -1.05], [0, -1.1], [0.3, -1.03]].forEach(([x, z]) => kit.ball(0.1, x, 0.6, z, '#3b3c40', 7));
+  for (let i = 0; i < 8; i += 1) kit.box(0.134, 0.09, 0.05, -0.47 + i * 0.134, 0.1, -1.2, i % 2 ? '#2c2d30' : '#f2c33d');
+  kit.box(1.08, 0.1, 0.24, 0, 0.03, -1.06, dark);
+  [-1, 1].forEach((side) => {
+    kit.beam([side * 0.3, 0.42, -0.78], [side * 0.34, 0.16, -0.98], 0.05, dark);
+    kit.ball(0.03, side * 0.48, 0.52, -1.24, '#d8443a', 8);
+  });
+  kit.box(0.7, 0.08, 0.1, 0, r - 0.04, back, dark);
+}
+// 쇠바퀴를 잡고 도는 앞 틀
+function paverYoke(kit) {
+  const { deep, orange } = PAVER;
+  [-1, 1].forEach((side) => {
+    kit.beam([side * 0.53, 0, 0], [side * 0.53, 0.14, -0.36], 0.09, orange);
+    disc(kit, 0.08, 0.05, deep, side * 0.55, 0, 0, 12);
+  });
+  kit.box(1.12, 0.1, 0.1, 0, 0.1, -0.4, orange);
+  kit.box(0.3, 0.16, 0.2, 0, 0.06, -0.46, deep);
+}
+function paverDrum(kit) {
+  const { drum } = PAVER;
+  disc(kit, drum, 0.94, '#9aa4ab', 0, 0, 0, 28);
+  [-1, 1].forEach((side) => {
+    disc(kit, drum * 0.84, 0.02, '#5a636c', side * 0.465, 0, 0, 24);
+    disc(kit, 0.1, 0.03, STEEL, side * 0.475, 0, 0, 12);
+    for (let i = 0; i < 5; i += 1) kit.ball(0.035, side * 0.478, Math.sin(i * 1.257) * 0.2, Math.cos(i * 1.257) * 0.2, STEEL, 7);
+  });
+  for (let i = 0; i < 6; i += 1) kit.box(0.94, 0.014, 0.03, 0, Math.sin(i * 1.047) * (drum - 0.002) - 0.007, Math.cos(i * 1.047) * (drum - 0.002), '#828c93'); // 구르는 것이 보이는 얕은 줄
+}
+function paverWheel(kit) {
+  const { r } = PAVER;
+  disc(kit, r, 0.2, TIRE);
+  [-1, 1].forEach((side) => {
+    disc(kit, r * 0.55, 0.016, '#f5ecd6', side * 0.1);
+    for (let i = 0; i < 5; i += 1) kit.box(0.012, 0.034, 0.034, side * 0.11, Math.sin(i * 1.257) * 0.1 - 0.017, Math.cos(i * 1.257) * 0.1, '#8d959b');
+    disc(kit, 0.045, 0.03, '#f0c65c', side * 0.108, 0, 0, 10);
+  });
+  for (let i = 0; i < 12; i += 1) kit.box(0.205, 0.024, 0.05, 0, Math.sin(i * 0.5236) * r - 0.012, Math.cos(i * 0.5236) * r, '#45413e');
+}
+// 운전대. 자동차와 화물차, 길 까는 차가 같이 쓴다.
+function steeringWheel(kit) {
+  kit.add(new THREE.TorusGeometry(0.105, 0.014, 6, 18), '#5f3a20');
+  kit.beam([-0.1, 0, 0], [0.1, 0, 0], 0.018, STEEL);
+  kit.beam([0, 0, 0], [0, -0.1, 0], 0.018, STEEL);
+  kit.ball(0.024, 0, 0, 0, '#f0c65c', 8);
+  kit.add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6).rotateX(Math.PI / 2), TIRE, 0, 0, 0.08);
+}
+
+// piece(모형, { cargo 짐이 이보다 많으면 보이는 짐(0~1), turret 몸통이 도는 자리인지, arm 팔의 마디('boom', 'stick', 'bucket'), at 자리, on 붙을 곳, part 재질, steers 앞바퀴처럼 꺾이는지, rolls 구르는 바퀴의 반지름, pedal 페달인지, helm 운전대인지, leg 세워둘 때만 보이는 받침대인지 })
 const WHEEL_MODELS = {
   bike(piece) {
     const { r, back, front, head } = BIKE;
@@ -258,14 +426,7 @@ const WHEEL_MODELS = {
     piece(carBody);
     [-1, 1].forEach((side) => piece(carWheel, { at: [side * wide, r, -axle], rolls: r }));
     [-1, 1].forEach((side) => piece(carWheel, { at: [side * wide, r, axle], steers: 1, rolls: r }));
-    // 운전대
-    piece((kit) => {
-      kit.add(new THREE.TorusGeometry(0.105, 0.014, 6, 18), '#5f3a20');
-      kit.beam([-0.1, 0, 0], [0.1, 0, 0], 0.018, STEEL);
-      kit.beam([0, 0, 0], [0, -0.1, 0], 0.018, STEEL);
-      kit.ball(0.024, 0, 0, 0, '#f0c65c', 8);
-      kit.add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6).rotateX(Math.PI / 2), TIRE, 0, 0, 0.08);
-    }, { at: [0.19, 0.625, 0.07], tilt: 0.45, helm: true });
+    piece(steeringWheel, { at: [0.19, 0.625, 0.07], tilt: 0.45, helm: true });
     piece((kit) => [-1, 1].forEach((side) => kit.add(new THREE.CircleGeometry(0.082, 16), '#ffffff', side * 0.29, 0.535, 1.077)), { part: 'lamp' });
     piece((kit) => {
       kit.add(new THREE.PlaneGeometry(0.67, 0.29).rotateX(-0.343), '#d8f2fa', 0, 0.725, 0.24);
@@ -283,6 +444,27 @@ const WHEEL_MODELS = {
     piece((kit) => [0.08, 0.42].forEach((x) => kit.add(new THREE.CircleGeometry(0.045, 12), '#ffffff', x, 1.085, 0.545)), { on: cab, part: 'lamp' });
     piece((kit) => kit.add(new THREE.PlaneGeometry(0.42, 0.62).rotateX(-0.05), '#d8f2fa', 0.245, 0.76, 0.46), { on: cab, part: 'glass' });
     piece((kit) => [-1, 1].forEach((side) => kit.add(lightOn(0.12, 1, 4.6), '#ffffff', side * 0.29, 0.06, 1.2)), { part: 'beam' });
+  },
+  truck(piece) {
+    const { r, front, back, wide, floor } = TRUCK;
+    piece(truckBody);
+    [-1, 1].forEach((side) => piece(truckWheel, { at: [side * wide, r, back], rolls: r }));
+    [-1, 1].forEach((side) => piece(truckWheel, { at: [side * wide, r, front], steers: 1, rolls: r }));
+    piece(steeringWheel, { at: [0.22, 1.02, 0.92], tilt: 0.45, helm: true });
+    piece((kit) => [-1, 1].forEach((side) => kit.add(new THREE.CircleGeometry(0.084, 16), '#ffffff', side * 0.38, 0.6, 1.318)), { part: 'lamp' });
+    piece((kit) => kit.add(new THREE.PlaneGeometry(0.92, 0.6).rotateX(-0.11), '#d8f2fa', 0, 1.2, 1.22), { part: 'glass' });
+    piece((kit) => [-1, 1].forEach((side) => kit.add(lightOn(0.12, 1, 4.6), '#ffffff', side * 0.29, 0.06, 1.2)), { at: [0, 0, 0.16], part: 'beam' });
+    TRUCK_LOADS.forEach((load, i) => piece(load, { at: [0, floor, 0], cargo: i / TRUCK_LOADS.length }));
+  },
+  paver(piece) {
+    const { drum, front, r, back } = PAVER;
+    piece(paverBody);
+    [-1, 1].forEach((side) => piece(paverWheel, { at: [side * 0.44, r, back], rolls: r }));
+    const yoke = piece(paverYoke, { at: [0, drum, front], steers: 0.5 });
+    piece(paverDrum, { on: yoke, rolls: drum });
+    piece(steeringWheel, { at: [0, 1.05, 0.15], tilt: 0.45, helm: true });
+    piece((kit) => [-1, 1].forEach((side) => kit.add(new THREE.CircleGeometry(0.06, 14), '#ffffff', side * 0.27, 0.8, 0.508)), { part: 'lamp' });
+    piece((kit) => [-1, 1].forEach((side) => kit.add(lightOn(0.12, 1, 4.6), '#ffffff', side * 0.29, 0.06, 1.2)), { at: [0, 0, 0.06], part: 'beam' });
   },
 };
 // 전조등이 땅에 비추는 빛. 멀어질수록 넓어지고 흐려진다(흐려지는 것은 색으로 정한다).
@@ -302,8 +484,8 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
     const object = new THREE.Group();
     object.visible = false;
     scene.add(object);
-    const model = { object, pieces: [], steers: [], rolls: [], pedal: null, helm: null, leg: null, beam: null, turret: null, arm: {}, built: 1, turned: 0, pitch: 0, roll: 0 };
-    make((shape, { at = [0, 0, 0], on = object, part, steers, rolls, pedal, helm, leg, tilt, turret, arm } = {}) => {
+    const model = { object, pieces: [], steers: [], rolls: [], pedal: null, helm: null, leg: null, beam: null, turret: null, arm: {}, cargo: [], built: 1, turned: 0, pitch: 0, roll: 0 };
+    make((shape, { at = [0, 0, 0], on = object, part, steers, rolls, pedal, helm, leg, tilt, turret, arm, cargo } = {}) => {
       const kit = landmarkKit(THREE);
       shape(kit);
       const mesh = new THREE.Mesh(mergeGeometries(kit.parts), { lamp: lamps, glass, beam }[part] || paint);
@@ -328,7 +510,7 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
         model.beam = mesh;
         return joint;
       }
-      if (steers) model.steers.push(joint);
+      if (steers) model.steers.push({ joint, k: steers });
       if (rolls) model.rolls.push({ mesh, r: rolls });
       if (pedal) model.pedal = mesh;
       if (helm) model.helm = mesh;
@@ -340,7 +522,8 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
         joint.add(model.perch);
       }
       if (arm) model.arm[arm] = joint;
-      model.pieces.push(joint);
+      if (cargo !== undefined) model.cargo.push({ mesh, least: cargo });
+      if (cargo === undefined) model.pieces.push(joint); // 짐은 다 만든 다음에 싣는다.
       return joint;
     });
     return [kind, model];
@@ -368,8 +551,8 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
       });
     },
     // ground: 지구 중심에서 바퀴 밑까지, moved: 움직인 거리(사람 키의 몇 배), steer: 도는 쪽(-1~1, 왼쪽이 +), pace: 빠른 정도(0~1), rest: 세워두었는지, hung: 헬리콥터에 매달렸는지, night: 밤이면 1
-    // dig: 포크레인이 한 바퀴 돌며 미는 중이면 얼마나 돌았는지(0~1)
-    place({ kind, up, way, ground, scale, moved = 0, steer = 0, pace = 0, rest, hung, night, seconds, dig = 0 }) {
+    // dig: 포크레인이 한 바퀴 돌며 미는 중이면 얼마나 돌았는지(0~1), load: 화물차의 짐칸이 찬 정도(0~1)
+    place({ kind, up, way, ground, scale, moved = 0, steer = 0, pace = 0, rest, hung, night, seconds, dig = 0, load = 0 }) {
       const model = models[kind];
       const { object } = model;
       side.crossVectors(up, way).normalize();
@@ -387,7 +570,8 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
       object.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, way));
       object.quaternion.multiply(lay.setFromEuler(tilt.set(model.pitch, 0, model.roll + lean)));
       object.scale.setScalar(scale);
-      model.steers.forEach((joint) => { joint.rotation.y = rest && kind === 'bike' ? 0.35 : steer * WHEELS.steer; });
+      model.steers.forEach(({ joint, k }) => { joint.rotation.y = rest && kind === 'bike' ? 0.35 : steer * k * WHEELS.steer; });
+      model.cargo.forEach(({ mesh, least }) => { mesh.visible = load > least; });
       model.rolls.forEach(({ mesh, r }) => { mesh.rotation.x += moved / r; });
       if (model.helm) model.helm.rotation.z = steer * 1.5;
       if (model.turret) {

@@ -150,10 +150,11 @@
 
 **되감는 동안(`story.on`).** 실제 `game`과 지구를 바꿔가며 보여준다. 그래서 이때는 저장과 조작을 막는다. 끝나면 다시 태어나는 길뿐이라 되돌리지 않는다. 새 조작이나 화면 글자를 더하면 `story.on`일 때 빠지게 한다.
 
-**그리기.** 같은 모형은 `InstancedMesh`로 한 번에 그린다. 건물은 모형마다 자리를 100개 두고, 모자라면 `homes.js`의 `widen`이 두 배로 늘린 메시로 바꾼다. 그래서 건물 메시를 다른 곳에 따로 담아두지 않고 `meshes`에서 그때그때 꺼낸다. 땅 위의 것은 `shadeWorld`를 거쳐야 계절·밤·안개가 맞는다. `LAMP` 색으로 칠한 면은 밤에 빛난다.
+**그리기.** 같은 모형은 `InstancedMesh`로 한 번에 그린다. 건물은 모형마다 자리를 100개 두고, 모자라면 `homes.js`의 `widen`이 두 배로 늘린 메시로 바꾼다. 그래서 건물 메시를 다른 곳에 따로 담아두지 않고 `meshes`에서 그때그때 꺼낸다. 건물은 **화면에 들어오는 것만** 그린다: `arrange`가 모든 건물의 모형과 자리(`places`)를 정하고(달라졌을 때만), `showSeen`이 매 장면 화면과 지평선 안에 드는 것만 골라 달라진 모형만 다시 적는다. 메시에서 몇 번째인지는 화면을 돌리면 바뀌므로 그 번호로 무엇을 기억하지 않는다. 그림자는 건물 높이의 `SHADE`배까지 뻗는다고 보고 여유를 두니, `placeLights`에서 해를 더 낮게 비추면 `SHADE`도 키운다. 땅 위의 것은 `shadeWorld`를 거쳐야 계절·밤·안개가 맞는다. `LAMP` 색으로 칠한 면은 밤에 빛난다.
 
 **속도.** 가장 비싼 것은 화면의 점마다 하는 땅·바다 셰이더 계산이다.
 - 화면 밀도는 `resize()`가 `SHARP`를 보고 정한다. 점이 300만 개를 넘으면 배수를 낮추고, 그래도 느리면 `watchPace`가 더 낮춘다. 다른 곳에서 `setPixelRatio`를 부르지 않는다.
+- 먼 건물을 간단한 모형으로 바꾸는 것은 하지 않는다. 건물 400개 마을에서 먼 건물을 아예 빼도 1ms쯤밖에 줄지 않았다.
 - 셰이더에서 얼룩이 필요하면 `softNoise`를 쓴다. 미리 만들어둔 점(`uGrain`)을 읽어서 싸다. `sin`으로 무작위 값을 새로 만들지 않는다.
 - 놀다가 처음 나오는 재질은 그때 0.4초쯤 멈칫한다. `warmUp(메시)`(`tools.js`)로 시작할 때 한 번 그려서 미리 준비한다(잘린 산과 터널 속이 그렇다).
 - 구름은 화면에 들어오는 것만 그리고, 그림자도 보이는 땅에 닿는 것만(`uShades`개) 계산한다.
@@ -197,6 +198,7 @@
   - 목장에 동물 넣기: `목장.herd = [{ kind: 'cow', breed: '한우', look: 'brown' }]`. 새끼 보기: 둘을 넣고 `L.game.months += 6`. 곁에 동물 놓기: `L.beasts.release({ kind, breed, look, up, way, shown: 1 })`
   - 건물 키우기: `L.homes.grown(건물, 3)`. 0이면 처음 모습으로 돌아간다. 헬기장에 3을 넣으면 조립이 다 된 모습만 나오고 탈 수는 없다.
   - 건물 창 열기: 건물을 누르고 곁까지 걸어간 다음 `document.getElementById('look').click()`
+  - 화면 밖이라고 뺀 건물이 정말 안 보이는 것인지 보기: 같은 순간을 두 번 그려 점을 비교한다. `HOME_LOOK.edge = 10`과 `THREE.Frustum.prototype.intersectsSphere = () => true`로 바꾸고 `L.homes.update(L.cam.away, 0, L.camera)`를 부르면 모두 그린다.
   - 어느 나라 모습으로 놓기: `L.homes.add`에 `style: '일본'`을 같이 적는다. 이미 지은 것은 `L.homes.restyle(건물, '일본')`. 고를 수 있는 나라 늘리기: `L.game.log.push({ m: 1, k: 'land', name: '일본' })`
   - 광산 짓지 않고 놓기: `L.homes.add({ kind: 'pit', ore: 'coal', up, way, home: '대한민국', mine: true, built: 1, no: 900, stock: 0, part: 0, folks: [] })`. 발전소에 석탄이 있는지는 건물의 `fuel`. 시추탑과 철광산은 `kind: 'derrick'`이나 `'ironmine'`에 `field: '가와르'`처럼 적는다
   - 자전거나 자동차 갖기: `L.game.bike = { kind: 'bike', up: L.me.up.clone(), way: L.me.forward.clone(), aboard: false }`(자동차는 `car`)를 넣고 F를 누른다.

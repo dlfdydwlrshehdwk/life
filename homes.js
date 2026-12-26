@@ -6,6 +6,7 @@ const LAMP = '#ffd98a'; // 이 색으로 칠한 곳은 밤에 빛난다.
 const HOME_LOOK = {
   grow: 50 * BODY, // 카메라가 이보다 멀어지면 집을 점점 크게 그려서 지구 전체에서도 보이게 한다.
   power: 0.74, // 커지는 정도
+  edge: 0.02, // 지평선 너머로 이만큼(라디안) 더 그린다.
 };
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 문이 +Z ---------- */
@@ -794,6 +795,7 @@ function buildSmoke(scene, heightAt) {
 function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mountains }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
   const ROOM = 100; // 모형마다 처음에 마련하는 자리. 모자라면 두 배로 늘린다.
+  const SHADE = 2.2; // 그림자는 건물 높이의 몇 배까지 뻗는지. 해는 이보다 낮게 비추지 않는다(life.js의 placeLights).
   const SMALL = 2.2; // 작은 꾸미기(still)는 집이 이보다 크게 그려질 만큼 멀어지면 그리지 않는다.
   // 모형은 처음 그릴 때 만든다. 한 번도 안 지은 것까지 미리 만들지 않는다.
   const meshes = {};
@@ -862,12 +864,27 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   ghost.visible = false;
   scene.add(ghost);
 
-  // 건물을 모형마다 모아 제자리에 놓는다. 달라진 것이 있을 때만 부른다.
+  // 그리는 건물마다 { look 모형, pose 자리와 크기, foot 바닥의 한가운데, reach 거기서 벽과 지붕 끝까지, cast 그림자가 더 뻗는 길이, wide 지구 가운데에서 본 넓이(라디안), seen 지금 화면에 들어오는지 }
+  const places = new Map();
+  let stale = new Set(); // 다시 적어야 하는 모형들
+  // 모형의 끝까지와 꼭대기까지의 길이(사람 키의 몇 배)
+  const spans = {};
+  function spanOf(look) {
+    if (!spans[look]) {
+      const { geometry } = meshOf(look);
+      geometry.computeBoundingSphere();
+      geometry.computeBoundingBox();
+      spans[look] = { reach: geometry.boundingSphere.center.length() + geometry.boundingSphere.radius, high: geometry.boundingBox.max.y };
+    }
+    return spans[look];
+  }
+
+  // 모든 건물의 모형과 자리를 정한다. 달라진 것이 있을 때만 부른다. 그리는 것은 showSeen이 한다.
   function arrange(grow, seconds) {
     dirty = false;
     lastGrow = grow;
     const seen = [];
-    const counts = {};
+    const before = new Set(places.keys());
     list.forEach((item) => {
       const { size, still } = HOME_SIZE[item.kind];
       const covered = still ? grow > SMALL : grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size + HOME_SIZE[other.kind].size) * BODY * grow * 0.8));
@@ -878,28 +895,61 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       if (!covered && !still) seen.push(item);
       const more = item.rise ? 1 : 0;
       const look = lookOf(item, more);
-      const i = counts[look] || 0;
       if (item.shown === 0 || item.built === 0 || item.hollow) return;
-      counts[look] = i + 1;
+      before.delete(item);
+      if (!places.has(item)) places.set(item, { look, pose: new THREE.Matrix4(), foot: new THREE.Vector3(), seen: false });
+      const place = places.get(item);
+      stale.add(place.look).add(look);
       const wide = BODY * (still ? 1 : grow) * item.shown;
       // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
       const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
+      poseAt(place.pose, item, wide * (0.88 + 0.12 * item.built), wide * high);
+      place.foot.setFromMatrixPosition(place.pose);
+      if (grow > 1 && !still) place.pose.setPosition(place.foot.add(shiftOf(item, size * grow * 0.9)));
+      const span = spanOf(look);
+      Object.assign(place, { look, reach: span.reach * wide * 1.05, cast: span.high * wide * SHADE });
+      place.wide = (place.reach + place.cast) / RADIUS;
+    });
+    before.forEach((item) => {
+      stale.add(places.get(item).look);
+      places.delete(item);
+    });
+  }
+  // 화면에 들어오는 건물만 모형마다 모아 그린다. 화면 밖에 있어도 그림자가 들어올 수 있으면 그린다.
+  const sight = new THREE.Frustum();
+  const [view, ball, from] = [new THREE.Matrix4(), new THREE.Sphere(), new THREE.Vector3()];
+  function showSeen(camera) {
+    sight.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const far = camera.position.length();
+    from.copy(camera.position).divideScalar(far);
+    const horizon = Math.acos(Math.min(RADIUS / far, 1)) + HOME_LOOK.edge;
+    places.forEach((place) => {
+      const { foot, reach, cast, wide, look, seen } = place;
+      const spare = seen ? reach * 0.5 : 0; // 가장자리에 걸친 건물이 들락날락하지 않게 나갈 때는 조금 늦게 뺀다.
+      ball.set(foot, reach + cast + spare);
+      place.seen = from.dot(foot) / foot.length() > Math.cos(Math.min(horizon + wide + Math.sqrt((2 * reach) / RADIUS) + spare / RADIUS, Math.PI)) && sight.intersectsSphere(ball);
+      if (place.seen !== seen) stale.add(look);
+    });
+    if (!stale.size) return;
+    const counts = {};
+    places.forEach(({ look, pose, seen }, item) => {
+      if (!seen || !stale.has(look)) return;
+      const i = counts[look] || 0;
+      counts[look] = i + 1;
       const mesh = (meshes[look] = widen(meshOf(look), i + 1));
       (mesh.userData.items ||= [])[i] = item;
+      mesh.setMatrixAt(i, pose);
       mesh.setColorAt(i, (item.relic && mossy) || (item === glowing && bright) || fresh);
-      poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high);
-      if (grow > 1 && !still) {
-        const { x, y, z } = shiftOf(item, size * grow * 0.9);
-        [matrix.elements[12], matrix.elements[13], matrix.elements[14]] = [matrix.elements[12] + x, matrix.elements[13] + y, matrix.elements[14] + z];
-      }
-      mesh.setMatrixAt(i, matrix);
     });
-    Object.entries(meshes).forEach(([look, mesh]) => {
+    stale.forEach((look) => {
+      const mesh = meshOf(look);
       mesh.count = counts[look] || 0;
       mesh.visible = mesh.count > 0;
+      if (!mesh.visible) return;
       mesh.instanceMatrix.needsUpdate = true;
       mesh.instanceColor.needsUpdate = true;
     });
+    stale = new Set();
   }
   // 유전의 펌프처럼 끄덕이는 것. 건물의 자리를 그대로 빌려 쓰므로 자라는 중이거나 멀리서 크게 그릴 때도 따라간다.
   const arms = {};
@@ -924,7 +974,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
         const item = mesh.userData.items[i];
         mesh.getMatrixAt(i, matrix);
         spots.forEach(([x, z, turn], k) => {
-          const swing = item.relic ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + i * 2.1 + k * 2.4); // 유적은 멈춰 있다.
+          const swing = item.relic ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + (item.no % 97) * 2.1 + k * 2.4); // 유적은 멈춰 있다.
           tilted.makeRotationX(NOD.swing * swing);
           turned.makeRotationY(turn).setPosition(x, NOD.high, z).multiply(tilted).premultiply(matrix);
           arm.setMatrixAt(i * spots.length + k, turned);
@@ -1007,11 +1057,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       const [first] = hits.sort((a, b) => a.distance - b.distance);
       return first ? { item: first.object.userData.items[first.instanceId], point: first.point, distance: first.distance } : null;
     },
-    // 멀어질수록 크게 그린다. 서로 겹치면 중요한 것만 남긴다.
-    update(away, seconds) {
+    // 멀어질수록 크게 그린다. 서로 겹치면 중요한 것만 남긴다. camera: 이번 장면을 그릴 카메라. 자리를 다 옮긴 다음에 부른다.
+    update(away, seconds, camera) {
       const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
       if (Math.abs(grow / lastGrow - 1) > 0.002) dirty = true;
       if (dirty) arrange(grow, seconds);
+      showSeen(camera);
       nod(grow, seconds);
     },
   };

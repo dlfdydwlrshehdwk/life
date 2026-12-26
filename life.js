@@ -4620,7 +4620,7 @@ async function init() {
     nature.update(camera.position, cam.away);
     mountains.update(camera.position, seconds);
     if (game.peaks.length || me.flag || filmPeaks.length) showFlags();
-    homes.update(cam.away, seconds);
+    homes.update(cam.away, seconds, camera);
     roads.update(cam.away);
     villages.update({ away: cam.away, me, clock, seconds });
     freight.update({ me: game.playing && !story.on ? me : null, on: game.playing && (!story.on || story.card), away: cam.away, seconds, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)), still: reducedMotion });

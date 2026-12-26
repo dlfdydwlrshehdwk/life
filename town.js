@@ -152,18 +152,6 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     return routes.get(item);
   }
 
-  // 그 창고가 받는 재료인지. 창고에서 고른 것(deny)만 빼고 다 받는다. 창고에서 꺼내 쓸 때는 가리지 않는다.
-  const accepts = ({ deny }, item) => !deny?.includes(item);
-  // 그 창고로 들어오는 재료들(받지 않기로 한 것까지) { item, from 모으는 일터들 }
-  function goodsTo(depot) {
-    const found = new Map([...(depot.deny || []), ...Object.keys(ITEMS).filter((item) => depot.bag?.[item] > 0)].map((item) => [item, []]));
-    works().filter((work) => (yieldsOf(work).piped || !yieldsOf(work).alone) && depotsBy(work).includes(depot)).forEach((work) => {
-      const { item } = yieldsOf(work);
-      found.set(item, [...(found.get(item) || []), work]);
-    });
-    return [...found].map(([item, from]) => ({ item, from }));
-  }
-
   // 그 집에서 그 일터로 다닐 수 있는지. 가까우면 걸어서, 멀면 버스로
   const commutes = (house, work) => gap(house, work) < TOWN.near || Boolean(bus.trip(house, work));
 
@@ -296,8 +284,8 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 발전소의 석탄과 석유, 목장의 소금, 시멘트 가마의 석탄, 짐차의 기름. 하나씩 꺼내 쓴다. work.fuel: 꺼낸 것이 얼마나 남았는지(0~1)
   function feed(work, passed) {
     const burns = burnsOf(work);
-    // 쉬고 있으면 태우지 않는다: 빈 목장, 재료가 떨어진 가마, 이어진 일터가 없는 차고
-    if (!burns || work.short || (RECIPES[work.kind].pens && !work.herd?.length) || (RECIPES[work.kind].trucks && !haul.yardOf(work)?.works.length)) return;
+    // 쉬고 있으면 태우지 않는다: 빈 목장, 재료가 떨어진 가마, 나를 것이 없는 차고
+    if (!burns || work.short || (RECIPES[work.kind].pens && !work.herd?.length) || (RECIPES[work.kind].trucks && !haul.yardOf(work)?.quick.size && !haul.yardOf(work)?.routes.length)) return;
     work.fuel = (work.fuel || 0) - passed * burns.month;
     while (work.fuel <= 0) {
       if (!draw(work, burns.item, 1)) {
@@ -345,10 +333,53 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   function shareOf(depot) {
     const { shares } = keepNow();
     if (!shares.has(depot)) {
-      const kinds = new Set(works().filter((work) => (yieldsOf(work).piped || !yieldsOf(work).alone) && depotsBy(work).includes(depot)).map((work) => yieldsOf(work).item).filter((item) => accepts(depot, item)));
+      const kinds = new Set(works().filter((work) => (yieldsOf(work).piped || !yieldsOf(work).alone) && depotsBy(work).includes(depot)).map((work) => yieldsOf(work).item));
+      haul.yardsNow().forEach(({ routes }) => routes.forEach(({ item, to }) => { if (to.boxes.includes(depot)) kinds.add(item); })); // 다른 차고에서 보내오는 것
       shares.set(depot, Math.floor(boxOf(depot).size / Math.max(kinds.size, 1)) * STACK);
     }
     return shares.get(depot);
+  }
+
+  // 차고끼리 보내기로 한 것(haul.js의 routes)을 옮긴다. 보내는 차고가 맡은 창고와 일터 앞에서 꺼내, 받는 차고가 맡은 창고에 넣는다. 옮긴 것이 있으면 true
+  function ship(passed) {
+    let moved = false;
+    const sum = (list) => list.reduce((all, n) => all + n, 0);
+    haul.yardsNow().forEach((yard) => {
+      const ready = yard.routes.map((route) => {
+        const { item, to } = route;
+        const piles = [...yard.boxes.map((depot) => [boxOf(depot).things, item]), ...yard.works.filter((work) => work.stock > 0 && yieldsOf(work).item === item).map((work) => [work, 'stock'])];
+        const boxes = to.boxes.map((depot) => ({ ...boxOf(depot), share: shareOf(depot) }));
+        const spaceIn = ({ things, size, share }) => Math.max(Math.min(roomFor(things, size, item), share - things[item]), 0);
+        // 보내는 쪽에서도 쓰는 물건은 조금 남긴다.
+        const many = () => Math.max(sum(piles.map(([place, key]) => place[key])) - (yard.eats.has(item) ? TOWN.leave : 0), 0);
+        const space = () => sum(boxes.map(spaceIn));
+        route.busy = Math.max(route.busy - passed, 0);
+        route.why = (!boxes.length && 'box') || (!space() && 'full') || (!many() && 'none') || '';
+        if (route.why) route.part = 0;
+        return { route, piles, boxes, spaceIn, many, space };
+      }).filter(({ route }) => !route.why);
+      ready.forEach(({ route, piles, boxes, spaceIn, many, space }) => {
+        route.part += (passed * haul.loadOn(route)) / ready.length;
+        const n = Math.min(Math.floor(route.part), many(), space());
+        route.part -= Math.floor(route.part);
+        if (!n) return;
+        let left = n;
+        piles.forEach(([place, key]) => {
+          const part = Math.min(place[key], left);
+          place[key] -= part;
+          left -= part;
+        });
+        left = n;
+        boxes.forEach((box) => {
+          const part = Math.min(spaceIn(box), left);
+          box.things[route.item] += part;
+          left -= part;
+        });
+        route.busy = 1;
+        moved = true;
+      });
+    });
+    return moved;
   }
 
   let since = 0; // 여기까지 셈한 때(달)
@@ -380,7 +411,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
         onBorn(work, baby, close);
       });
       const { item, keep, alone, piped, uses, most = Infinity } = yieldsOf(work);
-      const boxes = alone && !piped ? [] : depotsBy(work).filter((depot) => accepts(depot, item)).map((depot) => ({ ...boxOf(depot), share: Math.min(shareOf(depot), most) }));
+      const boxes = alone && !piped ? [] : depotsBy(work).map((depot) => ({ ...boxOf(depot), share: Math.min(shareOf(depot), most) }));
       const before = work.stock || 0;
       work.part = (work.part || 0) + passed * rateOf(work);
       let made = Math.floor(work.part);
@@ -405,6 +436,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
       changed ||= work.stock !== before;
       trip.sums[item] = (trip.sums[item] || 0) + made - (left - work.stock);
     });
+    changed = ship(passed) || changed;
     cheer();
     if (here) {
       const sums = Object.entries(trip.sums).filter(([, n]) => n > 0);
@@ -626,7 +658,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
 
   let checked = -1;
   return {
-    mates, matesIn, works, jobs, depots, depotsBy, goodsTo, keeping, vacancy, boxOf, fullOf, rateOf, helperOf, cartOf, powerOf, saltOf, lionsOf, cheerOf, funBy, plants, grow,
+    mates, matesIn, works, jobs, depots, depotsBy, keeping, vacancy, boxOf, fullOf, rateOf, helperOf, cartOf, powerOf, saltOf, lionsOf, cheerOf, funBy, plants, grow,
     crewOf: (work) => handsOf(work)[0], // 그 일터에서 일하는 이웃
     handsOf, // 나르는 이웃까지 모두
     workBy, // 그 이웃이 일하는 일터

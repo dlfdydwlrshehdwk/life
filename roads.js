@@ -17,9 +17,9 @@ const ROAD = {
 // lanes: 차도이면 차로 수, haul: 짐차와 버스가 이 길로만 이어졌을 때 더 모으는 몫이 몇 배가 되는지, pace: 그 위에서 짐차와 버스가 몇 배 빨리 달리는지
 const WAYS = {
   path: { id: 'road', name: '도보길', wide: 0.56 * BODY, on: 0.85 * BODY, high: 0.035, walk: 1.5, ride: 1.3, wheel: 1, meets: ['path', 'street', 'avenue', 'boulevard'] },
-  street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.075, turn: 0.36, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },
-  avenue: { id: 'avenue', name: '4차선 차도', wide: 2.36 * BODY, on: 2.4 * BODY, high: 0.1, turn: 0.26, walk: 1.5, ride: 1.4, wheel: 1.3, lanes: 4, haul: 1.25, pace: 1.25, meets: ['avenue', 'boulevard'] },
-  boulevard: { id: 'boulevard', name: '8차선 대로', wide: 4.68 * BODY, on: 4.7 * BODY, high: 0.125, turn: 0.16, walk: 1.5, ride: 1.4, wheel: 1.5, lanes: 8, haul: 1.5, pace: 1.5, meets: ['boulevard'] },
+  street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.105, turn: 0.36, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },
+  avenue: { id: 'avenue', name: '4차선 차도', wide: 2.36 * BODY, on: 2.4 * BODY, high: 0.105, turn: 0.26, walk: 1.5, ride: 1.4, wheel: 1.3, lanes: 4, haul: 1.25, pace: 1.25, meets: ['avenue', 'boulevard'] },
+  boulevard: { id: 'boulevard', name: '8차선 대로', wide: 4.68 * BODY, on: 4.7 * BODY, high: 0.105, turn: 0.16, walk: 1.5, ride: 1.4, wheel: 1.5, lanes: 8, haul: 1.5, pace: 1.5, meets: ['boulevard'] },
   rail: { id: 'rail', name: '기찻길', wide: 0.85 * BODY, on: 0.9 * BODY, high: 0.09, turn: 0.26, walk: 1.2, ride: 1.1, wheel: 0, meets: ['rail'] },
 };
 // 이어진 길을 따로 세는 갈래. walk: 사람이 다니는 길, street: 짐차가 다니는 길, avenue와 boulevard: 그만큼 넓은 차도로만 이어진 길, rail: 기차가 다니는 길. 터널은 모두 잇는다.
@@ -339,7 +339,6 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
       }
       return found;
     },
-    course: paving.courseOf,
     openAt, // 그 길의 끝(end: 뒤쪽이면 1)이 아무것과도 이어지지 않았는지
     // at에서 far 안에 있는, 아무것과도 이어지지 않은 길 끝 { road, end 뒤쪽 끝이면 1, point, next 그 앞의 자리 }. fits(길), from: 이 자리에서 세 걸음 안의 끝은 뺀다.
     tipBy(at, far, fits, from = null) {
@@ -351,6 +350,33 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
         if (openAt(road, end)) best = { road, end, point, next, distance };
       }));
       return best;
+    },
+    // at에서 가장 가까운 길 위의 자리 { road, i 몇 번째 토막, point, way 길이 가는 쪽 }. reach(길의 종류의 값과 길): 사람 키의 몇 배 안에 있는 길만
+    footOf(at, fits, reach = null) {
+      let best = null;
+      let least = Infinity;
+      list.forEach((road) => {
+        if (!fits(road)) return;
+        const { points } = road;
+        const most = Math.min(reach ? squared(reach(road) * BODY) : Infinity, least);
+        if (points[0].distanceToSquared(at) > (Math.sqrt(most) + (points.length * 1.2 * BODY) / RADIUS) ** 2) return; // 한참 먼 길
+        for (let i = 0; i < points.length - 1; i += 1) {
+          along.subVectors(points[i + 1], points[i]);
+          const k = clamp01(spot.subVectors(at, points[i]).dot(along) / (along.lengthSq() || 1));
+          const distance = spot.copy(points[i]).addScaledVector(along, k).distanceToSquared(at);
+          if (distance < most && distance < least) [best, least] = [{ road, i, k }, distance];
+        }
+      });
+      if (!best) return null;
+      const [a, b] = best.road.points.slice(best.i);
+      return { ...best, point: a.clone().lerp(b, best.k).normalize(), way: b.clone().sub(a).normalize() };
+    },
+    // 길의 한쪽 끝(end: 뒤쪽이면 1)에서 many 토막을 걷어낸다. 짧아진 길을 준다. 남는 것이 없으면 null
+    clip(road, end, many) {
+      const { no, kind, points, cut } = road;
+      remove(road);
+      if (points.length - many < 2) return null;
+      return add({ no, kind, points: end ? points.slice(0, points.length - many) : points.slice(many), cut: cut + (end ? 0 : many) });
     },
     // 깔릴 길을 미리 보여준다. points가 없으면 지운다.
     sketch(kind, points) {

@@ -253,7 +253,7 @@ const RECIPES = {
     icon: '<path d="M10 2h8l7 24H3z" fill="#98907f"/><path d="M8.500 5h11M7 10h14M5.500 15.500h17M4 21.500h20" stroke="#6b4a30" stroke-width="2.600"/><path d="M11.500 2 7.500 26M16.500 2l4 24" stroke="#e3e8ec" stroke-width="1.700"/>',
   },
   garage: {
-    group: 'work', loud: true, tab: 'road', name: '차고', called: '차고를', effect: '짐차가 차도를 따라 짐을 날라요. 빵빵!', needs: { wood: 36, stone: 36, iron: 4 }, months: 4, takes: '넉 달', seconds: 5, base: { kind: 'forge', tier: 1 }, trucks: 1, burns: { item: 'oil', month: 1, boost: 2 },
+    group: 'work', loud: true, tab: 'road', name: '차고', called: '차고를', effect: '차고끼리 차도로 이으면 이쪽 창고의 물건을 저쪽 창고로 보내요. 빵빵!', needs: { wood: 36, stone: 36, iron: 4 }, months: 4, takes: '넉 달', seconds: 5, base: { kind: 'forge', tier: 1 }, trucks: 1, burns: { item: 'oil', month: 1, boost: 2 },
     icon: '<path d="M1 11 14 3l13 8v3H1z" fill="#5d6876"/><path d="M3 13h22v12H3z" fill="#efe4c9"/><path d="M6 15h16v10H6z" fill="#3a3633"/><path d="M8 18h7v5H8z" fill="#a06c3a"/><path d="M15 16.500h3.500l2 3V23H15z" fill="#3f7fc0"/><path d="M16.500 17.500h1.500l1.200 2h-2.700z" fill="#cfe6f2"/><circle cx="10.500" cy="23.500" r="1.800" fill="#24252a"/><circle cx="18" cy="23.500" r="1.800" fill="#24252a"/>',
   },
   station: {
@@ -402,8 +402,8 @@ const GROWS = {
       icon: '<path d="M1 25 8 13l6 4 5-4 8 12z" fill="#8d857b"/><path d="M2 14h9v11H2z" fill="#b5513a"/><path d="M1 12h11v2H1z" fill="#4a5360"/><path d="M3 4h3v8H3z" fill="#8c4433"/><path d="M5 17h3v4H5z" fill="#ffd98a"/><path d="m15 25 3-17h2l3 17M16 19h6M17 13h4" stroke="#5c6676" stroke-width="1.700" fill="none"/><circle cx="17" cy="5.500" r="3" fill="none" stroke="#4a5360" stroke-width="1.500"/><circle cx="22" cy="5.500" r="3" fill="none" stroke="#4a5360" stroke-width="1.500"/>' },
   ],
   garage: [
-    { verb: '짐차 한 대 더 들이기', go: '들이기', done: '짐차 두 대', gift: '짐차가 한 대 늘어요. 이어진 일터가 더 바빠져요', needs: { iron: 4, wood: 24, hide: 2 }, months: 3, takes: '석 달', seconds: 4.6, trucks: 2, story: '짐차를 한 대 더 들였어요' },
-    { verb: '짐차 한 대 더 들이기', go: '들이기', done: '짐차 세 대', gift: '이제 세 대예요. 빵빵 소리가 끊이지 않아요', needs: { iron: 5, wood: 30, copper: 4 }, months: 4, takes: '넉 달', seconds: 4.6, trucks: 3, story: '짐차가 세 대가 됐어요' },
+    { verb: '짐차 한 대 더 들이기', go: '들이기', done: '짐차 두 대', gift: '짐차 두 대가 번갈아 떠나요. 저쪽 창고가 심심할 틈이 없어요', needs: { iron: 4, wood: 24, hide: 2 }, months: 3, takes: '석 달', seconds: 4.6, trucks: 2, story: '짐차를 한 대 더 들였어요' },
+    { verb: '짐차 한 대 더 들이기', go: '들이기', done: '짐차 세 대', gift: '세 대가 줄지어 달려요. 빵빵 소리가 끊이지 않아요', needs: { iron: 5, wood: 30, copper: 4 }, months: 4, takes: '넉 달', seconds: 4.6, trucks: 3, story: '짐차가 세 대가 됐어요' },
   ],
   station: [
     { verb: '기관차 들이기', go: '들이기', done: '기관차 완성', gift: '기차가 역 사이를 오가요. 멀리 있는 창고도 함께 써요', needs: { iron: 12, copper: 6, coal: 10 }, months: 6, takes: '여섯 달', seconds: 6, steam: 1, story: '기관차를 들였어요' },
@@ -426,7 +426,8 @@ const stepsOf = (kind) => GROWS[kind] || GROWS[RECIPES[kind].group] || [];
 const stepOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier - 1]; // 지금 단계. 키운 적이 없으면 undefined
 const nextOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier]; // 다음 단계. 다 키웠으면 undefined
 // 지은 건물의 이름. 나라마다 다른 이름은 styles.js와 decors.js의 STYLE_NAMES에 있다.
-const titleOf = (item) => (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}`);
+// label: 차고에 붙인 이름
+const titleOf = (item) => item.label || (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}`);
 const pictureOf = (item) => stepOf(item)?.icon || RECIPES[item.kind].icon;
 // 이웃이 거기서 모으는 것. 광산은 산맥마다 다르다(mines.js).
 const yieldsOf = (item) => {

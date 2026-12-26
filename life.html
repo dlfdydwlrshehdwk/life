@@ -40,6 +40,7 @@
   <script src="works.js" defer></script>
   <script src="paving.js" defer></script>
   <script src="roads.js" defer></script>
+  <script src="laying.js" defer></script>
   <script src="tunnels.js" defer></script>
   <script src="haul.js" defer></script>
   <script src="styles.js" defer></script>
@@ -204,8 +205,14 @@
       <label class="looks" id="buildingLook" hidden>모습 <select id="buildingStyle"></select></label>
       <ul id="herd" hidden></ul>
       <section class="cargo" id="cargo" hidden>
-        <p id="cargoText"></p>
-        <ul id="cargoList"></ul>
+        <label class="looks">이름 <input id="hubName" maxlength="10" autocomplete="off" spellcheck="false"></label>
+        <p id="hubMind"></p>
+        <p id="hubInto"></p>
+        <div id="sendGo" hidden>
+          <label class="looks">보낼 곳 <select id="sendTo"></select></label>
+          <p id="sendText"></p>
+          <ul id="sendList"></ul>
+        </div>
       </section>
       <form method="dialog">
         <div class="grow" id="grow">

@@ -1,5 +1,5 @@
 // 길의 모양: 끊겼다 다시 이은 끝을 매끄럽게 잇기, 갈림길의 둥근 모서리와 횡단보도, 차로, 중앙분리대, 건널목
-// 어디에 어떤 길이 있는지와 이어졌는지는 roads.js에 있다. 저장된 자리(points)는 건드리지 않고, 그리고 달릴 때 쓰는 가운데 줄(line)만 여기서 다듬는다.
+// 어디에 어떤 길이 있는지와 이어졌는지는 roads.js에, 누른 자리까지 깔 길을 정하는 일은 laying.js에 있다. 저장된 자리(points)는 건드리지 않고, 그리고 달릴 때 쓰는 가운데 줄(line)만 여기서 다듬는다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 거리는 사람 키의 몇 배
 const PAVING = {
@@ -8,16 +8,17 @@ const PAVING = {
   ease: 6, // 이음매 양쪽으로 이만큼의 자리를 부드럽게 휜다.
   row: 0.5, // 이만큼마다 한 줄씩 그린다.
   dash: 2.5, // 점선 하나와 빈칸 하나를 더한 길이
+  zebra: 7, // 갈림길에서 갈림길까지 이만큼은 되어야 횡단보도를 긋는다.
 };
 // 차도마다의 모습. curb: 가장자리 돌의 너비, round: 갈림길 모서리의 반지름, middle: 가운데 줄, lanes: 차로를 나누는 점선의 자리, median: 중앙분리대 너비의 절반
 const TAR_LOOKS = {
-  street: { curb: 0.14, round: 1, middle: 'dash', lanes: [] },
-  avenue: { curb: 0.2, round: 1.4, middle: 'double', lanes: [1.08] },
-  boulevard: { curb: 0.3, round: 1.9, middle: 'median', median: 0.36, lanes: [1.37, 2.37, 3.37] },
+  street: { curb: 0.14, round: 1.3, middle: 'dash', lanes: [] },
+  avenue: { curb: 0.2, round: 1.7, middle: 'double', lanes: [1.08] },
+  boulevard: { curb: 0.3, round: 2.2, middle: 'median', median: 0.36, lanes: [1.37, 2.37, 3.37] },
 };
 const familyOf = (kind) => (WAYS[kind].lanes ? 'street' : kind); // 차도는 몇 차선이든 한 갈래로 친다.
 
-// 돌려주는 것: { courseOf 깔 길을 부드럽게 정하기, lineOf(길) 달릴 때 따라가는 자리들(points와 같은 차례), forget(길) 다시 다듬게 한다, shapeOf(길) 그릴 모양, smooth(자리들), lanesAt(자리) 그 자리의 차로 수, blank 빈 모양 }
+// 돌려주는 것: { lineOf(길) 달릴 때 따라가는 자리들(points와 같은 차례), forget(길) 다시 다듬게 한다, shapeOf(길) 그릴 모양, smooth(자리들), lanesAt(자리) 그 자리의 차로 수, blank 빈 모양 }
 function buildPaving({ heightAt, landOf }) {
   const [side, up, spot, edge] = Array.from({ length: 4 }, () => new THREE.Vector3());
   const colors = (...list) => list.map((color) => new THREE.Color(color));
@@ -76,7 +77,7 @@ function buildPaving({ heightAt, landOf }) {
         const k = clamp01(spot.subVectors(tip, a).dot(side) / (side.lengthSq() || 1));
         const far = spot.copy(a).addScaledVector(side, k).distanceTo(tip) * SPAN;
         if (far > Math.min(least, wideOf(other.kind) + 1)) continue;
-        if (Math.abs(side.normalize().dot(tip) - side.dot(spot)) * SPAN > wideOf('street') + 1) continue; // 길 끝 너머로 떨어져 있다.
+        if (Math.abs(side.normalize().dot(tip) - side.dot(spot)) * SPAN > 0.6) continue; // 길 끝 너머로 떨어져 있다.
         [best, least] = [{ side: other, at: spot.clone().normalize() }, far];
       }
     });
@@ -146,8 +147,12 @@ function buildPaving({ heightAt, landOf }) {
         more.push(...list.slice(merged ? middle + 1 : middle, middle + 4));
         joint.tail = more.length - (merged ? 0 : 1); // 이음매 너머의 자리 수
       } else if (joint) {
-        if (keys(line[at(0)], joint.at) < 0.6) line[at(0)].copy(joint.at);
-        else more.push(joint.at);
+        // 큰길 가운데를 지나친 자리는 가운데에 모아둔다.
+        const back = points[at(Math.min(5, points.length - 1))];
+        const over = (point) => spot.subVectors(point, joint.at).dot(side.subVectors(back, joint.at)) <= 0;
+        while (skip[end] < points.length - 2 && over(points[at(skip[end] + 1)])) skip[end] += 1;
+        for (let i = 0; i <= skip[end]; i += 1) if (i < skip[end] || over(points[at(i)]) || keys(line[at(i)], joint.at) < 0.6) line[at(i)].copy(joint.at);
+        if (keys(line[at(skip[end])], joint.at) > 0.01) more.push(joint.at);
         joint.tail = 0;
       }
     });
@@ -168,85 +173,6 @@ function buildPaving({ heightAt, landOf }) {
     return Array.from({ length: many + 1 }, (_, i) => curve.getPoint(i / many).normalize());
   }
 
-  /* ---------- 깔 길 정하기 ---------- */
-
-  // from에서 to까지 부드럽게 가는 자리들(한 걸음 간격, from은 뺀다). 앞에 깐 쪽으로 둥글게 돈 다음 곧게 간다.
-  // way: from까지 깔아온 쪽(없으면 어느 쪽으로든 나간다), aside: from이 다른 길의 옆구리면 그 길의 방향, into: to에 닿을 때의 방향(없으면 아무렇게나), fixed: to를 옮기면 안 되는지
-  // 돌려주는 것: { points, fresh 너무 많이 꺾여서 새 길로 시작해야 하는지 }
-  const NEAT = { aside: 1.3, angle: 0.06, most: 1.9 }; // 이만큼(키나 라디안) 안쪽으로 벗어났으면 반듯하게 맞춘다. most: 이보다 많이 돌아서면 꺾는다.
-  function courseOf(kind, { from, way, aside, to, into, fixed }) {
-    const { turn = 0 } = WAYS[kind];
-    const toward = (point) => new THREE.Vector3().subVectors(point, from).addScaledVector(from, -point.dot(from) + 1);
-    const level = (each) => each.addScaledVector(from, -each.dot(from)).normalize();
-    const fore = level(way ? way.clone() : toward(to));
-    if (!way && aside) {
-      // 옆길은 큰길에서 반듯하게 갈라져 나온다.
-      const square = level(new THREE.Vector3().crossVectors(from, aside));
-      const gap = level(toward(to));
-      const off = gap.dot(level(aside.clone()));
-      if (!fixed && (Math.abs(off) * keys(from, to) < NEAT.aside || Math.abs(off) < NEAT.angle)) fore.copy(square).multiplyScalar(Math.sign(square.dot(gap)) || 1);
-    }
-    const right = new THREE.Vector3().crossVectors(from, fore);
-    const flat = (each, k = SPAN / each.dot(from)) => [each.dot(fore) * k, each.dot(right) * k];
-    let [x, y] = flat(to);
-    if (!fixed && x > 0 && (Math.abs(y) < NEAT.aside || Math.abs(Math.atan2(y, x)) < NEAT.angle)) y = 0;
-    const far = Math.hypot(x, y);
-    const least = turn ? Math.max(wideOf(kind) * 1.1, 0.6 / turn) : 0; // 이보다 작게 돌면 길 안쪽이 접힌다.
-    const straight = [[0, 0], [x, y]];
-    let line = null;
-    let fresh = false;
-    if (into) {
-      // 끝과 끝을 잇는 곡선
-      const [a, b] = flat(level(into.clone()), 1);
-      const pull = way ? far : 0;
-      const [m0, m1] = [way ? [pull, 0] : [x, y], [a * far, b * far]];
-      line = Array.from({ length: 41 }, (_, i) => {
-        const t = i / 40;
-        const [h1, h2, h3] = [t ** 3 - 2 * t * t + t, 3 * t * t - 2 * t ** 3, t ** 3 - t * t];
-        return [h1 * m0[0] + h2 * x + h3 * m1[0], h1 * m0[1] + h2 * y + h3 * m1[1]];
-      });
-      const sharp = line.some((point, i) => {
-        if (!turn || !i || i === 40) return false;
-        const [p, q] = [[point[0] - line[i - 1][0], point[1] - line[i - 1][1]], [line[i + 1][0] - point[0], line[i + 1][1] - point[1]]];
-        return Math.abs(Math.atan2(p[0] * q[1] - p[1] * q[0], p[0] * q[0] + p[1] * q[1])) / (Math.hypot(...q) || 1) > 1 / least;
-      });
-      if (sharp) line = null;
-    }
-    if (!line) {
-      line = straight;
-      const angle = Math.atan2(y, x);
-      if (turn && way && Math.abs(angle) > 0.001) {
-        const own = (far * far) / (2 * Math.abs(y)); // 이 반지름으로 돌면 to에 꼭 닿는다.
-        const r = Math.min(1 / turn, own);
-        fresh = Math.abs(angle) > NEAT.most || r < least;
-        if (!fresh) {
-          const s = Math.sign(y);
-          // 원을 따라 돌다가 to를 향하면 곧게 간다.
-          const [cx, cy] = [x, s * y - r];
-          const reach = Math.hypot(cx, cy);
-          const spin = Math.atan2(cx, -cy);
-          const round = spin + (spin < 0 ? Math.PI * 2 : 0) - Math.acos(Math.min(r / reach, 1));
-          const many = Math.max(Math.ceil(Math.abs(round) * 8), 2);
-          line = Array.from({ length: many + 1 }, (_, i) => [r * Math.sin((round * i) / many), s * r * (1 - Math.cos((round * i) / many))]);
-          line.push([x, y]);
-        }
-      }
-    }
-    // 한 걸음 간격으로 나눈다.
-    const sums = line.reduce((list, point, i) => [...list, i ? list[i - 1] + Math.hypot(point[0] - line[i - 1][0], point[1] - line[i - 1][1]) : 0], []);
-    const long = sums.at(-1);
-    const many = Math.max(Math.round(long), 1);
-    let j = 1;
-    const points = Array.from({ length: many }, (_, i) => {
-      const s = (long * (i + 1)) / many;
-      while (j < line.length - 1 && sums[j] < s) j += 1;
-      const k = clamp01((s - sums[j - 1]) / (sums[j] - sums[j - 1] || 1));
-      return from.clone().addScaledVector(fore, mix(line[j - 1][0], line[j][0], k) / SPAN).addScaledVector(right, mix(line[j - 1][1], line[j][1], k) / SPAN).normalize();
-    });
-    if (fixed) points[many - 1].copy(to);
-    return { points, fresh };
-  }
-
   /* ---------- 그리기 ---------- */
 
   // 삼각형을 모은다. quad(네 귀퉁이 { at, across }, 색): a와 b가 한쪽 끝, c와 d가 다른 쪽 끝이다.
@@ -263,6 +189,20 @@ function buildPaving({ heightAt, landOf }) {
           arrays.across.push(corner.across.x, corner.across.y, corner.across.z);
         });
       },
+      // 땅에 납작하게 까는 면. 빛을 받는 쪽을 땅의 위쪽으로 맞춰서 겹쳐도 밝기가 같다.
+      flat(a, b, c, d, tint) {
+        [[a, c, b], [b, c, d]].forEach((three) => {
+          edge.subVectors(three[1].at, three[0].at).cross(spot.subVectors(three[2].at, three[0].at));
+          if (edge.lengthSq() < 1e-24) return;
+          (edge.dot(three[0].at) < 0 ? three.reverse() : three).forEach((corner) => {
+            arrays.position.push(corner.at.x, corner.at.y, corner.at.z);
+            up.copy(corner.at).normalize();
+            arrays.normal.push(up.x, up.y, up.z);
+            arrays.color.push(tint.r, tint.g, tint.b);
+            arrays.across.push(corner.across.x, corner.across.y, corner.across.z);
+          });
+        });
+      },
       done() {
         const shape = new THREE.BufferGeometry();
         Object.entries(arrays).forEach(([name, values]) => shape.setAttribute(name, new THREE.Float32BufferAttribute(values, 3)));
@@ -271,198 +211,291 @@ function buildPaving({ heightAt, landOf }) {
     };
   }
   // 길의 앞에서 s만큼 간 곳. put(옆으로, 위로, 앞으로)이 거기서 그만큼(사람 키의 몇 배) 떨어진 자리를 준다.
+  const partsOf = (wide) => Math.max(Math.round(wide / 1.15), 1); // 땅의 높이를 한쪽에서 몇 번 재는지. 듬성듬성 재면 넓은 길로 풀이 뚫고 나온다.
   function frameAt(track, s, wide) {
     const at = track.at(new THREE.Vector3(), s);
     const way = track.at(new THREE.Vector3(), s + 0.35).sub(track.at(spot, s - 0.35)).normalize();
     const right = new THREE.Vector3().crossVectors(at, way).normalize();
     const level = heightAt(at) || RADIUS;
-    const parts = wide > 1.5 ? 2 : 1; // 넓은 길은 땅의 높이를 더 촘촘히 잰다.
+    const parts = partsOf(wide);
     const floors = Array.from({ length: parts * 2 + 1 }, (_, i) => (i === parts ? level : heightAt(up.copy(at).addScaledVector(right, ((i / parts - 1) * wide) / SPAN).normalize()) || level));
     const put = (out, high, ahead = 0) => {
       const k = Math.min(Math.max((out / wide + 1) * parts, 0), parts * 2);
       const i = Math.min(Math.floor(k), parts * 2 - 1);
+      const place = at.clone().addScaledVector(right, out / SPAN).addScaledVector(way, ahead / SPAN).normalize();
+      const floor = Math.abs(out) > wide * 1.05 ? heightAt(place) || level : mix(floors[i], floors[i + 1], k - i);
       return {
-        at: at.clone().addScaledVector(right, out / SPAN).addScaledVector(way, ahead / SPAN).normalize().multiplyScalar(mix(floors[i], floors[i + 1], k - i) + high * BODY),
-        across: right.clone().multiplyScalar(out * BODY).addScaledVector(at, 0.14 * BODY),
+        at: place.multiplyScalar(floor + high * BODY),
+        across: right.clone().multiplyScalar(out * BODY).addScaledVector(at, (0.1 + high * 0.6) * BODY), // 멀어질수록 층 사이도 벌어진다.
       };
+    };
+    // 길 끝의 둥근 마감. 앞으로 나간 곳은 땅의 높이를 다시 잰다.
+    put.round = (out, high, ahead) => {
+      const corner = put(out, high, ahead);
+      corner.at.normalize().multiplyScalar((heightAt(corner.at) || level) + high * BODY);
+      corner.across.addScaledVector(way, ahead * BODY);
+      return corner;
     };
     return Object.assign(put, { up: at, way, right, s });
   }
-  const liftOf = ({ kind, no }) => WAYS[kind].high + 0.004 * (no % 4); // 겹치는 길끼리 얼룩지지 않게 높이를 조금씩 달리한다.
-  // 그 자리가 길 가운데에서 옆으로 얼마나 떨어졌는지 { far, at 가장 가까운 가운데, s 거기까지 간 거리 }. 길의 앞뒤로 벗어났으면 null
-  function besideOf(road, point) {
-    trim(road);
-    const { list } = road.track;
+  const liftOf = ({ kind, no }) => WAYS[kind].high + (WAYS[kind].lanes ? 0 : 0.004 * (no % 4)); // 겹치는 길끼리 얼룩지지 않게 높이를 조금씩 달리한다. 차도는 모두 같은 높이라야 한 덩어리로 보인다.
+  // 길의 가운데 줄에서 그 자리와 가장 가까운 곳 { far 떨어진 거리, at 자리, s 거기까지 간 거리, i 몇 번째 토막인지, past 줄의 끝 너머인지 }
+  function nearOn({ track: { list, sums } }, point) {
+    let [close, least] = [0, Infinity];
+    for (let j = 0; j < list.length; j += 1) {
+      const far = list[j].distanceToSquared(point);
+      if (far < least) [close, least] = [j, far];
+    }
     let best = null;
-    let sum = 0;
-    for (let i = 0; i < list.length - 1; i += 1) {
-      side.subVectors(list[i + 1], list[i]);
+    for (let j = Math.max(close - 1, 0); j <= Math.min(close, list.length - 2); j += 1) {
+      side.subVectors(list[j + 1], list[j]);
       const long = side.length();
-      const k = spot.subVectors(point, list[i]).dot(side) / (long * long || 1);
+      const k = spot.subVectors(point, list[j]).dot(side) / (long * long || 1);
       const held = clamp01(k);
-      const far = spot.copy(list[i]).addScaledVector(side, held).distanceTo(point) * SPAN;
-      if (far < (best?.far ?? Infinity)) best = { far, at: spot.clone().normalize(), s: sum + held * long * SPAN, off: held !== k };
-      sum += long * SPAN;
+      const far = spot.copy(list[j]).addScaledVector(side, held).distanceTo(point) * SPAN;
+      if (!best || far < best.far) best = { far, at: spot.clone().normalize(), s: sums[j] + held * long * SPAN, i: j, past: (j === 0 && k < -0.01) || (j === list.length - 2 && k > 1.01) };
     }
-    return best && best.s >= road.from - 0.05 && best.s <= road.to + 0.05 ? best : null;
+    return best;
   }
-  const insideOf = (road) => wideOf(road.kind) - TAR_LOOKS[road.kind].curb; // 가운데에서 가장자리 돌까지
+  const alongOf = ({ track: { list } }, i) => new THREE.Vector3().subVectors(list[Math.min(i + 1, list.length - 1)], list[Math.min(i, list.length - 2)]).normalize();
+  // 두 길이 만나는 각도의 사인. 1이면 직각, 0이면 나란하다.
+  const leanOf = (road, i, other, j) => side.crossVectors(alongOf(road, i), alongOf(other, j)).length();
 
-  // 갈림길에서 옆길이 큰길에 닿는 곳. { s 큰길의 가장자리에 닿는 곳, dir 옆길에서 멀어지는 쪽(1이나 -1), slide(옆으로) 비스듬히 만날 때 앞뒤로 밀리는 거리, round, high }
-  function mouthOf(road, end) {
-    const { side: main } = road.joints[end] || {};
-    if (!main) return null;
-    const { track, from, to } = road;
-    const dir = end ? -1 : 1;
-    const inner = insideOf(main);
-    const start = end ? to : from;
-    for (let gone = 0; gone < Math.min(to - from, inner * 3 + 2); gone += 0.05) {
-      const at = track.at(new THREE.Vector3(), start + dir * gone);
-      const met = besideOf(main, at);
-      if (!met || met.far < inner) continue;
-      const frame = frameAt(track, start + dir * gone, wideOf(road.kind));
-      const out = new THREE.Vector3().subVectors(at, met.at).normalize(); // 큰길에서 나가는 쪽
-      const lean = frame.way.dot(out) * dir;
-      const left = to - from - gone;
-      if (lean < 0.4 || left < 0.6) return { s: start + dir * gone, dir, lean: Math.max(lean, 0.4), slide: () => 0, round: 0, high: liftOf(main) + 0.012, main };
-      return { s: start + dir * gone, dir, lean, slide: (x) => (-x * frame.right.dot(out)) / (lean * dir), round: Math.min(TAR_LOOKS[road.kind].round, TAR_LOOKS[main.kind].round, left * 0.6), high: liftOf(main) + 0.012, main };
+  /* 차도는 세 층으로 그린다: 가장자리 돌, 그 위에 아스팔트, 맨 위에 줄. 아스팔트는 모두 같은 높이와 색이라 겹치면 한 덩어리가 되고, 겹친 곳의 가장자리 돌은 저절로 덮인다. 그래서 어떻게 만나도 찢어지지 않는다. */
+  const LAYER = { curb: -0.027, line: 0.015 }; // 아스팔트에서 얼마나 위아래인지
+  // 그 길과 만나는 차도들. 한 점으로 줄어든 토막은 뺀다.
+  const tarsBy = (road) => [...road.mates].filter((other) => {
+    if (!other.kind || !WAYS[other.kind].lanes) return false;
+    trim(other);
+    return other.track.list.length > 1;
+  });
+  // 두 줄이 가로지르는 곳들 [{ s 이 길에서 간 거리, i, j }]
+  function crossesOf({ track: a }, { track: b }) {
+    const found = [];
+    const wall = new THREE.Vector3();
+    for (let i = 0; i < a.list.length - 1; i += 1) {
+      const [p, q] = [a.list[i], a.list[i + 1]];
+      wall.crossVectors(p, q);
+      let old = wall.dot(b.list[0]);
+      for (let j = 1; j < b.list.length; j += 1) {
+        const now = wall.dot(b.list[j]);
+        if (old < 0 !== now < 0) {
+          const k = spot.lerpVectors(b.list[j - 1], b.list[j], old / (old - now)).sub(p).dot(side.subVectors(q, p)) / side.lengthSq();
+          if (k >= 0 && k < 1) found.push({ s: mix(a.sums[i], a.sums[i + 1], k), i, j: j - 1 });
+        }
+        old = now;
+      }
     }
-    return { s: start + (dir * (to - from)), dir, slide: () => 0, round: 0, high: 0, main, gone: true }; // 통째로 큰길 안에 있다.
+    return found;
   }
-  function streetOf(road) {
-    const { no, points, kind } = road;
-    const look = TAR_LOOKS[kind];
-    const { quad, done } = sheets();
-    const wide = wideOf(kind);
-    const inner = wide - look.curb;
-    const own = liftOf(road);
-    const tone = YELLOW.includes(landOf(points[0])) ? LINE.yellow : LINE.white;
-    const lefty = LEFTIES.includes(landOf(points[0]));
-    const { track, joints } = road;
-    const mouths = [0, 1].map((end) => mouthOf(road, end));
-    if (mouths.some((mouth) => mouth?.gone)) return blank();
-    const [first, last] = [mouths[0]?.s ?? road.from, mouths[1]?.s ?? road.to];
-    // 이 길로 들어오는 옆길들. 그 앞에서는 가운데 줄과 중앙분리대를 연다.
-    const gates = [...road.mates].filter((other) => other.kind && WAYS[other.kind].lanes).flatMap((other) => {
-      trim(other);
-      return other.joints.flatMap((joint, end) => {
-        if (joint?.side !== road) return [];
-        const mouth = mouthOf(other, end);
-        const at = other.track.at(new THREE.Vector3(), mouth.s);
-        const met = !mouth.gone && besideOf(road, at);
-        if (!met) return [];
-        const hand = Math.sign(frameAt(track, met.s, wide).right.dot(side.subVectors(at, met.at))); // 어느 쪽 옆구리인지
-        const half = wideOf(other.kind) / mouth.lean;
-        return [{ s: met.s, half, hand, mouth: half + (mouth.round * 0.4) / mouth.lean }];
+  // 이 차도가 다른 차도와 만나는 곳들 { other, how 'mouth' 내 끝이 큰길에 닿는 곳, 'gate' 옆길이 들어오는 곳(hand 어느 쪽에서), 'cross' 네거리, s 내 가운데 줄에서의 거리, there 저쪽 가운데 줄에서의 거리, lean, half 만나는 길이 덮는 길이의 절반, round 모서리의 반지름 }
+  function meetsOf(road) {
+    const meets = [];
+    // 거기서 길이 양쪽으로 얼마나 더 가는지. 이어진 길이 있으면 끝없이 간다.
+    const armsOf = (each, s) => [s - each.from, each.to - s].map((far, end) => {
+      const joint = each.joints[end];
+      return joint?.road ? Infinity : far - (joint ? wideOf(joint.side.kind) : 0);
+    });
+    const meet = (other, how, s, there, lean, arms, hand = 0) => {
+      const half = wideOf(other.kind) / Math.max(lean, 0.4);
+      const rest = Math.min(...arms.map(([far, wide]) => far - wide / Math.max(lean, 0.4)).filter((far) => far > 0), 99);
+      meets.push({ other, how, hand, s, there, lean, half, round: Math.min(TAR_LOOKS[road.kind].round, TAR_LOOKS[other.kind].round, rest * 0.5) * ease(0.3, 0.55, lean) });
+    };
+    tarsBy(road).forEach((other) => {
+      const [mine, theirs] = [wideOf(road.kind), wideOf(other.kind)];
+      road.joints.forEach((joint, end) => {
+        if (joint?.side !== other) return;
+        const s = end ? road.to : road.from;
+        const met = nearOn(other, joint.at);
+        meet(other, 'mouth', s, met.s, leanOf(road, end ? road.track.list.length - 2 : 0, other, met.i), [[armsOf(road, s)[1 - end], theirs]]);
+      });
+      (other.joints || []).forEach((joint, end) => {
+        if (joint?.side !== road) return;
+        const s = end ? other.to : other.from;
+        const met = nearOn(road, joint.at);
+        const lean = leanOf(road, met.i, other, end ? other.track.list.length - 2 : 0);
+        const far = other.track.at(new THREE.Vector3(), s + (end ? -1 : 1)).sub(met.at);
+        meet(other, 'gate', met.s, s, lean, [[armsOf(other, s)[1 - end], mine]], Math.sign(far.dot(spot.crossVectors(met.at, alongOf(road, met.i)))));
+      });
+      const tied = road.joints.map((joint) => joint?.road === other);
+      crossesOf(road, other).forEach(({ s, i, j }) => {
+        const lean = leanOf(road, i, other, j);
+        if (lean < 0.3 || meets.some((each) => each.other === other && Math.abs(each.s - s) < mine + theirs)) return;
+        if ((tied[0] && s < road.from + 5) || (tied[1] && s > road.to - 5)) return;
+        meet(other, 'cross', s, other.track.sums[j], lean, [...armsOf(road, s).map((far) => [far, theirs]), ...armsOf(other, other.track.sums[j]).map((far) => [far, mine])]);
       });
     });
+    // 양쪽에서 마주 보고 들어오는 옆길은 네거리로 친다.
+    meets.forEach((each) => { if (each.how === 'gate' && meets.some((other) => other.hand === -each.hand && other.hand && Math.abs(other.s - each.s) < 2)) each.facing = true; });
+    meets.forEach((each) => { if (each.facing) each.how = 'cross'; });
+    return meets;
+  }
+  // 나란히 겹친 차도. 줄은 한쪽만 긋는다: 넓은 길, 같으면 먼저 깐 길
+  function coversOf(road) {
+    const tied = road.joints.map((joint) => joint?.road);
+    return tarsBy(road).filter((other) => !tied.includes(other) && (wideOf(other.kind) - wideOf(road.kind) || road.no - other.no) > 0);
+  }
+  function streetOf(road) {
+    const { no, points, kind, track, joints, from, to } = road;
+    const look = TAR_LOOKS[kind];
+    const { quad, flat, done } = sheets();
+    const wide = wideOf(kind);
+    const inner = wide - look.curb;
+    const [tar, curb, line] = [0, LAYER.curb, LAYER.line].map((more) => WAYS[kind].high + more);
+    const tone = YELLOW.includes(landOf(points[0])) ? LINE.yellow : LINE.white;
+    const lefty = LEFTIES.includes(landOf(points[0]));
+    const meets = meetsOf(road);
     // 너비가 다른 차도와 곧게 이어지면 좁은 쪽이 점점 넓어진다.
-    const flares = joints.map((joint) => (joint?.road ? Math.max(wideOf(joint.road.kind) - wide, 0) : 0));
-    const flareAt = (s) => [s - road.from, road.to - s].reduce((sum, far, end) => {
-      const long = 2.2 + flares[end] * 1.8;
-      return sum + (flares[end] && far < long ? flares[end] * (0.5 + 0.5 * Math.cos((Math.max(far, 0) / long) * Math.PI)) : 0);
-    }, 0);
-    const endOf = (s) => mouths.find((mouth) => mouth && (s - mouth.s) * mouth.dir < mouth.round + 1.2) || null;
-    // 이음매에서는 두 길의 높이를 똑같이 맞춰 금이 보이지 않게 한다.
-    const seamed = (s) => joints.reduce((high, joint, end) => (joint?.road ? mix(Math.max(WAYS[kind].high, WAYS[joint.road.kind].high) + 0.006, high, ease(0, 1.5, end ? road.to - s : s - road.from)) : high), own);
-    // 한 줄: 바깥 가장자리, 안쪽 가장자리, 가운데
-    const rowOf = (s) => {
-      const mouth = endOf(s);
-      const far = mouth ? (s - mouth.s) * mouth.dir : Infinity;
-      const frame = frameAt(track, s, wide);
-      const extra = flareAt(s);
-      const high = mouth ? mix(mouth.high, own, ease(mouth.round, mouth.round + 1.2, far)) : seamed(s);
-      let [i, o] = [inner + extra, wide + extra];
-      if (mouth && far < mouth.round) {
-        const r = mouth.round;
-        const deep = r - far;
+    const flares = joints.map((joint) => (joint?.road && wideOf(joint.road.kind) > wide ? { inner: wideOf(joint.road.kind) - TAR_LOOKS[joint.road.kind].curb - inner, wide: wideOf(joint.road.kind) - wide } : null));
+    const flareAt = (s) => [s - from, to - s].reduce(([i, o], far, end) => {
+      const flare = flares[end];
+      const long = 2.2 + (flare?.wide || 0) * 1.8;
+      if (!flare || far >= long) return [i, o];
+      const k = 0.5 + 0.5 * Math.cos((Math.max(far, 0) / long) * Math.PI);
+      return [i + flare.inner * k, o + flare.wide * k];
+    }, [inner, wide]);
+    // 만나는 길의 모서리를 둥글게 메운다. [아스팔트의 가장자리, 돌의 가장자리, 다른 차도에 덮였는지]를 준다. hand: 어느 쪽 가장자리인지(1이나 -1)
+    // 두 길의 가장자리에서 떨어진 거리만 보고 정하므로, 어느 길에서 셈해도 같은 모서리가 나온다.
+    const edgeOf = (frame, hand) => {
+      const [base, brim] = flareAt(frame.s);
+      let [i, o, hid] = [base, brim, false];
+      meets.forEach(({ other, s, there, half, lean, round: r }) => {
+        if (Math.abs(frame.s - s) > half + (r + inner) / Math.max(lean, 0.4) + 1) return;
+        const reach = wideOf(other.kind) - TAR_LOOKS[other.kind].curb;
+        const place = new THREE.Vector3();
+        // 옆으로 x만큼 나간 자리가 저쪽 길의 가장자리에서 얼마나 떨어졌는지
+        const beyond = (x) => {
+          const met = nearOn(other, place.copy(frame.up).addScaledVector(frame.right, (hand * x) / SPAN).normalize());
+          return met.past || Math.abs(met.s - there) > (wide + r) / Math.max(lean, 0.4) + 2 ? 99 : met.far - reach; // 다른 데서 또 만나는 곳은 따로 센다.
+        };
+        const gap = beyond(base);
+        if (gap < -0.3) hid = true;
+        if (r < 0.05 || gap >= r || gap < -0.8) return;
+        const holds = (x, thin) => (r - x + base) ** 2 + Math.max(r - Math.max(beyond(x), 0), 0) ** 2 >= thin * thin;
+        const solve = (low, thin) => {
+          let [a, b] = [low, base + r];
+          if (holds(b, thin)) return b;
+          for (let turn = 0; turn < 7; turn += 1) {
+            const middle = (a + b) / 2;
+            if (holds(middle, thin)) a = middle;
+            else b = middle;
+          }
+          return a;
+        };
         const thick = Math.min(look.curb, r * 0.5);
-        i = inner + r - Math.sqrt(Math.max(r * r - deep * deep, 0));
-        o = deep < r - thick ? inner + r - Math.sqrt((r - thick) ** 2 - deep * deep) : inner + r;
-      }
-      const slide = mouth ? (x) => mouth.slide(x) * (1 - clamp01(far / Math.max(mouth.round, 0.01))) : () => 0;
-      const at = (x) => frame(x, high, slide(x));
-      return { s, high, outs: [at(-o), at(-i), at(-0.02), at(0.02), at(i), at(o)] };
+        i = Math.max(i, solve(base, r));
+        o = Math.max(o, solve(base + thick, r - thick));
+      });
+      return [i, o, hid];
     };
     const stops = new Set();
-    mouths.forEach((mouth) => { if (mouth?.round) [0, 0.04, 0.1, 0.18, 0.28, 0.42, 0.6, 0.8, 1].forEach((k) => stops.add(mouth.s + mouth.dir * k * mouth.round)); });
-    const [low, top] = [first + (mouths[0]?.round || 0), last - (mouths[1]?.round || 0)];
-    const many = Math.max(Math.ceil((top - low) / PAVING.row), 1);
-    for (let i = 0; i <= many; i += 1) stops.add(low + ((top - low) * i) / many);
-    gates.forEach((gate) => [-1, 1].forEach((k) => stops.add(gate.s + k * gate.mouth)));
-    const rows = [...stops].filter((s) => s >= first - 1e-6 && s <= last + 1e-6).sort((a, b) => a - b).filter((s, i, all) => !i || s - all[i - 1] > 1e-4).map(rowOf);
+    const many = Math.max(Math.ceil((to - from) / PAVING.row), 1);
+    for (let i = 0; i <= many; i += 1) stops.add(from + ((to - from) * i) / many);
+    // 모서리에서는 촘촘히 그린다.
+    meets.forEach(({ other, s, lean, round }) => {
+      if (round < 0.05) return;
+      const slant = (inner * Math.sqrt(Math.max(1 - lean * lean, 0))) / Math.max(lean, 0.4);
+      const start = (wideOf(other.kind) - TAR_LOOKS[other.kind].curb) / Math.max(lean, 0.4);
+      const far = slant * 2 + round / Math.max(lean, 0.4) + 0.4;
+      [-1, 1].forEach((way) => { for (let more = -0.2; more < far; more += round / 9) stops.add(s + way * (start - slant + more)); });
+    });
+    const columns = Array.from({ length: partsOf(wide) * 2 - 1 }, (_, i) => (i + 1) / partsOf(wide) - 1); // 땅의 높이를 잰 자리(frameAt)와 맞춘다. 그래야 줄이 묻히지 않는다.
+    const under = 0.15; // 가장자리 돌은 아스팔트 밑으로 조금 들어간다.
+    const rowOf = (s) => {
+      const frame = frameAt(track, s, wide);
+      const [[i0, o0, h0], [i1, o1, h1]] = [edgeOf(frame, -1), edgeOf(frame, 1)];
+      return { hid: [h0, h1], tars: [-i0, ...columns.map((k) => k * wide), i1].map((x) => frame(x, tar)), curbs: [[-o0, under - i0], [i1 - under, o1]].map((pair) => pair.map((x) => frame(x, curb))) };
+    };
+    const rows = [...stops].filter((s) => s >= from - 1e-6 && s <= to + 1e-6).sort((a, b) => a - b).filter((s, i, all) => !i || s - all[i - 1] > 0.01).map(rowOf);
     for (let j = 0; j < rows.length - 1; j += 1) {
-      const [a, b] = [rows[j].outs, rows[j + 1].outs];
-      const step = Math.floor(rows[j].s + (road.cut || 0));
-      for (let i = 0; i < 5; i += 1) {
-        const middle = (rows[j].s + rows[j + 1].s) / 2;
-        const curb = (i === 0 || i === 4) && !gates.some((gate) => gate.hand === (i ? 1 : -1) && Math.abs(middle - gate.s) < gate.mouth); // 옆길이 들어오는 곳은 가장자리 돌을 튼다.
-        const seed = scatter(no * 3.7 + step * 1.9 + (i > 2 ? 5.3 : 0) + (curb ? j * 2.3 + i : 0));
-        quad(a[i], a[i + 1], b[i], b[i + 1], (curb ? CURB : TAR)[Math.floor(seed * (curb ? CURB : TAR).length)]);
-      }
+      const [a, b] = [rows[j], rows[j + 1]];
+      for (let i = 0; i < a.tars.length - 1; i += 1) flat(a.tars[i], a.tars[i + 1], b.tars[i], b.tars[i + 1], TAR[0]);
+      a.curbs.forEach((pair, i) => (a.hid[i] && b.hid[i]) || flat(pair[0], pair[1], b.curbs[i][0], b.curbs[i][1], CURB[0]));
     }
-    // 아무것과도 이어지지 않은 끝은 가장자리 돌로 마무리한다.
+    // 아무것과도 이어지지 않은 끝은 둥글게 마무리한다. 이어진 데서 꺾였으면 벌어진 틈도 같은 모양으로 메운다.
     joints.forEach((joint, end) => {
-      if (joint) return;
-      const frame = frameAt(track, end ? last : first, wide);
-      const ahead = look.curb * (end ? 1 : -1);
-      quad(frame(-wide, own), frame(wide, own), frame(-wide, own, ahead), frame(wide, own, ahead), CURB[0]);
+      const tip = end ? to : from;
+      const bent = () => [-0.8, 0.8].map((more) => track.at(new THREE.Vector3(), tip + more).sub(track.at(spot, tip)).normalize()).reduce((a, b) => -a.dot(b)) < 0.99;
+      if (joint?.road && !bent()) return;
+      const frame = frameAt(track, tip, wide);
+      let [i, o] = edgeOf(frame, 1);
+      // 큰길에 닿은 끝은 큰길보다 넓어지지 않게 하고, 큰길에 덮이는 돌은 그리지 않는다.
+      const main = joint?.side && joint.side.track.list.length > 1 ? joint.side : null;
+      if (main) [i, o] = [Math.min(i, wideOf(main.kind) - TAR_LOOKS[main.kind].curb), Math.min(o, wideOf(main.kind))];
+      const covered = (corner) => {
+        const met = main && nearOn(main, spot.copy(corner.at).normalize().clone());
+        return met && !met.past && met.far < wideOf(main.kind) - TAR_LOOKS[main.kind].curb - 0.2;
+      };
+      const parts = wide > 1.5 ? 16 : 10;
+      const ring = (r, high) => Array.from({ length: parts + 1 }, (_, k) => frame.round(r * Math.cos((k / parts) * Math.PI), high, (end ? 1 : -1) * r * Math.sin((k / parts) * Math.PI)));
+      const [middle, ins, outs] = [frame(0, tar), ring(i - under, curb), ring(o, curb)];
+      const tars = [...columns.filter((k) => k > 0 && k * wide < i - 0.1).map((k) => k * wide), i].map((r) => ring(r, tar)); // 가운데에서 가장자리로
+      for (let k = 0; k < parts; k += 1) {
+        tars.forEach((each, j) => flat(j ? tars[j - 1][k] : middle, each[k], j ? tars[j - 1][k + 1] : middle, each[k + 1], TAR[0]));
+        if (!covered(outs[k]) || !covered(outs[k + 1])) flat(ins[k], outs[k], ins[k + 1], outs[k + 1], CURB[0]);
+      }
     });
 
-    // 줄 긋기. 길 위에 살짝 띄워 그린다. half: 줄 너비의 절반
-    const stripe = (x, half, from, to, tint, lift = 0.012) => {
-      const parts = Math.max(Math.ceil((to - from) / 0.6), 1);
+    // 줄을 그을 곳. 다른 길과 만나는 데와 넓은 길에 덮인 데는 비운다. { a, b, tags 양 끝이 무엇인지 }
+    const cuts = meets.map(({ s, half, how }) => ({ a: s - half - 0.25, b: s + half + 0.25, how }));
+    const covers = coversOf(road);
+    for (let s = from + 0.25; covers.length && s < to; s += 0.5) {
+      const at = track.at(new THREE.Vector3(), s);
+      if (covers.some((other) => {
+        const met = nearOn(other, at);
+        return !met.past && met.far < wideOf(other.kind) - 0.2;
+      })) cuts.push({ a: s - 0.3, b: s + 0.3, how: 'cover' });
+    }
+    const runs = [];
+    let [start, tag] = [from, joints[0]?.road ? 'seam' : 'end'];
+    const push = (b, next) => { if (b - start > 0.4) runs.push({ a: start, b, tags: [tag, next] }); };
+    cuts.sort((a, b) => a.a - b.a).forEach(({ a, b, how }) => {
+      push(a, how);
+      if (b > start) [start, tag] = [b, how];
+    });
+    push(to, joints[1]?.road ? 'seam' : 'end');
+    // half: 줄 너비의 절반
+    const stripe = (x, half, s0, s1, tint) => {
+      const parts = Math.max(Math.ceil((s1 - s0) / 0.6), 1);
       let old = null;
       for (let i = 0; i <= parts; i += 1) {
-        const s = from + ((to - from) * i) / parts;
-        const frame = frameAt(track, s, wide);
-        const high = (endOf(s)?.high ?? seamed(s)) + lift;
-        const now = [frame(x - half, high), frame(x + half, high)];
-        if (old) quad(old[0], old[1], now[0], now[1], tint);
+        const frame = frameAt(track, s0 + ((s1 - s0) * i) / parts, wide);
+        const now = [frame(x - half, line), frame(x + half, line)];
+        if (old) flat(old[0], old[1], now[0], now[1], tint);
         old = now;
       }
     };
-    const clearOf = (s, more = 0) => gates.every((gate) => Math.abs(s - gate.s) > gate.half + more);
-    // 횡단보도와 정지선이 들어갈 만큼 긴 길에만 긋는다.
-    const zebra = mouths.map((mouth) => (mouth?.round && last - first > 5 ? mouth.round * 0.72 : 0));
-    const [head, tail] = [first + (zebra[0] ? zebra[0] + 1.05 : mouths[0] ? 0.5 : 0), last - (zebra[1] ? zebra[1] + 1.05 : mouths[1] ? 0.5 : 0)];
-    mouths.forEach((mouth, end) => {
-      if (!zebra[end]) return;
-      const [near, far] = [zebra[end], zebra[end] + 0.62].map((d) => mouth.s + mouth.dir * d);
-      const bars = Math.floor((inner * 2 - 0.12) / 0.4);
-      for (let i = 0; i < bars; i += 1) stripe((i - (bars - 1) / 2) * 0.4, 0.105, Math.min(near, far), Math.max(near, far), LINE.white);
-      // 정지선은 큰길로 나가는 차로에만 긋는다.
-      const line = mouth.s + mouth.dir * (zebra[end] + 0.86);
-      const lane = (lefty ? -1 : 1) * -mouth.dir;
-      stripe((lane * inner) / 2, inner / 2 - 0.08, line - 0.05, line + 0.05, LINE.white);
-    });
-    const dashes = (x, half, tint) => {
-      const count = Math.max(Math.round((tail - head) / PAVING.dash), 1);
-      const each = (tail - head) / count;
-      if (each < 0.8) return;
-      for (let i = 0; i < count; i += 1) {
-        const [from, to] = [head + each * (i + 0.2), head + each * (i + 0.8)];
-        if (clearOf((from + to) / 2, 0.3)) stripe(x, half, from, to, tint);
-      }
-    };
-    // 갈림길이 아닌 곳을 잇달아 잘라서 준다.
-    const openings = (more) => {
-      const list = gates.map(({ s, half }) => [s - half - more, s + half + more]).sort((a, b) => a[0] - b[0]);
-      const parts = [];
-      let from = head;
-      list.forEach(([a, b]) => {
-        if (a > from + 0.3) parts.push([from, Math.min(a, tail)]);
-        from = Math.max(from, b);
+    runs.forEach(({ a, b, tags }) => {
+      let ends = [a, b];
+      // 횡단보도와 정지선은 넉넉히 긴 길에만 긋는다.
+      const roomy = b - a > (tags.includes('seam') ? 4 : PAVING.zebra);
+      ends = ends.map((s, end) => {
+        const dir = end ? -1 : 1;
+        if (!['mouth', 'cross'].includes(tags[end])) return s + dir * (tags[end] === 'end' ? 0.2 : 0);
+        if (!roomy) return s + dir * 0.3;
+        const [near, far] = [0.35, 0.97].map((d) => s + dir * d);
+        const bars = Math.floor((inner * 2 - 0.12) / 0.4);
+        for (let i = 0; i < bars; i += 1) stripe((i - (bars - 1) / 2) * 0.4, 0.105, Math.min(near, far), Math.max(near, far), LINE.white);
+        // 정지선은 갈림길로 나가는 차로에만 긋는다.
+        const stop = s + dir * 1.24;
+        stripe(((lefty ? -1 : 1) * -dir * inner) / 2, inner / 2 - 0.08, stop - 0.05, stop + 0.05, LINE.white);
+        return s + dir * 1.45;
       });
-      if (tail > from + 0.3) parts.push([from, tail]);
-      return parts.filter(([a, b]) => b - a > 0.3);
-    };
-    if (tail - head > 0.5) {
+      const [head, tail] = ends;
+      if (tail - head < 0.6) return;
+      const dashes = (x, half, tint) => {
+        const count = Math.max(Math.round((tail - head) / PAVING.dash), 1);
+        const each = (tail - head) / count;
+        for (let i = 0; i < count; i += 1) stripe(x, half, head + each * (i + 0.2), head + each * (i + 0.8), tint);
+      };
       if (look.middle === 'dash') dashes(0, 0.05, tone);
-      if (look.middle === 'double') openings(0.2).forEach(([a, b]) => [-0.085, 0.085].forEach((x) => stripe(x, 0.035, a, b, tone)));
+      if (look.middle === 'double') [-0.085, 0.085].forEach((x) => stripe(x, 0.035, head, tail, tone));
       look.lanes.forEach((x) => [-x, x].forEach((each) => dashes(each, 0.04, LINE.white)));
-      if (look.median) openings(1).forEach(([a, b]) => median(road, a, b, look.median, own, quad));
-    }
+      if (look.median) {
+        const [m0, m1] = [head, tail].map((s, end) => s + (end ? -1 : 1) * (tags[end] === 'gate' || tags[end] === 'cross' ? 0.6 : 0));
+        if (m1 - m0 > 0.6) median(road, m0, m1, look.median, tar, quad);
+      }
+    });
     return done();
   }
   // 풀과 낮은 나무 울타리를 심은 중앙분리대
@@ -499,11 +532,11 @@ function buildPaving({ heightAt, landOf }) {
     const { quad, done } = sheets();
     const many = Math.max(Math.round((to - from) / PAVING.row), 1);
     const frames = Array.from({ length: many + 1 }, (_, i) => frameAt(track, from + ((to - from) * i) / many, wide));
-    const streets = [...road.mates].filter(({ kind }) => kind && WAYS[kind].lanes);
+    const streets = tarsBy(road);
     // 차도와 만나는 건널목에서는 자갈과 침목을 걷고 레일만 길에 묻는다.
     const levels = frames.map(({ up: at }) => streets.reduce((most, street) => {
-      const met = besideOf(street, at);
-      return met && !met.off && met.far < wideOf(street.kind) + 0.1 ? Math.max(most, liftOf(street)) : most;
+      const met = nearOn(street, at);
+      return !met.past && met.far < wideOf(street.kind) + 0.1 ? Math.max(most, liftOf(street)) : most;
     }, 0));
     const bed = [[-1, 0.01], [-0.8, high], [0, high], [0.8, high], [1, 0.01]];
     const gauge = 0.4; // 레일 사이의 절반
@@ -571,12 +604,11 @@ function buildPaving({ heightAt, landOf }) {
   }
   function shapeOf(road) {
     trim(road);
-    if (road.to - road.from < 0.05) return blank();
+    if (road.to - road.from < 0.05 || road.track.list.length < 2) return blank();
     return (WAYS[road.kind].lanes ? streetOf : { path: pathOf, rail: railOf }[road.kind])(road);
   }
 
   return {
-    courseOf,
     lineOf(road) {
       trim(road);
       return road.line;

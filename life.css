@@ -342,25 +342,23 @@ dialog button:disabled { opacity: .45; }
 #buildingMove .needs { font-weight: 400; font-variant-numeric: tabular-nums; }
 /* 나라의 모습 고르기 */
 .looks { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 16px; font-weight: 600; }
-.looks select { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #222938; color: var(--ink); font: inherit; font-weight: 400; }
+.looks :is(select, input) { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #222938; color: var(--ink); font: inherit; font-weight: 400; }
 /* 목장과 마구간에 있는 동물들 */
 #herd { max-height: 196px; padding: 0; list-style: none; margin-top: 14px; overflow-y: auto; scrollbar-width: thin; border-top: 1px solid var(--line); }
 #herd li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 #herd span { flex: 1; font-size: 16px; font-weight: 600; }
 #herd small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
 #herd button { flex: none; padding: 5px 14px; font-size: 15px; }
-/* 차고에서 나를 것, 창고에서 받을 것 고르기 */
-.cargo { margin-top: 14px; }
-.cargo p { font-size: 15px; font-weight: 400; color: var(--sub); }
-.cargo ul { max-height: 232px; margin-top: 8px; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: thin; border-block: 1px solid var(--line); }
-.cargo li + li { border-top: 1px solid var(--line); }
-.cargo label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 4px; cursor: pointer; }
-.cargo svg { flex: none; width: 28px; height: 28px; transition: opacity .15s; }
-.cargo span { flex: 1; font-size: 16px; font-weight: 600; line-height: 1.35; }
-.cargo small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
-.cargo input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--sun); color-scheme: dark; cursor: pointer; }
-.cargo li:has(input:not(:checked)) svg { opacity: .4; }
-.cargo li:has(input:not(:checked)) span { color: var(--sub); }
+/* 차고의 이름과 보낼 물건 고르기 */
+.cargo p { margin-top: 10px; font-size: 15px; font-weight: 400; color: var(--sub); }
+.cargo p:empty { display: none; }
+.cargo ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; max-height: 226px; margin-top: 10px; padding: 2px; list-style: none; overflow-y: auto; scrollbar-width: thin; }
+.cargo li label { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: background .15s, border-color .15s; }
+.cargo li input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.cargo li svg { flex: none; width: 26px; height: 26px; }
+.cargo li span { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.cargo li label:has(input:checked) { border-color: var(--sun); background: rgb(255 212 94 / .16); }
+.cargo li label:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 1px; }
 .grow { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 14px 0; border-block: 1px solid var(--line); }
 .grow > div { flex: 1; }
 .grow h3 { margin: 0; font-size: 17px; }

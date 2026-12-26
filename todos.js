@@ -8,9 +8,9 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 // beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, wish: 들어줄 이웃의 소원(town.js의 WISHES), stage: 키울 마을의 단계(town.js의 STAGES)
 // grow: 키울 건물(making.js의 GROWS), tier: 몇 번째까지 키울지
 // lure: 목장에 동물을 데려오는 일, climb: 이름난 산에 오르는 일, dig: 아직 안 캔 것이 나는 산맥에 광산을 짓는 일
-// join: 차고('street')나 역('rail'), 정류장('bus')을 길로 잇는 일, widen: 차고의 길을 넓히는 일, cozy: 포근한 동네를 만드는 일(town.js의 cozyOf)
+// join: 차고('street')나 역('rail'), 정류장('bus')을 길로 잇는 일('send'는 이어둔 차고에서 보낼 물건을 고르는 일), widen: 차고의 길을 넓히는 일, cozy: 포근한 동네를 만드는 일(town.js의 cozyOf)
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
-// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, hauling 짐차가 일터와 창고를 오가는지, stations 한 기찻길로 이어진 역의 수, stops 한 노선으로 이어진 버스 정류장의 수, wide 4차선이나 8차선을 깔았는지, cozy 포근한 동네에 사는 이웃 수, peaks 깃발을 꽂은 산, charms 꾸민 종류, dresses 지은 건물의 나라 모습 수 }
+// 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, glad 소원마다 이뤄진 이웃 수, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, hauling 짐차가 일터와 창고를 오가는지, garages 차도로 이어진 차고의 수, sending 차고에서 보낼 물건을 골랐는지, stations 한 기찻길로 이어진 역의 수, stops 한 노선으로 이어진 버스 정류장의 수, wide 4차선이나 8차선을 깔았는지, cozy 포근한 동네에 사는 이웃 수, peaks 깃발을 꽂은 산, charms 꾸민 종류, dresses 지은 건물의 나라 모습 수 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
 const NEAR_HOMES = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far);
 const planTodos = (home, after) => {
@@ -75,7 +75,8 @@ const TODOS = [
   growTodo('smithy', '대장간을 철공소로 키우기', 'forge', 1, () => ['forge', 'town 2']),
   { id: 'cement', make: 'cement', after: () => ['smithy', 'quarry', 'well'] },
   { id: 'garage', make: 'garage', after: () => ['smithy', 'depot'] },
-  { id: 'street', name: '차고에서 일터와 창고까지 차도 잇기', why: '짐차가 재료를 날라서 더 많이 모여요', join: 'street', after: () => ['garage'], done: ({ hauling }) => hauling },
+  { id: 'street', name: '차고 둘을 차도로 잇기', why: '이쪽 창고의 물건을 저쪽 창고로 보낼 수 있어요', join: 'street', after: () => ['garage'], done: ({ garages, hauling }) => garages > 1 || hauling },
+  { id: 'send', name: '차고에서 보낼 물건 고르기', why: '필요한 곳에 필요한 물건이 알아서 쌓여요', join: 'send', after: () => ['street'], done: ({ sending }) => sending },
   { id: 'stop', make: 'stop', after: () => ['smithy', 'town 1'] },
   { id: 'busline', name: '정류장끼리 차도로 잇기', why: '집이 멀어도 버스를 타고 일하러 가요', join: 'bus', after: () => ['stop'], done: ({ stops }) => stops > 1 },
   growTodo('bus', '버스 들이기', 'stop', 1, () => ['busline']),

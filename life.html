@@ -58,6 +58,8 @@
   <script src="quests.js" defer></script>
   <script src="signs.js" defer></script>
   <script src="story.js" defer></script>
+  <script src="tunes.js" defer></script>
+  <script src="sound.js" defer></script>
   <script src="life.js" defer></script>
 </head>
 <body>
@@ -103,6 +105,9 @@
         </div>
         <div class="picks">
           <button type="button" id="questGo">의뢰<kbd>J</kbd></button>
+          <label class="loud">음악<input type="range" id="musicLoud" min="0" max="10" step="1"></label>
+          <label class="loud">소리<input type="range" id="soundLoud" min="0" max="10" step="1"></label>
+          <button type="button" id="hush"><span id="hushVerb"></span><kbd>M</kbd></button>
           <button type="button" id="again">처음부터 다시 하기</button>
         </div>
       </div>

@@ -59,37 +59,6 @@ function worthOf(item, id) {
   return Math.round(cost * (routeOf(id, from) > PRICES.route ? PRICES.distant : PRICES.abroad));
 }
 
-// 몇 번째 부탁인지에 따라 정해진다. { item, n, text, pay }
-function requestOf(id, done) {
-  const { home } = VILLAGES[id];
-  const others = (far) => Object.keys(COUNTRIES).filter((name) => name !== home && Boolean(COUNTRIES[name].far) === far).map((name) => COUNTRIES[name].special);
-  const abroad = others(false); // 가까운 세 나라의 특산물
-  const order = Object.keys(VILLAGES).indexOf(id);
-  if (order % 2) abroad.reverse();
-  const rare = others(true);
-  const list = COUNTRIES[home].far ? [
-    [abroad[0], 4, '동쪽 끝 나라의 물건은 처음 봐요. 하나쯤 갖고 싶어요.'],
-    ['wood', 10, '여기는 나무가 귀해서 문짝도 못 달아요.'],
-    [abroad[1], 6, '지난번 물건 이야기에 온 마을이 들떴어요.'],
-    ['hide', 6, '가죽신이 다 해졌어요.'],
-    ['iron', 4, '쟁기 날을 새로 벼려야 해요.'],
-    [abroad[2], 8, '큰 잔치에 쓸 귀한 물건을 찾고 있어요.'],
-    ['stone', 14, '무너진 다리를 다시 놓고 싶어요.'],
-    [rare[order % rare.length], 5, '먼 나라 장사꾼들이 자랑하던 물건이 있어요.'],
-  ] : [
-    ['wood', 8, '겨울을 나려면 장작이 모자라요.'],
-    ['stone', 8, '무너진 담을 다시 쌓고 싶어요.'],
-    [abroad[0], 3, '바다 건너 물건을 꼭 한번 써보고 싶어요.'],
-    ['water', 6, '우물이 말라서 큰일이에요.'],
-    [abroad[1], 4, '마을 잔치에 귀한 물건을 쓰려고 해요.'],
-    ['wood', 12, '마을에 새 창고를 지으려고 해요.'],
-    [abroad[0], 5, '지난번 물건이 좋아서 다들 또 찾아요.'],
-    ['stone', 12, '마을 길을 돌로 깔고 싶어요.'],
-  ];
-  const [item, n, text] = list[done < list.length ? done : 3 + ((done - 3) % 5)];
-  return { item, n, text, pay: { wood: 3, stone: 4, water: 3, hide: 12, iron: 16 }[item] * n + 4 || Math.round(worthOf(item, id) * 1.45) * n };
-}
-
 /* ---------- 마을을 땅에 놓기 ---------- */
 
 // 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }], show(부탁을 들어준 수), seatOf(마을) 맡은 마을의 모닥불, partsOf(마을) 맡으면 내 것이 되는 건물들, update }
@@ -191,7 +160,8 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 /* ---------- 이야기 화면 ---------- */
 
 // store: 가방과 짐칸, deal(물건, 개수, 하나 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지
-function buildTalk({ game, store, deal, give, take, trusted, closed }) {
+// ask(마을): 그 마을의 지금 부탁이 어디까지 됐는지(life.js의 askOf), dream(마을): 그 나라의 명소 설계도를 얼마나 받았는지 적은 글, markup(): 값을 몇 배로 쳐주는지
+function buildTalk({ game, store, ask, dream, markup, deal, give, take, trusted, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
@@ -225,24 +195,26 @@ function buildTalk({ game, store, deal, give, take, trusted, closed }) {
   function refresh() {
     if (!now) return;
     const done = game.villages[now.id] || 0;
-    const { item, n, text, pay } = requestOf(now.id, done);
+    const { say, pay, ready: kept, icon, words, go } = ask(now);
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
     find('talkMoney').textContent = `내 돈 ${game.money}냥${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
-    find('talkText').textContent = `${text} ${ITEMS[item].name} ${n}개를 가져다줄래요?`;
-    find('talkNeed').innerHTML = `${svgOf(ITEMS[item].icon)}<span>${Math.min(store.have(item), n)}/${n}</span>`;
-    find('talkNeed').classList.toggle('short', store.have(item) < n);
+    find('talkText').textContent = say;
+    find('talkNeed').innerHTML = `${svgOf(icon)}<span>${words}</span>`;
+    find('talkNeed').classList.toggle('short', !kept);
     find('talkPay').textContent = `${pay}냥을 드릴게요`;
-    find('talkGive').disabled = store.have(item) < n;
-    find('talkGive').textContent = store.have(item) < n ? '아직 모자라요' : '건네주기';
+    find('talkGive').disabled = !kept;
+    find('talkGive').textContent = go;
     // 설계도를 다 받으면 그다음은 마을을 맡는 일이다.
     const ready = done >= TRUST.after && !trusted(now);
     find('talkPlan').textContent = (!game.plans[house] && `${Math.max(planAfter(now.home) - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
       || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
       || (ready ? '이 마을은 이제 당신 손에 맡기고 싶어요. 허물든 새로 짓든 마음대로 하세요' : `${TRUST.after - done}번 더 도와주면 마을을 통째로 맡길게요`);
     find('talkTake').hidden = !ready;
-    find('talkShip').textContent = game.boat?.kind === 'galleon' || COUNTRIES[now.home].far ? '' : shipPlanOf(game.villages).text;
+    // 큰 범선 설계도를 다 받으면 그다음은 명소의 설계도다.
+    const ship = shipPlanOf(game.villages);
+    find('talkShip').textContent = game.boat?.kind === 'galleon' || ship.ready || COUNTRIES[now.home].far ? dream(now) : ship.text;
     showAmount(bulk, STACK);
     rows.forEach(({ id, line, buy, sell }) => {
       line.querySelector('.own').textContent = `${store.have(id)}개`;
@@ -256,7 +228,7 @@ function buildTalk({ game, store, deal, give, take, trusted, closed }) {
     const known = Object.values(COUNTRIES).filter(({ far }) => !far).map((country) => country.special); // 없어도 값을 보여주는 것
     rows = Object.keys(ITEMS).filter((id) => id === special || id === 'wood' || id === 'stone' || store.have(id) > 0 || known.includes(id)).sort((a, b) => (b === special) - (a === special)).map((id) => {
       const cost = (id === special && COUNTRIES[village.home].cost) || (['wood', 'stone'].includes(id) && PRICES.supply) || 0;
-      const worth = worthOf(id, village.id);
+      const worth = Math.round(worthOf(id, village.id) * markup());
       const line = document.createElement('li');
       line.innerHTML = `${svgOf(ITEMS[id].icon)}<span>${ITEMS[id].name}<small class="own"></small></span>
         ${cost ? `<button type="button" class="buy" data-item="${id}" data-price="${cost}"></button>` : '<i></i>'}

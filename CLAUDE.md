@@ -43,7 +43,8 @@
 | `rides.js` | 탈것마다의 값(자전거와 자동차까지)과 배 모형, 물결, 물거품 | `RIDES`, `RIDE_MODELS` |
 | `wheels.js` | 자전거와 자동차의 모형, 바퀴와 페달 굴리기, 비탈에 맞춰 기울이기, 전조등 | `WHEELS`, `WHEEL_MODELS` |
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
-| `village.js` | 마을 자리, 부탁, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `requestOf`, `SHIP_AFTER` |
+| `village.js` | 마을 자리, 사고팔기, 이야기 화면 | `COUNTRIES`, `VILLAGES`, `PRICES`, `SHIP_AFTER` |
+| `asks.js` | 마을의 부탁(가져다주기, 보고 오기, 데려다주기)과 보러 가는 볼거리, 버는 돈, 지으려다 만 빈터의 모형 | `ASKS`, `SIGHTS`, `ASK_PAY` |
 | `making.js` | 물건, 제작법, 건물을 키우는 차례, 가방과 짐칸(`buildStore`), 만들기 화면 | `ITEMS`, `RECIPES`, `GROWS` |
 | `ranch.js` | 기르는 동물: 목장과 마구간 모형, 새끼 낳기, 울타리 안에서 지내기, 밧줄에 묶여 따라오기 | `RANCH`, `HOME_MODELS`에 더하는 것 |
 | `heli.js` | 헬리콥터와 헬기장 모형, 조립하는 모습 세 단계, 동물을 줄에 매달기(`buildSling`) | `HELI`, `HOME_MODELS`에 더하는 것 |
@@ -58,13 +59,14 @@
 | `styles.js` | 나라마다 다른 집과 일터: 나라의 색과 지붕, 집 모형, 나라에서 부르는 이름, 일터의 벽과 지붕을 갈아입히기(`dressUp`) | `STYLES`, `STYLE_NAMES`, `ROOFS`, `PAINTS` |
 | `decors.js` | 꾸미기 8가지(꽃밭, 가로등, 쉼터, 담장, 마을 문, 마을 지킴이, 연못, 정자)의 나라마다 다른 모형과 이름 | `DECORS` |
 | `places.js` | 편의시설 4가지(찻집, 장터, 목욕탕, 놀이마당)의 나라마다 다른 모형과 이름 | `TEA`, `MARKETS`, `BATHS`, `YARDS` |
+| `wonders.js` | 나라의 명소 15곳: 모형, 재료, 다 지으면 좋아지는 것. 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다 | `WONDERS`, `WONDER` |
 | `bus.js` | 버스: 나라마다 다른 정류장과 버스 모형, 어느 정류장끼리 이어졌는지, 정류장을 돌며 이웃을 태우는 모습 | `BUS`, `BUSES`, `STOP_LOOKS` |
-| `town.js` | 내 마을: 이웃이 이사 오기, 이웃의 소원, 마을이 커지는 단계, 출퇴근, 포근한 동네, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `WISHES`, `STAGES`, `NAMES`, `chatOf` |
+| `town.js` | 내 마을: 이웃이 이사 오기, 일하기 편한 집(우물과 길), 마을이 커지는 단계, 출퇴근, 포근한 동네, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `STAGES`, `NAMES`, `chatOf` |
 | `todos.js` | 다음 할 일: 무엇을 어떤 순서로 권할지 | `TODOS`, `ENDLESS` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `life.js` | 게임 본체: 상태, 조작, 카메라, 저장, 매 프레임 | `LIFE`, `SHARP`, `HOMES` |
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 터널 지나가기 → 산꼭대기 → 배 → 하늘 → 말과 자전거와 자동차, 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 건물 옮기기 → 터널 뚫기와 산 깎기 → 길 깔기와 넓히기 → 건물 창 → 차고의 이름과 보낼 물건(`showCargo`) → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터와 이웃 이름표 → 카메라와 빛 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 부탁과 볼거리 → 다음 할 일 → 유적 → 이야기 적기 → 시작과 저장 → 되감기와 엔딩 → 걷기 → 터널 지나가기 → 산꼭대기 → 배 → 하늘 → 말과 자전거와 자동차, 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃 → 집 자리 고르기 → 건물 옮기기 → 터널 뚫기와 산 깎기 → 길 깔기와 넓히기 → 건물 창 → 차고의 이름과 보낼 물건(`showCargo`) → 만들기 → 채집 → 누르기·끌기·확대 → 마을 이름표 → 일터 이름표 → 카메라와 빛 → `frame`.
 
 ## 알아둘 것
 
@@ -134,9 +136,13 @@
 
 **동물이 사는 곳.** `beastAt(위도, 경도, 0~1)`이 `{ kind 동물, breed 부르는 이름, look 모습, sacred 잡지 않는 곳인지, many 떼로 많이 사는 곳인지 }`를 준다. 먼저 이름난 고장(`LANDS`)과 초원(`PLAINS`)을 보고, 아니면 `STEED_SHARE`만큼은 그 고장의 말(`steedAt`, `STEEDS`)이고 나머지는 `wildAt`이 대륙과 숲을 보고 정한다. `many`가 아니면 `HERD_LOOK.crowd`에 적힌 동물(사슴, 영양, 말)은 종류마다 그 수까지만 나온다. `kind`는 값(`BEASTS`, `GATHER`)을, `look`은 모형(`BEAST_MODELS`)을 고른다. 그래서 한우와 젖소는 `kind`가 같은 `cow`이고 `look`만 다르다. 화면에 이름을 쓸 때는 `BEASTS`의 `name` 말고 `node.breed`를 쓴다. 동물은 내게서 16~36키 떨어진 곳에 나타나므로, 그 자리가 이름난 고장이 아니면 나와 그 자리 사이(`HERD_LOOK.home`)를 보고 정한다.
 
-**세어둔 것 다시 쓰기.** 건물 목록을 고르는 셈은 1초에도 수백 번 불린다. `homes.news()`는 건물이 생기거나 없어지거나 자랄 때만 바뀌는 번호이고, `town.js`의 `pickOnce(이름, 조건)`이 이것을 보고 앞의 답을 다시 쓴다. 새로 건물을 고르는 함수도 이렇게 만든다. 다만 조건이 건물의 종류와 `tier`만 볼 때만 쓴다(`stock`, `fuel`처럼 저절로 바뀌는 것은 안 된다). 어느 건물 가까이에 무엇이 있는지는 `nearTo(고르는 함수, 건물)`로 묻는다: `nearTo(stables, 일터)`. 가까운지만 기억하므로 말의 수나 석탄은 받은 건물에서 그때그때 읽고, 받은 목록은 `sort`로 고치지 않는다(`filter`로 옮긴 다음 고친다). 건물 하나를 두고 셈한 답은 `keepBy(이름, 건물, 셈)`으로 기억한다(`cozyOf`). **길에 달린 것(이웃의 길 소원, `depotsBy`)은 이렇게 기억하지 않는다.** 길을 깔아도 `homes.news()`는 그대로라서 답이 낡는다. `store.still(할 일)`은 그 일을 하는 동안 열린 가방과 창고를 한 번만 찾는다. 1초에 네 번 하는 일은 `frame`의 `beat(0~1)`로 서로 다른 장면에 나눠 넣는다.
+**세어둔 것 다시 쓰기.** 건물 목록을 고르는 셈은 1초에도 수백 번 불린다. `homes.news()`는 건물이 생기거나 없어지거나 자랄 때만 바뀌는 번호이고, `town.js`의 `pickOnce(이름, 조건)`이 이것을 보고 앞의 답을 다시 쓴다. 새로 건물을 고르는 함수도 이렇게 만든다. 다만 조건이 건물의 종류와 `tier`만 볼 때만 쓴다(`stock`, `fuel`처럼 저절로 바뀌는 것은 안 된다). 어느 건물 가까이에 무엇이 있는지는 `nearTo(고르는 함수, 건물)`로 묻는다: `nearTo(stables, 일터)`. 가까운지만 기억하므로 말의 수나 석탄은 받은 건물에서 그때그때 읽고, 받은 목록은 `sort`로 고치지 않는다(`filter`로 옮긴 다음 고친다). 건물 하나를 두고 셈한 답은 `keepBy(이름, 건물, 셈)`으로 기억한다(`cozyOf`). **길에 달린 것(`easeOf`의 `road`, `depotsBy`)은 이렇게 기억하지 않는다.** 길을 깔아도 `homes.news()`는 그대로라서 답이 낡는다. `store.still(할 일)`은 그 일을 하는 동안 열린 가방과 창고를 한 번만 찾는다. 1초에 네 번 하는 일은 `frame`의 `beat(0~1)`로 서로 다른 장면에 나눠 넣는다.
 
-**소원과 마을 단계.** (화면에서는 '소원', 코드에서는 `wish`라고 부른다. '바람'은 부는 바람에만 쓴다.) 이것도 저장하지 않고 `gather()`가 1초에 네 번 지금 지어진 것을 보고 정한다: `town.wishesOf(이웃)`(아직 바라는 것), `town.gladBy()`(이뤄진 이웃 수), `town.hamlets()`(가까운 건물끼리 묶은 마을들 `{ items, folks, glad, stage, up }`). 그래서 예전 저장도 맞고, 허물면 바로 되돌아간다. 저장하는 것은 가장 크게 키운 단계 `game.stage`뿐이고, 처음 커졌을 때 한 번만 알리는 데 쓴다. 새로 이뤄진 것은 `grow()`에서만 `onGlad`, `onStage`로 알린다. 창고 칸은 단계에 따라 달라지니 `RECIPES`의 `keeps` 말고 `town.boxOf(창고).size`를 쓴다.
+**일하기 편한 집과 마을 단계.** 이것도 저장하지 않고 `gather()`가 1초에 네 번 지금 지어진 것을 보고 정한다: `town.easeOf(집)`(`{ well 가까이에 우물이 있는지, road 일터까지 길이나 버스로 이어졌는지 }`, 하나마다 `TOWN.handy`만큼 더 모은다), `town.hamlets()`(가까운 건물끼리 묶은 마을들 `{ items, folks, kinds 꾸미기를 뺀 건물의 가짓수, stage, up }`). 그래서 예전 저장도 맞고, 허물면 바로 되돌아간다. 저장하는 것은 가장 크게 키운 단계 `game.stage`뿐이고, 처음 커졌을 때 한 번만 알리는 데 쓴다(`grow()`의 `onStage`). 창고 칸은 단계에 따라 달라지니 `RECIPES`의 `keeps` 말고 `town.boxOf(창고).size`를 쓴다. **이웃의 머리 위에는 아무것도 띄우지 않는다.** 예전의 '소원' 말풍선은 사용자가 없는 게 좋다고 해서 없앴다.
+
+**부탁과 볼거리.** 마을의 부탁은 `ASKS[마을 이름]`에 차례대로 있고 세 갈래다: `item`과 `n`(가져다주기), `see`(보고 오기: `SIGHTS`나 이름난 산의 이름), `lead`(데려다주기: 동물을 부르는 이름). 지금 부탁이 어디까지 됐는지는 `askOf(마을)`이 한꺼번에 준다(`ready`, 이야기 창의 글과 단추). 몇 번째인지는 예전처럼 `game.villages`의 수이고, 여덟 개를 넘기면 가져다주기만 다시 돈다. 말을 걸면 `game.heard[마을]`에 들은 번호가 남고, 그래야 지도에 보러 갈 곳이 눈 모양으로 뜬다(`askedNow`). 가까이 가면 `lookAround`(1초에 네 번)가 `game.saw`에 넣고 `saw`의 글을 보여준다. 산은 부탁받았을 때만 `saw`에 넣지만, 이미 만난 산(`game.met`)도 본 것으로 친다. 빈터(`prop: 'lot'`)는 저장하지 않는 건물이고 `sights.tidy()`가 내 건물이 들어서면 치운다. 나무나 돌만 가져다 달라는 부탁은 넣지 않는다(사용자가 정함).
+
+**나라의 명소.** 화면에서는 '명소', 코드에서는 `wonder`라고 부른다. `RECIPES`의 `group: 'wonder'`이고 `land`가 지을 나라다. `WONDERS` 하나로 `RECIPES`(터), `GROWS`(뼈대, 완성), 모형, 크기가 모두 만들어진다. 그래서 `tier` 0은 터, 1은 뼈대, 2가 완성이고, **다 지었는지는 `isWonder(건물)`로 묻는다**. 한 나라의 명소는 `wonderIn(나라)`, 지은 것(짓는 중까지)은 `myWonder(이름)`이다. 설계도는 저장하지 않는다: `drawnFor(이름)`이 그 나라의 부탁을 합친 수(`helpsIn`)나, 마을이 없는 나라면 빈터(`lotOf(이름)`)를 `game.saw`에서 보고 정한다. 못 짓는 까닭은 `lockOf`와 `whyPlan`에 있고, 자리를 고르는 동안에는 완성 모습을 보여준다. 걸리는 나무와 바위는 막지 않고 `clearSpot`이 치운다. 다 지으면 `unveil`이 멀리서 한눈에 보여준다. 좋아지는 것은 `gain`에 적는다: 물건 이름이면 `town.js`의 `blessOf(물건)`이 `rateOf`에 곱하고, 그 밖의 것(`gift`, `price`, `fun`, `folks`, `fuel`, `haste`)은 쓰는 데에서 `town.blessed(이름)`으로 묻는다. 완성한 명소는 `spots.place`에도 들어서 편의시설 한 가지로 친다. 유적으로 남긴 명소는 돕지 않는다.
 
 **길.** `roads.list`에 `{ no, kind, points 지나는 자리들, groups }`로 있고 `game.roads`가 아니라 저장의 `roads`에 들어간다. `kind`는 `WAYS`의 이름(`'path'` 도보길, `'street'` 차도, `'avenue'` 4차선, `'boulevard'` 8차선, `'rail'` 기찻길)이고 너비, 빠르기, 휘는 정도가 거기에 있다. `WAYS`의 `id`는 `RECIPES`의 이름이고, 거꾸로 `RECIPES`의 `lay`가 `kind`다. 이어졌는지는 갈래(`NETS`)마다 따로 센다: `walk`(도보길과 차도), `street`(차도 셋 모두), `avenue`(4차선부터), `boulevard`, `rail`. 차도인지는 `kind === 'street'`가 아니라 `WAYS[kind].lanes`로 묻는다. 이어진 길은 `groups[갈래]` 번호가 같고, 터널은 어느 갈래든 잇는다. `roads.near(자리, 거리, 고르기)`가 가장 가까운 토막(거리는 `(way) => 거리`로 줘도 된다), `roads.under(자리)`가 밟고 선 길의 종류, `roads.linked(건물, 건물, 갈래)`가 길로 이어졌는지, `roads.route(자리, 자리)`가 따라갈 자리들이다. 차도는 도보길 위에 겹쳐 깔 수 있고 걷어내면 도보길이 다시 나온다. 방향키로 걸으며 깔 때는 `headTo`가 `turn`만큼씩만 꺾어서 내 뒤를 부드럽게 따라오고, 길 가장자리가 비탈이나 바다에 걸치면(`onEdge`) 멈춘다. `roads.cut(길, 몇 번째 토막)`은 토막 하나를 걷어내고, 양쪽에 남은 길은 `no`가 같은 두 길이 된다. 그래서 길 기록은 그 번호의 길이 하나도 없을 때만 지운다(`forget`). 까는 중이면 `me.pave`, 걷어내는 중이면 `me.pave.lift`도 참이다. 어느 쪽이든 `me.pave.kind`의 길만 다룬다. 이때는 누르는 것이 모두 걸어가기가 되고 `findTarget`은 아무것도 고르지 않는다. 그만둘 때는 `stopPlan`이 같이 끝낸다. 되감기에서는 `roads.reveal`로 그때까지 깐 길만 보여준다. 앞쪽을 걷어내고 남은 길에는 없어진 토막 수가 `cut`에 있다.
 
@@ -163,7 +169,7 @@
 **하늘길.** 하늘 탈것은 `game.sky`에 배와 따로 하나 가진다. 모양은 `game.boat`와 같다. `slotOf(이름)`이 어느 칸인지(자전거와 자동차는 이름 그대로), `has(이름)`이 가졌는지, `riding()`이 무엇이든 타고 있는지 알려준다. 값은 `rideInSky()`, 헬리콥터가 있는지는 `heli()`로 읽는다. `me.flying`이면 나는 중이고 `me.air`는 지구 중심에서 바구니(발판) 바닥까지다. 나는 높이는 `airOver`가 산을 보고 정한다. 내리는 곳은 `landingSpot()`이 고른다. 열기구는 `clearLand`로 찾은 빈 땅에 내리고, **헬리콥터는 내 헬기장(`openPads()`, 조립 중인 곳은 뺀다)에서만 타고 내린다.** 헬리콥터가 헬기장 위에 있는지는 `onPad()`, 누른 헬기장이나 가까운 헬기장으로 날아가 내리기는 `flyToPad(헬기장)`이다. 헬기장이 하나도 없으면 갇히지 않게 아무 데나 타고 내린다. 그래서 헬리콥터를 콘솔에서 시험할 때는 헬기장도 놓는다. `RIDES`에 `spool`이 있으면 날개가 다 돌아야 뜨고(`me.spin`, 0~1), `wind`가 0이면 바람에 밀리지 않고, `limit`가 없으면 어디까지든 간다. 헬기장으로 부르면 `me.summon`이 내려올 높이로 남아 있는 동안 스스로 내려온다. 헬기장은 판이 땅보다 높으니(`deck`) 사람이나 탈것을 세울 때는 `heightAt` 대신 `floorAt(자리)`를 쓴다. 건물이 막는 넓이가 땅 크기와 다르면 `HOME_SIZE`에 `block`을 적는다(헬기장은 0이라 위로 걸어 올라간다). 바람은 저장하지 않고 `game.months`에서 계산한다.
 
 **저장.** `localStorage`의 `life-globe-2`(지금 인생)와 `life-globe-relics`(유적). 저장할 내용은 `packLife()`가 모으고 `begin(나라, 저장)`이 되살린다.
-- 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다. 길은 `roads`(길마다 `kind`, 없으면 도보길), 차고의 이름은 `label`(없으면 `nameHub`가 붙인다), 다른 차고로 보낼 것은 `sends`(없으면 아무것도 안 보낸다), 마을 단계는 `stage`, 건물을 키운 횟수는 건물마다 `tier`에 있고 없으면 `[]`와 0이다. 묶은 동물은 `herd`이고 없으면 `[]`다. 헬리콥터의 짐은 `trunk`이고 없으면 빈 짐칸이다. 깃발을 꽂은 산은 `peaks`, 만난 산은 `met`이고 없으면 `[]`다. 유적에도 `tier`가 있다. 맡은 마을은 건물의 `seat`(모닥불)와 `old`(물려받은 집)에 있고, 없으면 맡지 않은 것이다. 깎은 산은 `hills`(없으면 `{}`), 터널 속에서 저장했으면 `under`가 참, 터널의 문에는 짝의 번호 `to`가 있다. 나라의 모습은 건물과 유적의 `style`(없으면 서 있는 나라), 광산에서 나는 것은 건물의 `ore`(없으면 돌로 친다), 철광산과 시추탑이 선 곳은 `field`, 발전소의 석탄과 목장의 소금은 `fuel`이고 없으면 0이다. 창고와 가방에 없는 물건 칸은 `begin`이 `emptyBag()`으로 채운다.
+- 새 칸을 더할 때는 그 칸이 없는 예전 저장도 열리게 기본값을 둔다. 길은 `roads`(길마다 `kind`, 없으면 도보길), 차고의 이름은 `label`(없으면 `nameHub`가 붙인다), 다른 차고로 보낼 것은 `sends`(없으면 아무것도 안 보낸다), 마을 단계는 `stage`, 건물을 키운 횟수는 건물마다 `tier`에 있고 없으면 `[]`와 0이다. 묶은 동물은 `herd`이고 없으면 `[]`다. 헬리콥터의 짐은 `trunk`이고 없으면 빈 짐칸이다. 깃발을 꽂은 산은 `peaks`, 만난 산은 `met`이고 없으면 `[]`다. 유적에도 `tier`가 있다. 맡은 마을은 건물의 `seat`(모닥불)와 `old`(물려받은 집)에 있고, 없으면 맡지 않은 것이다. 깎은 산은 `hills`(없으면 `{}`), 본 볼거리는 `saw`(없으면 `[]`), 마을마다 들은 부탁은 `heard`(없으면 `{}`), 터널 속에서 저장했으면 `under`가 참, 터널의 문에는 짝의 번호 `to`가 있다. 나라의 모습은 건물과 유적의 `style`(없으면 서 있는 나라), 광산에서 나는 것은 건물의 `ore`(없으면 돌로 친다), 철광산과 시추탑이 선 곳은 `field`, 발전소의 석탄과 목장의 소금은 `fuel`이고 없으면 0이다. 창고와 가방에 없는 물건 칸은 `begin`이 `emptyBag()`으로 채운다.
 - 자전거와 자동차는 `bike`, `car`이고 없으면 `null`이다. `mounted`는 예전에 `true`(말)였으므로 `begin`이 `'horse'`로 바꿔 읽는다.
 - 철광맥은 번호가 밀리지 않게 맨 뒤에 놓는다. 새 자연물도 이렇게 뒤에 붙이면 예전 저장이 이어진다. `IRON`의 자리나 개수, 순서를 바꾸면 캔 광맥이 어긋난다(나무는 괜찮다). 산에 심은 나무와 샘은 철광맥 뒤에 있어서, `RANGE_LOOKS`나 `PEAKS`의 `trees`, `ponds` 개수를 바꾸면 산에서 벤 나무만 어긋난다. `RANGES`와 `rangeSpots`는 바꾸지 않는다.
 - 벤 나무는 번호로 저장한다. `NATURE_LOOK`의 개수, 나무를 놓는 순서, `RANGES`를 바꾸면 번호가 달라지므로 `SAVE_KEY`의 숫자를 올려야 하고, 그러면 하던 인생이 사라진다. 꼭 필요할 때만, 먼저 물어보고 한다.
@@ -186,7 +192,9 @@
 
 - **재료 추가:** `ITEMS`에 넣는다. 가방과 화면에는 저절로 나온다. 얻는 길(`GATHER`나 마을)은 따로 만들고, 특산물이 아니면 `life.js`의 `whereIs`에 얻는 곳을, `PRICES.worth`에 파는 값을 적는다.
 - **일터 추가:** 건물 추가와 같고 `group: 'work'`로 적는다. 집 곁에 있으면 시끄러울 것은 `loud: true`도 적는다. `HOME_SIZE`에 `stand`(서는 자리), `craft`(두드리는 자리), 연기가 나면 `smoke`(연기 자리)도 적는다. `stand`는 가운데에서 `size`보다 0.16 넘게 떨어져야 닿는다. 이웃이 일하는 곳이면 `yields`를 적고 `HOME_SIZE`에 `post`(이웃이 서는 자리), `craft`(바라보고 두드리는 자리), `pile`(쌓이는 자리들)을, `town.js`의 `PILE_MODELS`에 쌓이는 모형을, `chatOf`에 이웃이 할 말을 넣는다.
-- **이웃의 소원 추가:** `WISHES`에 넣고(이름은 `RECIPES`의 이름과 같게) `gladOf`에 이뤄지는 조건을 적는다. 소원이 늘면 다 들어줬을 때 두 배가 되게 `TOWN.glad`를 고치고, '두 배'라고 적힌 글자와 `TODOS`도 같이 본다.
+- **부탁 추가:** `ASKS`의 그 마을 차례에 넣는다. 가운데에 넣으면 하던 인생의 다음 부탁이 바뀌니 되도록 끝에 넣는다. `text`(부탁하는 말), `thanks`(들어줬을 때), 보고 오기면 `saw`(봤을 때, 빈터는 없어도 된다)를 적는다. 그 나라에 정말 없거나 귀한 것, 실제로 이름난 곳과 동물로 정하고, 까닭이 있는 짧은 이야기로 쓴다. 가까운 여섯 마을의 앞 세 개는 돛단배로, 먼 마을의 둘째는 그 나라 안에서 끝나야 한다. 동물 이름은 `LANDS`의 부르는 이름과 똑같이 적는다.
+- **볼거리 추가:** `SIGHTS`에 이름, 자리, 얼마나 가까이 가면 본 것인지(`far`)를 넣는다. 세워둘 것이 있으면 `prop`에 모형 이름을 적고 `HOME_MODELS`와 `HOME_SIZE`에 넣는다. 이름은 저장되니 바꾸지 않는다.
+- **명소 추가:** `WONDERS`에 넣는다. 값의 뜻은 `WONDERS` 바로 위에 적혀 있다. `build` 하나만 만들면 터와 뼈대는 `cut` 높이에서 잘라 만든다. 나라에 마을이 없으면 `SIGHTS`에 `prop: 'lot', find: 이름`인 빈터도 넣고, 어느 마을의 부탁에 그곳을 보고 오라는 이야기를 넣는다. `gain`에 새 갈래를 만들면 `town.blessed`로 물어보는 곳도 넣는다. `todos.js`의 `ENDLESS`에 있는 가짓수도 본다.
 - **할 일 추가:** `TODOS`에 권할 순서대로 넣는다. 만드는 일은 `make`만 적으면 이름, 재료, 끝나는 조건이 저절로 나온다. 집이나 도구를 새로 넣으면 여기에도 넣는다.
 - **키우는 단계 추가:** `GROWS`의 차례 끝에 넣는다(가운데에 넣으면 예전 저장의 `tier`가 어긋난다). 모습이 바뀌면 `name`과 `icon`을 적고, `flats.js`(모으는 시설은 `works.js`, 목장과 마구간은 `ranch.js`)에 모형과 크기를, `homes.js`의 `GROWN`에 모형 이름을 차례대로 넣는다. `TODOS`에는 `growTodo`로 넣는다. 다른 건물도 키우려면 `GROWS`와 `GROWN`에 그 종류의 이름으로 적는다.
 - **아파트 추가:** `flats.js`에 `'flat 나라'` 모형, `FLAT_NAMES`에 이름, 아래쪽 `HOME_SIZE`에 높이를 넣는다. 집터가 좁아도 들어가게 가운데에서 1.75를 넘지 않게 만든다.
@@ -216,7 +224,7 @@
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, tunnels, villages, town, story, relics, pack, store, fleet, wheels, beasts, ranch, wind, roads, freight, transit, mountains, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, tunnels, villages, town, story, relics, pack, store, fleet, wheels, beasts, ranch, wind, roads, freight, transit, mountains, sights, askOf, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
   - 이웃 부르기: 집 두 채와 일터를 지은 뒤 `L.game.months += 1.6`. 쌓인 것 보기: `L.town.works().map((w) => w.stock)`, 마을 단계 보기: `L.town.hamlets()`
   - 목장에 동물 넣기: `목장.herd = [{ kind: 'cow', breed: '한우', look: 'brown' }]`. 새끼 보기: 둘을 넣고 `L.game.months += 6`. 곁에 동물 놓기: `L.beasts.release({ kind, breed, look, up, way, shown: 1 })`
@@ -224,6 +232,8 @@
   - 건물 창 열기: 건물을 누르고 곁까지 걸어간 다음 `document.getElementById('look').click()`
   - 화면 밖이라고 뺀 건물이 정말 안 보이는 것인지 보기: 같은 순간을 두 번 그려 점을 비교한다. `HOME_LOOK.edge = 10`과 `THREE.Frustum.prototype.intersectsSphere = () => true`로 바꾸고 `L.homes.update(L.cam.away, 0, L.camera)`를 부르면 모두 그린다.
   - 마을 맡기: `L.game.villages.han = 4`를 하고 마을 사람에게 말을 걸면 단추가 나온다. 맡은 뒤의 모닥불은 `L.villages.seatOf('han')`, 광장으로 키우기는 `L.homes.grown(모닥불, 2)`
+  - 명소 짓지 않고 놓기: `L.homes.add({ kind: 'taj', tier: 2, up, way, home: '인도', mine: true, built: 1, no: 900, stock: 0, part: 0, folks: [] })`. `tier`를 0이나 1로 하면 터와 뼈대다. 설계도 얻기: `L.game.villages = { gujarat: 6 }`이나 `L.game.saw.push('rome')`
+  - 지금 부탁 보기: `L.villages.list.map(L.askOf)`. 다음 부탁으로 넘기기: `L.game.villages.han = 3`
   - 어느 나라 모습으로 놓기: `L.homes.add`에 `style: '일본'`을 같이 적는다. 이미 지은 것은 `L.homes.restyle(건물, '일본')`. 고를 수 있는 나라 늘리기: `L.game.log.push({ m: 1, k: 'land', name: '일본' })`
   - 광산 짓지 않고 놓기: `L.homes.add({ kind: 'pit', ore: 'coal', up, way, home: '대한민국', mine: true, built: 1, no: 900, stock: 0, part: 0, folks: [] })`. 발전소에 석탄이 있는지는 건물의 `fuel`. 시추탑과 철광산은 `kind: 'derrick'`이나 `'ironmine'`에 `field: '가와르'`처럼 적는다
   - 자전거나 자동차 갖기: `L.game.bike = { kind: 'bike', up: L.me.up.clone(), way: L.me.forward.clone(), aboard: false }`(자동차는 `car`)를 넣고 F를 누른다.

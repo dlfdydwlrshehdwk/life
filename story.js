@@ -105,6 +105,7 @@ function lifeOf({ log, home, homes, trees, tally }) {
     flowers: count('flowers'), towers: count('tower'), folks: lodges.reduce((sum, { folks = [] }) => sum + folks.length, 0), trusts: many('trust'), flats: grown('home'), plants: grown('forge'),
     places: new Set(homes.filter(({ kind }) => RECIPES[kind].group === 'place').map(({ kind }) => kind)).size, charms: new Set(homes.filter(({ kind }) => RECIPES[kind].group === 'decor' && kind !== 'tunnel').map(({ kind }) => kind)).size, dresses: dressesOf(homes.filter((item) => !isOld(item))).length,
     pads: count('helipad'), stations: count('station'), garages: count('garage'), stops: count('stop'), heli: log.some(({ k, id }) => k === 'tool' && id === 'heli'), pits: count('pit'), rigs: count('derrick'), ironmines: count('ironmine'), machines: homes.filter((item) => yieldsOf(item)?.self).length, beasts: penned(pensOf).length, breeds: breedsIn(penned(pensOf)).length, horses: penned(stallsIn).length, peaks: many('peak'), tunnels: count('tunnel') / 2, hills: log.filter(({ k, k2 }) => k === 'hill' && !k2).length,
+    wonders: homes.filter(isWonder).length,
     stage: Math.max(...log.filter(({ k }) => k === 'town').map(({ stage }) => stage), 0),
     works: homes.filter(({ kind }) => RECIPES[kind].group === 'work' && !RECIPES[kind].bus && !RECIPES[kind].given).length, tools: new Set(log.filter(({ k, id }) => k === 'tool' && RECIPES[id].group === 'tool').map(({ id }) => id)).size,
   };
@@ -114,11 +115,11 @@ function lifeOf({ log, home, homes, trees, tally }) {
     return score >= 1 ? word : plain;
   };
   const deed = best([
-    [facts.trees / 8, '숲을 남긴'], [facts.trusts / 2, '마을을 다시 일으킨'], [facts.hills / 2, '산을 옮긴'], [facts.tunnels / 3, '산길을 뚫은'], [facts.flowers / 4, '꽃길을 만든'], [facts.towers / 4, '소원을 쌓은'], [facts.charms / 8, '골목을 예쁘게 가꾼'], [facts.places / 4, '이웃을 웃게 한'], [facts.dresses / 6, '온 세상 집을 모은'],
+    [facts.trees / 8, '숲을 남긴'], [facts.wonders, '세상의 자랑을 남긴'], [facts.trusts / 2, '마을을 다시 일으킨'], [facts.hills / 2, '산을 옮긴'], [facts.tunnels / 3, '산길을 뚫은'], [facts.flowers / 4, '꽃길을 만든'], [facts.towers / 4, '소원을 쌓은'], [facts.charms / 8, '골목을 예쁘게 가꾼'], [facts.places / 4, '이웃을 웃게 한'], [facts.dresses / 6, '온 세상 집을 모은'],
     [facts.stage > 2 ? facts.folks / 3 : 0, '도시를 일군'], [facts.flats / 3, '하늘 높이 집을 올린'], [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '마을을 도운'], [facts.folks / 8, '이웃과 어울려 산'], [facts.beasts / 12, '동물을 보살핀'], [facts.breeds / 6, '온 세상 가축을 모은'], [facts.pads / 3, '하늘길을 이은'], [facts.stations / 3, '철길을 놓은'], [facts.stops / 4, '버스 길을 낸'], [facts.machines / 6, '기계를 돌린'], [facts.peaks / 4, '세상 꼭대기에 선'],
   ], (facts.houses && '보금자리를 지은') || (facts.trees && '나무를 심은') || '바람처럼 산');
   const job = best([
-    [facts.sail / 15000, '항해사'], [facts.fly / (facts.heli ? 40000 : 15000), facts.heli ? '조종사' : '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.bike / 30000, '자전거 여행자'], [facts.car / 50000, '운전사'], [facts.hunts / 30, '사냥꾼'], [facts.pits / 3, '광부'], [facts.rigs / 2, '석유왕'], [facts.ironmines / 2, '강철왕'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'], [facts.plants / 2, '공장장'], [facts.stations / 4, '기관사'], [facts.garages / 3, '짐꾼'], [facts.beasts / 14, '목장 주인'], [facts.horses / 5, '조련사'], [facts.peaks / 5, '산악인'],
+    [facts.sail / 15000, '항해사'], [facts.fly / (facts.heli ? 40000 : 15000), facts.heli ? '조종사' : '하늘 여행자'], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.bike / 30000, '자전거 여행자'], [facts.car / 50000, '운전사'], [facts.hunts / 30, '사냥꾼'], [facts.pits / 3, '광부'], [facts.rigs / 2, '석유왕'], [facts.ironmines / 2, '강철왕'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'], [facts.plants / 2, '공장장'], [facts.wonders / 3, '건축가'], [facts.stations / 4, '기관사'], [facts.garages / 3, '짐꾼'], [facts.beasts / 14, '목장 주인'], [facts.horses / 5, '조련사'], [facts.peaks / 5, '산악인'],
   ], (facts.lands > 1 && '나그네') || '몽상가');
   return { ...facts, name: `${deed} ${job}` };
 }
@@ -128,7 +129,7 @@ function showFacts(list, life) {
   const comma = (n) => Math.round(n).toLocaleString('ko-KR');
   list.replaceChildren(...[
     ['지은 집', `${life.houses}채`], life.peaks ? ['오른 산', `${life.peaks}곳`] : ['지은 일터', `${life.works}곳`], ['함께 산 이웃', `${life.folks}명`],
-    ['심은 나무', `${life.trees}그루`], life.trusts ? ['맡은 마을', `${life.trusts}곳`] : ['들어준 부탁', `${life.helps}번`], ['다녀온 나라', `${life.lands}곳`],
+    ['심은 나무', `${life.trees}그루`], (life.wonders && ['지은 명소', `${life.wonders}곳`]) || (life.trusts && ['맡은 마을', `${life.trusts}곳`]) || ['들어준 부탁', `${life.helps}번`], ['다녀온 나라', `${life.lands}곳`],
     life.beasts + life.horses ? ['기른 동물', `${life.beasts + life.horses}마리`] : ['만든 도구', `${life.tools}개`], ['여행한 거리', `${comma(life.walk + life.sail + life.fly + life.ride + life.bike + life.car)}km`], ['번 돈', `${comma(life.earned)}냥`],
   ].map(([name, value]) => {
     const cell = document.createElement('div');
@@ -155,7 +156,7 @@ function filmOf(log, end) {
   });
   const met = new Set();
   const beats = list.map((item) => {
-    const kind = (item.k === 'tool' && `tool ${item.id}`) || (item.k === 'grow' && `grow ${RECIPES[item.kind].group} ${item.tier}`) || (item.k === 'pen' && `pen ${item.born ? 'born' : item.kind}`) || (item.k === 'road' && `road ${item.kind || ''}`) || (isSmall(item) && `small ${item.kind}`) || item.k;
+    const kind = (item.k === 'tool' && `tool ${item.id}`) || (item.k === 'grow' && `grow ${RECIPES[item.kind].land ? item.kind : RECIPES[item.kind].group} ${item.tier}`) || (item.k === 'pen' && `pen ${item.born ? 'born' : item.kind}`) || (item.k === 'road' && `road ${item.kind || ''}`) || (isSmall(item) && `small ${item.kind}`) || item.k;
     const first = !met.has(kind) && item.out === undefined;
     met.add(kind);
     return { item, first, hold: item.pair ? 0.01 : (isSmall(item) ? HOLD_SMALL : FILM_HOLD[item.k])[first ? 0 : 1] };
@@ -250,7 +251,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
       const name = titleOf({ ...item, home: item.land });
       const called = `${name}${objectOf(name)}`;
       const house = group === 'home' && !log.some((other) => other !== item && other.k === 'home' && other.m <= item.m && other.no < item.no && !other.old && RECIPES[other.kind].group === 'home');
-      say(house ? `첫 집으로 ${called} 지었어요` : `${item.land ? `${item.land}에 ` : ''}${called} ${BUILT_WORDS[item.kind] || '지었어요'}`, house);
+      say(house ? `첫 집으로 ${called} 지었어요` : `${item.land ? `${item.land}에 ` : ''}${called} ${BUILT_WORDS[item.kind] || (RECIPES[item.kind].land ? '닦았어요' : '지었어요')}`, house);
     } else if (k === 'land') say(`${item.name}에 처음 가봤어요`, true);
     else if (k === 'tool' && first) say(`${RECIPES[item.id].called} 만들었어요`, true);
     else if (k === 'tree') say(first ? '첫 나무를 심었어요' : '나무를 심었어요', first);
@@ -514,9 +515,9 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     find('endAge').textContent = `${game.home}에서 태어나 ${ageAt(end)}살까지`;
     find('endName').textContent = life.name;
     showFacts(find('endFacts'), life);
-    // 같은 나라의 같은 건물은 하나로 묶는다. 꽃밭과 가로등처럼 작은 것은 오래 남지 않고, 터널은 산이 있어야 하고, 물려받은 것은 내가 지은 것이 아니라서 뺀다.
+    // 같은 나라의 같은 건물은 하나로 묶는다. 꽃밭과 가로등처럼 작은 것은 오래 남지 않고, 터널은 산이 있어야 하고, 물려받은 것은 내가 지은 것이 아니라서, 명소는 다 짓지 않았으면 뺀다.
     const kinds = new Map();
-    mine.filter((item) => item.kind !== 'flowers' && item.kind !== 'tunnel' && !item.seat && !isOld(item) && !HOME_SIZE[item.kind].still).sort((a, b) => (a.tier || 0) - (b.tier || 0)).forEach((item) => kinds.set(`${titleOf(item)} ${item.home}`, item)); // 이름이 같으면 가장 많이 키운 것
+    mine.filter((item) => item.kind !== 'flowers' && item.kind !== 'tunnel' && !item.seat && !isOld(item) && !HOME_SIZE[item.kind].still && (!RECIPES[item.kind].land || isWonder(item))).sort((a, b) => (a.tier || 0) - (b.tier || 0)).forEach((item) => kinds.set(`${titleOf(item)} ${item.home}`, item)); // 이름이 같으면 가장 많이 키운 것
     const choices = [...kinds.values()].sort((a, b) => a.rank - b.rank);
     picked = choices[0] || null;
     gazing = true;

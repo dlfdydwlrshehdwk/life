@@ -234,7 +234,7 @@ canvas:focus-visible { outline: none; }
 .here::after { content: ""; position: absolute; top: 100%; left: 50%; border: 6px solid transparent; border-top-color: var(--sun); transform: translateX(-50%); }
 
 /* 집을 고르는 단추 */
-.tabs { display: grid; grid-template-columns: repeat(8, auto); gap: 1px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
+.tabs { display: grid; grid-template-columns: repeat(9, auto); gap: 1px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
 .tabs button { min-height: 40px; padding: 0 3px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
 .tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
 .note { margin-top: 10px; color: var(--sub); font-size: 14px; }
@@ -269,8 +269,6 @@ canvas:focus-visible { outline: none; }
 .mark.peak small { color: #b9c6d8; font-size: 12px; font-weight: 500; }
 .mark.ready { background: var(--sun); color: #2b2107; }
 .mark.own { background: #fff; color: #191c22; }
-.mark.wish svg { width: 22px; height: 22px; }
-.mark.wish { gap: 3px; padding: 2px 9px 2px 6px; border-radius: 12px; background: rgb(255 255 255 / .92); color: #191c22; }
 
 /* 매어둔 뗏목 */
 .here.moored { background: #fff; color: #191c22; font-weight: 600; }

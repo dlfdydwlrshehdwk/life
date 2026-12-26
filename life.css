@@ -249,6 +249,7 @@ canvas:focus-visible { outline: none; }
 .need.short { color: #ffab91; }
 .talk #talkGive { width: 100%; }
 .talk #talkGive:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
+.talk #talkTake { width: 100%; margin: -6px 0 18px; }
 .goods { display: grid; gap: 6px; margin-top: 10px; }
 .goods li { display: grid; grid-template-columns: 28px 1fr 92px 92px; align-items: center; gap: 6px; }
 .goods svg { width: 26px; }

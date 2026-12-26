@@ -172,6 +172,11 @@ const RECIPES = {
     group: 'work', name: '헬기장', called: '헬기장을', effect: '커다란 H가 하늘에서도 보여요. 헬리콥터는 여기서 조립해요', needs: { stone: 30, brick: 30, cement: 20 }, months: 4, takes: '넉 달', seconds: 5, base: { kind: 'forge', tier: 2 }, pad: true,
     icon: '<ellipse cx="14" cy="18" rx="13" ry="7.500" fill="#c9c5ba"/><ellipse cx="14" cy="17" rx="12" ry="6.500" fill="#59616c"/><ellipse cx="14" cy="17" rx="8.500" ry="4.500" fill="none" stroke="#f0c65c" stroke-width="1.200"/><path d="M11.500 14.500v5M16.500 14.500v5M11.500 17h5" stroke="#fff" stroke-width="1.600"/><path d="M4 14V3" stroke="#f3ead2" stroke-width="1.500"/><path d="m4 3 8 1.500v2L4 8z" fill="#d8443a"/><path d="m6.700 3.500 2.600.500v3l-2.600.500z" fill="#fff"/>',
   },
+  // 맡은 마을의 모닥불. 만들 수는 없고 마을을 맡으면 생긴다(rebuild.js).
+  hearth: {
+    group: 'work', given: true, name: '모닥불', called: '모닥불을', effect: '온 마을이 여기로 모여요. 동네가 커지고 예뻐질수록 특산물도 더 쌓여요', needs: {}, months: 0, takes: '', seconds: 0, yields: { gift: 1, keep: 30, alone: true, piped: true },
+    icon: '<path d="M14 2c2 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-5 3-8 2 1 3 2 3 4 1-2 2-5 1-9z" fill="#ff8a2e"/><path d="M14 11c1 3 4 4 4 7a4 4 0 0 1-8 0c0-3 3-4 4-7z" fill="#ffd98a"/><path d="m4 21 20 4M24 21 4 25" stroke="#8a5c34" stroke-width="2.600" stroke-linecap="round"/>',
+  },
   cabin: {
     group: 'home', name: '나무집', called: '나무집을', effect: '한국에선 초가집, 우즈베키스탄에선 유르트. 어디서나 우리 집이에요', needs: { wood: 12 }, months: 3, takes: '석 달', seconds: 4.4,
     icon: '<path d="M5 13h18v11H5z" fill="#b98449"/><path d="M5 17h18M5 20.500h18" stroke="#8a5c34"/><path d="M2 14 14 4l12 10z" fill="#7f5a3a"/><path d="M12 17h5v7h-5z" fill="#5f4129"/>',
@@ -409,6 +414,12 @@ const GROWS = {
     { verb: '기관차 들이기', go: '들이기', done: '기관차 완성', gift: '기차가 역 사이를 오가요. 멀리 있는 창고도 함께 써요', needs: { iron: 12, copper: 6, coal: 10 }, months: 6, takes: '여섯 달', seconds: 6, steam: 1, story: '기관차를 들였어요' },
     { verb: '화차 더 달기', go: '달기', done: '화차 두 칸 더', gift: '꼬리가 길어질수록 짐도 많아져요', needs: { iron: 6, wood: 40 }, months: 4, takes: '넉 달', seconds: 5, steam: 2, story: '기차에 화차를 더 달았어요' },
   ],
+  hearth: [
+    { name: () => '돌 광장', gift: '돌을 깔고 의자를 놓았어요. 장날이면 발 디딜 틈이 없어요', needs: { stone: 80, wood: 40, cloth: 6 }, months: 4, takes: '넉 달', seconds: 5.2, yields: { gift: 1.6, keep: 60, alone: true, piped: true },
+      icon: '<ellipse cx="14" cy="20" rx="13" ry="6" fill="#b5b4af"/><path d="M3 18.500 25 21M7 15.500l14 9M21 15.500l-14 9" stroke="#85878a"/><path d="M9 14h10l-2 6h-6z" fill="#85878a"/><path d="M14 2c1.500 4 5 5 5 9a5 5 0 0 1-10 0c0-3 2-4 2-6 1.500.8 2 1.500 2 3 .8-1.500 1.500-3.500 1-6z" fill="#ff8a2e"/><path d="M14 9c.8 2 2.500 2.500 2.500 4.500a2.500 2.500 0 0 1-5 0C11.500 11.500 13.200 11 14 9z" fill="#ffd98a"/>' },
+    { name: () => '분수 광장', gift: '물줄기가 춤을 춰요. 동전을 던지면 소원 하나쯤은 들어줄지도 몰라요', needs: { cement: 40, brick: 40, water: 30, copper: 6 }, months: 6, takes: '여섯 달', seconds: 6, yields: { gift: 2.5, keep: 90, alone: true, piped: true },
+      icon: '<ellipse cx="14" cy="22" rx="13" ry="5" fill="#b5b4af"/><path d="M4 18h20l-2 5H6z" fill="#969899"/><ellipse cx="14" cy="18" rx="10" ry="2.600" fill="#5fb7d6"/><path d="M12.800 10h2.400v8h-2.400z" fill="#85878a"/><path d="M8 9h12l-2.500 2.600h-7z" fill="#c0beb6"/><path d="M14 3v5M14 4c-3-2-5 1-5 4M14 4c3-2 5 1 5 4M8.500 10.500C6 11 6 14 6 17M19.500 10.500C22 11 22 14 22 17" fill="none" stroke="#5fb7d6" stroke-width="1.700" stroke-linecap="round"/>' },
+  ],
   // 버스는 이어진 정류장 가운데 한 곳에서 들인다. 정류장의 모습은 그대로다.
   stop: [
     { verb: '버스 들이기', go: '들이기', done: '버스 완성', gift: '정류장마다 서서 이웃을 태워요. 이제 집이 멀어서 지각했다는 말은 못 해요', needs: { iron: 10, wood: 30, hide: 6 }, months: 4, takes: '넉 달', seconds: 5, buses: 1, story: '이웃이 타고 다닐 버스를 들였어요' },
@@ -426,12 +437,13 @@ const stepsOf = (kind) => GROWS[kind] || GROWS[RECIPES[kind].group] || [];
 const stepOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier - 1]; // 지금 단계. 키운 적이 없으면 undefined
 const nextOf = ({ kind, tier = 0 }) => stepsOf(kind)[tier]; // 다음 단계. 다 키웠으면 undefined
 // 지은 건물의 이름. 나라마다 다른 이름은 styles.js와 decors.js의 STYLE_NAMES에 있다.
-// label: 차고에 붙인 이름
-const titleOf = (item) => item.label || (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}`);
+// label: 차고에 붙인 이름, seat: 맡은 마을의 모닥불이면 그 마을
+const titleOf = (item) => item.label || (item.seat ? `${VILLAGES[item.seat].name} ` : '') + (item.field ? `${item.field} ` : '') + (stepOf(item)?.name?.({ ...item, home: dressOf(item) }) || STYLE_NAMES[item.kind]?.[dressOf(item)] || `${item.ore ? `${ITEMS[item.ore].name} ` : ''}${RECIPES[item.kind].name}`);
 const pictureOf = (item) => stepOf(item)?.icon || RECIPES[item.kind].icon;
-// 이웃이 거기서 모으는 것. 광산은 산맥마다 다르다(mines.js).
+// 이웃이 거기서 모으는 것. 광산은 산맥마다(mines.js), 모닥불은 나라마다(rebuild.js) 다르다.
 const yieldsOf = (item) => {
   const yields = stepOf(item)?.yields || RECIPES[item.kind].yields;
+  if (yields?.gift) return giftOf(item.seat, yields);
   return yields?.plus ? digOf(item.ore, yields) : yields;
 };
 const keepsIn = (item) => stepOf(item)?.keeps || RECIPES[item.kind].keeps || 0; // 창고의 칸 수. 창고가 아니면 0
@@ -643,7 +655,8 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
     find('toss').textContent = `${many}개 버리기`;
   }
 
-  const cards = Object.fromEntries(Object.entries(RECIPES).map(([id, { group, name, effect, needs, takes, icon }]) => {
+  // given: 만들지 않고 저절로 생기는 것이라 화면에 넣지 않는다.
+  const cards = Object.fromEntries(Object.entries(RECIPES).filter(([, { given }]) => !given).map(([id, { group, name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
       <div class="words"><h3>${name} <span class="have">가지고 있어요</span></h3><p>${effect}</p><p class="steps"></p>
@@ -727,7 +740,7 @@ function buildPack({ game, store, locked, blocked, ride, has, first, progress, m
     find('sackRoom').textContent = `${total}/${size}`;
     find('sackGo').classList.toggle('full', full);
     find('sackGo').setAttribute('aria-label', `가방 ${size}칸 가운데 ${total}칸`);
-    find('open').classList.toggle('ready', Object.keys(RECIPES).some((id) => ['tool', 'ride', 'work'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
+    find('open').classList.toggle('ready', Object.keys(cards).some((id) => ['tool', 'ride', 'work'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;
 
     find('packRoom').textContent = `가방 ${total}/${size}칸`;

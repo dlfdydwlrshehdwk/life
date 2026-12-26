@@ -92,7 +92,8 @@ function requestOf(id, done) {
 
 /* ---------- 마을을 땅에 놓기 ---------- */
 
-// 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }], show(부탁을 들어준 수), update }
+// 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }], show(부탁을 들어준 수), seatOf(마을) 맡은 마을의 모닥불, partsOf(마을) 맡으면 내 것이 되는 건물들, update }
+// 맡은 마을(rebuild.js)의 집과 모닥불은 내 건물이라 여기서 그리지 않는다.
 function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius }) {
   const east = new THREE.Vector3();
   const north = new THREE.Vector3();
@@ -123,28 +124,51 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
     const folk = { mesh: buildFolk(mergeGeometries, paint, home), up: from(up, 1.5, -1.6) };
     scene.add(folk.mesh);
     const hall = from(up, 0, 5.4);
-    homes.add({ kind: COUNTRIES[home].house, up: hall, way: facing(hall, up) });
-    homes.add({ kind: 'fire', up: from(up, 0, 0), way: facing(up, folk.up) });
-    return { id, name, home, up, folk, huts: [], node: { kind: 'folk', up: folk.up, size: BODY, village: id } };
+    const core = [{ kind: COUNTRIES[home].house, up: hall, way: facing(hall, up) }, { kind: 'fire', up: from(up, 0, 0), way: facing(up, folk.up) }]; // 전통집과 모닥불
+    return { id, name, home, up, folk, core, fixed: core.map((each) => homes.add({ ...each })), huts: [], node: { kind: 'folk', up: folk.up, size: BODY, village: id } };
   });
+  const hutAt = (village, i) => {
+    const up = from(village.up, ...SPOTS[i]);
+    return { up, way: facing(up, village.up) };
+  };
+  // 맡은 마을의 모닥불. 아직 맡지 않았으면 undefined. 건물이 그대로면 다시 찾지 않는다.
+  let seats = new Map();
+  let counted = -1;
+  function seatOf(id) {
+    if (counted !== homes.news()) {
+      counted = homes.news();
+      seats = new Map(homes.list.filter(({ seat }) => seat).map((item) => [item.seat, item]));
+      // 마을 사람은 언제나 모닥불 앞에 선다.
+      list.forEach((village) => spotBy(village.folk.up, seats.get(village.id) || village.core[1], [0, TRUST.folk]));
+    }
+    return seats.get(id);
+  }
   const [side, look] = [new THREE.Vector3(), new THREE.Vector3()];
   const basis = new THREE.Matrix4();
   const turned = new THREE.Quaternion();
   return {
     list,
-    // 부탁을 들어줄수록 집이 늘어난다. seconds가 있으면 새 집이 솟아오른다.
+    seatOf,
+    // 맡으면 내 것이 되는 건물들: 모닥불, 전통집, 작은 집 여섯 채. 자리는 그대로다.
+    partsOf(village) {
+      const [hall, fire] = village.core;
+      return [{ ...fire, kind: 'hearth', seat: village.id }, { ...hall, old: village.id }, ...SPOTS.map((_, i) => ({ kind: 'cabin', ...hutAt(village, i), old: village.id }))].map((part) => ({ ...part, up: part.up.clone(), way: part.way.clone(), home: village.home }));
+    },
+    // 부탁을 들어줄수록 집이 늘어난다. rise가 있으면 새 집이 솟아오른다.
     show(done, rise = false) {
       list.forEach((village) => {
-        const many = Math.min(2 + (done[village.id] || 0), SPOTS.length);
+        const mine = seatOf(village.id);
+        while (mine && village.fixed.length) homes.remove(village.fixed.pop());
+        if (!mine && !village.fixed.length) village.fixed = village.core.map((each) => homes.add({ ...each }));
+        const many = mine ? 0 : Math.min(2 + (done[village.id] || 0), SPOTS.length);
         while (village.huts.length > many) homes.remove(village.huts.pop());
         while (village.huts.length < many) {
-          const [x, z] = SPOTS[village.huts.length];
-          const up = from(village.up, x, z);
-          village.huts.push(homes.add({ kind: 'hut', home: village.home, up, way: facing(up, village.up), built: rise ? 0 : 1 }));
+          village.huts.push(homes.add({ kind: 'hut', home: village.home, ...hutAt(village, village.huts.length), built: rise ? 0 : 1 }));
         }
       });
     },
     update({ away, me, clock, seconds }) {
+      seatOf('');
       list.forEach(({ huts, folk: { mesh, up } }, i) => {
         huts.filter(({ built }) => built < 1).forEach((hut) => homes.build(hut, Math.min(hut.built + seconds / 1.6, 1)));
         const near = up.distanceTo(me.up) * radius;
@@ -166,8 +190,8 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// store: 가방과 짐칸, deal(물건, 개수, 하나 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기
-function buildTalk({ game, store, deal, give, closed }) {
+// store: 가방과 짐칸, deal(물건, 개수, 하나 값): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지
+function buildTalk({ game, store, deal, give, take, trusted, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
@@ -177,6 +201,7 @@ function buildTalk({ game, store, deal, give, closed }) {
     give(now);
     refresh();
   });
+  find('talkTake').addEventListener('click', () => take(now));
   find('goods').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -211,7 +236,12 @@ function buildTalk({ game, store, deal, give, closed }) {
     find('talkPay').textContent = `${pay}냥을 드릴게요`;
     find('talkGive').disabled = store.have(item) < n;
     find('talkGive').textContent = store.have(item) < n ? '아직 모자라요' : '건네주기';
-    find('talkPlan').textContent = game.plans[house] ? `${RECIPES[house].name} 설계도를 받았어요` : `${Math.max(planAfter(now.home) - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`;
+    // 설계도를 다 받으면 그다음은 마을을 맡는 일이다.
+    const ready = done >= TRUST.after && !trusted(now);
+    find('talkPlan').textContent = (!game.plans[house] && `${Math.max(planAfter(now.home) - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
+      || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
+      || (ready ? '이 마을은 이제 당신 손에 맡기고 싶어요. 허물든 새로 짓든 마음대로 하세요' : `${TRUST.after - done}번 더 도와주면 마을을 통째로 맡길게요`);
+    find('talkTake').hidden = !ready;
     find('talkShip').textContent = game.boat?.kind === 'galleon' || COUNTRIES[now.home].far ? '' : shipPlanOf(game.villages).text;
     showAmount(bulk, STACK);
     rows.forEach(({ id, line, buy, sell }) => {

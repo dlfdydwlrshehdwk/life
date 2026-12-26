@@ -1,7 +1,7 @@
 // 광산: 산맥마다 나는 것이 다르다. 산기슭에 붙여 지으면 이웃이 캐서 쌓아둔다. 캔 것으로 짓는 발전소, 종탑, 옥 사자상의 모형도 여기에 있다.
 //
 // 무엇이 나는지는 지을 때 정해져서 건물의 ore에 적힌다(저장된다). 값과 짓는 법은 making.js의 RECIPES와 GROWS에 있다.
-// 이름난 산(PEAKS)은 파지 않고, 철광석은 광산에서 나지 않는다(철산은 nature.js의 IRON).
+// 이름난 산(PEAKS)은 파지 않고, 철광석은 광산에서 나지 않는다(철산은 nature.js의 IRON, 거기에 짓는 철광산은 works.js).
 // 석탄은 발전소가, 소금은 목장이 가까운 창고에서 조금씩 꺼내 쓴다. 남은 정도는 그 건물의 fuel에 적힌다(town.js의 feed).
 
 // month: 이웃 한 명이 한 달에 캐는 개수. 귀할수록 적다. colors: 쌓인 것과 바위에 박힌 것의 색
@@ -52,9 +52,9 @@ function veinOf({ id, range, up }) {
 }
 // 광산에서 모으는 것. 다른 일터의 yields와 같은 모양으로 바꾼다. plus: 광산을 키우면 몇 배로 캐는지
 const dug = new Map();
-function digOf(ore, { plus, keep }) {
+function digOf(ore, { plus, keep, self }) {
   const key = `${ore} ${plus}`;
-  if (!dug.has(key)) dug.set(key, { item: ORES[ore] ? ore : 'stone', month: (ORES[ore]?.month || 0) * plus, keep });
+  if (!dug.has(key)) dug.set(key, { item: ORES[ore] ? ore : 'stone', month: (ORES[ore]?.month || 0) * plus, keep, self });
   return dug.get(key);
 }
 

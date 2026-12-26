@@ -272,6 +272,12 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
     nodes.push(node);
     if (free) buckets.add(node);
   });
+  // 들판의 옹달샘은 없앴다. 물은 우물에서 얻고, 산꼭대기의 호수만 남는다. 다른 것의 번호와 자리가 밀리지 않게 자리만 잡았다가 뺀다.
+  nodes.forEach((node) => {
+    if (node.kind !== 'spring' || node.pond || node.never) return;
+    node.never = true;
+    buckets.remove(node);
+  });
   return { nodes, buckets };
 }
 
@@ -308,6 +314,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
   });
   const matrix = new THREE.Matrix4();
   const sortInto = (list) => {
+    if (!list.length) return; // 옹달샘만 있던 칸
     let best = null;
     let closest = -2;
     hubs.forEach((hub) => {

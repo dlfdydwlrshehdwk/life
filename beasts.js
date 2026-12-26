@@ -9,7 +9,8 @@ const HERD_LOOK = {
   to: 36, // 이만큼 떨어진 곳까지에서 나타난다.
   gone: 46, // 이보다 멀어지면 사라진다.
   home: 0.35, // 나타날 자리가 이름난 고장이 아니면, 나와 그 자리 사이의 이만큼에서 어느 고장인지 본다. 그래야 작은 고장에 서 있어도 그곳의 동물이 주로 나온다.
-  isle: 3, // 가까운 작은 섬에 사는 수
+  isle: 2, // 가까운 작은 섬에 종류마다 사는 수
+  crowd: { deer: 3, antelope: 3, horse: 3 }, // 이름난 고장이나 초원이 아니면 종류마다 한꺼번에 이만큼까지만 나타난다.
   scare: 9, // 한 마리가 맞으면 이 안에 있는 동물이 같이 놀란다.
   bolt: 1.5, // 놀라서 달아나는 시간(초)
 };
@@ -25,7 +26,7 @@ const BEASTS = {
   horse: { name: '야생마', called: '말을', calm: true, curious: true, notice: 4.5, bolt: 5, stroll: 0.8, girth: 0.42, tall: 1.5, stride: 4.2, nod: 1.75 },
 };
 // 내 말. speed: 타고 달리는 빠르기(초원마다 조금씩 다르다. lands.js의 swift), seat: 앉는 높이, stay: 이만큼 떨어지면 따라온다, hear: 이보다 멀면 못 따라온다, ship: 배에 탈 때 이 안에 있으면 같이 싣는다.
-const HORSE = { speed: 8, seat: 0.56, stay: 3, hear: 40, ship: 16, trot: 5 };
+const HORSE = { speed: 8, seat: 0.56, stay: 3, hear: 40, ship: 16, trot: 7.5 };
 
 /* ---------- 모형. 사람 키가 1, 발바닥이 원점, 앞쪽이 +Z ---------- */
 
@@ -237,6 +238,11 @@ Object.assign(BEAST_MODELS, {
   dun: horseOf({ coat: '#d3ae70', dark: '#c79f60', mane: '#3b2c20', tuft: '#54402c', legs: '#6b4c34', nose: '#7a5c40', stripe: true }), // 몽골말: 모랫빛 몸, 등에 검은 줄
   tarpan: horseOf({ coat: '#8d8b88', dark: '#7d7b79', mane: '#2b2826', tuft: '#4a4542', legs: '#4b4745', nose: '#3f3b39', stripe: true }), // 타르판: 쥣빛
   paint: horseOf({ coat: patched(HORSE_SPOTS, '#8a4a2a', '#f4ecdc'), dark: patched(HORSE_SPOTS, '#8a4a2a', '#f4ecdc'), face: '#8a4a2a', mane: '#f1e4cb', tuft: '#5a2f1c', legs: '#efe4d0', nose: '#d9a892', blaze: true }), // 무스탕: 흰 바탕에 큰 얼룩
+  bay: horseOf({ coat: '#8a4b2a', dark: '#7c4225', mane: '#1f1815', tuft: '#2f2420', legs: '#2b201b', nose: '#4a2a1c' }), // 조랑말, 서러브레드: 붉은 갈색 몸에 검은 갈기와 다리
+  raven: horseOf({ coat: '#34302f', dark: '#2c2928', mane: '#191716', tuft: '#24201f', legs: '#272423', nose: '#4b4442' }), // 프리슬란트말: 온몸이 검다
+  snow: horseOf({ coat: '#ece8df', dark: '#e0dbd0', mane: '#f7f4ec', tuft: '#d8d2c6', legs: '#d3cdc1', nose: '#9a908a' }), // 아라비아말, 카마르그말
+  gold: horseOf({ coat: '#dba24a', dark: '#d0953f', mane: '#f6ead0', tuft: '#f0dfbd', legs: '#c98f42', nose: '#c58f5a', blaze: true }), // 아할테케, 하플링거: 금빛 몸에 흰 갈기
+  dapple: horseOf({ coat: (x, y, z) => (z < -0.05 && scatter(Math.round(x * 13) + Math.round(y * 13) * 7 + Math.round(z * 13) * 3) < 0.72 ? '#f1ebdf' : '#7a4a30'), dark: '#7a4a30', mane: '#33241c', tuft: '#4a3428', legs: '#5e3a27', nose: '#8a6450', blaze: true }), // 아팔루사: 흰 엉덩이에 점무늬
   buckskin: horseOf({ coat: '#dcae5c', dark: '#d2a04c', mane: '#1f1a17', tuft: '#38302a', legs: '#2c2420', nose: '#3a302a' }), // 크리오요: 금빛 몸에 검은 갈기
 });
 Object.assign(BEAST_MODELS, {
@@ -337,7 +343,7 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
       const far = (direction(oval[0], oval[1]).distanceTo(me.up) * RADIUS) / BODY;
       return far < HERD_LOOK.to && (far > 9 || scatter(sown + 0.2) < 0.05) && list.filter((beast) => beast.isle === name).length < HERD_LOOK.isle;
     });
-    const most = HERD_LOOK.most + (isle ? HERD_LOOK.isle : 0);
+    const most = HERD_LOOK.most + (isle ? HERD_LOOK.isle * 2 : 0);
     if (list.length >= most) return;
     const [a, b, c] = [0.1, 0.4, 0.7].map((n) => scatter(sown + n + me.up.x * 50));
     const start = flat(next.set(0.3, 1, 0.2), me.up).clone();
@@ -348,7 +354,8 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
     const { lat, lon } = spotOf(push.lerpVectors(me.up, up, HERD_LOOK.home).normalize());
     const found = beastAt(lat, lon, isle ? 0 : c, isle || landAt(there.lat, there.lon));
     if (!found) return;
-    const { kind, breed, look, sacred } = found;
+    const { kind, breed, look, sacred, many } = found;
+    if (!many && list.filter((beast) => beast.kind === kind).length >= (HERD_LOOK.crowd[kind] ?? most)) return;
     // 떼로 사는 동물은 둘레에 몇 마리 더 놓는다.
     for (let i = 0; i < (BEASTS[kind].herd || 1) && list.length < most; i += 1) {
       const at = i ? ahead(new THREE.Vector3(), up, flat(start, up), i * 2.4 + a * 6, (1.6 + 0.7 * i) * BODY) : up;

@@ -107,11 +107,15 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   const spots = rangeSpots();
   const stone = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), uniforms, 'mountain');
   const built = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
+  // 터널에 들어가거나 산을 깎을 때 윗부분을 잘라 속을 보여준다. 값의 뜻은 earth.js의 CUT_CHUNK에 있다.
+  const saw = { uCut: { value: 1e4 }, uBoreL: { value: 0 }, uBoreHalf: { value: 0 }, uBoreA: { value: new THREE.Vector3(1, 0, 0) }, uBoreN: { value: new THREE.Vector3(0, 1, 0) }, uBoreW: { value: new THREE.Vector3(0, 0, 1) }, uOre: { value: new THREE.Color() } };
+  const [split, cap] = ['split', 'cap'].map((kind) => shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === 'cap' ? 1 : 0.92 }), { ...uniforms, ...saw }, kind));
+  [split, cap].forEach((material) => scene.add(warmUp(new THREE.Mesh(new THREE.BufferGeometry(), material))));
   let nature = null;
 
   const stand = (base) => {
     const side = new THREE.Vector3(0, 1, 0).cross(base.up).normalize();
-    return { ...base, side, south: side.clone().cross(base.up), k: 1, tops: null };
+    return { ...base, side, south: side.clone().cross(base.up), k: 1, most: 1, open: false, cut: false, tops: null }; // most: 내가 깎아서 남은 크기, open: 터널 속이라 땅 높이로 다니는 산, cut: 위를 잘라서 그리는 산
   };
   const ranges = spots.map(({ up, size, range, seed }) => {
     const look = RANGE_LOOKS[RANGE_STYLES[range]];
@@ -244,6 +248,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     if (!found.land) return found;
     const near = cells.get((cellOf(up.x) * 64 + cellOf(up.y)) * 64 + cellOf(up.z));
     if (near) near.forEach((m) => {
+      if (m.open) return;
       const high = surfaceOf(m, up);
       if (high > found.high) Object.assign(found, { m, high });
     });
@@ -280,12 +285,15 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
 
   /* ---------- 그리기 ---------- */
 
+  const WHOLE_HILL = -99; // 자르지 않는 산의 꼭짓점에 적는 높이
   const tint = new THREE.Color();
   const ground = new THREE.Color();
   // 산들을 한 덩어리로 굽는다.
   function bake(list) {
-    const [positions, colors] = [[], []];
+    const [positions, colors, rises] = [[], [], []];
+    list.forEach((m) => { m.part = null; });
     list.filter(({ k }) => k).forEach((m) => {
+      const from = rises.length;
       const { rings, spokes, look: style, tops, xs, ys, zs, high, k, seed } = m;
       let n = 0;
       for (let j = 0; j < rings; j += 1) for (let i = 0; i < spokes; i += 1) cellFaces(spokes, j, i).forEach((face, half) => {
@@ -310,12 +318,16 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
         [a, b, c].forEach((p) => {
           positions.push(tops[p * 3], tops[p * 3 + 1], tops[p * 3 + 2]);
           colors.push(tint.r, tint.g, tint.b);
+          rises.push(ys[p]);
         });
       });
+      m.part = [from, rises.length];
     });
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setAttribute('rise', new THREE.Float32BufferAttribute(new Float32Array(rises.length).fill(WHOLE_HILL), 1));
+    geometry.userData.rises = rises;
     geometry.computeVertexNormals();
     return geometry;
   }
@@ -433,10 +445,26 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     Object.assign(group, { middle, wide: Math.max(...group.list.map((m) => m.up.angleTo(middle) + m.wide / SPAN)), high: Math.max(...group.list.map((m) => m.high)) * BODY });
     scene.add(group.mesh);
   });
+  // 자르는 산의 꼭짓점에만 높이를 적고, 단면을 그릴 메시를 겹쳐 둔다.
+  function mark(group) {
+    const { geometry } = group.mesh;
+    const { rise } = geometry.attributes;
+    group.split = group.list.some(({ cut, part }) => cut && part);
+    group.list.forEach(({ cut, part }) => { if (part) for (let i = part[0]; i < part[1]; i += 1) rise.array[i] = cut ? geometry.userData.rises[i] : WHOLE_HILL; });
+    rise.needsUpdate = true;
+    Object.assign(group.mesh, { material: group.split ? split : stone, castShadow: !group.split });
+    if (group.split && !group.cap) {
+      group.cap = new THREE.Mesh(geometry, cap);
+      group.cap.receiveShadow = true;
+      scene.add(group.cap);
+    }
+    if (group.cap) Object.assign(group.cap, { geometry, visible: group.split });
+  }
   function draw(group) {
     group.mesh.geometry.dispose();
     group.mesh.geometry = bake(group.list);
     group.empty = !group.mesh.geometry.attributes.position.count;
+    mark(group);
     if (!group.peak) return;
     if (group.extra) {
       scene.remove(group.extra);
@@ -500,7 +528,8 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     };
     const roomBy = (m, list) => list.reduce((least, { up, far }) => Math.min(least, (up.distanceTo(m.up) * radius - far) / BODY / m.wide), 1);
     const sizeOf = (m) => {
-      let k = roomBy(m, always);
+      if (!m.most) return 0;
+      let k = Math.min(roomBy(m, always), m.most);
       const close = kept.filter((place) => roomBy(m, [place]) < k);
       // 건물 곁의 산은 정말 닿는지 세워 보고, 닿을 때만 줄인다. 산기슭에 새로 지은 건물 때문에 산이 작아지지 않는다.
       if (close.length && k >= MOUNTAIN_LOOK.least) {
@@ -527,10 +556,42 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     });
   }
 
+  /* ---------- 자르기와 깎기 ---------- */
+
+  const riseOf = (m, up) => (surfaceOf(m, up) - landAt(up)) / BODY; // 산 하나가 그 자리에서 솟은 높이. 산 밖이면 음수
+  let sliced = []; // 지금 잘라서 보여주는 산들
+  let slide = null; // 자르는 높이가 움직이는 중이면 { from, to, time, whole, then }
+  // 잘라낸 산의 땅인지. 여기에는 나무가 보이지 않는다.
+  function covered(up) {
+    return sliced.length > 0 && landAt(up) > 0 && sliced.some((m) => riseOf(m, up) > 0.05);
+  }
+  function mend() {
+    slide = null;
+    const list = sliced;
+    sliced = [];
+    list.forEach((m) => { m.cut = m.open = false; });
+    groups.filter(({ split: some }) => some).forEach(mark);
+    saw.uCut.value = 1e4;
+    saw.uBoreL.value = 0;
+    list.forEach((m) => nature.settle(m.up, (m.wide + 1) / SPAN));
+  }
+  const topOf = (list) => Math.max(...list.map((m) => m.high * m.k * 1.05 + 1), 3);
+  // 산들의 위를 잘라낸 것으로 바꾼다. ore: 속에 보일 광물의 색
+  function slice(list, ore) {
+    if (sliced.length) mend();
+    sliced = list;
+    list.forEach((m) => { m.cut = true; });
+    groups.filter(({ list: some }) => some.some(({ cut }) => cut)).forEach(mark);
+    saw.uCut.value = topOf(list);
+    saw.uOre.value.set(ore || '#6d6660');
+    list.forEach((m) => nature.settle(m.up, (m.wide + 1) / SPAN));
+  }
+
   /* ---------- 산에 심는 나무와 호수 ---------- */
 
   // 그 자리에 나무나 바위가 있을 수 없는지. 너무 높거나 가파르거나 산에 둔 것과 겹치는 곳이다.
   function barren({ kind, up, pond }) {
+    if (covered(up)) return true;
     const here = at(up);
     if (pond) return Boolean(here) && here.m.k < 1; // 작아진 산에는 호수가 없다.
     if (!here) return false;
@@ -577,7 +638,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   scene.add(flagMesh);
   // ids: 깃발을 꽂은 산들, rising: 지금 꽂는 중인 마지막 깃발이 솟은 정도(0~1), wind: 깃발이 날리는 쪽
   function flags(ids, wind, rising = 1) {
-    const list = ids.map((id) => peaks.find((m) => m.id === id)).filter((m) => m?.k);
+    const list = ids.map((id) => peaks.find((m) => m.id === id)).filter((m) => m?.k && !m.cut);
     flagMesh.count = list.length;
     flagMesh.visible = list.length > 0;
     list.forEach((m, i) => {
@@ -594,6 +655,39 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   return {
     peaks, heightAt, at, steepAt, onTrail, gentle, barren, groves, fit, flags, spots, hillsBy, closest,
     ranges, // 산줄기에 있는 산들
+    covered, riseOf,
+    // 터널이 지나는 산들을 열어서 안으로 다니게 한다. 열린 산은 heightAt에서 빠진다.
+    // lane: { a 들어가는 문의 자리, n 옆쪽, w 앞쪽, length }, half: 통로 반너비, low: 이 높이까지 잘라낸다, whole: 걸리는 시간(초)
+    open(list, lane, { half, low, whole, ore }) {
+      if (sliced.length !== list.length || !list.every((m) => sliced.includes(m))) slice(list, ore); // 덮이던 산이면 거기서부터 다시 연다.
+      list.forEach((m) => { m.open = true; });
+      saw.uBoreA.value.copy(lane.a);
+      saw.uBoreN.value.copy(lane.n);
+      saw.uBoreW.value.copy(lane.w);
+      saw.uBoreL.value = lane.length;
+      saw.uBoreHalf.value = half;
+      slide = { from: Math.min(saw.uCut.value, topOf(list)), to: low, time: 0, whole };
+    },
+    // 나오면 산이 다시 덮인다. 높이는 바로 돌아온다. then: 다 덮은 다음 할 일
+    close(whole, then) {
+      sliced.forEach((m) => { m.open = false; });
+      slide = { from: saw.uCut.value, to: topOf(sliced), time: 0, whole, then };
+    },
+    // 깎는 동안 산을 위에서부터 high(사람 키의 몇 배)까지 잘라 보여준다. null이면 원래대로
+    peel(m, high, ore) {
+      if (high === null) { // 깎기를 그만두거나 다 깎았다.
+        if (sliced.length) mend();
+        return;
+      }
+      if (!m.cut) slice([m], ore);
+      saw.uCut.value = high;
+    },
+    // 깎아서 남은 크기를 정한다. hills: { 산줄기의 산 번호: 남은 크기(0이면 없음) }. 다시 세우는 것은 fit이 한다.
+    shave(hills) {
+      ranges.forEach((m, i) => { m.most = hills[i] ?? 1; });
+    },
+    // 산기슭을 따라 한 바퀴 도는 자리들
+    footOf: (m, many) => Array.from({ length: many }, (_, i) => toward(m, Math.cos((i / many) * TURN) * reachAt(m, (i / many) * m.spokes), Math.sin((i / many) * TURN) * reachAt(m, (i / many) * m.spokes))),
     news: () => news,
     // 언제나 비워둘 곳을 더한다.
     spare(up, far) {
@@ -606,13 +700,28 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
       all.filter(({ k }) => k).forEach((m) => nature.settle(m.up, (m.wide + 1) / SPAN));
     },
     // 지구 뒤쪽에 있는 산은 그리지 않는다. 높은 산은 지평선 너머에서도 머리가 보인다.
-    update(eye) {
+    update(eye, seconds) {
+      if (slide) {
+        slide.time += seconds;
+        const { from, to, time, whole, then } = slide;
+        const k = whole ? clamp01(time / whole) : 1;
+        // 높은 산도 끝에 가서 천천히 멈추게 비율로 줄인다.
+        saw.uCut.value = Math.exp(mix(Math.log(from), Math.log(to), 1 - (1 - k) ** 2));
+        if (k === 1) {
+          slide = null;
+          if (then) {
+            mend();
+            then();
+          }
+        }
+      }
       const far = eye.length();
       const horizon = Math.acos(Math.min(radius / far, 1));
-      groups.forEach(({ mesh, extra, middle, wide, high, empty }) => {
+      groups.forEach(({ mesh, extra, middle, wide, high, empty, cap: flat, split: some, peak }) => {
         const angle = Math.acos(Math.min(Math.max(middle.dot(eye) / far, -1), 1));
         mesh.visible = !empty && angle < horizon + Math.acos(radius / (radius + high)) + wide;
-        if (extra) extra.visible = mesh.visible && angle < 0.35 + wide;
+        if (flat) flat.visible = mesh.visible && some;
+        if (extra) extra.visible = mesh.visible && angle < 0.35 + wide && !peak.cut;
       });
     },
   };

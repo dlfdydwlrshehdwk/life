@@ -24,7 +24,13 @@ function prism(kit, outline, half, colorOf) {
   }
 }
 // 세모 지붕. 용마루는 X 방향. attic: 지붕 밑을 채우는 벽 [너비, 깊이, 아래 끝 높이]. 벽 윗부분에 겹치게 넣어야 틈이 없다.
-function gable(kit, wide, deep, high, y, color, end, [atticWide, atticDeep, bottom]) {
+// kit.roofed가 있으면 그 나라의 지붕으로 바꿔 얹는다(styles.js).
+function gable(kit, wide, deep, high, y, color, end, attic) {
+  if (kit.roofed) {
+    kit.roofed(wide, deep, high, y, attic);
+    return;
+  }
+  const [atticWide, atticDeep, bottom] = attic;
   const [d, t] = [deep / 2, 0.12];
   const under = (z) => y - t + high * (1 - Math.abs(z) / d); // 지붕 밑면의 높이
   // 앞뒤 지붕판. 순서대로 윗면, 용마루 쪽, 밑면, 처마 끝
@@ -680,13 +686,26 @@ function buildFolk(mergeGeometries, paint, country) {
 const STOREY = { cabin: 1.35, stone: 1.55, hanok: 1.5, minka: 1.1, pavilion: 1.66, madrasa: 1.46, haveli: 1.02, nile: 1.3, maison: 0.92, andes: 1.32 };
 // 일터가 자란 모습. 처음 것부터
 const GROWN = { forge: ['forge', 'smithy', 'factory'], ranch: ['ranch', 'farm'], stable: ['stable', 'stud'], helipad: ['helipad', 'helipad 1', 'helipad 2', 'helipad 3'] };
+// 어느 나라의 모습인지. style: 내가 골라준 나라의 모습. 고르지 않았으면 서 있는 나라
+const dressOf = ({ style, home }) => style || home;
 // 그 건물을 어떤 모형으로 그리는지. tier: 몇 번 키웠는지. 집은 두 층까지 올리고, 그다음은 나라마다 다른 아파트가 된다.
-function lookOf({ kind, home, tier = 0 }, more = 0) {
+// 나라마다 모습이 다른 것은 '종류 나라'라는 모형이 있다(styles.js, decors.js).
+function lookOf(item, more = 0) {
+  const { kind, home, up, tier = 0 } = item;
+  if (kind === 'tunnel') return `tunnel ${gateOf({ home, up })}`; // 문의 모습은 고장마다 다르다(tunnels.js).
+  if (kind === 'station') return `station ${stationOf({ home, up })}`; // 역도 나라마다 다르다(haul.js). 키워도 모습은 그대로다.
   const now = tier + more;
-  if (!now) return kind;
-  if (GROWN[kind]) return GROWN[kind][now];
-  if (now < 3) return `${kind} ${now}`;
-  return `flat ${home}` in HOME_MODELS ? `flat ${home}` : 'flat';
+  const dressed = (name) => (`${name} ${dressOf(item)}` in HOME_MODELS ? `${name} ${dressOf(item)}` : name);
+  if (!now) return dressed(kind);
+  if (GROWN[kind]) return dressed(GROWN[kind][now]);
+  if (now < 3) return `${dressed(kind)} ${now}`;
+  return dressed('flat');
+}
+// 층을 올린 집의 이름을 나눈다: 'cabin 대한민국 1' → ['cabin 대한민국', 1]
+function floorsOf(look) {
+  if (look in HOME_MODELS) return [look, 0];
+  const at = look.lastIndexOf(' ');
+  return [look.slice(0, at), Number(look.slice(at + 1))];
 }
 // 그 건물의 크기와 자리들(HOME_SIZE). 키워도 차지하는 땅(size)은 그대로다.
 const shapes = new Map();
@@ -694,14 +713,15 @@ function shapeOf(item, more = 0) {
   const look = lookOf(item, more);
   const key = `${item.kind} ${look}`;
   if (!shapes.has(key)) {
-    const base = HOME_SIZE[item.kind];
-    shapes.set(key, { ...base, ...(HOME_SIZE[look] || { tall: base.tall + ((item.tier || 0) + more) * STOREY[item.kind] }), size: base.size });
+    const base = { ...HOME_SIZE[item.kind], ...HOME_SIZE[floorsOf(look)[0]] };
+    const [name, added] = floorsOf(look);
+    shapes.set(key, { ...base, ...(added && { tall: base.tall + added * STOREY[name] }), size: HOME_SIZE[item.kind].size });
   }
   return shapes.get(key);
 }
 // 모형 조각들. 층을 올린 집은 each와 above를 한 층씩 쌓고 그 위에 top을 얹는다.
 function piecesOf(look) {
-  const [kind, added] = look in HOME_MODELS ? [look, 0] : [look.split(' ')[0], Number(look.split(' ')[1])];
+  const [kind, added] = floorsOf(look);
   const kit = landmarkKit(THREE);
   const cuts = [['ground', 0]];
   kit.part = (name) => cuts.push([name, kit.parts.length]);
@@ -773,7 +793,8 @@ function buildSmoke(scene, heightAt) {
 
 function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mountains }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }), uniforms, 'home');
-  const MOST = 160;
+  const MOST = 400; // 같은 모형을 이만큼까지 그린다. 담장은 금방 백 개가 넘는다.
+  const SMALL = 2.2; // 작은 꾸미기(still)는 집이 이보다 크게 그려질 만큼 멀어지면 그리지 않는다.
   // 모형은 처음 그릴 때 만든다. 한 번도 안 지은 것까지 미리 만들지 않는다.
   const meshes = {};
   function meshOf(look) {
@@ -810,6 +831,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   const slimOf = (item) => blockOf(item) * (HOME_SIZE[item.kind].slim ?? 0.8);
   let dirty = true;
   let lastGrow = 0;
+  let news = 0; // 건물이 생기거나 없어지거나 자랄 때마다 하나씩 는다.
   // 멀리서는 내가 지은 것이 마을 집보다 먼저, 크게 키운 것이 더 먼저 보인다.
   const sortByRank = (item) => {
     item.rank = HOME_SIZE[item.kind].rank - (item.mine ? 2 : 0) - (item.relic ? 1 : 0) - (item.tier || 0) * 0.2;
@@ -823,13 +845,93 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   ghost.visible = false;
   scene.add(ghost);
 
+  // 건물을 모형마다 모아 제자리에 놓는다. 달라진 것이 있을 때만 부른다.
+  function arrange(grow, seconds) {
+    dirty = false;
+    lastGrow = grow;
+    const seen = [];
+    const counts = {};
+    list.forEach((item) => {
+      const { size, still } = HOME_SIZE[item.kind];
+      const covered = still ? grow > SMALL : grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size + HOME_SIZE[other.kind].size) * BODY * grow * 0.8));
+      const goal = covered ? 0 : 1;
+      item.shown += (goal - item.shown) * follow(9, seconds);
+      if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
+      else dirty = true;
+      if (!covered && !still) seen.push(item);
+      const more = item.rise ? 1 : 0;
+      const look = lookOf(item, more);
+      const i = counts[look] || 0;
+      if (item.shown === 0 || item.built === 0 || item.hollow || i >= MOST) return;
+      counts[look] = i + 1;
+      const wide = BODY * (still ? 1 : grow) * item.shown;
+      // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
+      const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
+      const mesh = meshOf(look);
+      (mesh.userData.items ||= [])[i] = item;
+      mesh.setColorAt(i, (item.relic && mossy) || (item === glowing && bright) || fresh);
+      poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high);
+      if (grow > 1 && !still) {
+        const { x, y, z } = shiftOf(item, size * grow * 0.9);
+        [matrix.elements[12], matrix.elements[13], matrix.elements[14]] = [matrix.elements[12] + x, matrix.elements[13] + y, matrix.elements[14] + z];
+      }
+      mesh.setMatrixAt(i, matrix);
+    });
+    Object.entries(meshes).forEach(([look, mesh]) => {
+      mesh.count = counts[look] || 0;
+      mesh.visible = mesh.count > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    });
+  }
+  // 유전의 펌프처럼 끄덕이는 것. 건물의 자리를 그대로 빌려 쓰므로 자라는 중이거나 멀리서 크게 그릴 때도 따라간다.
+  const arms = {};
+  const [turned, tilted] = [new THREE.Matrix4(), new THREE.Matrix4()];
+  let nodded = 0;
+  function nod(grow, seconds) {
+    nodded += seconds * NOD.pace;
+    Object.entries(NODS).forEach(([look, spots]) => {
+      const mesh = meshes[look];
+      if (!arms[look]) {
+        if (!mesh?.visible) return;
+        const kit = landmarkKit(THREE);
+        nodArm(kit);
+        arms[look] = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST * spots.length);
+        Object.assign(arms[look], { castShadow: true, receiveShadow: true, frustumCulled: false });
+        scene.add(arms[look]);
+      }
+      const arm = arms[look];
+      arm.visible = mesh.visible;
+      if (!arm.visible) return;
+      arm.count = mesh.count * spots.length;
+      for (let i = 0; i < mesh.count; i += 1) {
+        const item = mesh.userData.items[i];
+        mesh.getMatrixAt(i, matrix);
+        spots.forEach(([x, z, turn], k) => {
+          const swing = item.relic ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + i * 2.1 + k * 2.4); // 유적은 멈춰 있다.
+          tilted.makeRotationX(NOD.swing * swing);
+          turned.makeRotationY(turn).setPosition(x, NOD.high, z).multiply(tilted).premultiply(matrix);
+          arm.setMatrixAt(i * spots.length + k, turned);
+          arm.setColorAt(i * spots.length + k, (item.relic && mossy) || (item === glowing && bright) || fresh);
+        });
+      }
+      arm.instanceMatrix.needsUpdate = true;
+      arm.instanceColor.needsUpdate = true;
+    });
+  }
+
   return {
     list,
-    // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0) }
+    paint,
+    news: () => news, // 이 값이 그대로면 건물도 그대로다. 건물을 고르는 셈을 기억해둘 때 본다.
+    shapeBy: (item) => meshOf(lookOf(item)).geometry, // 그 건물의 모형
+    // item: { kind, up, way, mine 내가 지은 것인지, relic 지난 생의 유적인지, home 나라, tier 몇 번 키웠는지(없으면 0), hollow 그리지 않을지(들어가 있는 터널의 문) }
     add(item) {
       Object.assign(item, { built: item.built ?? 1, shown: 1, node: nature.block(item.up, blockOf(item)) });
       item.node.slim = slimOf(item);
+      item.poles = (HOME_SIZE[item.kind].posts || []).map(([x, r]) => Object.assign(nature.block(spotBy(new THREE.Vector3(), item, [x, 0]), r * BODY), { slim: r * BODY }));
       list.push(item);
+      news += 1;
       sortByRank(item);
       return item;
     },
@@ -837,10 +939,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       const i = list.indexOf(item);
       if (i < 0) return;
       list.splice(i, 1);
-      nature.unblock(item.node);
+      news += 1;
+      [item.node, ...item.poles].forEach(nature.unblock);
       dirty = true;
     },
     build(item, k) {
+      if ((item.built === 1) !== (k === 1)) news += 1;
       item.built = k;
       dirty = true;
     },
@@ -852,13 +956,21 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     // 다 자라면 단계를 바꾼다.
     grown(item, tier) {
       Object.assign(item, { tier, rise: 0 });
+      news += 1;
       Object.assign(item.node, { size: blockOf(item), wide: blockOf(item) * 2, slim: slimOf(item) });
       sortByRank(item);
     },
+    // 다른 나라의 모습으로 바꾼다. 서 있는 나라의 모습으로 돌리려면 ''
+    restyle(item, style) {
+      if (style) item.style = style;
+      else delete item.style;
+      news += 1;
+      dirty = true;
+    },
     ghost(plan) {
-      ghost.visible = Boolean(plan) && plan.kind in HOME_MODELS;
+      ghost.visible = Boolean(plan) && lookOf(plan) in HOME_MODELS;
       if (!ghost.visible) return;
-      ghost.geometry = meshOf(plan.kind).geometry;
+      ghost.geometry = meshOf(lookOf(plan)).geometry;
       ghost.material.color.set(plan.why ? '#ff6a5a' : '#c8ffd0');
       poseAt(ghost.matrix, plan, BODY, BODY);
       ghost.matrixWorldNeedsUpdate = true;
@@ -883,43 +995,8 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     update(away, seconds) {
       const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
       if (Math.abs(grow / lastGrow - 1) > 0.002) dirty = true;
-      if (!dirty) return;
-      dirty = false;
-      lastGrow = grow;
-      const seen = [];
-      const counts = {};
-      list.forEach((item) => {
-        const { size } = HOME_SIZE[item.kind];
-        const covered = grow > 1.05 && (item.rank > 3 && grow > 6 ? true : seen.some((other) => other.up.distanceTo(item.up) * RADIUS < (size + HOME_SIZE[other.kind].size) * BODY * grow * 0.8));
-        const goal = covered ? 0 : 1;
-        item.shown += (goal - item.shown) * follow(9, seconds);
-        if (Math.abs(item.shown - goal) < 0.01) item.shown = goal;
-        else dirty = true;
-        if (!covered) seen.push(item);
-        const more = item.rise ? 1 : 0;
-        const look = lookOf(item, more);
-        const i = counts[look] || 0;
-        if (item.shown === 0 || item.built === 0 || i >= MOST) return;
-        counts[look] = i + 1;
-        const wide = BODY * grow * item.shown;
-        // 키우는 동안에는 새 모습이 앞의 높이에서부터 자라난다.
-        const high = more ? mix(shapeOf(item).tall / shapeOf(item, 1).tall, 1, item.rise) : Math.max(item.built, 0.02);
-        const mesh = meshOf(look);
-        (mesh.userData.items ||= [])[i] = item;
-        mesh.setColorAt(i, (item.relic && mossy) || (item === glowing && bright) || fresh);
-        poseAt(matrix, item, wide * (0.88 + 0.12 * item.built), wide * high);
-        if (grow > 1) {
-          const { x, y, z } = shiftOf(item, size * grow * 0.9);
-          [matrix.elements[12], matrix.elements[13], matrix.elements[14]] = [matrix.elements[12] + x, matrix.elements[13] + y, matrix.elements[14] + z];
-        }
-        mesh.setMatrixAt(i, matrix);
-      });
-      Object.entries(meshes).forEach(([look, mesh]) => {
-        mesh.count = counts[look] || 0;
-        mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor.needsUpdate = true;
-      });
+      if (dirty) arrange(grow, seconds);
+      nod(grow, seconds);
     },
   };
 }

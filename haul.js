@@ -1,0 +1,663 @@
+// 짐 나르기: 차고와 짐차, 기차역과 증기기관차. 모형, 어디와 어디가 이어졌는지, 길을 따라 달리는 모습
+//
+// 짐차는 차도(roads.js의 street)로 이어진 일터와 창고 사이를, 기차는 기찻길(rail)로 이어진 역 사이를 오간다.
+// 재료가 정말로 옮겨지는 셈은 town.js가 한다. 여기서는 이어졌는지(joined)와 얼마나 더 모으는지(gainOf)를 알려주고, 달리는 모습을 그린다.
+// 짐차와 기차가 지금 어디를 달리는지는 저장하지 않는다. 몇 대인지는 건물을 키운 횟수(tier)에 있다(making.js의 GROWS).
+
+// 여기 숫자를 바꾸면 느낌이 달라진다. 거리와 빠르기는 사람 키의 몇 배
+const HAUL = {
+  truck: { speed: 8.5, ease: 4, wait: 2.6, gain: 0.2 }, // speed: 가장 빠를 때, ease: 1초에 빨라지거나 느려지는 정도, wait: 싣고 내리는 시간(초), gain: 한 대마다 이어진 일터가 더 모으는 몫
+  train: { speed: 12, ease: 3.2, wait: 4.5, gain: 0.3 }, // gain: 기관차를 들였을 때와 화차를 더 달았을 때마다
+  lane: 0.56, // 차도 가운데에서 짐차가 비켜 달리는 거리
+  heed: 4.1, // 앞에 사람이 이만큼 가까우면 멈춘다.
+  far: 0.45, // 멀리서 볼 때 건물이 커지는 정도에 견줘 얼마나 커지는지. 길이 넓어지는 정도(ROAD.far)와 같다.
+  puff: 0.13, // 연기 덩이 사이의 시간(초)
+};
+const LEFTIES = ['일본', '영국', '인도']; // 차가 왼쪽으로 다니는 나라
+// 나라마다 다른 짐차와 기관차의 색
+const TRUCK_PAINT = { 대한민국: '#3f7fc0', 일본: '#efe9dc', 중국: '#5f8f58', 미국: '#c04a3a', 인도: '#e0902c', 러시아: '#5f7f8a', 프랑스: '#8fa6b8' };
+const LOCO_PAINT = { 대한민국: '#36546f', 일본: '#3c4148', 중국: '#2f6b4c', 미국: '#7a2f2a', 인도: '#2f74ad', 러시아: '#2f6644', 영국: '#3b7a3f', 프랑스: '#6a4a30', 페루: '#2a5c9c' };
+
+/* ---------- 모형. 사람 키가 1, 바퀴가 닿는 높이가 원점, 앞쪽이 +Z ---------- */
+
+const [COAL, SOOT, BRASS, RED] = ['#26282d', '#34373e', '#d0a24a', '#b5362c'];
+const alongZ = (r1, r2, long, around = 16) => new THREE.CylinderGeometry(r1, r2, long, around).rotateX(Math.PI / 2);
+const HAUL_MODELS = {
+  // 증기기관차. 색을 입히는 데는 locoPaint에 따로 있다.
+  loco(kit) {
+    kit.box(0.5, 0.14, 2.7, 0, 0.3, 0, SOOT);
+    kit.box(0.92, 0.05, 1.95, 0, 0.52, 0.48, SOOT); // 옆 발판
+    kit.add(alongZ(0.33, 0.33, 1.7), COAL, 0, 0.9, 0.5);
+    kit.add(alongZ(0.35, 0.35, 0.34), SOOT, 0, 0.9, 1.28); // 연실
+    kit.add(alongZ(0.29, 0.33, 0.06), '#4a4e57', 0, 0.9, 1.47);
+    kit.add(alongZ(0.05, 0.05, 0.05, 8), BRASS, 0, 0.9, 1.51);
+    [-0.12, 0.42, 0.98].forEach((z) => kit.add(alongZ(0.34, 0.34, 0.045), BRASS, 0, 0.9, z)); // 놋쇠 띠
+    // 굴뚝, 증기실, 모래 상자
+    kit.tube(0.1, 0.12, 0.3, 0, 1.18, 1.26, COAL, 12);
+    kit.tube(0.15, 0.1, 0.1, 0, 1.46, 1.26, SOOT, 12);
+    kit.ball(0.16, 0, 1.22, 0.62, BRASS, 12);
+    kit.tube(0.12, 0.13, 0.13, 0, 1.18, 0.14, SOOT, 12);
+    // 전조등
+    kit.box(0.17, 0.17, 0.12, 0, 1.22, 1.43, SOOT);
+    kit.add(alongZ(0.07, 0.07, 0.03, 12), LAMP, 0, 1.305, 1.5);
+    // 실린더와 앞 범퍼
+    [-1, 1].forEach((side) => {
+      kit.add(alongZ(0.12, 0.12, 0.42, 12), SOOT, side * 0.4, 0.36, 1.12);
+      kit.add(alongZ(0.05, 0.05, 0.03, 8), BRASS, side * 0.4, 0.36, 1.34);
+      kit.beam([side * 0.36, 0.55, 1.4], [side * 0.36, 0.93, 1.16], 0.03, BRASS);
+      kit.add(alongZ(0.07, 0.07, 0.07, 10), SOOT, side * 0.27, 0.36, 1.53);
+    });
+    kit.box(0.92, 0.15, 0.07, 0, 0.28, 1.45, RED);
+    // 앞에 걸린 것을 밀어내는 살
+    [-0.36, -0.18, 0, 0.18, 0.36].forEach((x) => kit.beam([x, 0.28, 1.47], [x * 0.75, 0.05, 1.66], 0.045, SOOT));
+    kit.box(0.6, 0.05, 0.06, 0, 0.03, 1.64, SOOT);
+    // 운전실의 창과 지붕
+    [-1, 1].forEach((side) => {
+      kit.box(0.02, 0.28, 0.32, side * 0.43, 1.06, -0.78, LAMP);
+      kit.box(0.03, 0.03, 0.4, side * 0.435, 1.03, -0.78, BRASS);
+    });
+    kit.box(0.18, 0.2, 0.02, -0.3, 1.14, -0.395, LAMP);
+    kit.box(0.18, 0.2, 0.02, 0.3, 1.14, -0.395, LAMP);
+    kit.add(new THREE.CylinderGeometry(0.62, 0.62, 1.02, 14, 1, false, -0.86, 1.72).rotateX(Math.PI / 2).scale(1, 0.55, 1), SOOT, 0, 1.2, -0.8);
+    kit.box(0.7, 0.42, 0.04, 0, 0.6, -1.14, COAL);
+    kit.box(0.5, 0.1, 0.24, 0, 0.32, -1.42, SOOT); // 이음쇠
+  },
+  // 하얗게 두고 나라마다 다른 색으로 물들이는 부분: 운전실, 발판 옆, 흙받이
+  locoPaint(kit) {
+    [-1, 1].forEach((side) => {
+      kit.box(0.05, 0.92, 0.74, side * 0.405, 0.52, -0.78, '#ffffff');
+      kit.box(0.03, 0.12, 1.95, side * 0.46, 0.46, 0.48, '#ffffff');
+    });
+    kit.box(0.82, 0.92, 0.05, 0, 0.52, -0.42, '#ffffff');
+    [-1, 1].forEach((side) => kit.add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.7, 1), '#eeeeee', side * 0.42, 0.5, 0.05));
+  },
+  // 석탄차
+  tender(kit) {
+    kit.box(0.5, 0.12, 1.3, 0, 0.3, 0, SOOT);
+    [[-0.2, 0.8, -0.3, 0.2], [0.17, 0.83, -0.12, 0.22], [-0.12, 0.84, 0.18, 0.21], [0.18, 0.8, 0.34, 0.18], [0, 0.88, -0.02, 0.2], [-0.2, 0.78, 0.4, 0.16], [0.16, 0.78, -0.4, 0.17]].forEach(([x, y, z, r], i) => kit.add(new THREE.OctahedronGeometry(r, 1), ['#2c2d33', '#3d3f47', '#24252a'][i % 3], x, y, z, i));
+    kit.box(0.4, 0.1, 0.2, 0, 0.32, -0.7, SOOT);
+    kit.box(0.86, 0.035, 1.24, 0, 0.72, 0, BRASS);
+  },
+  tenderPaint: (kit) => kit.box(0.84, 0.5, 1.22, 0, 0.4, 0, '#ffffff'),
+  // 옆이 낮은 나무 화차
+  wagon(kit) {
+    kit.box(0.46, 0.12, 1.85, 0, 0.3, 0, SOOT);
+    kit.box(0.86, 0.06, 1.74, 0, 0.42, 0, '#8a5c34');
+    [-1, 1].forEach((side) => {
+      [0, 0.13].forEach((y, i) => kit.box(0.04, 0.115, 1.74, side * 0.43, 0.48 + y, 0, i ? '#b07a45' : '#a06c3a'));
+      [0, 0.13].forEach((y, i) => kit.box(0.86, 0.115, 0.04, 0, 0.48 + y, side * 0.86, i ? '#b07a45' : '#a06c3a'));
+      [-0.62, 0, 0.62].forEach((z) => kit.box(0.03, 0.3, 0.07, side * 0.455, 0.44, z, SOOT));
+    });
+    [-0.95, 0.95].forEach((z) => kit.box(0.2, 0.08, 0.14, 0, 0.33, z, SOOT));
+  },
+  // 바퀴. 옆으로 누운 원판이고 X축을 따라 돈다. 반지름 1
+  driver(kit) {
+    kit.add(new THREE.TorusGeometry(0.88, 0.12, 6, 20).rotateY(Math.PI / 2), '#8f969c');
+    for (let i = 0; i < 5; i += 1) kit.beam([0, -Math.sin(i * 0.628) * 0.86, -Math.cos(i * 0.628) * 0.86], [0, Math.sin(i * 0.628) * 0.86, Math.cos(i * 0.628) * 0.86], 0.11, RED);
+    kit.add(new THREE.CylinderGeometry(0.24, 0.24, 0.3, 10).rotateZ(Math.PI / 2), '#8f969c');
+  },
+  tire(kit) {
+    kit.add(new THREE.CylinderGeometry(1, 1, 0.56, 16).rotateZ(Math.PI / 2), TIRE);
+    kit.add(new THREE.CylinderGeometry(0.58, 0.58, 0.6, 12).rotateZ(Math.PI / 2), '#efe6d2');
+    kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.66, 8).rotateZ(Math.PI / 2), STEEL);
+  },
+  // 바퀴를 잇는 막대. 바퀴가 도는 대로 오르내린다.
+  rod(kit) {
+    kit.box(0.035, 0.05, 1.12, 0, -0.025, 0, '#c9ced2');
+    [-0.5, 0, 0.5].forEach((z) => kit.add(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 8).rotateZ(Math.PI / 2), BRASS, 0, 0, z));
+  },
+  // 짐차. 앞 덮개가 튀어나온 옛 트럭이고, 색을 입히는 데는 truckPaint에 따로 있다.
+  truck(kit) {
+    kit.box(0.44, 0.1, 2.3, 0, 0.26, -0.05, SOOT);
+    // 짐칸
+    kit.box(0.86, 0.05, 1.28, 0, 0.42, -0.62, '#8a5c34');
+    [-1, 1].forEach((side) => {
+      [0.5, 0.63].forEach((y, i) => kit.box(0.035, 0.09, 1.28, side * 0.43, y, -0.62, i ? '#b98549' : '#a06c3a'));
+      [-1.2, -0.62, -0.04].forEach((z) => kit.box(0.05, 0.32, 0.05, side * 0.435, 0.42, z, '#6b4a30'));
+    });
+    [-1.25, 0.02].forEach((z) => [0.5, 0.63].forEach((y, i) => kit.box(0.86, 0.09, 0.035, 0, y, z, i ? '#b98549' : '#a06c3a')));
+    // 창, 그릴, 등, 범퍼
+    [-1, 1].forEach((side) => {
+      kit.box(0.02, 0.2, 0.3, side * 0.375, 0.8, 0.28, '#3f4f5c');
+      kit.add(alongZ(0.075, 0.06, 0.07, 12), STEEL, side * 0.3, 0.55, 1.05);
+      kit.add(alongZ(0.062, 0.062, 0.02, 12), LAMP, side * 0.3, 0.55, 1.09);
+      kit.ball(0.035, side * 0.36, 0.38, -1.3, '#d8443a', 8);
+      kit.box(0.1, 0.03, 0.5, side * 0.42, 0.24, 0.28, SOOT);
+    });
+    kit.box(0.58, 0.2, 0.02, 0, 0.8, 0.475, '#3f4f5c');
+    kit.box(0.5, 0.2, 0.02, 0, 0.82, 0.105, '#3f4f5c');
+    kit.box(0.36, 0.26, 0.03, 0, 0.34, 1.08, STEEL);
+    [-0.12, -0.04, 0.04, 0.12].forEach((x) => kit.box(0.02, 0.22, 0.02, x, 0.36, 1.095, SOOT));
+    kit.box(0.86, 0.08, 0.07, 0, 0.24, 1.18, STEEL);
+  },
+  truckPaint(kit) {
+    sideCut(kit, [[0.46, 0.34], [0.46, 0.7], [0.9, 0.66], [1.05, 0.58], [1.08, 0.34]], 0.52, 0, '#ffffff', 0.04); // 덮개
+    sideCut(kit, [[0.1, 0.34], [0.1, 1.06], [0.18, 1.12], [0.42, 1.1], [0.48, 1.02], [0.5, 0.34]], 0.74, 0, '#ffffff', 0.04); // 운전실
+    // 흙받이
+    [[0.76, 0.41], [-0.86, 0.44]].forEach(([z, x]) => [-1, 1].forEach((side) => kit.add(new THREE.CylinderGeometry(0.31, 0.31, 0.17, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), '#e8e8e8', side * x, 0.24, z)));
+  },
+  // 짐. 가로 0.74, 앞뒤 1.1쯤을 채운다.
+  heap: (kit) => [[0, 0.02, 0, 0.3], [-0.2, 0, -0.34, 0.22], [0.2, 0, 0.36, 0.22], [0.2, 0, -0.32, 0.21], [-0.2, 0, 0.32, 0.23], [0.02, 0.06, 0.16, 0.24], [0, 0.05, -0.18, 0.23]].forEach(([x, y, z, r], i) => kit.add(new THREE.OctahedronGeometry(r, 1), ['#ffffff', '#dcdcdc', '#c4c4c4'][i % 3], x, y, z, i)),
+  logs: (kit) => [[-0.24, 0.1], [0, 0.1], [0.24, 0.1], [-0.12, 0.29], [0.12, 0.29]].forEach(([x, y]) => kit.add(alongZ(0.12, 0.12, 1.12, 8), (px, py, z) => (Math.abs(z) > 0.55 ? '#e0bd86' : '#a9763f'), x, y, 0)),
+  crates: (kit) => [[-0.19, 0, -0.32], [0.19, 0, -0.3], [-0.19, 0, 0.1], [0.19, 0, 0.12], [0, 0.32, -0.1], [-0.18, 0, 0.46]].forEach(([x, y, z], i) => {
+    kit.box(0.34, 0.31, 0.36, x, y, z, i % 2 ? '#c79a5c' : '#b98549', i * 0.05);
+    kit.box(0.36, 0.04, 0.38, x, y + 0.13, z, '#8a5c34', i * 0.05);
+  }),
+};
+// 물건마다 싣는 모양. 적지 않은 것은 상자에 담는다.
+const loadOf = (item) => (item === 'wood' && ['logs', '#ffffff']) || (item === 'stone' && ['heap', '#a5a6a5']) || (item === 'iron' && ['heap', '#8a4f3a']) || (item === 'cement' && ['heap', '#d9d6cc']) || (ORES[item] && ['heap', ORES[item].colors[1]]) || ['crates', '#ffffff'];
+
+/* ---------- 건물: 차고와 나라마다 다른 기차역 ---------- */
+
+const STATIONS = { 대한민국: 'plain', 일본: 'dark', 중국: 'red', 캄보디아: 'red', 영국: 'brick', 프랑스: 'brick', 이탈리아: 'brick', 이집트: 'sand', 우즈베키스탄: 'sand', 아랍에미리트: 'sand', 인도: 'rose', 러시아: 'wood', 미국: 'wood', 페루: 'wood', 브라질: 'plain' };
+const stationOf = ({ home, up }) => STATIONS[home] || (Math.abs(spotOf(up).lat) > 50 ? 'wood' : 'brick');
+const STATION_LOOKS = {
+  plain: { wall: '#f1e6cc', low: '#c9b48c', trim: '#5f8273', roof: '#5a6a80', top: 'gable' },
+  dark: { wall: '#efe6d3', low: '#6a4a35', trim: '#5b4636', roof: '#4a5360', top: 'tile' },
+  red: { wall: '#ecdcbc', low: '#a8362a', trim: '#a32f22', roof: '#c98f33', top: 'tile' },
+  brick: { wall: '#ab513b', low: '#8c3f2e', trim: '#eadfca', roof: '#4d5a66', top: 'tower' },
+  sand: { wall: '#e6c48b', low: '#cfa364', trim: '#f4e0b4', roof: '#2f9fae', top: 'dome' },
+  rose: { wall: '#d98b72', low: '#b5654f', trim: '#fbf3e4', roof: '#fbf3e4', top: 'dome' },
+  wood: { wall: '#94613c', low: '#6e4529', trim: '#f0e2c0', roof: '#7d3b30', top: 'gable' },
+};
+function stationModel(kit, style) {
+  const { wall, low, trim, roof, top } = STATION_LOOKS[style];
+  kit.box(4.6, 0.5, 3.6, 0, -0.44, 0.16, '#a39c90');
+  // 승강장
+  kit.box(4.6, 0.12, 1.1, 0, 0.06, 1.42, '#bdb5a6');
+  kit.box(4.6, 0.02, 0.1, 0, 0.18, 1.86, '#f0c65c'); // 노란 안전선
+  // 역사
+  kit.box(3, 1.3, 1.5, 0, 0.06, -0.3, wall);
+  kit.box(3.06, 0.4, 1.56, 0, 0.06, -0.3, low);
+  [-1.5, 1.5].forEach((x) => [-1.05, 0.45].forEach((z) => kit.box(0.12, 1.3, 0.12, x, 0.06, z, trim)));
+  kit.box(0.72, 0.96, 0.06, 0, 0.06, 0.46, trim);
+  kit.box(0.56, 0.86, 0.07, 0, 0.06, 0.47, '#4b3a30');
+  kit.box(0.44, 0.3, 0.08, 0, 0.56, 0.47, LAMP);
+  [-0.95, 0.95].forEach((x) => {
+    kit.box(0.6, 0.56, 0.05, x, 0.52, 0.455, trim);
+    kit.box(0.48, 0.44, 0.06, x, 0.58, 0.46, LAMP);
+    kit.box(0.04, 0.44, 0.07, x, 0.58, 0.46, trim);
+    kit.box(0.48, 0.44, 0.04, x, 0.58, -1.06, LAMP);
+  });
+  if (top === 'tile') kit.tileRoof(3.9, 2.5, 0.8, 2.1, 0.3, 1.34, roof);
+  else if (top === 'dome') {
+    kit.box(3.16, 0.16, 1.66, 0, 1.36, -0.3, trim);
+    kit.tube(0.5, 0.52, 0.26, 0, 1.5, -0.3, trim, 18);
+    kit.spun([[0.5, 0], [0.56, 0.2], [0.4, 0.5], [0.12, 0.72], [0.001, 0.86]], 0, 1.74, -0.3, roof, 20, 16);
+    kit.ball(0.05, 0, 2.62, -0.3, BRASS, 8);
+    [-1.3, 1.3].forEach((x) => kit.spun([[0.2, 0], [0.23, 0.1], [0.14, 0.26], [0.001, 0.36]], x, 1.5, 0.3, roof, 14, 10));
+  } else {
+    kit.within([0, 0, -0.3], 0, 1, () => gable(kit, 3.6, 2.2, 0.86, 1.32, roof, trim, [2.96, 1.46, 1.3]));
+    if (top === 'tower') {
+      kit.box(0.86, 2.5, 0.86, -1.4, 0.06, -0.3, wall);
+      [1.46, 2.5].forEach((y) => kit.box(0.94, 0.1, 0.94, -1.4, y, -0.3, trim));
+      kit.add(new THREE.ConeGeometry(0.68, 0.86, 4).rotateY(Math.PI / 4), roof, -1.4, 3.02, -0.3);
+    }
+  }
+  // 승강장 지붕과 기둥
+  kit.within([0, 1.36, 1.2], 0, 1, () => kit.add(new THREE.BoxGeometry(4.3, 0.06, 1.24).rotateX(0.13), roof));
+  [-1.95, -0.7, 0.7, 1.95].forEach((x) => {
+    kit.box(0.08, 1.12, 0.08, x, 0.18, 1.62, trim);
+    kit.beam([x, 1.04, 1.62], [x, 1.32, 1.34], 0.05, trim);
+  });
+  // 시계
+  const [cx, cy, cz] = top === 'tower' ? [-1.4, 2.08, 0.14] : [0, 1.62, top === 'gable' ? 0.62 : 0.72];
+  kit.add(alongZ(0.21, 0.21, 0.05, 18), trim, cx, cy, cz);
+  kit.add(alongZ(0.17, 0.17, 0.06, 18), '#fffaf0', cx, cy, cz);
+  kit.beam([cx, cy, cz + 0.035], [cx, cy + 0.12, cz + 0.035], 0.02, '#33302e');
+  kit.beam([cx, cy, cz + 0.035], [cx + 0.08, cy + 0.03, cz + 0.035], 0.02, '#33302e');
+  // 긴 의자, 짐 상자, 이름판, 등
+  kit.box(0.7, 0.05, 0.2, -1.3, 0.36, 0.72, '#a9763f');
+  [-1.55, -1.05].forEach((x) => kit.box(0.05, 0.18, 0.18, x, 0.18, 0.72, SOOT));
+  [[1.35, 0.18, 0.76], [1.7, 0.18, 0.8], [1.5, 0.48, 0.78]].forEach(([x, y, z]) => {
+    kit.box(0.32, 0.3, 0.3, x, y, z, '#c79a5c');
+    kit.box(0.34, 0.04, 0.32, x, y + 0.13, z, '#8a5c34');
+  });
+  [-0.36, 0.36].forEach((x) => kit.box(0.04, 0.62, 0.04, 1.32 + x, 0.18, 1.74, SOOT));
+  kit.box(0.86, 0.26, 0.04, 1.32, 0.56, 1.74, '#f7f0de');
+  kit.box(0.86, 0.06, 0.05, 1.32, 0.56, 1.74, trim);
+  [-2.14, 2.14].forEach((x) => {
+    kit.box(0.06, 1.5, 0.06, x, 0.18, 1.72, SOOT);
+    kit.ball(0.1, x, 1.76, 1.72, LAMP, 10);
+  });
+}
+Object.keys(STATION_LOOKS).forEach((style) => { HOME_MODELS[`station ${style}`] = (kit) => stationModel(kit, style); });
+HOME_MODELS.garage = (kit) => {
+  const [wall, trim, roof] = ['#efe4c9', '#b5563c', '#5d6876'];
+  kit.box(3.7, 0.5, 3.6, 0, -0.44, 0.1, '#9c968b');
+  kit.box(3, 1.5, 2.2, 0, 0.06, -0.55, wall);
+  kit.box(3.05, 0.3, 2.25, 0, 0.06, -0.55, trim);
+  kit.within([0, 0, -0.55], Math.PI / 2, 1, () => gable(kit, 2.6, 3.5, 0.8, 1.54, roof, wall, [2.16, 2.96, 1.5]));
+  // 활짝 열린 문
+  kit.box(1.72, 1.32, 0.06, 0, 0.06, 0.54, trim);
+  kit.box(1.5, 1.2, 0.07, 0, 0.06, 0.55, '#2b2a2c');
+  kit.box(1.5, 0.05, 0.12, 0, 0.055, 0.6, '#c3bcab');
+  [-1, 1].forEach((side) => {
+    kit.box(0.72, 1.16, 0.05, side * 1.2, 0.08, 0.6, '#7f5a3a');
+    kit.beam([side * 0.86, 0.12, 0.64], [side * 1.54, 1.2, 0.64], 0.05, '#a9763f');
+    kit.box(0.03, 0.4, 0.5, side * 1.51, 0.7, -0.6, LAMP);
+  });
+  kit.box(0.5, 0.2, 0.02, 0, 0.84, 0.6, LAMP); // 안쪽에 켜둔 등
+  // 바퀴 간판
+  kit.add(new THREE.TorusGeometry(0.22, 0.07, 8, 18), TIRE, 0, 1.86, 0.62);
+  kit.add(alongZ(0.13, 0.13, 0.06, 12), '#f0c65c', 0, 1.86, 0.62);
+  // 기름 넣는 기둥
+  kit.box(0.34, 0.08, 0.34, 1.52, 0.06, 1.3, '#c9c2b4');
+  kit.box(0.24, 0.62, 0.2, 1.52, 0.14, 1.3, RED);
+  kit.box(0.16, 0.16, 0.02, 1.52, 0.5, 1.41, '#fffaf0');
+  kit.ball(0.11, 1.52, 0.87, 1.3, LAMP, 10);
+  kit.beam([1.4, 0.6, 1.36], [1.36, 0.24, 1.44], 0.035, TIRE);
+  // 쌓아둔 바퀴와 기름통
+  [0, 1, 2].forEach((i) => kit.add(new THREE.TorusGeometry(0.17, 0.075, 7, 16).rotateX(Math.PI / 2), TIRE, -1.5, 0.14 + i * 0.14, 1.25));
+  kit.tube(0.15, 0.15, 0.42, -1.52, 0.06, 0.82, '#3f7fa0', 12);
+};
+Object.assign(GROWN, { garage: ['garage', 'garage', 'garage'] }); // 짐차가 늘어도 차고의 모습은 그대로다.
+Object.assign(HOME_SIZE, {
+  garage: { size: 2.05, tall: 2.4, rank: 1 },
+  station: { size: 2.35, tall: 2.5, rank: 1 },
+  ...Object.fromEntries(Object.entries(STATION_LOOKS).map(([style, { top }]) => [`station ${style}`, { tall: { tower: 3.5, dome: 2.7 }[top] || 2.4 }])),
+});
+
+/* ---------- 이어진 곳 ---------- */
+
+const trucksIn = (garage) => (stepOf(garage)?.trucks || RECIPES[garage.kind].trucks || 0);
+const steamOf = (station) => stepOf(station)?.steam || 0; // 0이면 기관차가 없고, 1이면 있고, 2면 화차를 더 달았다.
+
+// landAt(자리): 산을 뺀 땅 높이(터널 속), wind: 바람(연기가 흘러가는 쪽)
+// 돌려주는 것: { check 이어진 곳을 다시 센다, joined(일터, 창고) 날라주는지, gainOf(일터) 몇 배로 모으는지, truckGain, trainGain, yardOf(차고), lineOf(역), linesNow, sharing(자리) 그 자리에서 창고를 함께 쓰는 역들, trucks, trains, clear, update }
+function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roads, tunnels, wind }) {
+  const SPAN = RADIUS / BODY;
+  const mine = (fits) => homes.list.filter((item) => item.mine && item.built === 1 && fits(item));
+  const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
+
+  let yards = []; // 차고마다 { garage, many 짐차 수, works 이어진 일터, boxes 이어진 창고 }
+  let lines = []; // 기찻길로 이어진 역들 { stations, steam, running 기차가 다니는지, key }
+  let checked = '';
+  // 길이나 건물이 달라졌을 때만 다시 센다.
+  function check() {
+    const list = mine(({ kind }) => RECIPES[kind].group === 'work');
+    const key = `${roads.news()} ${list.map(({ no, tier = 0, herd }) => `${no}.${tier}.${herd?.length ? 1 : 0}`).join()}`;
+    if (key === checked) return;
+    checked = key;
+    yards = list.filter(trucksIn).map((garage) => {
+      const joinedTo = list.filter((item) => item !== garage && roads.linked(garage, item, 'street'));
+      return { garage, many: trucksIn(garage), works: joinedTo.filter((item) => yieldsOf(item) && !yieldsOf(item).alone && (!yieldsOf(item).herd || item.herd?.length)), boxes: joinedTo.filter(({ kind }) => RECIPES[kind].keeps) };
+    });
+    lines = [];
+    const rails = roads.list.filter(({ kind }) => kind === 'rail').map(({ no, points }) => `${no}.${points.length}`).join(); // 기찻길이 달라지면 기차가 다시 떠난다.
+    const left = new Set(list.filter(({ kind }) => RECIPES[kind].rail));
+    left.forEach((first) => {
+      left.delete(first);
+      const stations = [first];
+      for (let i = 0; i < stations.length; i += 1) left.forEach((other) => {
+        if (!roads.linked(stations[i], other, 'rail')) return;
+        stations.push(other);
+        left.delete(other);
+      });
+      const steam = Math.max(...stations.map(steamOf));
+      lines.push({ stations, steam, running: steam > 0 && stations.length > 1, key: `${rails} ${stations.map(({ no }) => no).join()}` });
+    });
+  }
+  const yardsBy = (item) => yards.filter(({ garage, works, boxes }) => garage === item || works.includes(item) || boxes.includes(item));
+  const lineOf = (station) => lines.find(({ stations }) => stations.includes(station));
+  // 그 자리에서 가까운 역을 지나는, 기차가 다니는 기찻길들
+  const linesBy = (place) => lines.filter(({ running, stations }) => running && stations.some((station) => gap(station, place) < TOWN.near));
+
+  /* ---------- 달리는 길 ---------- */
+
+  // 자리들을 이은 길 { long 길이(사람 키의 몇 배), at(담을 것, 첫머리에서 간 거리) }
+  function trackOf(points) {
+    const list = points.filter((point, i) => !i || point.distanceTo(points[i - 1]) * SPAN > 0.05);
+    const sums = [0];
+    for (let i = 1; i < list.length; i += 1) sums.push(sums[i - 1] + list[i].distanceTo(list[i - 1]) * SPAN);
+    let near = 1;
+    return {
+      list,
+      long: sums.at(-1),
+      at(out, s) {
+        const far = Math.min(Math.max(s, 0), sums.at(-1));
+        while (near < list.length - 1 && sums[near] < far) near += 1;
+        while (near > 1 && sums[near - 1] > far) near -= 1;
+        return out.lerpVectors(list[near - 1], list[near], (far - sums[near - 1]) / (sums[near] - sums[near - 1] || 1)).normalize();
+      },
+      // 그 자리에서 가장 가까운 곳까지 간 거리
+      nearest(up) {
+        let best = 0;
+        list.forEach((point, i) => { if (point.distanceToSquared(up) < list[best].distanceToSquared(up)) best = i; });
+        return sums[best];
+      },
+    };
+  }
+
+  /* ---------- 그리기 ---------- */
+
+  const meshes = Object.fromEntries(Object.entries({ loco: 6, locoPaint: 6, tender: 6, tenderPaint: 6, wagon: 24, driver: 40, tire: 130, rod: 12, truck: 30, truckPaint: 30, heap: 54, logs: 54, crates: 54 }).map(([name, most]) => {
+    const kit = landmarkKit(THREE);
+    HAUL_MODELS[name](kit);
+    const mesh = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, most);
+    Object.assign(mesh, { count: 0, castShadow: true, receiveShadow: true, frustumCulled: false, visible: false });
+    mesh.setColorAt(0, new THREE.Color('#ffffff'));
+    scene.add(mesh);
+    return [name, mesh];
+  }));
+  const [front, back, fore, side, high, spot, lane] = Array.from({ length: 7 }, () => new THREE.Vector3());
+  const [body, part] = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const tint = new THREE.Color();
+  const floorOf = (up) => (tunnels.inside(up) ? landAt(up) : heightAt(up)) || RADIUS;
+  // body에 놓인 것에 붙은 조각을 그린다. turn: 바퀴가 돈 각도, size: 조각의 크기
+  function put(name, color = '#ffffff', at = [0, 0, 0], turn = 0, size = 1, wide = size) {
+    const mesh = meshes[name];
+    if (mesh.count >= mesh.instanceMatrix.count) return;
+    part.makeRotationX(turn).scale(high.set(wide, size, size)).setPosition(...at).premultiply(body);
+    mesh.setMatrixAt(mesh.count, part);
+    mesh.setColorAt(mesh.count, tint.set(color));
+    mesh.count += 1;
+  }
+  // 앞바퀴와 뒷바퀴가 닿는 두 자리에 차체를 앉힌다. lift: 땅에서 떠 있는 높이, k: 크기
+  function seat(from, to, lift, k) {
+    const [a, b] = [floorOf(from), floorOf(to)];
+    front.copy(to).multiplyScalar(b + lift * BODY * k);
+    back.copy(from).multiplyScalar(a + lift * BODY * k);
+    fore.subVectors(front, back).normalize();
+    side.crossVectors(spot.addVectors(front, back).normalize(), fore).normalize();
+    high.crossVectors(fore, side);
+    body.makeBasis(side, high, fore).scale(high.setScalar(BODY * k)).setPosition(spot.addVectors(front, back).multiplyScalar(0.5));
+  }
+
+  /* ---------- 짐차 ---------- */
+
+  const trucks = new Map(); // 차고 → 짐차들 { turn 몇 번째인지, trip 몇 번 다녔는지, at 지금 있는 건물, to 가는 건물, track, s 간 거리, pace, wait, load 실은 것, lane 비켜선 정도, spun 바퀴가 돈 각도, up 자리, way 앞쪽, home 차고 }
+  const doorOf = (garage) => spotBy(new THREE.Vector3(), garage, [0, 1.1]);
+  const reachOf = (place) => (HOME_SIZE[place.kind].size + 5) * BODY;
+  // 다음에 갈 곳까지의 길. 차고에서는 문에서 나오고 문으로 들어간다.
+  function depart(truck, { garage, works, boxes }) {
+    const to = truck.load ? boxes[truck.trip % Math.max(boxes.length, 1)] || garage : works[truck.trip % Math.max(works.length, 1)] || garage;
+    if (to === truck.at) return false;
+    const [a, b] = [truck.at, to].map((place) => reachOf(place));
+    const path = roads.route(truck.at.up, to.up, { net: 'street', reach: Math.max(a, b), free: true });
+    if (!path.length) return false;
+    const points = [...(truck.at === garage ? [doorOf(garage)] : []), ...path, ...(to === garage ? [doorOf(garage)] : [])];
+    if (points.length < 2) return false;
+    const track = trackOf(points);
+    // 온 길로 돌아가면 반대쪽 차로로 넘어간다.
+    const turns = track.at(front, 1.4).sub(track.at(back, 0)).dot(truck.way) < 0;
+    Object.assign(truck, { to, track, s: 0, pace: 0, lane: (truck.at === garage && 0) || (turns ? -truck.lane : truck.lane) });
+    return true;
+  }
+  function drive(truck, yard, { me, seconds, all }) {
+    const { speed, ease: gain, wait } = HAUL.truck;
+    if (!truck.track) {
+      truck.wait -= seconds;
+      if (truck.wait > 0 || depart(truck, yard)) return;
+      truck.wait = 2;
+      return;
+    }
+    const left = truck.track.long - truck.s;
+    let most = Math.min(speed, Math.sqrt(2 * gain * Math.max(left, 0)) + 0.35);
+    // 앞에 사람이나 다른 짐차가 있으면 기다린다.
+    const ahead = (up, far) => {
+      const distance = up.distanceTo(truck.up) * SPAN;
+      return distance < far && spot.subVectors(up, truck.up).dot(truck.way) > 0.5 * spot.length();
+    };
+    if (me && ahead(me.up, HAUL.heed)) most = 0;
+    if (all.some((other) => other !== truck && (other.track || other.at !== other.home) && other.way.dot(truck.way) > 0.4 && ahead(other.up, 2.7))) most = 0;
+    truck.pace += Math.min(Math.max(most - truck.pace, -gain * 4 * seconds), gain * seconds);
+    const moved = Math.min(truck.pace * seconds, left);
+    truck.s += moved;
+    truck.spun += moved / 0.24;
+    if (left - moved > 0.02) return;
+    // 다 왔다. 일터에서는 싣고, 창고에서는 내린다.
+    const { to } = truck;
+    Object.assign(truck, { at: to, track: null, wait: wait * (0.8 + 0.4 * scatter(truck.trip + truck.turn * 3.1)), pace: 0 });
+    if (yard.works.includes(to)) truck.load = yieldsOf(to).item;
+    else {
+      if (truck.load) truck.trip += 1;
+      truck.load = '';
+    }
+  }
+  function showTruck(truck, yard, i, seconds, k) {
+    const { garage } = yard;
+    truck.lane += (HAUL.lane - truck.lane) * follow(5, seconds);
+    if (!truck.up || (truck.at === garage && !truck.track)) {
+      // 차고 앞에 나란히 세워둔다.
+      spotBy(front, garage, [0.95 * (i - (yard.many - 1) / 2), 1.32]);
+      (truck.up ||= new THREE.Vector3()).copy(front);
+      (truck.way ||= new THREE.Vector3()).copy(garage.way);
+    } else if (truck.track) {
+      const keep = LEFTIES.includes(garage.home) ? 1 : -1;
+      truck.track.at(front, truck.s + 0.7);
+      truck.track.at(back, truck.s - 0.7);
+      fore.subVectors(front, back);
+      truck.track.at(truck.up, truck.s);
+      if (fore.lengthSq() > 1e-16) {
+        const angle = Math.atan2(side.crossVectors(truck.way, fore.normalize()).dot(truck.up), truck.way.dot(fore));
+        truck.way.applyAxisAngle(truck.up, angle * follow(7, seconds)).addScaledVector(truck.up, -truck.way.dot(truck.up)).normalize();
+      }
+      side.crossVectors(truck.up, truck.way).normalize();
+      truck.up.addScaledVector(side, (keep * truck.lane * k) / SPAN).normalize();
+    }
+    if (k > 1.05 && tunnels.inside(truck.up)) return;
+    const [a, b] = [-0.7, 0.7].map((far) => (far < 0 ? back : lane).copy(truck.up).addScaledVector(truck.way, (far * k) / SPAN).normalize());
+    seat(a.clone(), b.clone(), truck.track || truck.at !== garage ? WAYS.street.high + 0.02 : 0.08, k);
+    put('truck');
+    put('truckPaint', TRUCK_PAINT[garage.home] || '#c8553d');
+    [[-0.39, 0.76], [0.39, 0.76], [-0.39, -0.86], [0.39, -0.86]].forEach(([x, z]) => put('tire', '#ffffff', [x, 0.24, z], truck.spun, 0.24));
+    if (truck.load) {
+      const [name, color] = loadOf(truck.load);
+      put(name, color, [0, 0.47, -0.62], 0, 1);
+    }
+  }
+
+  /* ---------- 기차 ---------- */
+
+  const trains = new Map(); // 기찻길(역들의 번호) → { track, stops 역마다 멈추는 곳, head 기관차의 자리, dir 가는 쪽, stop 다음 역, pace, wait, spun, turned 기관차를 돌려 다는 정도 }
+  const [TENDER, WAGON, LONG] = [2.12, 3.82, 2.06]; // 기관차 가운데에서 석탄차와 첫 화차까지, 화차 사이
+  const tailOf = (many, k) => (many ? WAGON + LONG * (many - 1) : TENDER) * k; // 기관차에서 맨 뒤 차까지
+  const wagonsOf = ({ steam }, long, k) => Math.max(Math.min(steam > 1 ? 5 : 3, Math.floor((long - WAGON * 2 * k) / (LONG * k))), 0);
+  function layLine(line) {
+    // 가장 먼 두 역을 잇는 길. 사이에 있는 역에도 선다.
+    const pairs = line.stations.flatMap((a, i) => line.stations.slice(i + 1).map((b) => [a, b])).sort((p, q) => gap(...q) - gap(...p));
+    for (const [a, b] of pairs) {
+      const path = roads.route(a.up, b.up, { net: 'rail', reach: reachOf(a), free: true });
+      if (path.length > 5) {
+        const track = trackOf(roads.smooth(path));
+        const stops = line.stations.filter((station) => track.list.some((point) => point.distanceTo(station.up) * RADIUS < reachOf(station))).map((station) => ({ station, s: track.nearest(station.up) })).sort((p, q) => p.s - q.s);
+        return { track, stops };
+      }
+    }
+    return null;
+  }
+  function steam(train, line, { me, seconds, k }) {
+    const { speed, ease: gain, wait } = HAUL.train;
+    const { track, stops } = train;
+    const many = wagonsOf(line, track.long, k);
+    const tail = tailOf(many, k);
+    // 기차가 길 밖으로 나가지 않게 역마다 멈추는 곳을 정한다.
+    const [low, top] = train.dir > 0 ? [tail + 1 * k, track.long - 1.5 * k] : [1.5 * k, track.long - tail - 1 * k];
+    const goal = Math.min(Math.max(stops[train.stop].s + train.dir * (tail / 2), low), Math.max(top, low));
+    if (train.wait > 0) {
+      train.wait -= seconds;
+      const last = stops[train.stop + train.dir] === undefined;
+      if (train.swapped) train.turned = Math.min(train.turned + seconds / 1.6, 1);
+      else if (last) {
+        // 끝에 닿으면 기관차를 떼어 반대쪽 끝에 단다.
+        if (train.wait < wait - 1) train.turned += seconds / 1.6;
+        if (train.turned >= 0.5) {
+          train.head -= train.dir * (many ? tail + WAGON * k : TENDER * k);
+          train.dir = -train.dir;
+          train.stop += train.dir;
+          Object.assign(train, { swapped: true, wait: Math.max(train.wait, 1.6) });
+        }
+      } else if (train.wait <= 0) train.stop += train.dir;
+      return;
+    }
+    const left = (goal - train.head) * train.dir;
+    let most = Math.min(speed, Math.sqrt(2 * gain * Math.max(left, 0)) + 0.4);
+    // 기찻길 위에 사람이 있으면 멈춰서 기다린다.
+    if (me && k < 1.3 && [1.9, 2.8, 3.8, 5, 6.2, 7.2].some((far) => track.at(spot, train.head + train.dir * far).distanceTo(me.up) * SPAN < 0.95)) most = 0;
+    train.pace += Math.min(Math.max(most - train.pace, -gain * 3.5 * seconds), gain * seconds);
+    const moved = Math.min(train.pace * seconds, Math.max(left, 0));
+    train.head += moved * train.dir;
+    train.spun += moved / 0.24;
+    if (left - moved < 0.05) Object.assign(train, { wait, pace: 0, turned: 0, swapped: false });
+  }
+  function showTrain(train, line, { seconds, k, smoky }) {
+    const { track, dir } = train;
+    const many = wagonsOf(line, track.long, k);
+    const color = LOCO_PAINT[line.stations.find(steamOf).home] || '#7a2f2a';
+    const goods = line.goods;
+    const place = (s, half) => {
+      track.at(front, s + dir * half * k);
+      track.at(back, s - dir * half * k);
+      const inside = k > 1.05 && tunnels.inside(front);
+      if (!inside) seat(back.clone(), front.clone(), WAYS.rail.high + 0.12, k);
+      return !inside;
+    };
+    // 돌려 다는 동안 기관차는 잠깐 작아졌다가 반대쪽에서 다시 커진다.
+    const size = train.turned > 0 && train.turned < 1 ? Math.max(Math.abs(train.turned - 0.5) * 2, 0.02) : 1;
+    const shrink = () => body.scale(high.setScalar(size));
+    if (place(train.head, 0.75)) {
+      shrink();
+      put('loco');
+      put('locoPaint', color);
+      [-0.42, 0.05, 0.52].forEach((z) => [-1, 1].forEach((x) => put('driver', '#ffffff', [x * 0.4, 0.24, z], train.spun, 0.24, 0.3)));
+      [-1, 1].forEach((x) => {
+        put('tire', '#8f969c', [x * 0.36, 0.14, 1.1], train.spun * 1.7, 0.14, 0.2);
+        const turn = train.spun + (x > 0 ? Math.PI / 2 : 0); // 양쪽 막대는 어긋나게 돈다.
+        put('rod', '#ffffff', [x * 0.48, 0.24 - Math.sin(turn) * 0.11, 0.05 + Math.cos(turn) * 0.11]);
+      });
+      // 굴뚝 연기
+      train.puffed = (train.puffed || 0) + seconds * (train.pace > 0.5 ? 1 : 0.35);
+      if (smoky && size > 0.6 && train.puffed > HAUL.puff) {
+        train.puffed = 0;
+        puff(spot.set(0, 1.6, 1.26).applyMatrix4(body), k, 0.5 + 0.5 * clamp01(train.pace / HAUL.train.speed));
+      }
+    }
+    if (place(train.head - dir * TENDER * k, 0.45)) {
+      shrink();
+      put('tender');
+      put('tenderPaint', color);
+      [-0.36, 0.36].forEach((z) => [-1, 1].forEach((x) => put('tire', '#8f969c', [x * 0.36, 0.16, z], train.spun * 1.5, 0.16, 0.2)));
+    }
+    for (let i = 0; i < many; i += 1) {
+      if (!place(train.head - dir * (WAGON + LONG * i) * k, 0.6)) continue;
+      put('wagon');
+      [-0.55, 0.55].forEach((z) => [-1, 1].forEach((x) => put('tire', '#8f969c', [x * 0.36, 0.16, z], train.spun * 1.5, 0.16, 0.2)));
+      const [name, tone] = loadOf(goods[i % Math.max(goods.length, 1)]);
+      put(name, tone, [0, 0.5, 0], 0, 1.05, 1.02);
+    }
+  }
+
+  // 뒤로 흘러가는 연기
+  const PUFFS = 64;
+  const cloud = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.72, flatShading: true, depthWrite: false }), PUFFS);
+  Object.assign(cloud, { count: 0, frustumCulled: false, visible: false });
+  scene.add(cloud);
+  const smoke = Array.from({ length: PUFFS }, () => ({ at: new THREE.Vector3(), up: new THREE.Vector3(), age: 9, size: 1, seed: 0 }));
+  let turn = 0;
+  function puff(at, k, thick) {
+    const each = smoke[turn % PUFFS];
+    each.at.copy(at);
+    each.up.copy(at).normalize();
+    Object.assign(each, { age: 0, size: k * thick, seed: turn });
+    turn += 1;
+  }
+  const pose = new THREE.Object3D();
+  function drift(seconds, light) {
+    let n = 0;
+    smoke.forEach((each) => {
+      each.age += seconds;
+      const t = each.age / 2.6;
+      if (t >= 1) return;
+      each.at.addScaledVector(each.up, BODY * each.size * (1.5 - 0.9 * t) * seconds).addScaledVector(wind.way, BODY * 0.5 * seconds);
+      pose.position.copy(each.at);
+      pose.rotation.set(each.seed, each.seed * 2 + t, 0);
+      pose.scale.setScalar(BODY * each.size * (0.16 + 0.42 * t) * (1 - ease(0.45, 1, t)));
+      pose.updateMatrix();
+      cloud.setMatrixAt(n, pose.matrix);
+      n += 1;
+    });
+    cloud.count = n;
+    cloud.visible = n > 0;
+    cloud.instanceMatrix.needsUpdate = n > 0;
+    if (!n) return;
+    cloud.material.color.setRGB(mix(0.22, 0.82, light), mix(0.25, 0.82, light), mix(0.36, 0.84, light));
+    cloud.material.emissive.setRGB(mix(0.05, 0.4, light), mix(0.06, 0.4, light), mix(0.12, 0.42, light));
+  }
+
+  return {
+    check,
+    lineOf,
+    linesNow: () => lines,
+    yardOf: (garage) => yards.find((yard) => yard.garage === garage),
+    // 그 일터의 짐을 창고까지 날라주는지. 같은 차고에 차도로 이어졌거나, 둘 다 기차가 다니는 역에서 가까우면 된다.
+    joined(work, depot) {
+      if (yards.some(({ works, boxes }) => works.includes(work) && boxes.includes(depot))) return true;
+      return linesBy(work).some(({ stations }) => stations.some((station) => gap(station, depot) < TOWN.near));
+    },
+    // 짐차와 기차 덕분에 몇 배로 모으는지
+    truckGain: (work) => HAUL.truck.gain * Math.max(...yardsBy(work).map(({ garage, many }) => many * (garage.fuel > 0 ? RECIPES.garage.burns.boost : 1)), 0),
+    trainGain: (work) => HAUL.train.gain * Math.max(...linesBy(work).map((line) => line.steam), 0),
+    gainOf(work) { return 1 + this.truckGain(work) + this.trainGain(work); },
+    // 기차로 이어져서 여기서도 쓸 수 있는 자리인지. me에서 가까운 역과 이어진 역들
+    sharing: (place) => linesBy(place).flatMap(({ stations }) => stations),
+    clear() {
+      trucks.clear();
+      trains.clear();
+      checked = '';
+      yards = [];
+      lines = [];
+      smoke.forEach((each) => { each.age = 9; });
+    },
+    trains,
+    trucks,
+    // me: 놀이 중이면 나(되감는 동안에는 없다), on: 보여줄지, away: 카메라 거리, light: 낮이면 1, still: 움직이지 않을지
+    update({ me, on, away, seconds, light, still }) {
+      if (!on) {
+        Object.values(meshes).forEach((mesh) => { mesh.visible = false; });
+        cloud.visible = false;
+        return;
+      }
+      check();
+      const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
+      const k = 1 + (grow - 1) * HAUL.far;
+      Object.values(meshes).forEach((mesh) => { mesh.count = 0; });
+      // 짐차는 멀리서는 너무 작아서 그리지 않는다.
+      yards.forEach((yard) => {
+        const list = trucks.get(yard.garage) || [];
+        trucks.set(yard.garage, list);
+        while (list.length < yard.many) list.push({ turn: list.length, trip: list.length, at: yard.garage, to: null, track: null, s: 0, pace: 0, wait: 0.6 + list.length * 3, load: '', lane: HAUL.lane, spun: 0, up: null, way: null, home: yard.garage });
+        list.length = yard.many;
+      });
+      [...trucks.keys()].forEach((garage) => { if (!yards.some((yard) => yard.garage === garage)) trucks.delete(garage); });
+      const all = [...trucks.values()].flat().filter(({ up }) => up);
+      yards.forEach((yard) => trucks.get(yard.garage).forEach((truck, i) => {
+        if (![yard.garage, ...yard.works, ...yard.boxes].includes(truck.at)) Object.assign(truck, { at: yard.garage, track: null, load: '', wait: 1 }); // 있던 곳이 없어졌다.
+        if (truck.up && !still) drive(truck, yard, { me, seconds, all });
+        if (away < HOME_LOOK.grow * 4) showTruck(truck, yard, i, seconds, k);
+      }));
+      [...trains.keys()].forEach((key) => { if (!lines.some((line) => line.key === key && line.running)) trains.delete(key); });
+      lines.filter(({ running }) => running).forEach((line) => {
+        if (!trains.has(line.key)) {
+          const laid = layLine(line);
+          trains.set(line.key, laid && { ...laid, head: 0, dir: 1, stop: 0, pace: 0, wait: 0, spun: 0, turned: 1, swapped: true });
+          line.goods = [...new Set(mine((item) => yieldsOf(item) && !yieldsOf(item).alone && line.stations.some((station) => gap(station, item) < TOWN.near)).map((item) => yieldsOf(item).item))];
+          const train = trains.get(line.key);
+          if (train) train.head = tailOf(wagonsOf(line, train.track.long, k), k) + k;
+        }
+        const train = trains.get(line.key);
+        line.goods ||= [];
+        if (!train || train.stops.length < 2) return;
+        if (!still) steam(train, line, { me, seconds, k });
+        if (away < HOME_LOOK.grow * 14) showTrain(train, line, { seconds, k, smoky: !still && away < HOME_LOOK.grow * 8 });
+      });
+      drift(seconds, light);
+      Object.values(meshes).forEach((mesh) => {
+        mesh.visible = mesh.count > 0;
+        if (!mesh.visible) return;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
+      });
+    },
+  };
+}

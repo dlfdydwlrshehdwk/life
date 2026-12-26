@@ -11,9 +11,9 @@ const HELI = {
   rope: 2.3, // 동물을 매다는 줄의 길이
   apart: 0.95, // 매달린 동물끼리 떨어진 정도
   stand: 2.7, // 뜨고 내릴 때 동물이 서는 자리. 날개와 발판에 걸리지 않게 벌어진다.
-  pad: 7, // 헬기장이 이만큼 가까우면 그 한가운데에 내린다.
+  pad: 7, // 헬기장이 이만큼 가까우면 그 한가운데에 내린다. 헬기장이 있으면 다른 데에는 못 내린다.
   call: 16, // 부르면 이 높이에서 내려온다.
-  far: 12, // 헬리콥터가 헬기장에서 이보다 멀면 부를 수 있다.
+  far: 2, // 헬리콥터가 헬기장에서 이보다 멀면 그 위에 없는 것이다. 탈 수 없고, 부를 수 있다.
 };
 
 /* ---------- 모형. 사람 키가 1, 발판 바닥이 원점, 앞쪽이 +Z ---------- */
@@ -235,7 +235,7 @@ Object.assign(HOME_SIZE, {
 // 헬리콥터에 태운 동물과 말은 줄에 매달려 같이 난다. 땅 가까이에서는 옆으로 벌어져 먼저 선다.
 // 자리는 동물마다 hang { up, way, high 지구 중심에서 발밑까지, big 크기 }에 적는다. 저장하지 않는다.
 function buildSling({ scene, mergeGeometries, paint, heightAt, beasts }) {
-  const [MOST, LINES] = [4, 3]; // 말 한 마리와 묶은 동물 세 마리, 한 마리에 줄 셋
+  const [MOST, LINES] = [5, 3]; // 말 한 마리, 자동차, 묶은 동물 세 마리. 하나에 줄 셋
   const kit = landmarkKit(THREE);
   kit.tube(0.02, 0.02, 1, 0, 0, 0, '#e6d3a4', 5);
   const ropes = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST * LINES);
@@ -256,13 +256,14 @@ function buildSling({ scene, mergeGeometries, paint, heightAt, beasts }) {
     ropes.visible = false;
   }
   return {
-    // list: 태운 동물들, air: 지구 중심에서 발판까지, pace: 나아가는 정도(0~1), scale: 크기. 매달린 동물들을 돌려준다.
+    // list: 태운 동물들과 자동차, air: 지구 중심에서 발판까지, pace: 나아가는 정도(0~1), scale: 크기. 매달린 동물들을 돌려준다.
     carry({ list, up, way, air, pace, scale, clock, seconds }) {
       count = 0;
       side.crossVectors(up, way).normalize();
       const free = ease(0.3, 3.2, (air - (heightAt(up) || RADIUS)) / scale); // 1이면 다 떠올랐다.
       list.slice(0, MOST).forEach((beast, i) => {
-        const { tall, stride } = BEASTS[beast.kind || 'horse'];
+        const isCar = Boolean(RIDES[beast.kind]);
+        const { tall, stride } = isCar ? { tall: 0.8, stride: 0 } : BEASTS[beast.kind || 'horse'];
         const angle = Math.PI * 0.5 + (i * Math.PI * 2) / list.length;
         const far = mix(HELI.stand, list.length > 1 ? HELI.apart : 0, free);
         const [x, z] = [Math.sin(angle) * far + Math.sin(clock * 1.2 + i * 2) * 0.09 * free, Math.cos(angle) * far - (0.15 + pace * 0.9) * free];
@@ -281,13 +282,13 @@ function buildSling({ scene, mergeGeometries, paint, heightAt, beasts }) {
         hang.big = scale / BODY;
         const standing = hang.high === ground;
         hang.way.lerp(line.copy(way).applyAxisAngle(up, Math.sin(clock * 0.7 + i) * 0.25 * free), follow(3, seconds)).addScaledVector(hang.up, -hang.way.dot(hang.up)).normalize();
-        beasts.step(beast, standing ? Math.min(was.distanceTo(hang.up) * RADIUS / BODY, 6 * seconds) : 0, stride, seconds, false);
+        if (!isCar) beasts.step(beast, standing ? Math.min(was.distanceTo(hang.up) * RADIUS / BODY, 6 * seconds) : 0, stride, seconds, false);
         // 줄: 배 밑에서 매듭까지 하나, 매듭에서 앞뒤로 둘
         hook.copy(up).multiplyScalar(air + 0.34 * scale).addScaledVector(way, -0.05 * scale);
         back.copy(hang.up).multiplyScalar(hang.high + tall * 0.72 * scale);
         knot.copy(back).addScaledVector(hang.up, 0.6 * scale);
         draw(hook, knot, scale);
-        [0.3, -0.3].forEach((at) => draw(knot, was.copy(back).addScaledVector(hang.way, at * scale), scale));
+        (isCar ? [0.8, -0.8] : [0.3, -0.3]).forEach((at) => draw(knot, was.copy(back).addScaledVector(hang.way, at * scale), scale));
       });
       ropes.count = count;
       ropes.visible = count > 0;

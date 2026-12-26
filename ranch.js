@@ -322,7 +322,7 @@ function buildRanch({ scene, mergeGeometries, paint, heightAt, homes, beasts, ga
   };
   function tie(tied, me, clock) {
     let count = 0;
-    from.copy(me.up).multiplyScalar(me.ground + BODY * (me.mounted ? 0.92 : 0.42)).addScaledVector(me.forward, BODY * (me.mounted ? -0.3 : 0.05));
+    from.copy(me.up).multiplyScalar(me.ground + BODY * (me.mounted ? 0.36 + (RIDES[me.mounted]?.seat ?? HORSE.seat) : 0.42)).addScaledVector(me.forward, BODY * (me.mounted ? -0.3 : 0.05));
     tied.forEach((beast) => {
       neckOf(to, beast);
       const far = from.distanceTo(to) / BODY;
@@ -346,14 +346,15 @@ function buildRanch({ scene, mergeGeometries, paint, heightAt, homes, beasts, ga
   const waits = (beast, me) => beast.aboard || gap(beast.up, me.up) > HORSE.hear; // 배에 있거나 멀리서 기다리는 동물
   return {
     waits,
-    // 묶인 동물을 한 줄로 데리고 간다. still: 배를 타거나 뛰는 중이라 기다리는지
-    follow({ me, still, seconds }) {
+    // 묶인 동물을 한 줄로 데리고 간다. still: 배를 타거나 뛰는 중이라 기다리는지, guide(동물, 앞선 것의 자리): 터널 문으로 돌아갈 때 향할 자리
+    follow({ me, still, seconds, guide = (beast, up) => up }) {
       let lead = me.up;
       game.herd.forEach((beast, i) => {
         if (beast.aboard) beast.up.copy(me.up);
         if (waits(beast, me)) return;
         const far = gap(beast.up, lead);
-        const moved = still ? 0 : beasts.trail(beast, lead, seconds, i ? RANCH.stay : 2, RANCH.quick);
+        const goal = guide(beast, lead);
+        const moved = still ? 0 : beasts.trail(beast, goal, seconds, (goal !== lead && 0.4) || (i ? RANCH.stay : 2), RANCH.quick);
         // 산이나 집에 걸려 못 따라오면 내 뒤로 데려온다.
         beast.caught = !still && far > 7 && moved < seconds ? (beast.caught || 0) + seconds : 0;
         if (beast.caught > 1.2) {

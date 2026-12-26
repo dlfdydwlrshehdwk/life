@@ -30,13 +30,20 @@
   <script src="homes.js" defer></script>
   <script src="flats.js" defer></script>
   <script src="rides.js" defer></script>
+  <script src="wheels.js" defer></script>
   <script src="sky.js" defer></script>
   <script src="village.js" defer></script>
   <script src="making.js" defer></script>
   <script src="ranch.js" defer></script>
   <script src="heli.js" defer></script>
   <script src="mines.js" defer></script>
+  <script src="works.js" defer></script>
   <script src="roads.js" defer></script>
+  <script src="tunnels.js" defer></script>
+  <script src="haul.js" defer></script>
+  <script src="styles.js" defer></script>
+  <script src="decors.js" defer></script>
+  <script src="places.js" defer></script>
   <script src="town.js" defer></script>
   <script src="todos.js" defer></script>
   <script src="story.js" defer></script>
@@ -50,6 +57,8 @@
     <p class="here moored" id="moored" aria-hidden="true" hidden>내 뗏목</p>
     <p class="here moored" id="landed" aria-hidden="true" hidden>내 열기구</p>
     <p class="here moored" id="tied" aria-hidden="true" hidden>내 말</p>
+    <p class="here moored" id="biked" aria-hidden="true" hidden>내 자전거</p>
+    <p class="here moored" id="parked" aria-hidden="true" hidden>내 자동차</p>
     <p class="here moored" id="leash" aria-hidden="true" hidden>묶어둔 동물</p>
     <p class="here" id="here" aria-hidden="true" hidden>나 여기</p>
 
@@ -83,7 +92,7 @@
               <b id="todoName"></b>
               <span class="needs" id="todoNeeds"></span>
               <span id="todoText"></span>
-              <span class="todo-far" id="todoFar" hidden><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="todoKm"></span></span>
+              <span class="todo-far" id="todoFar" hidden><svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>이쪽으로 가요</span>
               <svg class="fold" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
             <ul id="todoList" hidden></ul>
@@ -102,6 +111,7 @@
           <button type="button" class="act side" id="tether" hidden>데려가기<kbd>Q</kbd></button>
           <button type="button" class="act side" id="horse" hidden><span id="horseVerb"></span><kbd>F</kbd></button>
           <button type="button" class="act side" id="turn" hidden>돌리기<kbd>R</kbd></button>
+          <button type="button" class="act side" id="dress" hidden><span id="dressName"></span><kbd>C</kbd></button>
           <button type="button" class="act side" id="lift" hidden></button>
           <button type="button" class="act side" id="cancel" hidden>취소<kbd>Esc</kbd></button>
         </div>
@@ -189,6 +199,7 @@
     <dialog id="building" aria-labelledby="buildingName">
       <h2 id="buildingName"></h2>
       <p id="buildingText"></p>
+      <label class="looks" id="buildingLook" hidden>모습 <select id="buildingStyle"></select></label>
       <ul id="herd" hidden></ul>
       <form method="dialog">
         <div class="grow" id="grow">

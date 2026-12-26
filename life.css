@@ -234,8 +234,8 @@ canvas:focus-visible { outline: none; }
 .here::after { content: ""; position: absolute; top: 100%; left: 50%; border: 6px solid transparent; border-top-color: var(--sun); transform: translateX(-50%); }
 
 /* 집을 고르는 단추 */
-.tabs { display: grid; grid-template-columns: repeat(6, auto); gap: 2px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
-.tabs button { min-height: 40px; padding: 0 4px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
+.tabs { display: grid; grid-template-columns: repeat(8, auto); gap: 1px; margin-top: 4px; padding: 4px; border-radius: 10px; background: rgb(0 0 0 / .3); }
+.tabs button { min-height: 40px; padding: 0 3px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
 .tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
 .note { margin-top: 10px; color: var(--sub); font-size: 14px; }
 .note:empty { display: none; }
@@ -336,6 +336,9 @@ dialog button:disabled { opacity: .45; }
 #building { width: min(440px, calc(100% - 32px)); }
 #building h2 { margin: 0 0 6px; font-size: 20px; }
 #building > p { font-size: 16px; font-weight: 400; color: var(--sub); }
+/* 나라의 모습 고르기 */
+.looks { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 16px; font-weight: 600; }
+.looks select { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #222938; color: var(--ink); font: inherit; font-weight: 400; }
 /* 목장과 마구간에 있는 동물들 */
 #herd { max-height: 196px; padding: 0; list-style: none; margin-top: 14px; overflow-y: auto; scrollbar-width: thin; border-top: 1px solid var(--line); }
 #herd li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }

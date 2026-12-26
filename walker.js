@@ -214,8 +214,8 @@ function buildWalker(mergeGeometries, paint) {
     wear(on) {
       fur.forEach((part) => { part.visible = on; });
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 말을 타고 있는지
-    animate({ moved, pose, beat, clock, seconds, holding, seated }) {
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
+    animate({ moved, pose, beat, clock, seconds, holding, seated, pedal = 0, steer = 0 }) {
       const row = pose === 'row';
       const show = pose === 'show';
       const climb = pose === 'climb';
@@ -224,7 +224,7 @@ function buildWalker(mergeGeometries, paint) {
       const inHand = show || climb ? holding : HOLDS[pose]?.find((id) => tools[id].owned);
       Object.entries(tools).forEach(([id, { hand, back, owned }]) => {
         hand.visible = owned && inHand === id;
-        back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]) && !replaced(id);
+        back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]) && !replaced(id) && seated !== 'car'; // 차에서는 의자에 걸리지 않게 내려놓는다.
       });
       oar.visible = row;
       now.work += ((pose ? 1 : 0) - now.work) * follow(14, seconds);
@@ -291,18 +291,20 @@ function buildWalker(mergeGeometries, paint) {
         body.position.y = 0.32 + Math.abs(reach) * 0.03;
       }
       if (pose === 'tame' || pose === 'lasso') arms[0].rotation.set(0.15, 0, -0.2); // 한 손으로만 쓰다듬는다.
-      // 말 등에 걸터앉아 고삐를 쥔다.
+      // 말 등에 걸터앉아 고삐를 쥔다. 자전거는 페달을 밟고, 자동차는 다리를 뻗고 앉는다.
       legs.forEach((leg, i) => {
-        leg.rotation.z = seated ? (i ? 0.62 : -0.62) : 0;
-        if (seated) leg.rotation.x = -0.55;
+        const side = i ? 1 : -1;
+        leg.rotation.z = { horse: side * 0.62, bike: side * 0.08 }[seated] || 0;
+        if (seated) leg.rotation.x = { horse: -0.55, bike: -0.42 - side * 0.34 * Math.sin(pedal), car: -1.42 }[seated];
         if (pose === 'pilot') leg.rotation.x = -1.42;
         if (climb) leg.rotation.x = -0.5 - (i ? 1 : -1) * Math.sin(stride * 0.75) * 0.45;
       });
       if (seated) {
         body.position.y = 0.32;
         if (!pose) {
-          body.rotation.set(0.1, 0, 0);
-          arms.forEach((arm, i) => arm.rotation.set(-0.95 + breath, 0, i ? -0.16 : 0.16));
+          body.rotation.set({ horse: 0.1, bike: 0.24, car: -0.06 }[seated], 0, 0);
+          const [reach, near, turned] = { horse: [-0.95 + breath, 0.16, 0], bike: [-1.38, -0.1, 0.16], car: [-1.32, 0.12, 0.3] }[seated];
+          arms.forEach((arm, i) => arm.rotation.set(reach + (i ? 1 : -1) * steer * turned, 0, i ? -near : near));
         }
       }
       head.rotation.x = -body.rotation.x * 0.6 + breath * 0.5;

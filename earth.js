@@ -189,20 +189,54 @@ const seaFragment = (light) => `
     gl_FragColor = vec4(pow(hazy(pow(max(color, 0.0), vec3(2.2)), vWorld), vec3(1.0 / 2.2)), 1.0);
   }`;
 
-// 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'mountain' 산(mountains.js), 'stone' 나머지
+// 잘라낸 산. uCut: 자르는 높이(땅에서 사람 키의 몇 배), uBoreA·uBoreN·uBoreW: 터널 들어가는 문의 자리, 옆쪽, 앞쪽, uBoreL: 터널 길이(없으면 0), uOre: 그 산에서 나는 것의 색
+const CUT_CHUNK = `
+  uniform float uCut, uBoreL, uBoreHalf;
+  uniform vec3 uBoreA, uBoreN, uBoreW, uOre;
+  varying float vUp;
+  // 터널이 지나는 자리인지
+  bool inBore(vec3 p) {
+    if (uBoreL == 0.0 || uCut > 2.5) return false;
+    vec3 n = normalize(p);
+    float ahead = atan(dot(n, uBoreW), dot(n, uBoreA)) * ${(0.4624 / BODY).toFixed(1)};
+    return abs(dot(n, uBoreN)) * ${(0.4624 / BODY).toFixed(1)} < uBoreHalf && ahead > 0.0 && ahead < uBoreL;
+  }
+  // 산속: 구불구불한 바위 층 사이로 광맥이 지나간다. deep: 겉에서 얼마나 들어왔는지
+  vec3 innerRock(vec3 p, float deep) {
+    vec3 spot = p / ${bodies(1)};
+    float fold = dot(spot, vec3(0.31, 0.17, 0.42)) + 5.0 * softNoise(spot * 0.13) + 1.2 * softNoise(spot * 0.5 + 9.0);
+    float band = fract(fold * 0.55);
+    vec3 rock = mix(vec3(0.115, 0.098, 0.092), vec3(0.165, 0.140, 0.126), step(0.5, band));
+    rock = mix(rock, vec3(0.215, 0.190, 0.170), step(0.88, band));
+    rock *= 0.82 + 0.36 * softNoise(spot * 1.6 + 3.0);
+    float vein = 1.0 - smoothstep(0.012, 0.030, abs(softNoise(spot * 0.24 + 31.0) - 0.5));
+    float grain = step(0.44, softNoise(spot * 2.6 + 17.0));
+    rock = mix(rock, uOre, vein * grain * 0.95);
+    return mix(vec3(0.150, 0.092, 0.050), rock, smoothstep(0.15, 0.55, deep)); // 가장자리는 흙이다.
+  }`;
+
+// 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'mountain' 산(mountains.js), 'split' 윗부분을 잘라낸 산, 'cap' 그 잘린 단면, 'cave' 터널 속(tunnels.js), 'stone' 나머지
 function shadeWorld(material, uniforms, kind) {
   const ground = kind === 'ground';
   const road = kind === 'road'; // 내가 깐 길(roads.js)
-  const mountain = kind === 'mountain';
+  const cap = kind === 'cap'; // 산의 삼각형을 자른 높이에 납작하게 눌러서 단면으로 쓴다.
+  const cut = cap || kind === 'split';
+  const mountain = kind === 'mountain' || cut;
+  const cave = kind === 'cave';
+  const lamps = kind === 'home' || cave;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         ${road ? 'attribute vec3 across; // 멀리서 볼 때 넓어지는 쪽\n        uniform float uWide;' : ''}
+        ${cut ? 'attribute float rise; // 땅에서 솟은 높이(사람 키의 몇 배)\n        uniform float uCut;\n        varying float vUp;' : ''}
         varying vec3 vPlace;
         varying float vRise; // 위를 보는 면일수록 1`)
+      .replace('#include <beginnormal_vertex>', cap ? 'vec3 objectNormal = normalize(position);' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${road ? 'transformed += across * uWide;' : ''}
+        ${cut ? 'vUp = rise;' : ''}
+        ${cap ? `transformed -= normalize(transformed) * (rise - uCut) * ${bodies(1)};` : ''}
         ${(mountain && 'vPlace = transformed; vRise = dot(normalize(normal), normalize(transformed));') || (ground || road ? 'vPlace = transformed; vRise = 1.0;' : `
         vPlace = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
         vRise = dot(normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal), normalize(vPlace));`)}`);
@@ -214,8 +248,10 @@ function shadeWorld(material, uniforms, kind) {
         ${NIGHT_CHUNK}
         ${AIR_CHUNK}
         ${SEASON_CHUNK}
-        ${ground || mountain ? GRAIN_CHUNK : ''}`)
+        ${ground || mountain ? GRAIN_CHUNK : ''}
+        ${cut ? CUT_CHUNK : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        ${cut ? `if (vUp ${cap ? '<' : '>'} uCut || inBore(vPlace)) discard;` : ''}
         ${(ground && 'if (uAfloat > 0.0) {') || ((road || mountain) && 'if (false) {') || '{'}
         // 뗏목을 타면 앞을 막는 절벽까지 넓게 비운다.
         float hole = mix(1.0, 2.6, uAfloat);
@@ -230,7 +266,7 @@ function shadeWorld(material, uniforms, kind) {
         }
         vec3 season = seasonAt(vPlace);
         vec3 paint = diffuseColor.rgb;
-        ${kind === 'home' ? `float lamp = 1.0 - step(0.015, distance(paint, vec3(${new THREE.Color(LAMP).toArray().map((v) => v.toFixed(4)).join(', ')})));` : ''}
+        ${lamps ? `float lamp = 1.0 - step(0.015, distance(paint, vec3(${new THREE.Color(LAMP).toArray().map((v) => v.toFixed(4)).join(', ')})));` : ''}
         float green = smoothstep(0.01, 0.08, paint.g - max(paint.r, paint.b));
         ${ground ? `
         // 풀밭의 얼룩. 가까이서만 보이는 잔무늬는 멀어지면 지운다.
@@ -264,11 +300,13 @@ function shadeWorld(material, uniforms, kind) {
         vec3 autumn = mix(vec3(0.85, 0.30, 0.04), vec3(0.88, 0.55, 0.05), each);
         paint = mix(paint, autumn * (0.75 + paint.g), green * season.y * 0.92);
         paint = mix(paint, vec3(0.92, 0.52, 0.62), green * step(0.62, each) * smoothstep(0.0, 0.12, season.x - fract(each * 17.0) * 0.8) * 0.85);` : ''}
-        paint = mix(paint, vec3(0.86, 0.91, 0.97), season.z * smoothstep(0.25, 0.6, vRise) * ${road ? '0.45' : '0.9'});`} // 길은 사람이 다녀서 눈이 덜 쌓인다.
+        paint = mix(paint, vec3(0.86, 0.91, 0.97), season.z * smoothstep(0.25, 0.6, vRise) * ${(road && '0.45') || (cave && '0.0') || '0.9'});`} // 길은 사람이 다녀서 눈이 덜 쌓이고, 터널 속에는 쌓이지 않는다.
+        ${cap ? 'paint = innerRock(vPlace, vUp - uCut);' : ''}
         diffuseColor.rgb = paint * (1.0 - 0.3 * cloudShadow(vPlace));`)
       .replace('#include <opaque_fragment>', `
         outgoingLight = nightGrade(outgoingLight, vPlace) + diffuseColor.rgb * vec3(1.0, 0.6, 0.28) * torchLight(vPlace) * 1.1;
         ${kind === 'home' ? 'outgoingLight += vec3(1.0, 0.62, 0.22) * lamp * (0.12 + 1.1 * nightAt(vPlace));' : ''}
+        ${cave ? 'outgoingLight = mix(outgoingLight, diffuseColor.rgb, 0.55 * nightAt(vPlace)) + vec3(1.0, 0.62, 0.22) * lamp * 0.8;' : ''} // 터널은 밤낮없이 등을 켜둔다.
         outgoingLight = hazy(outgoingLight, vPlace);
         #include <opaque_fragment>`);
     if (kind === 'leafy') {

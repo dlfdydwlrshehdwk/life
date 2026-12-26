@@ -144,17 +144,8 @@ function landmarkKit(THREE) {
       geometry.computeVertexNormals();
       kit.add(geometry, color);
     },
-    // 가운데는 높고 처마 끝이 들리는 기와지붕
-    tileRoof(w, d, h, ridge, lift, y, color) {
-      const thick = 0.07;
-      const [across, along] = [36, 20];
-      const heightOf = (px, pz) => {
-        const [x, z] = [Math.abs(px), Math.abs(pz)];
-        const down = Math.max(z / (d / 2), (x - ridge / 2) / ((w - ridge) / 2), 0);
-        const corner = ((x / (w / 2)) * (z / (d / 2))) ** 5;
-        return h * Math.max(1 - down, 0) ** 1.35 + lift * corner;
-      };
-      // 윗면과 밑면
+    // 높이 함수 모양으로 덮는 두툼한 지붕. 윗면, 밑면, 처마 끝이 모두 막힌다.
+    cover(w, d, heightOf, thick, y, color, across = 24, along = 16) {
       [0, thick].forEach((sink) => {
         const geometry = new THREE.PlaneGeometry(w, d, across, along).rotateX(-Math.PI / 2);
         const { position } = geometry.attributes;
@@ -176,6 +167,15 @@ function landmarkKit(THREE) {
         rim.push(ax, a - thick, az, bx, b - thick, bz, bx, b, bz, ax, a - thick, az, bx, b, bz, ax, a, az);
       });
       kit.triangles(rim, color);
+    },
+    // 가운데는 높고 처마 끝이 들리는 기와지붕
+    tileRoof(w, d, h, ridge, lift, y, color) {
+      kit.cover(w, d, (px, pz) => {
+        const [x, z] = [Math.abs(px), Math.abs(pz)];
+        const down = Math.max(z / (d / 2), (x - ridge / 2) / ((w - ridge) / 2), 0);
+        const corner = ((x / (w / 2)) * (z / (d / 2))) ** 5;
+        return h * Math.max(1 - down, 0) ** 1.35 + lift * corner;
+      }, 0.07, y, color, 36, 20);
     },
     // 뾰족한 아치 구멍이 뚫린 벽
     archWall(w, h, d, archWidth, archHeight, color, inside, x, y, z) {
@@ -226,4 +226,11 @@ function lightSprite(THREE, color, size) {
   sprite.scale.setScalar(size);
   sprite.renderOrder = 5;
   return sprite;
+}
+
+// 나중에 처음 나오는 재질은 그때 셰이더를 준비하느라 멈칫한다. 그래서 시작할 때 점 하나로 모인 세모를 한 번 그려서 미리 준비한다. 한 번 그린 다음에는 사라진다.
+function warmUp(mesh) {
+  ['position', 'normal', 'color'].forEach((name) => mesh.geometry.setAttribute(name, new THREE.Float32BufferAttribute(new Array(9).fill(0), 3)));
+  mesh.geometry.setAttribute('rise', new THREE.Float32BufferAttribute([0, 0, 0], 1));
+  return Object.assign(mesh, { receiveShadow: true, frustumCulled: false, onAfterRender() { this.visible = false; } });
 }

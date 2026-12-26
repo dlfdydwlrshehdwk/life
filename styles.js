@@ -107,7 +107,7 @@ function hipBy(kit, w, d, h, ridge, y, color, under, rib = '', ribs = 15) {
   kit.box(w, 0.08, d, 0, y - 0.08, 0, under);
   if (rib) for (let i = 0; i < ribs; i += 1) {
     const at = ((i + 0.5) / ribs - 0.5) * w;
-    const k = Math.min((x - Math.abs(at)) / (x - r), 1); // 골이 어디까지 올라가는지
+    const k = Math.min((x - Math.abs(at)) / (x - r) - 0.05, 1); // 골이 어디까지 올라가는지. 모서리를 넘지 않게 조금 짧다.
     [-1, 1].forEach((s) => kit.beam([at, y + 0.01, s * z], [at, y + h * k + 0.01, s * z * (1 - k)], 0.05, rib));
   }
   if (ridge) kit.beam([-r, top + 0.01, 0], [r, top + 0.01, 0], 0.11, rib || under);

@@ -11,9 +11,14 @@ const COUNTRIES = {
   이집트: { special: 'papyrus', cost: 22, house: 'nile', slots: 18, far: true },
   프랑스: { special: 'glass', cost: 26, house: 'maison', slots: 14, far: true },
   페루: { special: 'alpaca', cost: 30, house: 'andes', slots: 20, far: true },
+  러시아: { special: 'gzhel', cost: 20, house: 'terem', slots: 60, far: true },
+  미국: { special: 'rocker', cost: 28, house: 'victorian', slots: 50, far: true },
+  호주: { special: 'opal', cost: 24, house: 'dugout', slots: 40, far: true },
 };
-const OTHER_SLOTS = { 러시아: 60, 미국: 50, 호주: 40, 이탈리아: 12, 영국: 12, 캄보디아: 12, 아랍에미리트: 10, '': 60 }; // 마을이 없는 나라. ''는 이름 없는 땅
-// 마을의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 인도는 둘, 중국은 셋. gone: 예전에 있던 마을. 그때 맡은 인생에서만 그대로 남고, 새로 생기지는 않는다. 이웃의 고향과 기록에 이름이 남아 있어서 지우지 않는다.
+const OTHER_SLOTS = { 이탈리아: 12, 영국: 12, 캄보디아: 12, 아랍에미리트: 10, '': 60 }; // 마을이 없는 나라. ''는 이름 없는 땅
+// 마을의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. gone: 예전에 있던 마을. 그때 맡은 인생에서만 그대로 남고, 새로 생기지는 않는다. 이웃의 고향과 기록에 이름이 남아 있어서 지우지 않는다.
+// late: 나중에 더한 마을. 그 전의 저장을 열면 자리에 걸리는 내 건물을 비켜 세운다(life.js의 settleIn).
+const VILLAGE_ROOM = 9.4; // 마을이 차지하는 땅의 반지름(사람 키)
 const VILLAGES = {
   han: { name: '한강 마을', home: '대한민국', at: [37.25, 127.15] },
   namhae: { name: '남해 마을', home: '대한민국', at: [35.2, 128.2], gone: true },
@@ -22,13 +27,19 @@ const VILLAGES = {
   hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1] },
   janggang: { name: '창장 마을', home: '중국', at: [31.2, 119.3] },
   dunhuang: { name: '둔황 마을', home: '중국', at: [40.1, 94.7] }, // 비단길의 오아시스. 바다가 없어서 땅이나 하늘로 간다.
-  // 먼 나라. 사마르칸트만 바다가 없어서 걷거나 말이나 열기구로 간다.
+  // 먼 나라. 이 가운데 사마르칸트는 바다가 없어서 걷거나 말이나 열기구로 간다.
   samarkand: { name: '사마르칸트 마을', home: '우즈베키스탄', at: [39.7, 67] },
   gujarat: { name: '구자라트 마을', home: '인도', at: [22.3, 71] },
   tamil: { name: '타밀 마을', home: '인도', at: [10.8, 78.7] },
   nile: { name: '나일 마을', home: '이집트', at: [30.2, 31] },
   bordeaux: { name: '보르도 마을', home: '프랑스', at: [45, 0] },
   nazca: { name: '나스카 마을', home: '페루', at: [-15, -74.5] },
+  volga: { name: '볼가 마을', home: '러시아', at: [57.5, 41], late: true }, // 눈 아가씨의 고향이라는 코스트로마 곁
+  karelia: { name: '카렐리아 마을', home: '러시아', at: [61.8, 30.8], late: true },
+  hudson: { name: '허드슨 마을', home: '미국', at: [43.55, -74.1], late: true },
+  oregon: { name: '오리건 마을', home: '미국', at: [44.9, -122.9], late: true },
+  darling: { name: '달링 마을', home: '호주', at: [-31, 146.4], late: true },
+  murray: { name: '머레이 마을', home: '호주', at: [-35.3, 143.4], late: true },
 };
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
@@ -91,8 +102,8 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const SPOTS = [[-66, 5.2], [66, 5.2], [-118, 5.4], [118, 5.4], [-36, 7.6], [36, 7.6]].map(([angle, far]) => [Math.sin((angle * Math.PI) / 180) * far, Math.cos((angle * Math.PI) / 180) * far]);
   const all = Object.entries(VILLAGES).map(([id, { name, home, at, gone = false }]) => {
     const up = settle(at);
-    mountains.spare(up, 9.4 * BODY);
-    nature.clear(up, 9.4 * BODY);
+    mountains.spare(up, VILLAGE_ROOM * BODY);
+    nature.clear(up, VILLAGE_ROOM * BODY);
     const folk = { mesh: buildFolk(mergeGeometries, paint, home), up: from(up, 1.5, -1.6) };
     scene.add(folk.mesh);
     const hall = from(up, 0, 5.4);

@@ -1,7 +1,7 @@
 // 나라의 명소: 이름난 특별한 건물. 실제로 있는 자리(at)에만, 한 인생에 한 채씩만 짓는다. 그 터는 처음부터 말뚝을 박아 비워두고, 다른 건물과 길은 들어가지 못한다.
 // 세 번에 나눠 짓는다: 터 닦기(making.js의 RECIPES) → 뼈대 세우기 → 완성하기(GROWS). 피라미드와 만리장성은 더 여러 번에 나눠 짓고(stages), 한 단계마다 조금씩 좋아진다. 다 지으면 온 세상이 좋아진다(town.js의 blessed와 blessOf).
 // 명소의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. 마을마다 바라는 명소가 있다(asks.js의 TALES). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
-// 마을이 없는 나라의 명소는 터(asks.js의 SIGHTS)의 표지판(signs.js)을 읽으면 알게 된다. 아는지는 따로 저장하지 않는다(life.js의 drawnFor).
+// 바라는 마을이 없는 명소는 터(asks.js의 SIGHTS)의 표지판(signs.js)을 읽으면 알게 된다. 아는지는 따로 저장하지 않는다(life.js의 drawnFor).
 // 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다(cutAt). 그래서 build 하나만 만들면 된다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
@@ -997,7 +997,7 @@ const WONDERS = {
   basil: {
     land: '러시아', name: '성 바실리 대성당', called: '성 바실리 대성당을', gain: ['fuel'], at: [55.75, 37.6], big: 2.3, size: 3.1, tall: 5.8, cut: 2.2,
     effect: '양파 지붕이 아홉 개, 색은 셀 수가 없어요. 발전소와 목장이 석탄과 소금을 절반만 써요', done: '눈이 와도 미끄러지는 지붕이에요. 온 세상 발전소와 목장이 석탄과 소금을 아껴 써요',
-    needs: [{ stone: 90, wood: 60 }, { brick: 120, cement: 40 }, { gold: 8, glass: 8, copper: 16, money: 400 }],
+    needs: [{ stone: 90, wood: 60 }, { brick: 120, cement: 40 }, { gold: 8, gzhel: 8, copper: 16, money: 400 }],
     icon: '<path d="M2 26v-9h24v9z" fill="#b5523e"/><path d="M2 20h24v1.500H2z" fill="#f3efe4"/><path d="M12 17V9h4v8z" fill="#b5523e"/><path d="m11 10 3-8 3 8z" fill="#c8443a"/><path d="M3.500 17v-4h4v4zM20.500 17v-4h4v4z" fill="#f3efe4"/><path d="M3 13c-1-3 2-3.500 2.500-6C6 9.500 9 10 8 13z" fill="#3f8f5a"/><path d="M20 13c-1-3 2-3.500 2.500-6 .5 2.500 3.500 3 2.500 6z" fill="#3f6fc4"/><path d="M12.700 3C12 1.500 13.700 1 14 0c.3 1 2 1.500 1.300 3z" fill="#e8b94a"/><path d="M11 26v-4c0-2 6-2 6 0v4z" fill="#5a2f26"/>',
     build(kit) {
       const [brick, trim] = ['#b5523e', '#f3efe4'];
@@ -1756,7 +1756,7 @@ Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect,
 Object.values(SIGHTS).filter(({ find }) => find).forEach((sight) => { sight.at = WONDERS[sight.find].at; }); // 표지판은 그 명소가 설 터에 있다.
 // 다 지은 나라의 명소인지
 const isWonder = ({ kind, tier = 0 }) => Boolean(RECIPES[kind].land) && tier >= GROWS[kind].length;
-// 표지판만 읽으면 되는 명소의 볼거리 이름(asks.js의 SIGHTS). 마을이 바라는 명소면 undefined
+// 그 명소가 설 빈터의 볼거리 이름(asks.js의 SIGHTS). 볼거리로 적지 않은 터면 undefined
 const lotOf = (id) => Object.keys(SIGHTS).find((sight) => SIGHTS[sight].find === id);
 // 그 명소를 바라는 마을(asks.js의 TALES). 표지판만 읽으면 되는 것이면 undefined
 const seatFor = (id) => Object.keys(TALES).find((seat) => TALES[seat].wish.build === id);

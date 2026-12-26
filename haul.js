@@ -323,10 +323,11 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
   return {
     body, // 지금 앉힌 차체의 자리
     // body에 놓인 것에 붙은 조각을 그린다. turn: 바퀴가 돈 각도, size: 조각의 크기
-    put(name, color = '#ffffff', at = [0, 0, 0], turn = 0, size = 1, wide = size) {
+    // spin: 프로펠러처럼 앞을 보고 돈 각도
+    put(name, color = '#ffffff', at = [0, 0, 0], turn = 0, size = 1, wide = size, spin = 0) {
       const mesh = meshOf(name);
       if (mesh.count >= mesh.instanceMatrix.count) return;
-      part.makeRotationX(turn).scale(high.set(wide, size, size)).setPosition(...at).premultiply(body);
+      (spin ? part.makeRotationZ(spin) : part.makeRotationX(turn)).scale(high.set(wide, size, size)).setPosition(...at).premultiply(body);
       mesh.setMatrixAt(mesh.count, part);
       mesh.setColorAt(mesh.count, tint.set(color));
       mesh.count += 1;
@@ -341,6 +342,8 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
       high.crossVectors(fore, side);
       body.makeBasis(side, high, fore).scale(high.setScalar(BODY * k)).setPosition(spot.addVectors(front, back).multiplyScalar(0.5));
     },
+    // 앉힌 차체를 옆으로 기울인다. 날아가는 비행기가 돌 때 쓴다.
+    tilt(angle) { body.multiply(part.makeRotationZ(angle)); },
     // 길을 따라 나아가고 남은 거리를 돌려준다. 앞에 사람이나 다른 차가 있으면 멈춰서 기다린다. room: 앞차와 벌리는 거리
     roll(car, { speed, ease: gain, room }, { me, seconds, all }) {
       const left = car.track.long - car.s;

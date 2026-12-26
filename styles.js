@@ -1215,6 +1215,8 @@ const PAINTS = {
   'loom 1': { '#efe2c8': ['wall', 0], '#8a5c34': ['beam', 0], '#8d8577': ['base', 0], '#c8443a': ['cloth', 0, 0], '#3f7fc4': ['cloth', 0, 1], '#f0c65c': ['cloth', 0, 2] },
   depot: { '#b98449': ['wall', 0], '#a9763f': ['wall', -0.04], '#8a5c34': ['wall', -0.14], '#6b4c34': ['beam', 0], '#c99a62': ['door', 0] },
   harbor: { '#b98449': ['wall', 0], '#a9763f': ['wall', -0.04], '#8a5c34': ['wall', -0.14], '#6b4c34': ['beam', 0], '#c99a62': ['door', 0] },
+  airport: { '#b98449': ['wall', 0], '#a9763f': ['wall', -0.04], '#8a5c34': ['wall', -0.14], '#6b4c34': ['beam', 0], '#c99a62': ['door', 0], '#8d8577': ['base', 0] },
+  'airport 1': { '#efe2c8': ['wall', 0], '#4a5360': ['beam', 0], '#8d8577': ['base', 0] },
   well: { ...GREYS, '#8a5c34': ['beam', 0], '#5f4129': ['beam', -0.06] },
   hearth: { '#8a5c34': ['beam', 0], '#c8443a': ['cloth', 0, 0], '#f0c65c': ['cloth', 0, 1], '#3f7fc4': ['cloth', 0, 2] },
   plaza: { ...GREYS, '#8a5c34': ['beam', 0], '#c8443a': ['cloth', 0, 0], '#f0c65c': ['cloth', 0, 1], '#3f7fc4': ['cloth', 0, 2] },

@@ -862,7 +862,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   // 건물이 땅을 차지하게 한다.
   function anchor(item) {
     item.node = Object.assign(nature.block(item.up, blockOf(item)), { slim: slimOf(item) });
-    item.poles = (HOME_SIZE[item.kind].posts || []).map(([x, r]) => Object.assign(nature.block(spotBy(new THREE.Vector3(), item, [x, 0]), r * BODY), { slim: r * BODY }));
+    item.poles = (HOME_SIZE[item.kind].posts || []).map(([x, r, z = 0, slim = r]) => Object.assign(nature.block(spotBy(new THREE.Vector3(), item, [x, z]), r * BODY), { slim: slim * BODY }));
   }
 
   // 지을 자리를 보여주는 반투명한 모형
@@ -986,7 +986,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
         const item = mesh.userData.items[i];
         mesh.getMatrixAt(i, matrix);
         spots.forEach(([x, z, turn], k) => {
-          const swing = item.relic ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + (item.no % 97) * 2.1 + k * 2.4); // 유적은 멈춰 있다.
+          const swing = item.relic || item.dry ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + (item.no % 97) * 2.1 + k * 2.4); // 유적과 다 퍼낸 유전은 멈춰 있다.
           tilted.makeRotationX(NOD.swing * swing);
           turned.makeRotationY(turn).setPosition(x, NOD.high, z).multiply(tilted).premultiply(matrix);
           arm.setMatrixAt(i * spots.length + k, turned);

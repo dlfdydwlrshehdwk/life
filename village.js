@@ -1,7 +1,7 @@
 // 마을: 자리와 집 배치, 부탁, 사고팔기, 이야기 화면
 
 // special: 특산물, cost: 그 특산물을 사는 값, house: 마을을 도우면 설계도를 받는 집, slots: 그 나라에 지을 수 있는 집의 수
-// far: 먼 나라. 부탁이 다르고, 큰 범선 설계도에는 들어가지 않는다.
+// far: 먼 나라. 큰 범선 설계도에는 들어가지 않는다.
 const COUNTRIES = {
   대한민국: { special: 'tile', cost: 10, house: 'hanok', slots: 12 },
   일본: { special: 'tatami', cost: 10, house: 'minka', slots: 16 },
@@ -13,12 +13,13 @@ const COUNTRIES = {
   페루: { special: 'alpaca', cost: 30, house: 'andes', slots: 16, far: true },
 };
 const OTHER_SLOTS = 10; // 마을이 없는 나라
+// 마을은 나라마다 하나다. gone: 예전에 있던 마을. 그때 맡은 인생에서만 그대로 남고, 새로 생기지는 않는다. 이웃의 고향과 기록에 이름이 남아 있어서 지우지 않는다.
 const VILLAGES = {
   han: { name: '한강 마을', home: '대한민국', at: [37.25, 127.15] },
-  namhae: { name: '남해 마을', home: '대한민국', at: [35.2, 128.2] },
-  fuji: { name: '후지 마을', home: '일본', at: [35.7, 137.4] },
+  namhae: { name: '남해 마을', home: '대한민국', at: [35.2, 128.2], gone: true },
+  fuji: { name: '후지 마을', home: '일본', at: [35.7, 137.4], gone: true },
   kyushu: { name: '규슈 마을', home: '일본', at: [32.8, 131] },
-  hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1] },
+  hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1], gone: true },
   janggang: { name: '창장 마을', home: '중국', at: [31.2, 119.3] },
   // 먼 나라. 사마르칸트만 바다가 없어서 걷거나 말이나 열기구로 간다.
   samarkand: { name: '사마르칸트 마을', home: '우즈베키스탄', at: [39.7, 67] },
@@ -30,9 +31,7 @@ const VILLAGES = {
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
 const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20 } };
-const PLAN_AFTER = 3; // 부탁을 이만큼 들어주면 설계도를 준다.
-const FAR_PLAN_AFTER = 2; // 먼 나라는 한 번 가서 받아 올 수 있게 덜 시킨다.
-const planAfter = (home) => (COUNTRIES[home].far ? FAR_PLAN_AFTER : PLAN_AFTER);
+const PLAN_AFTER = 2; // 부탁을 이만큼 들어주면 전통집 설계도를 준다. 그다음은 명소의 설계도다(rebuild.js의 TRUST.after).
 
 const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
 
@@ -48,8 +47,10 @@ function shipPlanOf(done) {
 
 // 특산물이 나는 나라. 특산물이 아니면 undefined
 const sourceOf = (item) => Object.keys(COUNTRIES).find((name) => COUNTRIES[name].special === item);
-// 그 나라의 첫 마을까지 몇 km인지
-const routeOf = (id, home) => direction(...VILLAGES[id].at).angleTo(direction(...Object.values(VILLAGES).find((village) => village.home === home).at)) * EARTH_KM;
+// 그 나라의 마을
+const seatIn = (home) => Object.keys(VILLAGES).find((id) => VILLAGES[id].home === home && !VILLAGES[id].gone);
+// 그 나라의 마을까지 몇 km인지
+const routeOf = (id, home) => direction(...VILLAGES[id].at).angleTo(direction(...VILLAGES[seatIn(home)].at)) * EARTH_KM;
 // 그 마을에 팔 때 하나 값
 function worthOf(item, id) {
   const from = sourceOf(item);
@@ -61,7 +62,7 @@ function worthOf(item, id) {
 
 /* ---------- 마을을 땅에 놓기 ---------- */
 
-// 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }], show(부탁을 들어준 수), seatOf(마을) 맡은 마을의 모닥불, partsOf(마을) 맡으면 내 것이 되는 건물들, update }
+// 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }] 지금 있는 마을들, all 예전에 있던 마을까지, show(부탁을 들어준 수), seatOf(마을) 맡은 마을의 모닥불, partsOf(마을) 맡으면 내 것이 되는 건물들, update }
 // 맡은 마을(rebuild.js)의 집과 모닥불은 내 건물이라 여기서 그리지 않는다.
 function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius }) {
   const east = new THREE.Vector3();
@@ -86,7 +87,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const facing = (a, b) => b.clone().sub(a).normalize();
   // 북쪽에 큰 집, 둘레에 초가집. 남쪽은 들어오는 길로 비워둔다.
   const SPOTS = [[-66, 5.2], [66, 5.2], [-118, 5.4], [118, 5.4], [-36, 7.6], [36, 7.6]].map(([angle, far]) => [Math.sin((angle * Math.PI) / 180) * far, Math.cos((angle * Math.PI) / 180) * far]);
-  const list = Object.entries(VILLAGES).map(([id, { name, home, at }]) => {
+  const all = Object.entries(VILLAGES).map(([id, { name, home, at, gone = false }]) => {
     const up = settle(at);
     mountains.spare(up, 9.4 * BODY);
     nature.clear(up, 9.4 * BODY);
@@ -94,8 +95,9 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
     scene.add(folk.mesh);
     const hall = from(up, 0, 5.4);
     const core = [{ kind: COUNTRIES[home].house, up: hall, way: facing(hall, up) }, { kind: 'fire', up: from(up, 0, 0), way: facing(up, folk.up) }]; // 전통집과 모닥불
-    return { id, name, home, up, folk, core, fixed: core.map((each) => homes.add({ ...each })), huts: [], node: { kind: 'folk', up: folk.up, size: BODY, village: id } };
+    return { id, name, home, up, gone, folk, core, fixed: gone ? [] : core.map((each) => homes.add({ ...each })), huts: [], node: { kind: 'folk', up: folk.up, size: BODY, village: id } };
   });
+  const list = all.filter(({ gone }) => !gone); // 예전에 있던 마을은 맡은 동안에만 여기에 든다.
   const hutAt = (village, i) => {
     const up = from(village.up, ...SPOTS[i]);
     return { up, way: facing(up, village.up) };
@@ -108,7 +110,8 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
       counted = homes.news();
       seats = new Map(homes.list.filter(({ seat }) => seat).map((item) => [item.seat, item]));
       // 마을 사람은 언제나 모닥불 앞에 선다.
-      list.forEach((village) => spotBy(village.folk.up, seats.get(village.id) || village.core[1], [0, TRUST.folk]));
+      all.forEach((village) => spotBy(village.folk.up, seats.get(village.id) || village.core[1], [0, TRUST.folk]));
+      list.splice(0, list.length, ...all.filter((village) => !village.gone || seats.has(village.id)));
     }
     return seats.get(id);
   }
@@ -117,6 +120,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const turned = new THREE.Quaternion();
   return {
     list,
+    all,
     seatOf,
     // 맡으면 내 것이 되는 건물들: 모닥불, 전통집, 작은 집 여섯 채. 자리는 그대로다.
     partsOf(village) {
@@ -125,11 +129,11 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
     },
     // 부탁을 들어줄수록 집이 늘어난다. rise가 있으면 새 집이 솟아오른다.
     show(done, rise = false) {
-      list.forEach((village) => {
+      all.filter(({ gone }) => !gone).forEach((village) => {
         const mine = seatOf(village.id);
         while (mine && village.fixed.length) homes.remove(village.fixed.pop());
         if (!mine && !village.fixed.length) village.fixed = village.core.map((each) => homes.add({ ...each }));
-        const many = mine ? 0 : Math.min(2 + (done[village.id] || 0), SPOTS.length);
+        const many = mine ? 0 : Math.min(SPOTS.length - TRUST.after + (done[village.id] || 0), SPOTS.length);
         while (village.huts.length > many) homes.remove(village.huts.pop());
         while (village.huts.length < many) {
           village.huts.push(homes.add({ kind: 'hut', home: village.home, ...hutAt(village, village.huts.length), built: rise ? 0 : 1 }));
@@ -138,10 +142,11 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
     },
     update({ away, me, clock, seconds }) {
       seatOf('');
-      list.forEach(({ huts, folk: { mesh, up } }, i) => {
+      all.forEach((village, i) => {
+        const { huts, folk: { mesh, up } } = village;
         huts.filter(({ built }) => built < 1).forEach((hut) => homes.build(hut, Math.min(hut.built + seconds / 1.6, 1)));
         const near = up.distanceTo(me.up) * radius;
-        mesh.visible = away < 80 * BODY && near < 120 * BODY;
+        mesh.visible = away < 80 * BODY && near < 120 * BODY && list.includes(village);
         if (!mesh.visible) return;
         // 가까이 오면 캐릭터를 바라본다.
         const close = near < 7 * BODY;
@@ -208,8 +213,8 @@ function buildTalk({ game, store, ask, markup, deal, give, take, trusted, closed
     find('talkGive').hidden = Boolean(build) && kept;
     find('talkGive').textContent = go;
     // 전통집 설계도 다음은 명소 설계도, 명소를 다 지으면 마을을 맡는다.
-    const wish = RECIPES[BUILDS[now.id].build].name;
-    find('talkPlan').textContent = (!game.plans[house] && `${Math.max(planAfter(now.home) - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
+    const wish = RECIPES[BUILDS[now.id]?.build]?.name;
+    find('talkPlan').textContent = (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
       || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
       || (!build && `${TRUST.after - done}번 더 도와주면 ${wish} 설계도를 드릴게요`)
       || (kept ? '이제 허물든 새로 짓든 마음대로 하세요' : begun ? '' : `설계도를 받았어요. 만들기의 ${GROUPS.wonder}에 있어요`);

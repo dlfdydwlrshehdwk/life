@@ -2,6 +2,7 @@
 //
 // 무엇이 나는지는 지을 때 정해져서 건물의 ore에 적힌다(저장된다). 값과 짓는 법은 making.js의 RECIPES와 GROWS에 있다.
 // 이름난 산(PEAKS)은 파지 않고, 철광석은 광산에서 나지 않는다(철산은 nature.js의 IRON, 거기에 짓는 철광산은 works.js).
+// 땅속의 것에는 끝이 있다(아래의 LODE). 산이나 유전마다 캔 만큼이 game.dug에 적히고, 다 캐면 광산이 멈춘다. 건물이 아니라 땅에 적으니 허물고 다시 지어도 늘어나지 않는다.
 // 석탄은 발전소가, 소금은 목장이 가까운 창고에서 조금씩 꺼내 쓴다. 남은 정도는 그 건물의 fuel에 적힌다(town.js의 feed).
 
 // month: 이웃 한 명이 한 달에 캐는 개수. 귀할수록 적다. colors: 쌓인 것과 바위에 박힌 것의 색
@@ -49,6 +50,38 @@ function veinOf({ id, range, up }) {
   const { lat } = spotOf(up);
   const [name, ore, tale] = VEINS[range].find(([, , , north = -90]) => lat >= north);
   return { name, ore, tale };
+}
+// 땅에 묻힌 양. 여기 숫자를 바꾸면 느낌이 달라진다.
+const LODE = {
+  // 키운 횟수마다 얼마나 깊이 닿는지: 이웃 한 명이 처음 모습의 광산에서 몇 달을 캘 만큼인지. 더 깊이 파면 그만큼 더 나온다.
+  reach: { pit: [25, 60, 140], ironmine: [50, 120, 280], derrick: [50, 130] },
+  wide: 18.4, // 산줄기 산의 보통 너비. 이보다 큰 산에는 그만큼 많이 묻혀 있다.
+  size: [0.7, 1.5], // 그래도 작은 산과 큰 산의 차이는 이 안에서
+  low: 0.25, // 지금 깊이에서 이만큼 남으면 바닥이 보인다고 말해준다.
+};
+// 묻힌 곳은 광산이면 산줄기 산의 번호(건물의 lode), 철광산과 시추탑이면 그곳의 이름(건물의 field)으로 적는다.
+// 돌려주는 것: { leftOf(건물) 지금 깊이에서 남은 개수, spent(건물) 다 캤는지, low(건물) 바닥이 보이는지, take(건물, 개수) 캔 만큼 적기, has(종류, 묻힌 곳) 끝까지 파면 아직 나올 것이 있는지, lodeBy(자리) 가장 가까운 산의 번호 }
+function buildLodes({ mountains, game }) {
+  const { ranges } = mountains;
+  const bases = new Map(); // 묻힌 곳 → 한 달 치 개수. 자리가 바뀌지 않으니 한 번만 센다.
+  function baseOf(kind, place) {
+    const key = `${kind} ${place}`;
+    if (!bases.has(key)) bases.set(key, kind === 'pit' ? ORES[veinOf(ranges[place]).ore].month * Math.min(Math.max(ranges[place].wide / LODE.wide, LODE.size[0]), LODE.size[1]) : RECIPES[kind].yields.month * richOf({ kind, field: place }));
+    return bases.get(key);
+  }
+  const placeOf = ({ kind, field, lode }) => (LODE.reach[kind] ? field ?? lode : undefined);
+  const allOf = (item) => LODE.reach[item.kind][item.tier || 0] * baseOf(item.kind, placeOf(item));
+  const leftOf = (item) => (placeOf(item) === undefined ? Infinity : Math.max(allOf(item) - (game.dug[placeOf(item)] || 0), 0));
+  return {
+    leftOf,
+    spent: (item) => leftOf(item) < 1,
+    low: (item) => placeOf(item) !== undefined && leftOf(item) < allOf(item) * LODE.low,
+    take(item, n) {
+      if (placeOf(item) !== undefined) game.dug[placeOf(item)] = +((game.dug[placeOf(item)] || 0) + n).toFixed(2);
+    },
+    has: (kind, place) => LODE.reach[kind].at(-1) * baseOf(kind, place) - (game.dug[place] || 0) >= 1,
+    lodeBy: (up) => ranges.reduce((best, m, i) => (up.distanceTo(m.up) - (m.wide * BODY) / RADIUS < up.distanceTo(ranges[best].up) - (ranges[best].wide * BODY) / RADIUS ? i : best), 0),
+  };
 }
 // 광산에서 모으는 것. 다른 일터의 yields와 같은 모양으로 바꾼다. plus: 광산을 키우면 몇 배로 캐는지
 const dug = new Map();

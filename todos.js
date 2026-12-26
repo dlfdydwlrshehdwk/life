@@ -129,6 +129,10 @@ const TODOS = [
   { id: 'gempick', make: 'gempick', after: () => ['ironpick', 'pit', 'town 2'] },
   { id: 'helipad', make: 'helipad', after: () => ['factory', 'cement'], done: ({ made }) => made('helipad') || made('heli') },
   ...['몸통 조립하기', '엔진 달기', '날개 달기'].map((name, i) => ({ ...growTodo(`heli ${i + 1}`, `헬리콥터 ${name}`, 'helipad', i + 1, () => [i ? `heli ${i}` : 'helipad']), done: ({ tiers, made }) => made('heli') || tiers.helipad > i })),
+  { id: 'airport', make: 'airport', after: () => ['factory', 'cement', 'town 2'] },
+  { id: 'flight', name: '먼 나라에 비행장 하나 더 짓기', why: '아무리 먼 나라도 금방이고, 짐도 서로 보내요', join: 'flight', after: () => ['airport'], done: ({ airports }) => airports > 1 },
+  growTodo('terminal', '비행장을 공항으로 키우기', 'airport', 1, () => ['flight']),
+  growTodo('jets', '공항을 국제공항으로 키우기', 'airport', 2, () => ['terminal', 'derrick']),
   ...FAR_HOMES.flatMap((home) => planTodos(home, () => [home === '우즈베키스탄' ? 'balloon' : 'galleon'])),
 ];
 // 끝없이 이어지는 일. steps: 다음 목표 수, count(지금): 지금까지 한 수
@@ -141,14 +145,16 @@ const ENDLESS = [
   { id: 'breeds', steps: [2, 3, 5, 8, 12, 16, 20, 25], count: ({ breeds }) => breeds, name: (n) => `가축 ${n}종 기르기`, why: '고장마다 이름난 소와 돼지가 달라요', after: 'herd' },
   { id: 'peaks', steps: [2, 3, 5, 8, 12, 16, 20, 24], count: ({ peaks }) => peaks, climb: true, name: (n) => `이름난 산 ${n}곳 오르기`, why: '깃발마다 이웃이 재료를 더 모아요', after: 'peak' },
   { id: 'ores', steps: [2, 3, 4, 5, 6, 7], count: ({ ores }) => ores, dig: true, name: (n) => `산에서 ${n}가지 캐기`, why: '석탄, 소금, 구리, 은, 금, 옥, 보석이 있어요', after: 'pit' },
+  { id: 'lodes', steps: [2, 3, 5, 7, 10, 13, 16, 20, 25, 30], count: ({ lodes }) => lodes, name: (n) => `광산 ${n}곳 열기`, why: '땅속의 것에는 끝이 있어요. 다 캐기 전에 다음 산을 열어둬요', after: 'pit' },
   { id: 'oils', steps: [2, 3, 4, 5, 7, 9], count: ({ oils }) => oils, name: (n) => `이름난 유전 ${n}곳에 시추탑 세우기`, why: '중동에서는 석유가 두 배로 나와요', after: 'derrick' },
   { id: 'pads', steps: [2, 3, 5, 8], count: ({ pads }) => pads, name: (n) => `헬기장 ${n}곳 잇기`, why: '헬기장마다 내릴 수 있고 창고도 함께 써요', after: 'heli 3' },
   { id: 'stations', steps: [3, 4, 5, 6, 8], count: ({ stations }) => stations, name: (n) => `기차역 ${n}곳 잇기`, why: '이어진 역에서는 창고도 함께 써요', after: 'train' },
   { id: 'ports', steps: [3, 4, 5, 7, 10], count: ({ ports }) => ports, name: (n) => `항구 ${n}곳 잇기`, why: '뱃길이 닿는 나라가 늘수록 세상이 가까워져요', after: 'port' },
+  { id: 'airports', steps: [3, 4, 5, 7, 10, 13], count: ({ airports }) => airports, name: (n) => `공항 ${n}곳 잇기`, why: '하늘에는 국경도 신호등도 없어요', after: 'flight' },
   { id: 'stops', steps: [3, 4, 5, 6, 8, 10], count: ({ stops }) => stops, name: (n) => `버스 정류장 ${n}곳 잇기`, why: '노선이 길어질수록 이웃이 다닐 일터도 많아져요', after: 'bus' },
   { id: 'cozies', steps: [2, 4, 8, 12, 16, 24, 32, 48], count: ({ cozy }) => cozy, name: (n) => `포근한 동네에 이웃 ${n}명 살기`, why: '편의시설과 꾸미기가 여러 가지일수록 재료를 더 모아요', after: 'cozy' },
-  { id: 'trusts', steps: [2, 3, 5, 8, 11], count: ({ trusts }) => trusts, trust: true, name: (n) => `마을 ${n}곳 맡기`, why: '나라마다 다른 특산물이 저절로 모여요', after: 'trust' },
-  { id: 'wonders', steps: [2, 3, 5, 8, 11, 15, 18], count: ({ wonders }) => wonders, wonder: true, name: (n) => `나라의 명소 ${n}곳 짓기`, why: '명소마다 다른 재료가 더 많이 모여요', after: 'wonder' },
+  { id: 'trusts', steps: [2, 3, 5, 8], count: ({ trusts }) => trusts, trust: true, name: (n) => `마을 ${n}곳 맡기`, why: '나라마다 다른 특산물이 저절로 모여요', after: 'trust' },
+  { id: 'wonders', steps: [2, 3, 5, 8, 11, 15], count: ({ wonders }) => wonders, wonder: true, name: (n) => `나라의 명소 ${n}곳 짓기`, why: '명소마다 다른 재료가 더 많이 모여요', after: 'wonder' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];
 

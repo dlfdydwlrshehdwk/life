@@ -24,6 +24,35 @@ const TOOL_MODELS = {
     kit.box(0.045, 0.09, 0.025, 0, -0.01, 0.085, '#5f4129');
     kit.add(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8).rotateZ(Math.PI / 2), '#e6d3a4', 0, 0.2, 0);
   },
+  backpack(kit) {
+    kit.box(0.31, 0.34, 0.15, 0, -0.17, 0.01, '#8a4f28');
+    kit.box(0.33, 0.12, 0.18, 0, 0.08, 0.015, '#b5703a');
+    kit.box(0.2, 0.13, 0.04, 0, -0.14, 0.095, '#a8622f');
+    [-1, 1].forEach((side) => kit.box(0.05, 0.18, 0.1, side * 0.175, -0.15, 0.01, '#6f3d1e'));
+    kit.box(0.045, 0.11, 0.025, 0, 0.01, 0.112, '#e6c98a');
+    kit.add(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 8).rotateZ(Math.PI / 2), '#e6d3a4', 0, 0.25, 0.01);
+  },
+  ironpack(kit) {
+    kit.box(0.34, 0.42, 0.17, 0, -0.21, 0.02, '#3f5f78');
+    kit.box(0.36, 0.13, 0.2, 0, 0.12, 0.025, '#5f8aa6');
+    [-0.1, 0.1].forEach((x) => kit.box(0.03, 0.46, 0.215, x, -0.215, 0.025, '#a9b4c0'));
+    [-0.14, 0.05].forEach((y) => kit.box(0.365, 0.03, 0.205, 0, y, 0.022, '#c9d0d8'));
+    kit.box(0.07, 0.09, 0.03, 0, -0.03, 0.13, '#f0c65c');
+    kit.add(new THREE.CylinderGeometry(0.06, 0.06, 0.38, 8).rotateZ(Math.PI / 2), '#c8443a', 0, 0.31, 0.02);
+  },
+  // 지게: 두 다리에 짐을 높이 쌓고 새끼줄로 묶었다.
+  jige(kit) {
+    [-1, 1].forEach((side) => {
+      kit.beam([side * 0.17, -0.34, -0.02], [side * 0.09, 0.52, -0.02], 0.035, '#8a5c34');
+      kit.beam([side * 0.15, -0.16, 0], [side * 0.15, -0.1, 0.27], 0.03, '#8a5c34');
+    });
+    [-0.2, 0.3].forEach((y) => kit.box(0.28, 0.03, 0.03, 0, y, -0.02, '#8a5c34'));
+    kit.box(0.38, 0.2, 0.24, 0, -0.08, 0.13, '#d6a567');
+    kit.box(0.33, 0.15, 0.21, 0, 0.12, 0.12, '#c8443a');
+    kit.box(0.26, 0.13, 0.18, 0, 0.27, 0.11, '#5f8aa6');
+    kit.box(0.03, 0.49, 0.255, 0, -0.085, 0.13, '#f4e7c8');
+    kit.box(0.39, 0.025, 0.25, 0, 0.01, 0.13, '#f4e7c8');
+  },
   axe(kit) {
     kit.beam([0, 0, -0.1], [0, 0, 0.42], 0.04, '#8a5c34');
     kit.box(0.05, 0.15, 0.13, 0, -0.17, 0.34, '#9fa3a7');
@@ -108,7 +137,7 @@ const TOOL_REST = {
   knife: [[0.175, 0.07, 0.05], [1.25, 0, 0]], // 허리춤
   rope: [[-0.19, 0, -0.06], [0, 0, 0]],
 };
-Object.assign(TOOL_REST, { ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick, goldaxe: TOOL_REST.axe, gempick: TOOL_REST.pick });
+Object.assign(TOOL_REST, { backpack: TOOL_REST.sack, ironpack: TOOL_REST.sack, jige: TOOL_REST.sack, ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick, goldaxe: TOOL_REST.axe, gempick: TOOL_REST.pick });
 
 function buildWalker(mergeGeometries, paint) {
   const [skin, hair, hide, dark, rope] = ['#e9b98f', '#4a3226', '#b9824a', '#8a5c34', '#e6d3a4'];
@@ -199,7 +228,7 @@ function buildWalker(mergeGeometries, paint) {
     kit.beam([0, 0.55, 0], [0, -0.75, 0], 0.035, '#8a5c34');
     kit.box(0.13, 0.3, 0.03, 0, -1, 0, '#b98449');
   });
-  const HOLDS = { chop: ['goldaxe', 'ironaxe', 'axe'], dig: ['gempick', 'ironpick', 'pick'], stab: ['knife'], lasso: ['rope'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다.
+  const HOLDS = { chop: ['goldaxe', 'ironaxe', 'axe'], dig: ['gempick', 'ironpick', 'pick'], stab: ['knife'], lasso: ['rope'], back: ['jige', 'ironpack', 'backpack', 'sack'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다. back은 동작이 아니라 등에 메는 가방이다.
   const replaced = (id) => Object.values(HOLDS).some((list) => list.slice(0, Math.max(list.indexOf(id), 0)).some((better) => tools[better].owned)); // 더 좋은 것이 있으면 앞의 것은 지니지 않는다.
   let stride = 0;
   const now = { walk: 0, work: 0 };

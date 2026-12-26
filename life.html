@@ -56,6 +56,7 @@
   <script src="bus.js" defer></script>
   <script src="town.js" defer></script>
   <script src="quests.js" defer></script>
+  <script src="signs.js" defer></script>
   <script src="story.js" defer></script>
   <script src="life.js" defer></script>
 </head>
@@ -137,6 +138,14 @@
         <div class="tabs" id="tabs"></div>
         <p class="note" id="packNote"></p>
         <ul class="cells" id="cells"></ul>
+        <div class="hold" id="chest" hidden>
+          <h3><b id="chestName"></b> <span id="chestRoom"></span></h3>
+          <ul class="cells" id="chestCells"></ul>
+          <div class="hold-ways">
+            <button type="button" id="chestIn"></button>
+            <button type="button" id="chestOut"></button>
+          </div>
+        </div>
         <div class="pick" id="pick" role="group" aria-labelledby="pickName" hidden>
           <p><b id="pickName"></b> <span id="pickOf"></span></p>
           <div class="amount">
@@ -147,10 +156,10 @@
             <button type="button" id="every">모두</button>
           </div>
           <div class="hold-ways">
+            <button type="button" id="carry"></button>
             <button type="button" class="toss" id="toss"></button>
           </div>
         </div>
-        <div id="boxes"></div>
         <ul class="recipes" id="recipes"></ul>
       </section>
       <section class="pack talk" id="talk" aria-labelledby="talkTitle" hidden>
@@ -171,6 +180,7 @@
           <input type="range" id="dealMany" min="1" step="1" aria-label="사고팔 개수">
           <button type="button" id="dealMore" aria-label="하나 늘리기">+</button>
           <output id="dealText" for="dealMany"></output>
+          <button type="button" id="dealEvery">모두</button>
         </div>
         <ul class="goods" id="goods"></ul>
       </section>
@@ -234,6 +244,23 @@
         <button value="no" id="buildingKeep"></button>
         <button value="use" class="main" id="buildingUse"></button>
       </form>
+    </dialog>
+    <dialog class="board" id="sign" aria-labelledby="signName">
+      <h2 id="signName"></h2>
+      <p id="signText"></p>
+      <h3 id="signWhat"></h3>
+      <p id="signGift"></p>
+      <ul class="steps" id="signSteps"></ul>
+      <form method="dialog">
+        <button value="no" autofocus>닫기</button>
+        <button value="go" class="main" id="signGo"></button>
+      </form>
+    </dialog>
+    <dialog class="board" id="news" aria-labelledby="newsName">
+      <h2 id="newsName"></h2>
+      <p id="newsText"></p>
+      <p id="newsMore"></p>
+      <form method="dialog"><button value="yes" class="main" autofocus>좋아요</button></form>
     </dialog>
     <p class="status" id="status" role="status">지구를 만드는 중이에요</p>
   </main>

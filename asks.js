@@ -10,7 +10,7 @@
 const ASK_PAY = { see: 20, lead: 60, road: 0.02, most: 200, plain: { wood: 3, stone: 4, water: 4, seed: 6, hide: 12, iron: 16 }, special: 1.45, mined: 1.8 };
 
 // 산 말고 보러 가는 곳. at: [위도, 경도], far: 이만큼(키) 가까이 가면 본 것이다. prop: 그 자리에 세워두는 것(아래 HOME_MODELS)
-// find: 거기서 설계도를 줍는 특별한 건물(wonders.js). 마을이 없는 나라의 설계도는 여기서만 얻는다.
+// find: 그 터에 설 명소(wonders.js). 가까이 가는 것만으로는 안 되고 표지판(signs.js)을 읽어야 본 것이다. 마을이 없는 나라의 명소는 여기서만 알 수 있다.
 const SIGHTS = {
   crescent: { name: '초승달 샘', at: [39.6, 93.6], far: 7, prop: 'crescent' },
   shore: { name: '바닷가 돌탑', at: [12.7, 79.9], far: 7, prop: 'shoretemple' },
@@ -357,7 +357,7 @@ Object.assign(HOME_MODELS, {
 Object.assign(HOME_SIZE, { burning: { size: 1.2, tall: 1, rank: 4 }, crescent: { size: 2.6, tall: 1.9, rank: 4 }, shoretemple: { size: 1.7, tall: 3.2, rank: 4 } });
 
 // 볼거리와 명소가 설 터의 자리를 정하고, 세워둘 것을 놓는다.
-// 돌려주는 것: { list [{ id, name, up, far, find }], byId, plots 명소가 설 터 [{ id 명소, step 몇 번째 단계의 자리인지, up, way, far 반지름 }], tidy() 내 건물이 들어선 빈터를 치우고, 비면 다시 놓는다, plotBy(자리, 여유) 그 자리가 걸리는 터 }
+// 돌려주는 것: { list [{ id, name, up, far, find }], byId, plots 명소가 설 터 [{ id 명소, step 몇 번째 단계의 자리인지, up, way, far 반지름, stand 표지판을 읽는 자리, item 세워둔 것(짓기 시작하면 null) }], tidy() 내 건물이 들어선 빈터를 치우고, 비면 다시 놓는다, plotBy(자리, 여유) 그 자리가 걸리는 터 }
 function buildSights({ homes, heightAt, mountains, nature }) {
   // 바다나 산에 걸리지 않는 가장 가까운 자리
   function settle([lat, lon], room) {
@@ -373,7 +373,10 @@ function buildSights({ homes, heightAt, mountains, nature }) {
     return start;
   }
   const list = Object.entries(SIGHTS).map(([id, { name, at, far, prop, find }]) => ({ id, name, prop, find, far: find ? HOME_SIZE[find].size + 5 : far, up: find ? plotAt(find).up : settle(at, prop ? 4 : 2), item: null }));
-  const plots = wondersNow.flatMap((id) => plotsOf(id).map((plot) => ({ id, prop: `plot ${id}`, ...plot, far: HOME_SIZE[id].size, item: null })));
+  const plots = wondersNow.flatMap((id) => plotsOf(id).map((plot) => {
+    const far = HOME_SIZE[id].size;
+    return { id, prop: `plot ${id}`, ...plot, far, item: null, stand: spotBy(new THREE.Vector3(), plot, [SIGN_AT[0] * far, SIGN_AT[1] * far + 1.3]) };
+  }));
   plots.forEach(({ up, far }) => nature.clear(up, (far + 0.6) * BODY)); // 터에는 처음부터 나무와 바위가 없다.
   let counted = -1;
   const southOf = (up) => new THREE.Vector3(0, -1, 0).addScaledVector(up, up.y).normalize();

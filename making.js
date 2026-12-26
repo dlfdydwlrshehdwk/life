@@ -81,6 +81,18 @@ const RECIPES = {
     group: 'tool', name: '큰 가방', called: '큰 가방을', effect: '아직도 더 들어가요? 네, 더 들어가요', needs: { cloth: 10, hide: 2 }, months: 1, takes: '한 달', seconds: 3, room: 4,
     icon: '<path d="M7 9c0-5 3-7 7-7s7 2 7 7l2 14c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#b5793f"/><path d="M8 9c1-3 3-4 6-4s5 1 6 4l1 3c-4 2-10 2-14 0z" fill="#d6a567"/><path d="M9 16h10v7H9z" fill="#c8443a"/><path d="M9 18h10v2H9z" fill="#f0c65c"/><path d="M12.500 11h3v4h-3z" fill="#5f4129"/>',
   },
+  backpack: {
+    group: 'tool', name: '가죽 배낭', called: '가죽 배낭을', effect: '주머니가 하도 많아서 뭘 넣었는지 까먹어요', needs: { hide: 12, cloth: 12 }, months: 1.5, takes: '한 달 반', seconds: 3.2, after: 'sack', room: 6,
+    icon: '<path d="M7 9c0-5 3-7 7-7s7 2 7 7l2 14c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#8a4f28"/><path d="M8 9c1-3 3-4 6-4s5 1 6 4l1 3c-4 2-10 2-14 0z" fill="#b5703a"/><path d="M9 16h10v7H9z" fill="#a8622f"/><path d="M9 18h10v1.500H9z" fill="#e6c98a"/><path d="M2 14h4v9H3.500zM22 14h4l-1.500 9H22z" fill="#6f3d1e"/><path d="M12.500 11h3v4h-3z" fill="#e6c98a"/>',
+  },
+  ironpack: {
+    group: 'tool', name: '쇠테 배낭', called: '쇠테 배낭을', effect: '바위를 넣어도 안 찢어져요. 어깨는 조금 찢어질 것 같아요', needs: { hide: 18, silk: 6, iron: 4 }, months: 2, takes: '두 달', seconds: 3.6, after: 'backpack', at: 'forge', room: 6,
+    icon: '<path d="M6 8c0-4 3-6 8-6s8 2 8 6l1 15c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#3f5f78"/><path d="M7 8c1-3 3-4 7-4s6 1 7 4l1 4c-5 2-11 2-16 0z" fill="#5f8aa6"/><path d="M5.500 14h17v2h-17zM5 21h18v2H5z" fill="#c9d0d8"/><path d="M8.500 4.500h2V26h-2zM17.500 4.500h2V26h-2z" fill="#a9b4c0"/><path d="M12 13h4v5h-4z" fill="#f0c65c"/>',
+  },
+  jige: {
+    group: 'tool', name: '보부상 지게', called: '보부상 지게를', effect: '온 장터를 통째로 지고 다녀요. 지게 작대기는 덤이에요', needs: { wood: 40, hide: 20, carpet: 4 }, months: 3, takes: '석 달', seconds: 4, after: 'ironpack', room: 8,
+    icon: '<path d="M7 27 11 2M21 27 17 2" stroke="#8a5c34" stroke-width="2.400" stroke-linecap="round"/><path d="M9 9h10M8 21h12" stroke="#8a5c34" stroke-width="2"/><path d="M6 8h16v6H6z" fill="#c8443a"/><path d="M5 14h18v7H5z" fill="#d6a567"/><path d="M8 3h12v5H8z" fill="#5f8aa6"/><path d="M13 3h2v18h-2z" fill="#f4e7c8"/><path d="M5 17h18" stroke="#f4e7c8" stroke-width="1.500"/>',
+  },
   rope: {
     group: 'tool', name: '밧줄', called: '밧줄을', effect: '동물은 살살 묶어 데려오고, 바위산은 꽉 잡고 올라요', needs: { hide: 4 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#a9803a" stroke-width="3.500"/><ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#e6c98a" stroke-width="1.500" stroke-dasharray="2.500 1.500"/><ellipse cx="13" cy="15.500" rx="6" ry="5" fill="none" stroke="#c79f5a" stroke-width="3"/><path d="M20 21c2 2 4 2 6 1M9 8l8-3 1 4-8 2z" fill="none" stroke="#a9803a" stroke-width="2.500" stroke-linecap="round"/><path d="m10 7 7-2 1 4-7 2z" fill="#8a4f28"/>',
@@ -482,12 +494,12 @@ function verbOfGrow(item) {
   return verb || `${name(item)}${intoOf(name(item))} 키우기`;
 }
 
-const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', place: '편의시설', wonder: '명소', road: '길', decor: '꾸미기', bag: '가방' };
+// 나라의 명소는 여기 없다. 터의 표지판과 의뢰에서 짓는다.
+const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', place: '편의시설', road: '길', decor: '꾸미기', bag: '가방' };
 // 묶음마다 맨 위에 적는 한마디. 화면 글자는 이렇게 고정된 말로 하고, 계속 바뀌는 값은 재료 개수만 보여준다.
 const TAB_WORDS = {
   tool: '좋은 연장 하나면 하루가 길어져요', ride: '멀리 갈수록 이야깃거리가 늘어요', work: '일터 가까이에 빈집을 두면 이웃이 이사 와서 일해요', home: '같은 집도 짓는 나라에 따라 모습이 달라요', place: '쉴 곳이 있으면 이웃이 신나서 재료를 더 모아요',
-  wonder: '두고두고 이름날 명소예요. 정해진 터에 여러 번 나눠 짓고, 다 지으면 온 세상이 좋아져요',
-  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', bag: '물건을 누르면 개수를 정해서 옮기거나 버릴 수 있어요. 한 칸에 30개까지 쌓여요',
+  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', bag: '한 칸에 30개까지 쌓여요. 창고와 배의 짐은 그 곁에서 열어요',
 };
 const aboutOf = (item) => stepOf(item)?.gift || RECIPES[item.kind].effect; // 지은 건물을 소개하는 한마디
 const tabOf = (id) => RECIPES[id].tab || RECIPES[id].group; // 만들기 화면의 어느 묶음에 있는지
@@ -539,8 +551,6 @@ function buildStore({ game, size, boxes }) {
     room: (place = 'bag') => sum(all(place), (box) => box.size),
     used: (place = 'bag') => sum(all(place), ({ things }) => cellsOf(things)),
     open: (place) => open(place).length > 0,
-    // 그곳에 있는 그 물건의 개수
-    count: (id, place) => sum(all(place), ({ things }) => things[id]),
     have: (id) => (id === 'money' ? game.money : sum(FILL, (place) => sum(open(place), ({ things }) => things[id]))),
     // 그곳에 그 물건을 더 담을 수 있는 개수
     spare: (id, place) => sum(open(place), ({ things, size: many }) => roomFor(things, many, id)),
@@ -560,31 +570,33 @@ function buildStore({ game, size, boxes }) {
         held = null;
       }
     },
-    drop: (id, n, place) => spend(id, n, place),
-    move(id, n, from, to) {
-      const many = Math.min(n, sum(open(from), ({ things }) => things[id]), store.spare(id, to));
-      spend(id, many, from);
-      fill(id, many, to);
+    // 칸이 정해진 곳 하나에서 다른 하나로 옮긴다. from, to: { things, size }
+    shift(id, n, from, to) {
+      const many = Math.min(n, from.things[id], roomFor(to.things, to.size, id));
+      from.things[id] -= many;
+      to.things[id] += many;
     },
   };
   return store;
 }
 
-// 가방 말고 물건을 담는 곳. name은 짐칸이면 배 이름이 앞에 붙는다.
+// 가방 말고 물건을 담는 곳. put: 넣는 단추의 글
 const BOXES = {
-  trunk: { name: '헬리콥터 짐칸', put: '싣기', out: '꺼내기', far: '헬리콥터에 가까이 가면 싣고 내릴 수 있어요' },
-  hold: { name: '짐칸', put: '싣기', out: '꺼내기', far: '배에 가까이 가면 싣고 내릴 수 있어요' },
-  depot: { name: '창고', put: '넣기', out: '꺼내기', far: '' },
+  trunk: { name: '헬리콥터 짐칸', put: '싣기' },
+  hold: { name: '짐칸', put: '싣기' },
+  depot: { name: '창고', put: '넣기' },
 };
+// 칸마다 무엇이 몇 개 있는지 [[물건, 개수], …]
+const cellsIn = (things) => Object.entries(things).flatMap(([id, n]) => Array.from({ length: Math.ceil(n / STACK) }, (_, i) => [id, Math.min(n - i * STACK, STACK)]));
 
 // 허물거나 해체하면 돌려받는 재료. 절반이고 돈은 빠진다.
 const halfOf = (needs) => Object.fromEntries(Object.entries(needs).filter(([id, n]) => id !== 'money' && n > 1).map(([id, n]) => [id, Math.floor(n / 2)]));
 
 // 가방 화면. game: 지금 상태, store: 가방과 짐칸과 창고, locked(이름) → 아직 만들 수 없는 까닭, blocked(이름) → 지금 이 자리에서 만들 수 없는 까닭(없으면 ''),
-// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, opened() 열릴 때 할 일, progress(이름) → 설계도를 얼마나 모았는지, rank(이름) → 묶음에서 몇째로 보여줄지(작을수록 위), make(이름), lift() 깐 길 걷어내기, whyLift() → 걷어낼 수 없는 까닭(깐 길이 없으면 null), drop(물건, 개수, 어디서) 버리기, moved() 짐을 옮긴 다음 할 일, closed()
+// ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, opened() 열릴 때 할 일, progress(이름) → 설계도를 얼마나 모았는지, make(이름), lift() 깐 길 걷어내기, whyLift() → 걷어낼 수 없는 까닭(깐 길이 없으면 null), drop(물건, 개수, 어디서 { things }) 버리기, chest() → 지금 열어둔 창고나 짐칸 { name, put, things, size }(없으면 null), moved() 짐을 옮긴 다음 할 일, closed()
 // 돌려주는 것: { refresh, toggle, open(묶음), close, enough(이름), affords(드는 재료) }
 // scrap(이름): 가진 탈것을 해체하기, whyScrap(이름) → 해체할 수 없는 까닭(가지고 있지 않으면 null, 할 수 있으면 '')
-function buildPack({ game, store, locked, blocked, ride, has, opened, progress, rank, make, lift, whyLift, scrap, whyScrap, drop, moved, closed }) {
+function buildPack({ game, store, locked, blocked, ride, has, opened, progress, make, lift, whyLift, scrap, whyScrap, drop, chest, moved, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { used, have } = store;
@@ -600,7 +612,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
   };
 
   // 오른쪽 아래의 재료창. 위에는 재료, 아래에는 가진 도구
-  const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name}</span> <span><b></b><small></small></span>`)]));
+  const counts = Object.fromEntries(Object.entries(ITEMS).map(([id, { name, icon }]) => [id, add(find('items'), `${svgOf(icon)}<span>${name}</span> <b></b>`)]));
   const marks = Object.fromEntries(Object.keys(RECIPES).filter((id) => RECIPES[id].group === 'tool').map((id) => {
     const line = add(find('gears'), svgOf(RECIPES[id].icon));
     Object.assign(line, { title: RECIPES[id].name, role: 'img', ariaLabel: RECIPES[id].name });
@@ -610,48 +622,50 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
 
   // 칸 하나에 물건 하나
   const grid = (list, many) => Array.from({ length: many }, () => add(list, '<button type="button"><i></i><b></b></button>').firstElementChild);
-  // 물건을 누르면 고르고, 막대로 개수를 정해서 옮기거나 버린다. from: 어디에 있는 것인지
-  const picked = { item: '', from: 'bag', many: 1 };
-  const stock = () => (picked.item ? store.count(picked.item, picked.from) : 0);
+  // 가방 곁에 나란히 보여주는 것은 지금 열어둔 창고나 짐칸 하나뿐이다. 없으면 null
+  let box = null;
+  const placeOf = (from) => (from === 'bag' ? { name: '가방', things: game.bag, size: store.room() } : box);
+  // 칸을 누르면 그 한 칸만 고르고, 막대로 개수를 정해서 옮기거나 버린다. from: 어디에 있는 것인지('bag', 'box'), at: 몇 번째 칸인지
+  const picked = { item: '', from: 'bag', at: 0, many: 1 };
+  // 고른 칸에 있는 개수. 옮기고 나서 그 칸이 비었으면 같은 물건의 마지막 칸이 대신 골라진다.
+  function stock() {
+    const place = picked.item && placeOf(picked.from);
+    if (!place) return 0;
+    const list = cellsIn(place.things);
+    if (list[picked.at]?.[0] !== picked.item) picked.at = list.findLastIndex(([id]) => id === picked.item);
+    return list[picked.at]?.[1] || 0;
+  }
   const press = (from) => (event) => {
-    const item = event.target.closest('button')?.dataset.item;
+    const button = event.target.closest('button');
+    const item = button?.dataset.item;
     if (!item) return;
-    const same = picked.item === item && picked.from === from;
-    Object.assign(picked, { item: same ? '' : item, from, many: 1 });
+    const at = [...event.currentTarget.children].indexOf(button.parentElement);
+    const same = picked.item === item && picked.from === from && picked.at === at;
+    // 옮길 데가 있으면 그 칸을 통째로, 버리는 것뿐이면 하나만 골라둔다.
+    Object.assign(picked, { item: same ? '' : item, from, at, many: box ? STACK : 1 });
     refresh();
-    find('pick').scrollIntoView({ block: 'nearest' });
+    button.scrollIntoView({ block: 'nearest' }); // 개수를 고르는 칸은 창 맨 아래에 붙어 있어서, 그 뒤에 가리면 올려준다.
   };
   const cells = grid(find('cells'), bagSize(() => true));
+  const boxCells = [];
   find('cells').addEventListener('click', press('bag'));
-  // 짐칸과 창고
-  const boxes = Object.entries(BOXES).map(([id, { put, out, far }]) => {
-    const part = document.createElement('div');
-    part.className = 'hold';
-    part.innerHTML = `<h3><b></b> <span></span></h3><p></p><ul class="cells"></ul><div class="hold-ways"><button type="button">모두 ${put}</button><button type="button">모두 ${out}</button></div>`;
-    const [name, room, note, list, load, unload] = ['b', 'span', 'p', 'ul', 'button', 'button + button'].map((name) => part.querySelector(name));
-    list.addEventListener('click', press(id));
-    const everything = (from, to) => () => {
-      Object.keys(ITEMS).forEach((item) => store.move(item, Infinity, from, to));
-      moved();
-    };
-    load.addEventListener('click', everything('bag', id));
-    unload.addEventListener('click', everything(id, 'bag'));
-    find('boxes').append(part);
-    return { id, part, name, room, note, list, load, unload, far, cells: [] };
+  find('chestCells').addEventListener('click', press('box'));
+  // 모두 옮기기
+  const everything = (from, to) => () => {
+    if (!box) return;
+    Object.keys(ITEMS).forEach((item) => store.shift(item, Infinity, placeOf(from), placeOf(to)));
+    moved();
+  };
+  find('chestIn').addEventListener('click', everything('bag', 'box'));
+  find('chestOut').addEventListener('click', everything('box', 'bag'));
+  // 고른 칸 옮기기. 다음 칸도 통째로 골라두니 이어서 누르면 한 칸씩 옮겨진다.
+  const across = () => placeOf(picked.from === 'bag' ? 'box' : 'bag');
+  find('carry').addEventListener('click', () => {
+    if (!box) return;
+    store.shift(picked.item, picked.many, placeOf(picked.from), across());
+    picked.many = STACK;
+    moved();
   });
-  // 고른 물건을 옮기는 단추
-  const ways = Object.fromEntries([...Object.keys(BOXES), 'bag'].map((to) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      const { many } = picked;
-      picked.many = 1; // 두 번 눌러서 모두 옮기거나 버리는 일이 없게 되돌린다.
-      store.move(picked.item, many, picked.from, to);
-      moved();
-    });
-    find('toss').before(button);
-    return [to, button];
-  }));
   const choose = (many) => {
     picked.many = many;
     refresh();
@@ -659,37 +673,35 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
   const showAmount = buildAmount({ range: find('many'), less: find('less'), more: find('more'), text: find('manyText') }, choose);
   find('every').addEventListener('click', () => choose(stock()));
   find('toss').addEventListener('click', () => {
-    const { many } = picked;
-    picked.many = 1;
-    drop(picked.item, many, picked.from);
+    const { item, many, from } = picked;
+    picked.many = 1; // 두 번 눌러서 모두 버리는 일이 없게 되돌린다.
+    drop(item, many, placeOf(from));
   });
   function showPick() {
-    if (!stock() || !store.open(picked.from)) picked.item = '';
+    const all = stock();
+    if (!all) picked.item = '';
     const { item, from } = picked;
     find('pick').hidden = tab !== 'bag' || !item;
     if (find('pick').hidden) return;
-    const all = stock();
     picked.many = Math.min(Math.max(picked.many, 1), all);
     const { many } = picked;
     find('pickName').textContent = ITEMS[item].name;
-    find('pickOf').textContent = `${from === 'bag' ? '가방' : BOXES[from].name}에 ${all}개`;
+    find('pickOf').textContent = `이 칸에 ${all}개`;
     showAmount(many, all);
     find('every').disabled = many === all;
-    const both = Object.keys(BOXES).filter(store.open).length > 1;
-    Object.entries(ways).forEach(([to, button]) => {
-      button.hidden = (from === 'bag') === (to === 'bag') || !store.open(to);
-      if (button.hidden) return;
-      const movable = Math.min(many, store.spare(item, to));
-      const name = to === 'bag' ? '가방' : BOXES[to].name;
-      button.disabled = !movable;
-      button.textContent = movable ? `${both && to !== 'bag' ? `${name}에 ` : ''}${movable}개 ${to === 'bag' ? '꺼내기' : BOXES[to].put}` : `${name}${subjectOf(name)} 꽉 찼어요`;
-    });
+    find('carry').hidden = !box;
+    if (box) {
+      const to = across();
+      const movable = Math.min(many, roomFor(to.things, to.size, item));
+      find('carry').disabled = !movable;
+      find('carry').textContent = movable ? `${movable}개 ${from === 'bag' ? box.put : '꺼내기'}` : `${to.name}${subjectOf(to.name)} 꽉 찼어요`;
+    }
     find('toss').textContent = `${many}개 버리기`;
   }
 
   let sure = ''; // 해체하기를 한 번 누른 것. 한 번 더 눌러야 해체한다.
-  // given: 만들지 않고 저절로 생기는 것, gone: 이제는 새로 지을 수 없는 것. 화면에 넣지 않는다.
-  const cards = Object.fromEntries(Object.entries(RECIPES).filter(([, { given, gone }]) => !given && !gone).map(([id, { group, name, effect, needs, takes, icon }]) => {
+  // given: 만들지 않고 저절로 생기는 것. 명소와 함께 화면에 넣지 않는다.
+  const cards = Object.fromEntries(Object.entries(RECIPES).filter(([id, { given }]) => !given && GROUPS[tabOf(id)]).map(([id, { group, name, effect, needs, takes, icon }]) => {
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
       <div class="words"><h3>${name}</h3><p>${effect}</p><p class="steps"></p>
@@ -732,51 +744,45 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
   }));
 
   function fill(list, stuff, from) {
-    const things = Object.entries(stuff).flatMap(([id, n]) => Array.from({ length: Math.ceil(n / STACK) }, (_, i) => [id, Math.min(n - i * STACK, STACK)]));
+    const things = cellsIn(stuff);
     list.forEach((cell, i) => {
       const [id, n] = things[i] || ['', 0];
       const [picture, number] = cell.children;
       cell.disabled = !id;
       cell.setAttribute('aria-label', id ? `${ITEMS[id].name} ${n}개 고르기` : '빈칸');
-      cell.setAttribute('aria-pressed', String(Boolean(id) && picked.item === id && picked.from === from));
+      cell.setAttribute('aria-pressed', String(Boolean(id) && picked.item === id && picked.from === from && picked.at === i));
       number.textContent = n || '';
       if (cell.dataset.item === id) return;
       cell.dataset.item = id;
       picture.innerHTML = id ? svgOf(ITEMS[id].icon) : '';
     });
   }
-  // 짐칸이나 창고 한 곳을 채워 보여준다. 창고는 가까이 있을 때만 나온다.
-  function showBox({ id, part, name, room, note: words, list, load, unload, far, cells: slots }) {
-    const [near, many] = [store.open(id), store.room(id)];
-    part.hidden = tab !== 'bag' || !many || (!near && !far);
-    if (part.hidden) return;
-    while (slots.length < many) slots.push(...grid(list, 1));
-    name.textContent = id === 'hold' ? `${RIDES[ride()].name} 짐칸` : BOXES[id].name;
-    room.textContent = `${store.used(id)}/${many}칸`;
-    words.textContent = near ? '' : far;
-    part.classList.toggle('far', !near);
-    load.disabled = !near || !Object.keys(ITEMS).some((item) => game.bag[item] && store.spare(item, id));
-    unload.disabled = !near || !Object.keys(ITEMS).some((item) => store.count(item, id) && store.spare(item, 'bag'));
-    fill(slots, Object.fromEntries(Object.keys(ITEMS).map((item) => [item, store.count(item, id)])), id);
-    slots.forEach((cell, i) => {
-      cell.parentElement.hidden = i >= many;
-      if (!near) cell.disabled = true;
-    });
+  // 열어둔 창고나 짐칸을 채워 보여준다.
+  function showBox() {
+    find('chest').hidden = tab !== 'bag' || !box;
+    if (find('chest').hidden) return;
+    const { name, put, things, size } = box;
+    if (boxCells.length < size) boxCells.push(...grid(find('chestCells'), size - boxCells.length));
+    find('chestName').textContent = name;
+    find('chestRoom').textContent = `${cellsOf(things)}/${size}칸`;
+    find('chestIn').textContent = `모두 ${put}`;
+    find('chestOut').textContent = '모두 꺼내기';
+    find('chestIn').disabled = !Object.keys(ITEMS).some((item) => game.bag[item] && roomFor(things, size, item));
+    find('chestOut').disabled = !Object.keys(ITEMS).some((item) => things[item] && roomFor(game.bag, store.room(), item));
+    fill(boxCells, things, 'box');
+    boxCells.forEach((cell, i) => { cell.parentElement.hidden = i >= size; });
   }
   const refresh = () => store.still(draw);
   function draw() {
     const [total, size] = [used(), store.room()];
     const full = total >= size;
-    const beside = Object.keys(BOXES).filter(store.open); // 지금 쓸 수 있는 짐칸과 창고
     Object.entries(counts).forEach(([id, line]) => {
       line.querySelector('b').textContent = game.bag[id];
-      const more = have(id) - game.bag[id];
-      line.querySelector('small').textContent = more ? `+${more}` : '';
-      line.classList.toggle('none', have(id) === 0);
-      line.hidden = have(id) === 0 && !['wood', 'stone', 'water'].includes(id);
+      line.classList.toggle('none', !game.bag[id]);
+      line.hidden = !game.bag[id] && !['wood', 'stone', 'water'].includes(id);
     });
     Object.entries(marks).forEach(([id, line]) => { line.hidden = !owned(id) || replaced(id); });
-    find('room').textContent = [`가방 ${total}/${size}칸`, ...beside.map((id) => `${BOXES[id].name} ${store.used(id)}/${store.room(id)}칸`), `돈 ${game.money}냥`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
+    find('room').textContent = [`가방 ${total}/${size}칸`, `돈 ${game.money}냥`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
     find('room').classList.toggle('full', full);
     find('sackRoom').textContent = `${total}/${size}`;
     find('sackGo').classList.toggle('full', full);
@@ -784,10 +790,11 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     find('open').classList.toggle('ready', Object.keys(cards).some((id) => ['tool', 'ride', 'work'].includes(RECIPES[id].group) && enough(id) && !owned(id) && !locked(id) && !has(id)));
     if (pack.hidden) return;
 
+    box = chest();
     find('packRoom').textContent = `가방 ${total}/${size}칸`;
     find('cells').hidden = tab !== 'bag';
     showPick();
-    boxes.forEach(showBox);
+    showBox();
     Object.entries(tabs).forEach(([group, button]) => button.setAttribute('aria-pressed', String(group === tab)));
     fill(cells, game.bag, 'bag');
     cells.forEach((cell, i) => { cell.parentElement.hidden = i >= size; });
@@ -801,13 +808,10 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
         need.classList.toggle('short', have(item) < n);
       });
       card.querySelector('.steps').textContent = progress(id);
-      card.style.order = rank(id) || '';
-      const why = locked(id) || (!enough(id) && group !== 'wonder' && '재료가 모자라요') || blocked(id); // 명소는 재료가 모자라도 터를 미리 볼 수 있다.
+      const why = locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
       button.disabled = Boolean(why);
-      const peek = group === 'wonder' && !enough(id);
-      button.classList.toggle('main', !why && !peek);
-      button.classList.toggle('peek', !why && peek);
-      button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (group === 'wonder' && (enough(id) ? '지으러 가기' : '터 미리 보기')) || (['work', 'home', 'place', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
+      button.classList.toggle('main', !why);
+      button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (['work', 'home', 'place', 'decor'].includes(group) && '자리 고르기') || (has(id) ? '새로 만들기' : '만들기');
       button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
       if (!undo) return;
       const no = RECIPES[id].lay ? whyLift(RECIPES[id].lay) : whyScrap(id);

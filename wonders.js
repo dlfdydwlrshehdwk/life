@@ -1,7 +1,7 @@
 // 나라의 명소: 이름난 특별한 건물. 실제로 있는 자리(at)에만, 한 인생에 한 채씩만 짓는다. 그 터는 처음부터 말뚝을 박아 비워두고, 다른 건물과 길은 들어가지 못한다.
 // 세 번에 나눠 짓는다: 터 닦기(making.js의 RECIPES) → 뼈대 세우기 → 완성하기(GROWS). 피라미드와 만리장성은 더 여러 번에 나눠 짓고(stages), 한 단계마다 조금씩 좋아진다. 다 지으면 온 세상이 좋아진다(town.js의 blessed와 blessOf).
 // 명소의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. 마을마다 바라는 명소가 있다(asks.js의 TALES). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
-// 마을이 없는 나라의 설계도는 빈터(asks.js의 SIGHTS)에 가보면 줍는다. 설계도가 있는지는 따로 저장하지 않는다.
+// 마을이 없는 나라의 명소는 터(asks.js의 SIGHTS)의 표지판(signs.js)을 읽으면 알게 된다. 아는지는 따로 저장하지 않는다(life.js의 drawnFor).
 // 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다(cutAt). 그래서 build 하나만 만들면 된다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
@@ -1683,7 +1683,8 @@ function frameOf(kit, id) {
 
 /* ---------- 비워둔 터 ---------- */
 
-// 아직 아무것도 짓지 않은 터: 둘레를 두른 말뚝과 줄, 네 귀퉁이의 주춧돌, 설계도를 그린 팻말. 가운데는 비어 있어서 걸어 다닌다.
+// 아직 아무것도 짓지 않은 터: 둘레를 두른 말뚝과 줄, 네 귀퉁이의 주춧돌, 표지판. 가운데는 비어 있어서 걸어 다닌다.
+const SIGN_AT = [0.2, 0.86]; // 표지판의 자리(터의 반지름의 몇 배)
 function plotOf(kit, size) {
   const n = Math.round((PI * 2 * size) / 2.4);
   const at = (i) => { const a = ((i + 0.5) / n) * PI * 2; return [sin(a) * size * 0.95, cos(a) * size * 0.95]; };
@@ -1691,24 +1692,21 @@ function plotOf(kit, size) {
     const [[x, z], [a, b]] = [at(i), at(i + 1)];
     kit.box(0.09, 0.95, 0.09, x, -0.3, z, '#a9763f', (i / n) * PI * 2);
     kit.box(0.11, 0.11, 0.11, x, 0.56, z, i % 2 ? '#d8443a' : '#f3ead2', (i / n) * PI * 2);
-    if (i < n - 1) kit.beam([x, 0.5, z], [a, 0.5, b], 0.025, '#f3ead2'); // 팻말 앞은 드나들게 터놓는다.
+    if (i < n - 1) kit.beam([x, 0.5, z], [a, 0.5, b], 0.025, '#f3ead2'); // 표지판 앞은 드나들게 터놓는다.
   }
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([s, t], i) => {
     kit.box(0.62, 0.44, 0.62, s * size * 0.56, -0.26, t * size * 0.56, i % 2 ? '#c4c1b8' : '#b5b4af', i * 0.13);
     kit.box(0.4, 0.12, 0.4, s * size * 0.56, 0.18, t * size * 0.56, '#d2cfc6', i * 0.13);
   });
   [[0, 0, 0], [0.44, 0, 0.1], [0.2, 0.27, 0.05]].forEach(([x, y, z], i) => kit.box(0.4, 0.27, 0.32, -size * 0.3 + x, y, size * 0.7 + z, i % 2 ? '#a5a6a5' : '#b5b4af', i * 0.2));
-  // 팻말: 파란 설계도에 흰 줄로 그린 건물
-  kit.within([size * 0.2, 0, size * 0.86], 0, 1, () => {
+  // 표지판: 글씨만 적혀 있다. 무엇이 설지는 읽어도 다 알 수 없다(signs.js).
+  kit.within([size * SIGN_AT[0], 0, size * SIGN_AT[1]], 0, 1.25, () => {
     [-0.62, 0.62].forEach((x) => kit.box(0.1, 1.5, 0.1, x, -0.3, 0, '#6b4c34'));
     kit.box(1.5, 0.92, 0.07, 0, 0.34, 0.02, '#a9763f');
-    kit.box(1.36, 0.78, 0.03, 0, 0.41, 0.06, '#3f7fc4');
-    const line = (a, b) => kit.beam([a[0], a[1], 0.08], [b[0], b[1], 0.08], 0.022, '#f4f1e8');
-    line([-0.46, 0.56], [0.46, 0.56]);
-    [[-0.34, 0.86], [0.34, 0.86], [-0.12, 0.86], [0.12, 0.86]].forEach(([x, y]) => line([x, 0.56], [x, y]));
-    line([-0.46, 0.86], [0.46, 0.86]);
-    line([-0.46, 0.86], [0, 1.08]);
-    line([0.46, 0.86], [0, 1.08]);
+    kit.box(1.36, 0.78, 0.03, 0, 0.41, 0.06, '#f3ead2');
+    [[0.98, 0.5], [0.83, 0.42], [0.68, 0.5], [0.53, 0.26]].forEach(([y, wide]) => kit.beam([-0.52, y, 0.085], [-0.52 + wide * 2, y, 0.085], 0.032, '#7a6248'));
+    kit.box(0.17, 0.17, 0.03, 0.46, 0.46, 0.075, '#c8443a');
+    kit.box(1.74, 0.09, 0.3, 0, 1.28, 0.04, '#7f5630');
   });
 }
 // 명소가 설 자리 { up, way 앞이 보는 쪽 }. 아무 데나 짓던 때의 명소면 null. tier: 몇 번 키운 것인지(만리장성만 자리가 달라진다)
@@ -1755,10 +1753,10 @@ Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect,
   HOME_MODELS[`plot ${id}`] = (kit) => plotOf(kit, wide);
   HOME_SIZE[`plot ${id}`] = { size: wide, tall: 1.4, rank: 4, block: 0, big: wide / 3.2 };
 });
-Object.values(SIGHTS).filter(({ find }) => find).forEach((sight) => { sight.at = WONDERS[sight.find].at; }); // 설계도는 그 명소가 설 터에 떨어져 있다.
+Object.values(SIGHTS).filter(({ find }) => find).forEach((sight) => { sight.at = WONDERS[sight.find].at; }); // 표지판은 그 명소가 설 터에 있다.
 // 다 지은 나라의 명소인지
 const isWonder = ({ kind, tier = 0 }) => Boolean(RECIPES[kind].land) && tier >= GROWS[kind].length;
-// 그 명소의 설계도를 줍는 빈터(asks.js의 SIGHTS). 마을이 바라는 명소면 undefined
+// 표지판만 읽으면 되는 명소의 볼거리 이름(asks.js의 SIGHTS). 마을이 바라는 명소면 undefined
 const lotOf = (id) => Object.keys(SIGHTS).find((sight) => SIGHTS[sight].find === id);
-// 그 명소를 바라는 마을(asks.js의 TALES). 빈터에서 설계도를 줍는 것이면 undefined
+// 그 명소를 바라는 마을(asks.js의 TALES). 표지판만 읽으면 되는 것이면 undefined
 const seatFor = (id) => Object.keys(TALES).find((seat) => TALES[seat].wish.build === id);

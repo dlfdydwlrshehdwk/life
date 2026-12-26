@@ -189,6 +189,12 @@ function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trus
     bulk = many;
     refresh();
   });
+  // 막대는 가진 만큼까지 간다. 그래야 끝까지 끌거나 '모두'를 눌러서 한 번에 다 판다. 사는 것은 한 칸(STACK)까지다.
+  const topOf = () => Math.max(STACK, ...rows.map(({ id }) => store.have(id)));
+  find('dealEvery').addEventListener('click', () => {
+    bulk = topOf();
+    refresh();
+  });
   // 살 수 있는 만큼, 팔 수 있는 만큼으로 줄인다.
   function price(button, id, verb, most) {
     if (!button) return;
@@ -202,7 +208,7 @@ function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trus
   function refresh() {
     if (!now) return;
     const done = game.villages[now.id] || 0;
-    const { tale, say, pay, ready: kept, needs, icon, words, go, build, begun } = ask(now);
+    const { tale, say, pay, ready: kept, needs, icon, words, go, build, begun, drawn } = ask(now);
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
@@ -218,14 +224,17 @@ function buildTalk({ game, store, ask, needsHtml, markup, deal, give, take, trus
     find('talkPlan').textContent = (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
       || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
       || (build && kept && '이제 허물든 새로 짓든 마음대로 하세요')
-      || (build && !begun && `설계도를 받았어요. 만들기의 ${GROUPS.wonder}에 있어요`) || '';
+      || (drawn && !begun && '의뢰에 적어뒀어요. 터의 표지판에서도 볼 수 있어요') || '';
     find('talkTake').hidden = !build || !kept;
     const ship = shipPlanOf(game.villages);
     find('talkShip').textContent = game.boat?.kind === 'galleon' || ship.ready || build || COUNTRIES[now.home].far ? '' : ship.text;
-    showAmount(bulk, STACK);
+    const top = topOf();
+    bulk = Math.min(bulk, top);
+    showAmount(bulk, top);
+    find('dealEvery').disabled = bulk === top;
     rows.forEach(({ id, line, buy, sell }) => {
       line.querySelector('.own').textContent = `${store.have(id)}개`;
-      price(buy, id, '사기', buy && Math.min(Math.floor(game.money / Number(buy.dataset.price)), store.free(id)));
+      price(buy, id, '사기', buy && Math.min(STACK, Math.floor(game.money / Number(buy.dataset.price)), store.free(id)));
       price(sell, id, '팔기', store.have(id));
     });
   }

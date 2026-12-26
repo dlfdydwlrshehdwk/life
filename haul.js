@@ -424,6 +424,18 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
 // 두 건물이 얼마나 넓은 차도로 이어졌는지. 내내 4차선이나 8차선이면 그 몫(WAYS의 haul), 아니면 1
 const wideBetween = (roads, a, b) => WAYS[['boulevard', 'avenue'].find((net) => roads.linked(a, b, net)) || 'street'].haul;
 const trucksIn = (garage) => (stepOf(garage)?.trucks || RECIPES[garage.kind].trucks || 0);
+// 창고와 일터를 어느 차고가 맡을지 나눈다(항구도 같이 쓴다). 건물마다 맡는 곳은 하나다. 차도로 이어진 곳이 먼저고, 그 가운데 가장 가까운 곳이다. 이어지지 않아도 가까우면 맡는다.
+function shareOut(yards, list, roads) {
+  list.forEach((item) => {
+    const [first] = yards.map((yard) => ({ yard, far: yard.garage.up.distanceTo(item.up) * RADIUS, tied: roads.linked(yard.garage, item, 'street') })).filter(({ far, tied }) => tied || far < TOWN.near).sort((a, b) => b.tied - a.tied || a.far - b.far);
+    if (!first) return;
+    const [yields, { works, boxes, links, eats }] = [yieldsOf(item), first.yard];
+    if (RECIPES[item.kind].keeps) boxes.push(item);
+    else if (yields && !yields.alone && (!yields.herd || item.herd?.length)) works.push(item);
+    if (first.tied) links.add(item);
+    [burnsOf(item)?.item, ...Object.keys(yields?.uses || {})].filter(Boolean).forEach((id) => eats.add(id));
+  });
+}
 const steamOf = (station) => stepOf(station)?.steam || 0; // 0이면 기관차가 없고, 1이면 있고, 2면 화차를 더 달았다.
 
 // landAt(자리): 산을 뺀 땅 높이(터널 속), wind: 바람(연기가 흘러가는 쪽)
@@ -447,16 +459,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
     checked = key;
     const old = new Map(yards.flatMap(({ routes }) => routes).map((route) => [route.key, route]));
     yards = list.filter(trucksIn).map((garage) => ({ garage, many: trucksIn(garage), works: [], boxes: [], links: new Set(), eats: new Set([RECIPES.garage.burns.item]) }));
-    // 건물마다 맡는 차고는 하나다. 차도로 이어진 차고가 먼저고, 그 가운데 가장 가까운 곳이다. 이어지지 않아도 가까우면 맡는다.
-    if (yards.length) list.filter((item) => !trucksIn(item)).forEach((item) => {
-      const [first] = yards.map((yard) => ({ yard, far: gap(yard.garage, item), tied: roads.linked(yard.garage, item, 'street') })).filter(({ far, tied }) => tied || far < TOWN.near).sort((a, b) => b.tied - a.tied || a.far - b.far);
-      if (!first) return;
-      const [yields, { works, boxes, links, eats }] = [yieldsOf(item), first.yard];
-      if (RECIPES[item.kind].keeps) boxes.push(item);
-      else if (yields && !yields.alone && (!yields.herd || item.herd?.length)) works.push(item);
-      if (first.tied) links.add(item);
-      [burnsOf(item)?.item, ...Object.keys(yields?.uses || {})].filter(Boolean).forEach((id) => eats.add(id));
-    });
+    if (yards.length) shareOut(yards, list.filter((item) => !trucksIn(item)), roads);
     yards.forEach((yard) => {
       const { garage, works, links } = yard;
       yard.peers = yards.filter((other) => other !== yard && roads.linked(garage, other.garage, 'street'));

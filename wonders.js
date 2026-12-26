@@ -1,17 +1,19 @@
-// 나라의 명소: 나라마다 하나뿐인 특별한 건물. 그 나라 땅에만, 한 인생에 한 채씩만 짓는다.
+// 나라의 명소: 이름난 특별한 건물. 그 나라 땅에만, 한 인생에 한 채씩만 짓는다.
 // 세 번에 나눠 짓는다: 터 닦기(making.js의 RECIPES) → 뼈대 세우기 → 완성하기(GROWS). 다 지으면 온 세상이 좋아진다(town.js의 blessed와 blessOf).
-// 설계도는 그 나라의 마을을 WONDER.after번 도우면 받고, 마을이 없는 나라는 빈터(asks.js의 SIGHTS)에 가보면 줍는다. 따로 저장하지 않는다.
+// 마을마다 바라는 명소가 하나씩 있다(asks.js의 BUILDS). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
+// 마을이 없는 나라의 설계도는 빈터(asks.js의 SIGHTS)에 가보면 줍는다. 설계도가 있는지는 따로 저장하지 않는다.
 // 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다(cutAt). 그래서 build 하나만 만들면 된다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const WONDER = {
-  after: 6, // 그 나라의 마을들을 합쳐서 부탁을 이만큼 들어주면 설계도를 받는다.
   more: 1.5, // 다 지으면 그 건물이 돕는 재료가 몇 배로 모이는지
   price: 1.25, // 레기스탄: 물건을 파는 값
   fun: 2, // 에펠탑: 편의시설과 꾸미기가 보태는 몫
   folks: 2, // 엠파이어 스테이트 빌딩: 이웃이 이사 오는 빠르기
   fuel: 0.5, // 성 바실리 대성당: 태우는 석탄과 소금
   haste: 2 / 3, // 빅벤: 짓고 키우는 데 걸리는 시간
+  sail: 1.25, // 첨성대: 배와 하늘 탈것의 빠르기
+  haul: 1.5, // 황학루: 짐차와 화물선이 나르는 양
   months: [6, 10, 12], // 터, 뼈대, 완성에 걸리는 시간(달)
   low: 0.3, // 터를 닦았을 때의 높이
 };
@@ -37,7 +39,7 @@ const [WHITE, PURE] = ['#f3efe6', '#fbf9f3'];
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 앞이 +Z ---------- */
 
-// land: 어느 나라에 짓는지, gain: 다 지으면 좋아지는 것(물건의 이름이거나 'gift', 'price', 'fun', 'folks', 'fuel', 'haste')
+// land: 어느 나라에 짓는지, gain: 다 지으면 좋아지는 것(물건의 이름이거나 'gift', 'price', 'fun', 'folks', 'fuel', 'haste', 'sail', 'quiet', 'haul')
 // effect: 소개와 좋아지는 점, done: 다 지었을 때 하는 말, needs: 세 번에 나눠 드는 재료, size: 차지하는 반지름, tall: 높이, cut: 뼈대만 섰을 때의 높이
 const WONDERS = {
   gyeongbok: {
@@ -110,6 +112,62 @@ const WONDERS = {
       });
     },
   },
+  cheomseong: {
+    land: '대한민국', name: '첨성대', called: '첨성대를', gain: ['sail'], size: 1.9, tall: 3.6, cut: 1.9,
+    effect: '밤마다 별을 세던 돌탑이에요. 별길을 읽게 되어 배도 하늘길도 더 빨라요', done: '별들이 하나둘 이름을 말해줘요. 이제 바다에서도 하늘에서도 더 빨리 가요',
+    needs: [{ stone: 60, wood: 20 }, { stone: 90, wood: 20 }, { stone: 30, tile: 8, money: 150 }],
+    icon: '<path d="M4 26h20v-2.500H4z" fill="#9c9684"/><path d="M8 23.500c.3-6 2.500-8 2.700-15.500h6.600c.2 7.500 2.400 9.500 2.700 15.500z" fill="#c9c1ab"/><path d="M9 20.500h10M9.600 17.500h8.800M10.300 14.500h7.400M10.600 11.500h6.800" stroke="#a39b85"/><path d="M12.500 12.700h3v3h-3z" fill="#4a4038"/><path d="M8.500 5.500h11V8h-11z" fill="#b5ad97"/><path d="m22.500 2 .8 1.900 2 .2-1.500 1.300.5 2-1.800-1.100-1.800 1.100.5-2-1.500-1.300 2-.2z" fill="#f0c65c"/>',
+    build(kit) {
+      const [stone, dark] = ['#c9c1ab', '#8f8874'];
+      slab(kit, 3.3, 0.05, 3.3, 0, 0, 0, '#a9b878');
+      kit.box(0.7, 0.012, 1.1, 0, 0.05, 1.1, '#c6b894');
+      slab(kit, 2.15, 0.15, 2.15, 0, 0.05, -0.1, toneOf(stone, -0.05));
+      slab(kit, 1.95, 0.15, 1.95, 0, 0.2, -0.1, toneOf(stone, 0.02));
+      // 스물일곱 단으로 쌓은 몸통. 아래는 볼록하고 위로 갈수록 곧아진다.
+      const [rows, high] = [27, 0.1];
+      const wide = (k) => mix(0.92, 0.52, ease(0, 0.88, k));
+      kit.within([0, 0.35, -0.1], 0, 1, () => {
+        kit.spun([[0.9, 0], [wide(0.25) - 0.02, rows * high * 0.25], [wide(0.5) - 0.02, rows * high * 0.5], [wide(0.75) - 0.02, rows * high * 0.75], [0.5, rows * high]], 0, 0, 0, dark, 24, 14);
+        for (let i = 0; i < rows; i += 1) {
+          const tone = (x, y, z) => toneOf(stone, (scatter(Math.floor((Math.atan2(z, x) / (PI * 2)) * 12 + 12.01 + (i % 2) * 0.5) + i * 17) - 0.55) * 0.1);
+          kit.tube(wide((i + 1) / rows), wide(i / rows) + 0.004, high * 0.9, 0, i * high, 0, tone, 24, (i % 2) * 0.13);
+        }
+        // 가운데의 네모난 창과 사다리
+        const [y, z] = [rows * high * 0.46, wide(0.46)];
+        kit.box(0.46, 0.44, 0.2, 0, y - 0.06, z - 0.12, toneOf(stone, 0.05));
+        kit.box(0.31, 0.31, 0.03, 0, y, z - 0.02, '#3b342c');
+        kit.box(0.2, 0.2, 0.02, 0, y + 0.03, z, LAMP);
+        [-0.13, 0.13].forEach((x) => kit.beam([x, -0.3, z + 0.62], [x, y + 0.06, z + 0.03], 0.045, '#a9763f'));
+        for (let i = 1; i < 8; i += 1) kit.box(0.26, 0.035, 0.035, 0, mix(-0.3, y, i / 8), mix(z + 0.62, z + 0.04, i / 8), '#c08a52');
+        // 꼭대기의 우물 정 자 돌
+        [0, 1].forEach((i) => [-1, 1].forEach((s) => {
+          kit.box(1.26, 0.13, 0.17, 0, rows * high + i * 0.26, s * 0.42, toneOf(stone, 0.03 - i * 0.03));
+          kit.box(0.17, 0.13, 1.26, s * 0.42, rows * high + 0.13 + i * 0.26, 0, toneOf(stone, i * 0.03 - 0.02));
+        }));
+      });
+      // 별의 자리를 재는 혼천의
+      kit.within([1.15, 0.05, 1.05], 0.5, 1, () => {
+        kit.box(0.42, 0.28, 0.42, 0, 0, 0, toneOf(stone, -0.08));
+        [0, PI / 2, PI].forEach((a) => kit.beam([cos(a) * 0.16, 0.28, sin(a) * 0.16], [cos(a) * 0.2, 0.52, sin(a) * 0.2], 0.03, '#a8742f'));
+        kit.add(new THREE.TorusGeometry(0.24, 0.022, 6, 22).rotateX(PI / 2), GOLD, 0, 0.62, 0);
+        kit.add(new THREE.TorusGeometry(0.24, 0.022, 6, 22), GOLD, 0, 0.62, 0);
+        kit.add(new THREE.TorusGeometry(0.2, 0.018, 6, 22).rotateY(PI / 2).rotateZ(0.4), '#c98a3a', 0, 0.62, 0);
+        kit.ball(0.07, 0, 0.62, 0, '#3f7fa8', 8);
+      });
+      // 둘레의 유채꽃밭과 청사초롱
+      [[-1.2, 0.95], [-1.3, -0.9], [1.3, -0.85]].forEach(([x, z], i) => {
+        kit.box(0.62, 0.05, 0.9, x, 0.04, z, '#6f9a4a');
+        for (let j = 0; j < 14; j += 1) kit.ball(0.055 + 0.02 * scatter(j + i), x + (scatter(j * 3 + i) - 0.5) * 0.55, 0.14 + 0.06 * scatter(j + 0.4), z + (scatter(j * 7 + i) - 0.5) * 0.8, j % 5 ? '#f2cf4a' : '#f7e27e', 5);
+      });
+      [-0.62, 0.62].forEach((x) => {
+        kit.box(0.05, 0.85, 0.05, x, 0.05, 1.42, '#6b4c34');
+        kit.box(0.05, 0.04, 0.24, x, 0.86, 1.5, '#6b4c34');
+        kit.box(0.13, 0.1, 0.13, x, 0.7, 1.58, '#2f5fa8');
+        kit.box(0.13, 0.1, 0.13, x, 0.6, 1.58, '#c8443a');
+        kit.box(0.1, 0.05, 0.1, x, 0.55, 1.58, LAMP);
+      });
+    },
+  },
   himeji: {
     land: '일본', name: '히메지성', called: '히메지성을', gain: ['iron'], size: 3.2, tall: 6.6, cut: 3.1,
     effect: '백로가 날개를 편 듯 하얀 성이에요. 철광산마다 철이 더 나와요', done: '하얀 성벽이 눈부셔요. 온 세상 철광산이 신나게 캐요',
@@ -167,6 +225,83 @@ const WONDERS = {
       });
     },
   },
+  daibutsu: {
+    land: '일본', name: '가마쿠라 대불', called: '가마쿠라 대불을', gain: ['quiet'], size: 2.6, tall: 4.7, cut: 2,
+    effect: '비가 와도 눈이 와도 웃고 있는 청동 부처님이에요. 시끄러운 일터 곁에서도 이웃이 푹 자요', done: '부처님이 눈을 감으니 온 세상이 고요해졌어요. 이제 일터 곁에서도 이웃이 푹 자요',
+    needs: [{ stone: 90, wood: 40 }, { copper: 30, coal: 30 }, { copper: 20, gold: 4, money: 300 }],
+    icon: '<path d="M3 26h22v-3H3z" fill="#a9a598"/><path d="M4 23c-.5-4 4-5 10-5s10.500 1 10 5z" fill="#5f8f7c"/><path d="M8 19c-.5-5 2-8 6-8s6.500 3 6 8z" fill="#6fa08c"/><circle cx="14" cy="7.500" r="4.300" fill="#6fa08c"/><path d="M9.700 6.500C9.900 3.500 12 2.500 14 1.500c2 1 4.100 2 4.300 5-2.500-1.200-6.100-1.200-8.600 0z" fill="#3f6a5a"/><path d="M11.500 8h1.800M14.700 8h1.800M13 10.200h2" stroke="#2f4f44"/><path d="M11 19.500h6" stroke="#4a7565" stroke-width="1.500"/>',
+    build(kit) {
+      const [bronze, dark, pale, stone] = ['#6a9a86', '#446f5f', '#83b39e', '#aaa79b'];
+      const aged = (x, y) => toneOf(bronze, 0.05 * Math.sin(y * 5 + x * 3) + 0.025);
+      const lump = (a, b, c, x, y, z, color = aged, turn = 0) => kit.add(new THREE.SphereGeometry(1, 20, 14).scale(a, b, c), color, x, y, z, turn);
+      slab(kit, 4.5, 0.05, 4.5, 0, 0, 0, '#b7b09c');
+      slab(kit, 3.6, 0.32, 3.1, 0, 0.05, -0.35, stone);
+      slab(kit, 3.3, 0.28, 2.8, 0, 0.37, -0.35, toneOf(stone, 0.05));
+      rowOf(7, -1.5, 1.5, (x) => kit.box(0.03, 0.28, 0.02, x, 0.05, 1.21, toneOf(stone, -0.12)));
+      [0, 1, 2].forEach((i) => kit.box(0.9, 0.1 * (3 - i), 0.14, 0, 0.05, 1.28 + i * 0.14, toneOf(stone, i % 2 ? 0.05 : -0.03)));
+      kit.within([0, 0.65, -0.35], 0, 1, () => {
+        // 가부좌한 다리와 옷자락
+        lump(1.42, 0.42, 0.95, 0, 0.32, 0.12);
+        [-1, 1].forEach((s) => {
+          lump(0.56, 0.36, 0.52, s * 0.95, 0.3, 0.36);
+          kit.beam([s * 1.2, 0.36, 0.62], [-s * 0.25, 0.3, 1], 0.3, aged);
+          [0, 1, 2].forEach((i) => kit.beam([s * (1.28 - i * 0.2), 0.52 - i * 0.02, 0.5 + i * 0.1], [s * (0.4 - i * 0.05), 0.46 - i * 0.06, 0.86 + i * 0.08], 0.05, dark));
+        });
+        // 몸통과 어깨, 팔
+        kit.add(new THREE.CylinderGeometry(0.72, 0.98, 1.5, 22).scale(1, 1, 0.72).translate(0, 0.75, 0), aged, 0, 0.4, -0.06);
+        lump(0.98, 0.42, 0.62, 0, 1.8, -0.06);
+        [-1, 1].forEach((s) => {
+          kit.add(new THREE.CylinderGeometry(0.27, 0.36, 1.2, 12), aged, s * 0.93, 1.25, 0.02);
+          lump(0.33, 0.3, 0.33, s * 0.95, 0.68, 0.1);
+          kit.beam([s * 0.95, 0.68, 0.16], [s * 0.2, 0.66, 0.78], 0.36, aged);
+          // 소매의 주름
+          [0.95, 1.2, 1.45].forEach((y, i) => kit.beam([s * 1.2, y, 0.12], [s * 0.86, y - 0.16, 0.34], 0.045, i % 2 ? pale : dark));
+          kit.beam([s * 0.52, 2.02, 0.42], [s * 0.1, 1.12, 0.62], 0.09, dark);
+          kit.beam([s * 0.66, 1.98, 0.38], [s * 0.2, 0.98, 0.64], 0.06, pale);
+        });
+        lump(0.4, 0.5, 0.2, 0, 1.62, 0.42, pale);
+        // 무릎 위에 포갠 두 손
+        lump(0.34, 0.12, 0.22, 0, 0.66, 0.84, pale);
+        [-1, 1].forEach((s) => lump(0.09, 0.13, 0.08, s * 0.07, 0.8, 0.86, pale));
+        // 살짝 숙인 머리
+        kit.tube(0.27, 0.34, 0.3, 0, 2.08, 0.04, aged, 14);
+        kit.within([0, 2.78, 0.12], 0, 1, () => {
+          lump(0.47, 0.56, 0.47, 0, 0, 0, bronze);
+          lump(0.505, 0.44, 0.49, 0, 0.21, -0.06, dark);
+          lump(0.24, 0.2, 0.24, 0, 0.62, -0.08, dark);
+          // 소라처럼 말린 머리카락
+          [[0.1, 0.5, 18], [0.24, 0.47, 17], [0.38, 0.41, 15], [0.5, 0.31, 12]].forEach(([y, r, n], k) => around(n, (a) => {
+            if (sin(a) > 0.55 && k === 0) return;
+            kit.ball(0.062, cos(a) * r, y, sin(a) * r * 0.97 - 0.06, k % 2 ? '#3b6353' : dark, 5);
+          }, k * 0.17));
+          around(7, (a) => kit.ball(0.055, cos(a) * 0.19, 0.68, sin(a) * 0.19 - 0.08, '#3b6353', 5));
+          kit.ball(0.035, 0, 0.2, 0.44, '#e9f1ea', 6);
+          [-1, 1].forEach((s) => {
+            lump(0.07, 0.27, 0.1, s * 0.49, -0.09, 0, pale);
+            kit.beam([s * 0.07, 0.03, 0.465], [s * 0.27, 0.05, 0.4], 0.034, '#2f4f44');
+            kit.beam([s * 0.06, 0.13, 0.46], [s * 0.29, 0.14, 0.38], 0.028, dark);
+          });
+          kit.box(0.09, 0.22, 0.1, 0, -0.12, 0.44, pale);
+          kit.box(0.19, 0.035, 0.05, 0, -0.26, 0.43, '#3f6a5a');
+          kit.box(0.12, 0.03, 0.05, 0, -0.31, 0.42, pale);
+        });
+      });
+      // 돌등과 청동 연꽃, 소나무
+      [-1, 1].forEach((s) => {
+        kit.within([s * 1.55, 0.05, 1.75], 0, 1, () => {
+          kit.box(0.34, 0.1, 0.34, 0, 0, 0, stone);
+          kit.tube(0.07, 0.09, 0.44, 0, 0.1, 0, stone, 8);
+          kit.box(0.3, 0.06, 0.3, 0, 0.54, 0, toneOf(stone, 0.05));
+          kit.box(0.2, 0.17, 0.2, 0, 0.6, 0, LAMP);
+          block(kit, 0.46, 0.1, 0.16, 0, 0.77, 0, toneOf(stone, -0.06));
+        });
+        kit.tube(0.13, 0.09, 0.3, s * 0.78, 0.05, 1.86, dark, 10);
+        around(6, (a) => kit.beam([s * 0.78, 0.34, 1.86], [s * 0.78 + cos(a) * 0.2, 0.62, 1.86 + sin(a) * 0.2], 0.08, pale));
+        kit.beam([s * 1.95, 0, -1.6], [s * 1.85, 1, -1.65], 0.13, '#6b4c3a');
+        [[0.95, 0.5], [1.25, 0.38], [1.5, 0.24]].forEach(([y, r]) => kit.tube(0.02, r, 0.4, s * 1.85, y - 0.12, -1.65, '#4a7a4a', 8));
+      });
+    },
+  },
   heaven: {
     land: '중국', name: '톈탄', called: '톈탄을', gain: ['cloth'], size: 3.3, tall: 5.4, cut: 2.3,
     effect: '하늘에 풍년을 비는 둥근 집이에요. 베틀이 바빠져서 옷감이 더 많이 나와요', done: '하늘이 고개를 끄덕였어요. 온 세상 베틀에서 옷감이 더 많이 나와요',
@@ -209,6 +344,74 @@ const WONDERS = {
         kit.box(0.34, 0.46, 0.05, 0, 1.98, 1.36, '#2f4f8f');
         kit.box(0.2, 0.32, 0.02, 0, 2.05, 1.39, GOLD);
       });
+    },
+  },
+  huanghe: {
+    land: '중국', name: '황학루', called: '황학루를', gain: ['haul'], size: 3.1, tall: 6.8, cut: 2.7,
+    effect: '노란 학이 구름을 타고 떠난 누각이에요. 짐차와 화물선이 짐을 더 많이 날라요', done: '학이 돌아와 지붕 끝에 앉았어요. 이제 온 세상의 짐이 한결 가벼워요',
+    needs: [{ stone: 90, wood: 60 }, { wood: 140, iron: 8 }, { silk: 16, tile: 16, money: 300 }],
+    icon: '<path d="M3 26h22v-2.500H3z" fill="#cfc8b6"/><path d="M7.500 18.500h13v5h-13zM9 12.500h10v3H9zM10.500 7h7v2.500h-7z" fill="#a8372b"/><path d="M2.500 19c3-.3 4-1.600 5-3.500h13c1 1.900 2 3.200 5 3.500l-1.500 1h-20zM4.500 13c2.500-.3 3.500-1.500 4.500-3.500h10c1 2 2 3.200 4.500 3.500L22 14H6zM7 7.500C9.500 7 12.500 5 14 2c1.500 3 4.500 5 7 5.500l-1 1H8z" fill="#e6a832"/><path d="M12 20h4v3.500h-4z" fill="#f0d9a0"/>',
+    build(kit) {
+      const [pale, red, roof, edge] = ['#ded8c8', '#a8372b', '#e2a22e', '#c07f1e'];
+      slab(kit, 4.8, 0.05, 4.8, 0, 0, 0, '#c2bba6');
+      [[2.05, 0.05, 0.34], [1.72, 0.39, 0.3]].forEach(([w, y, h], k) => {
+        slab(kit, w * 2, h, w * 2, 0, y, -0.15, k ? toneOf(pale, 0.03) : toneOf(pale, -0.05));
+        around(4, (a) => kit.within([0, y + h, -0.15], a, 1, () => {
+          rowOf(9 - k * 2, -w + 0.06, w - 0.06, (x) => { if (Math.abs(x) > 0.5) kit.box(0.07, 0.24, 0.07, x, 0, w - 0.06, PURE); });
+          [-1, 1].forEach((s) => kit.box(w - 0.55, 0.05, 0.05, s * (0.55 + (w - 0.55) / 2), 0.14, w - 0.06, PURE));
+        }));
+      });
+      [0, 1, 2, 3, 4].forEach((i) => kit.box(0.95, 0.128 * (5 - i), 0.13, 0, 0.05, 1.7 + i * 0.13 - 0.12, i % 2 ? PURE : pale));
+      // 다섯 층. 층마다 기둥과 난간, 끝이 하늘로 솟은 노란 지붕
+      const levels = [[2.5, 0.78], [2.2, 0.66], [1.92, 0.62], [1.64, 0.6], [1.34, 0.62]];
+      let y = 0.69;
+      levels.forEach(([w, h], k) => {
+        const last = k === levels.length - 1;
+        kit.within([0, y, -0.15], 0, 1, () => {
+          kit.box(w * 0.8, h, w * 0.8, 0, 0, 0, '#7d2a22');
+          around(4, (a) => kit.within([0, 0, 0], a, 1, () => {
+            rowOf(5, -w / 2 + 0.07, w / 2 - 0.07, (x, i) => { if (i < 4) kit.tube(0.05, 0.055, h, x, 0, w / 2 - 0.07, red, 7); });
+            rowOf(3, -w * 0.26, w * 0.26, (x) => {
+              kit.box(w * 0.2, h * 0.6, 0.03, x, h * 0.12, w * 0.4 + 0.012, '#c9892e');
+              kit.box(w * 0.15, h * 0.44, 0.03, x, h * 0.2, w * 0.4 + 0.024, LAMP);
+              kit.box(0.02, h * 0.44, 0.03, x, h * 0.2, w * 0.4 + 0.034, '#7d2a22');
+            });
+            // 난간과 처마 밑의 단청
+            if (k) kit.box(w, 0.045, 0.045, 0, 0.17, w / 2 - 0.02, '#d9b45a');
+            if (k) rowOf(9, -w / 2 + 0.04, w / 2 - 0.04, (x) => kit.box(0.025, 0.17, 0.025, x, 0, w / 2 - 0.02, red));
+            kit.box(w * 0.96, 0.11, 0.06, 0, h - 0.11, w / 2 - 0.05, '#2f6f8f');
+            rowOf(7, -w * 0.42, w * 0.42, (x) => kit.box(0.06, 0.07, 0.03, x, h - 0.09, w / 2 - 0.012, GOLD));
+          }));
+          const [wide, top] = [w + 0.86, last ? 0.98 : 0.36];
+          kit.tileRoof(wide, wide, top, last ? 0.03 : w * 0.72, last ? 0.32 : 0.36, h, roof);
+          kit.box(w + 0.12, 0.05, w + 0.12, 0, h - 0.03, 0, edge);
+          // 네 면에 하나씩 얹은 작은 박공
+          if (!last) around(4, (a) => kit.within([0, h + 0.1, 0], a, 1, () => {
+            const [s, z, r] = [0.34 - k * 0.02, wide / 2 - 0.2, 0.3];
+            kit.triangles([-s, 0, z, s, 0, z, 0, r, z], '#7d2a22');
+            kit.triangles([-s * 1.3, -0.05, z + 0.05, 0, r + 0.05, z + 0.05, 0, r + 0.05, z - 0.5, -s * 1.3, -0.05, z + 0.05, 0, r + 0.05, z - 0.5, -s * 1.3, -0.05, z - 0.5], roof);
+            kit.triangles([s * 1.3, -0.05, z + 0.05, 0, r + 0.05, z - 0.5, 0, r + 0.05, z + 0.05, s * 1.3, -0.05, z + 0.05, s * 1.3, -0.05, z - 0.5, 0, r + 0.05, z - 0.5], roof);
+            kit.beam([0, r + 0.06, z + 0.07], [0, r + 0.06, z - 0.5], 0.05, edge);
+          }));
+          // 추녀 끝의 풍경
+          around(4, (a) => kit.ball(0.05, cos(a) * wide * 0.69, h + (last ? 0.24 : 0.28), sin(a) * wide * 0.69, GOLD, 6), PI / 4);
+        });
+        y += h + (last ? 0 : 0.3);
+      });
+      kit.spun([[0.1, 0], [0.17, 0.12], [0.1, 0.24], [0.14, 0.36], [0.06, 0.46], [0.001, 0.72]], 0, y + 0.92, -0.15, GOLD, 12, 12);
+      kit.box(0.62, 0.24, 0.05, 0, 1.17, 1.13, '#2a4a6f');
+      kit.box(0.46, 0.12, 0.02, 0, 1.23, 1.16, GOLD);
+      // 마당에서 춤추는 학 두 마리
+      [[-1.35, 0.4, 1], [1.4, -0.5, 0.9]].forEach(([x, turn, k]) => kit.within([x, 0.05, 2.05], turn, k, () => {
+        kit.tube(0.2, 0.26, 0.14, 0, 0, 0, '#8f8a7c', 10);
+        [-0.04, 0.05].forEach((d) => kit.beam([d, 0.14, 0], [d, 0.52, 0.02], 0.025, '#4a4038'));
+        kit.add(new THREE.SphereGeometry(1, 12, 8).scale(0.12, 0.12, 0.22), PURE, 0, 0.6, 0);
+        kit.beam([0, 0.64, 0.17], [0, 0.88, 0.28], 0.05, PURE);
+        kit.beam([0, 0.88, 0.28], [0, 1.02, 0.24], 0.05, '#33302f');
+        kit.ball(0.05, 0, 1.03, 0.26, '#c8443a', 7);
+        kit.beam([0, 1.02, 0.28], [0, 1, 0.45], 0.022, '#d9a441');
+        [-1, 1].forEach((s) => kit.triangles(s > 0 ? [0.06, 0.66, 0.1, 0.5, 0.95, -0.08, 0.08, 0.62, -0.18, 0.06, 0.66, 0.1, 0.08, 0.62, -0.18, 0.5, 0.95, -0.08] : [-0.06, 0.66, 0.1, -0.08, 0.62, -0.18, -0.5, 0.95, -0.08, -0.06, 0.66, 0.1, -0.5, 0.95, -0.08, -0.08, 0.62, -0.18], '#f3b93c'));
+      }));
     },
   },
   registan: {
@@ -1064,5 +1267,7 @@ Object.entries(WONDERS).forEach(([id, { land, name, called, needs, effect, icon,
 });
 // 다 지은 나라의 명소인지
 const isWonder = ({ kind, tier = 0 }) => Boolean(RECIPES[kind].land) && tier >= GROWS[kind].length;
-// 그 명소의 설계도를 줍는 빈터(asks.js의 SIGHTS). 마을이 있는 나라면 undefined
+// 그 명소의 설계도를 줍는 빈터(asks.js의 SIGHTS). 마을이 바라는 명소면 undefined
 const lotOf = (id) => Object.keys(SIGHTS).find((sight) => SIGHTS[sight].find === id);
+// 그 명소를 바라는 마을(asks.js의 BUILDS). 빈터에서 설계도를 줍는 것이면 undefined
+const seatFor = (id) => Object.keys(BUILDS).find((seat) => BUILDS[seat].build === id);

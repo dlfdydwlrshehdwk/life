@@ -8,8 +8,8 @@ const TODO_SHOWN = 5; // 펼쳤을 때 보여주는 일의 수
 // beside: 이웃을 부르려면 일터 가까이에 지어야 하는 집, folk: 이웃을 기다리는 일, road: 이웃의 집에서 일터까지 길을 까는 일, stage: 키울 마을의 단계(town.js의 STAGES)
 // grow: 키울 건물(making.js의 GROWS), tier: 몇 번째까지 키울지
 // lure: 목장에 동물을 데려오는 일, climb: 이름난 산에 오르는 일, dig: 아직 안 캔 것이 나는 산맥에 광산을 짓는 일
-// join: 차고('street')나 역('rail'), 정류장('bus')을 길로 잇는 일('send'는 이어둔 차고에서 보낼 물건을 고르는 일), widen: 차고의 길을 넓히는 일, cozy: 포근한 동네를 만드는 일(town.js의 cozyOf)
-// wonder: 나라의 명소를 짓는 일(wonders.js), trust: 마을을 맡을 때까지 돕는 일, rebuild: 맡은 마을에 새집을 짓는 일(rebuild.js)
+// join: 차고('street')나 역('rail'), 정류장('bus')을 길로 잇는 일('port'는 바다 건너에 항구를 하나 더 짓는 일, 'send'는 이어둔 차고에서 보낼 물건을 고르는 일), widen: 차고의 길을 넓히는 일, cozy: 포근한 동네를 만드는 일(town.js의 cozyOf)
+// wonder: 나라의 명소를 짓는 일(wonders.js), trust: 마을을 맡을 때까지 돕고 명소를 짓는 일, rebuild: 맡은 마을에 새집을 짓는 일(rebuild.js)
 // help: 부탁을 들어줄 마을의 나라들(''이면 아무 마을이나), site: 찾아갈 곳(life.js의 sites)
 // 지금(now): { home 태어난 나라, made(이름) 만들었거나 지었는지, horse 말이 있는지, houses 지은 집, folks 이사 온 이웃, paved 일터까지 길이 이어진 이웃이 있는지, stage 마을을 키운 단계, tiers 집과 대장간, 목장, 마구간을 가장 많이 키운 횟수 { home, forge, ranch, stable }, herd 한 목장에 가장 많이 있는 동물 수, breeds 목장에 있는 가축의 종류, steeds 가진 말의 종류, trees 심은 나무, lands 가본 나라, helps 들어준 부탁, trusts 맡은 마을의 수, rebuilt 맡은 마을에 새집을 지었는지, wonders 다 지은 나라의 명소 수, ship 큰 범선 설계도를 다 모았는지, plans 가진 설계도, hauling 짐차가 일터와 창고를 오가는지, garages 차도로 이어진 차고의 수, sending 차고에서 보낼 물건을 골랐는지, stations 한 기찻길로 이어진 역의 수, stops 한 노선으로 이어진 버스 정류장의 수, wide 4차선이나 8차선을 깔았는지, cozy 포근한 동네에 사는 이웃 수, peaks 깃발을 꽂은 산, charms 꾸민 종류, dresses 지은 건물의 나라 모습 수 }
 const FAR_HOMES = Object.keys(COUNTRIES).filter((home) => COUNTRIES[home].far);
@@ -40,8 +40,6 @@ const TODOS = [
   growTodo('floor', '집에 한 층 올리기', 'home', 1, () => ['town 1']),
   growTodo('barn', '창고를 큰 창고로 키우기', 'depot', 1, () => ['depot', 'town 1']),
   { id: 'lamp', make: 'lamp', name: '가로등 세우기', after: () => ['town 1'] },
-  { id: 'trust', name: '마을 하나를 통째로 맡기', why: '헌 집을 허물고 내 마음대로 다시 지을 수 있어요', trust: true, after: () => ['help', 'town 1'], done: ({ trusts }) => trusts > 0 },
-  { id: 'rebuild', name: '맡은 마을에 새집 짓기', why: '마을을 잘 지을수록 모닥불에 특산물이 더 쌓여요', rebuild: true, after: () => ['trust'], done: ({ rebuilt }) => rebuilt },
   { id: 'tea', make: 'tea', after: () => ['town 1'] },
   { id: 'cozy', name: '포근한 동네 만들기', why: '조용하고 놀 데가 가까운 집에 살면 이웃이 재료를 더 모아요', cozy: true, after: () => ['tea'], done: ({ cozy }) => cozy > 0 },
   // 일본에서는 바다를 건너야 철산에 갈 수 있다.
@@ -71,12 +69,16 @@ const TODOS = [
   stageTodo(2, () => ['town 1', 'quarry', 'loom']),
   { id: 'market', make: 'market', after: () => ['tea', 'loom'] },
   { id: 'gate', make: 'gate', name: '마을 문 세우기', after: () => ['lamp', 'town 2'] },
+  { id: 'wonder', name: '나라의 명소 짓기', why: '마을의 부탁을 들어주면 설계도를 줘요. 다 지으면 온 세상이 덕을 봐요', wonder: true, after: () => ['town 2', 'help'], done: ({ wonders }) => wonders > 0 },
+  { id: 'trust', name: '마을 하나를 통째로 맡기', why: '바라던 명소를 세워주면 마을을 맡겨요. 헌 집을 허물고 마음대로 다시 지어요', trust: true, after: () => ['wonder'], done: ({ trusts }) => trusts > 0 },
+  { id: 'rebuild', name: '맡은 마을에 새집 짓기', why: '마을을 잘 지을수록 모닥불에 특산물이 더 쌓여요', rebuild: true, after: () => ['trust'], done: ({ rebuilt }) => rebuilt },
   { id: 'bath', make: 'bath', after: () => ['tea', 'town 2'] },
   { id: 'play', make: 'play', after: () => ['market', 'town 2'] },
   growTodo('plaza', '모닥불 자리에 돌 광장 깔기', 'hearth', 1, () => ['trust', 'loom']),
   growTodo('farm', '목장을 큰 목장으로 키우기', 'ranch', 1, () => ['herd', 'town 2']),
   growTodo('deep', '광산을 더 깊이 파기', 'pit', 1, () => ['pit', 'town 2']),
   growTodo('smithy', '대장간을 철공소로 키우기', 'forge', 1, () => ['forge', 'town 2']),
+  { id: 'digger', make: 'digger', after: () => ['smithy'] },
   { id: 'cement', make: 'cement', after: () => ['smithy', 'quarry', 'well'] },
   { id: 'garage', make: 'garage', after: () => ['smithy', 'depot'] },
   { id: 'street', name: '차고 둘을 차도로 잇기', why: '이쪽 창고의 물건을 저쪽 창고로 보낼 수 있어요', join: 'street', after: () => ['garage'], done: ({ garages, hauling }) => garages > 1 || hauling },
@@ -88,13 +90,15 @@ const TODOS = [
   { id: 'avenue', name: '짐차 다니는 길 4차선으로 넓히기', why: '길이 넓을수록 짐차가 더 많이 날라요', widen: true, after: () => ['trucks'], done: ({ wide }) => wide },
   { id: 'raft', make: 'raft', after: () => ['cabin'] },
   { id: 'sail', make: 'sail', after: () => ['raft'] },
+  { id: 'harbor', make: 'harbor', after: () => ['sail', 'depot', 'town 1'] },
+  { id: 'port', name: '바다 건너에 항구 하나 더 짓기', why: '항구끼리는 배를 타고 금방 가고, 짐도 서로 보내요', join: 'port', after: () => ['harbor'], done: ({ ports }) => ports > 1 },
+  growTodo('dock', '항구를 큰 항구로 키우기', 'harbor', 1, () => ['port', 'smithy']),
   ...NEAR_HOMES.flatMap((home) => planTodos(home, (now) => ['help', ...(home === now.home ? [] : ['raft'])])),
   { id: 'balloon', make: 'balloon', after: () => ['raft', 'help'] },
   { id: 'steeds', name: '다른 고장의 말 길들이기', why: '고장마다 말의 털빛과 빠르기가 달라요', site: 'saddle', after: () => ['stable', 'sail'], done: ({ steeds }) => steeds > 1 },
   { id: 'ship', name: '큰 범선 설계도 받기', why: '세 나라 마을을 두 번씩 도우면 줘요', help: NEAR_HOMES, after: () => ['sail'], done: ({ ship }) => ship },
   { id: 'galleon', make: 'galleon', after: () => ['ship'] },
   stageTodo(3, () => ['town 2']),
-  { id: 'wonder', name: '나라의 명소 짓기', why: '다 지으면 온 세상 어디서나 덕을 봐요', wonder: true, after: () => ['town 2', 'cement', 'help'], done: ({ wonders }) => wonders > 0 },
   growTodo('stud', '마구간을 큰 마구간으로 키우기', 'stable', 1, () => ['steeds']),
   growTodo('factory', '철공소를 공장으로 키우기', 'forge', 2, () => ['smithy']),
   { id: 'car', make: 'car', after: () => ['factory'] },
@@ -116,6 +120,7 @@ const TODOS = [
   { id: 'derrick', make: 'derrick', name: '석유 시추탑 세우기', after: () => ['factory', 'cement'] },
   growTodo('oilpower', '발전소를 석유 발전소로 키우기', 'dynamo', 1, () => ['dynamo', 'derrick']),
   growTodo('oilfield', '시추탑을 유전으로 키우기', 'derrick', 1, () => ['derrick']),
+  growTodo('cargo', '항구를 화물 항구로 키우기', 'harbor', 2, () => ['dock', 'factory', 'cement', 'derrick']),
   growTodo('shovel', '철광산에 증기 삽 들이기', 'ironmine', 2, () => ['redpit', 'derrick']),
   stageTodo(4, () => ['town 3', 'flat']),
   { id: 'bell', make: 'bell', name: '종탑 세우기', after: () => ['pit', 'town 2'] },
@@ -139,10 +144,11 @@ const ENDLESS = [
   { id: 'oils', steps: [2, 3, 4, 5, 7, 9], count: ({ oils }) => oils, name: (n) => `이름난 유전 ${n}곳에 시추탑 세우기`, why: '중동에서는 석유가 두 배로 나와요', after: 'derrick' },
   { id: 'pads', steps: [2, 3, 5, 8], count: ({ pads }) => pads, name: (n) => `헬기장 ${n}곳 잇기`, why: '헬기장마다 내릴 수 있고 창고도 함께 써요', after: 'heli 3' },
   { id: 'stations', steps: [3, 4, 5, 6, 8], count: ({ stations }) => stations, name: (n) => `기차역 ${n}곳 잇기`, why: '이어진 역에서는 창고도 함께 써요', after: 'train' },
+  { id: 'ports', steps: [3, 4, 5, 7, 10], count: ({ ports }) => ports, name: (n) => `항구 ${n}곳 잇기`, why: '뱃길이 닿는 나라가 늘수록 세상이 가까워져요', after: 'port' },
   { id: 'stops', steps: [3, 4, 5, 6, 8, 10], count: ({ stops }) => stops, name: (n) => `버스 정류장 ${n}곳 잇기`, why: '노선이 길어질수록 이웃이 다닐 일터도 많아져요', after: 'bus' },
   { id: 'cozies', steps: [2, 4, 8, 12, 16, 24, 32, 48], count: ({ cozy }) => cozy, name: (n) => `포근한 동네에 이웃 ${n}명 살기`, why: '편의시설과 꾸미기가 여러 가지일수록 재료를 더 모아요', after: 'cozy' },
   { id: 'trusts', steps: [2, 3, 5, 8, 11], count: ({ trusts }) => trusts, trust: true, name: (n) => `마을 ${n}곳 맡기`, why: '나라마다 다른 특산물이 저절로 모여요', after: 'trust' },
-  { id: 'wonders', steps: [2, 3, 5, 8, 11, 15], count: ({ wonders }) => wonders, wonder: true, name: (n) => `나라의 명소 ${n}곳 짓기`, why: '명소마다 다른 재료가 더 많이 모여요', after: 'wonder' },
+  { id: 'wonders', steps: [2, 3, 5, 8, 11, 15, 18], count: ({ wonders }) => wonders, wonder: true, name: (n) => `나라의 명소 ${n}곳 짓기`, why: '명소마다 다른 재료가 더 많이 모여요', after: 'wonder' },
   { id: 'lands', steps: [2, 4, 7, 10, 13, 15], count: ({ lands }) => lands, name: (n) => `나라 ${n}곳 가보기`, why: '나라마다 다른 재료가 나요', after: 'cabin' },
 ];
 

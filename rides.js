@@ -5,7 +5,7 @@
 // speed 1초에 가는 거리, start·stop 빨라지고 멈추는 빠르기, turn 도는 빠르기, wide 땅에서 떨어져 뜨는 거리
 // deck 물에서 바닥까지의 높이, stand 사람이 서는 자리(뒤쪽이 -), board 올라타거나 내릴 수 있는 거리
 // calm 땅에서 이만큼(도) 멀어지면 파도가 세지고, limit 이만큼 멀어지면 더 나아가지 못한다.
-// path가 'land'면 땅으로 다니고, 배나 하늘 탈것과 따로 하나씩 가진다. paved: 길 위에서 몇 배 빠른지, hill: 다닐 수 있는 기울기, room: 나무나 벽에서 떨어지는 거리, seat·stand·side: 앉는 자리(높이, 앞뒤, 옆), off: 내려서 서는 거리, tall: 눌러서 고를 때의 높이
+// path가 'land'면 땅으로 다니고, 배나 하늘 탈것과 따로 하나씩 가진다. paved: 길 위에서 몇 배 빠른지, hill: 다닐 수 있는 기울기, room: 나무나 벽에서 떨어지는 거리, seat·stand·side: 앉는 자리(높이, 앞뒤, 옆), off: 내려서 서는 거리, tall: 눌러서 고를 때의 높이, heavy: 크고 무거워서 뗏목이나 열기구에 못 싣고 세워두면 길을 막는지, digs: 단추를 누르면 이 안의 나무와 바위를 싹 민다(포크레인)
 // path가 'sky'면 어디로든 날아간다. wind: 바람에 밀리는 빠르기, high: 땅에서 떠 있는 높이, wide: 내려앉는 데 필요한 자리, limit: 땅에서 이만큼(도) 멀어지면 더 못 간다. 없으면 어디까지든 간다.
 // spool: 이만큼(초) 날개가 돌아야 뜬다, climb: 뜨고 내리는 빠르기, scout: 이만큼 앞의 산까지 보고 미리 올라간다, tight: 넓은 자리(wide)가 없으면 이만큼만 비어도 내린다. 헬리콥터에만 있다.
 // sway: 파도에 흔들리는 정도(1이 보통), far: 지도에서 볼 때 덜 커지는 정도(1이 보통)
@@ -15,7 +15,10 @@ const RIDES = {
     path: 'land', rank: 1, name: '자전거', called: '자전거를', by: '자전거로', speed: 6.4, start: 4, stop: 4.5, turn: 8, wide: 0.5, tall: 1, paved: 1.6, hill: 0.75, room: 0.18, seat: 0.33, stand: -0.15, side: 0, off: 0.9, view: 14,
   },
   car: {
-    path: 'land', rank: 1, name: '자동차', called: '자동차를', by: '자동차로', speed: 14, start: 1.5, stop: 2.8, turn: 4.4, wide: 1.1, tall: 0.95, paved: 1.3, hill: 0.6, room: 0.3, seat: 0.09, stand: -0.2, side: 0.19, off: 1.35, view: 22,
+    path: 'land', rank: 1, name: '자동차', called: '자동차를', by: '자동차로', speed: 14, start: 1.5, stop: 2.8, turn: 4.4, wide: 1.1, tall: 0.95, heavy: true, paved: 1.3, hill: 0.6, room: 0.3, seat: 0.09, stand: -0.2, side: 0.19, off: 1.35, view: 22,
+  },
+  digger: {
+    path: 'land', rank: 1, name: '포크레인', called: '포크레인을', by: '포크레인으로', speed: 5.4, start: 2.2, stop: 4, turn: 3, wide: 1.4, tall: 1.5, heavy: true, digs: 7, paved: 1.2, hill: 0.75, room: 0.42, seat: 0.38, stand: 0.04, side: 0.24, off: 1.5, view: 20,
   },
   raft: {
     path: 'sea', rank: 1, name: '뗏목', called: '뗏목을', by: '뗏목으로', speed: 3, start: 1.8, stop: 1.1, turn: 2.8, wide: 1.15, deck: 0.27, stand: -0.3, board: 4.4,

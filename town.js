@@ -92,7 +92,7 @@ const PILE_MODELS = {
 // 돌려주는 것: { mates() 이웃들(한 집씩), matesIn(건물) 그 건물에 사는 이웃들, works() 재료가 쌓이는 일터와 우물, jobs() 이웃이 일하는 일터들, depots() 창고들, coming() 이웃이 이사 올 때까지 남은 달(없으면 null), start(지금 달), grow(지금 달, 내가 마을 곁에 있는지), update, … }
 // onMove(이웃): 이웃이 이사 왔을 때, onHouse(이웃들): 모닥불 곁에서 기다리던 이웃들이 새집에 들어갔을 때, onStrike(일터, 자리, 사람 자리): 이웃이 한 번 두드릴 때
 // onStage(단계): 마을이 커졌을 때, onBack(모인 것, 태어난 새끼들): 오래 떠나 있다가 돌아왔을 때, onBorn(목장, 새끼, 바로 알릴지): 새끼가 태어났을 때
-function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, bus, villages, game, onMove, onHouse, onStrike, onStage, onBack, onBorn }) {
+function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, roads, haul, harbors, bus, villages, game, onMove, onHouse, onStrike, onStage, onBack, onBorn }) {
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
   // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, nears: 물어본 것마다 건물 → 답(nearTo, 편의시설, 포근한 정도). routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
   const kept = { news: -1, all: [], picks: new Map(), nears: new Map(), routes: new Map(), shares: new Map() };
@@ -204,7 +204,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   // 집이 얼마나 포근한지 { quiet 시끄러운 일터가 가까이에 없는지, fun 동네에 있는 편의시설의 가짓수, more 그래서 거기 사는 이웃이 더 모으는 몫 }
   const cozyOf = (house) => keepBy('cozy', house, () => {
     const kinds = (list) => new Set(list.filter((item) => gap(item, house) < TOWN.homely).map(({ kind }) => kind)).size;
-    const quiet = !nearTo(louds, house).some((work) => gap(work, house) < TOWN.quiet);
+    const quiet = blessed('quiet') || !nearTo(louds, house).some((work) => gap(work, house) < TOWN.quiet);
     const fun = kinds(nearTo(spots.place, house));
     return { quiet, fun, more: quiet && fun ? Math.min(TOWN.cozy * fun + TOWN.trim * kinds(nearTo(spots.decor, house)), TOWN.coziest) : 0 };
   });
@@ -245,6 +245,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
   let gathered = false; // 방금 셈했는지. 한 장면에 두 번 셈하지 않는다.
   function gather() {
     haul.check();
+    harbors.check();
     bus.check();
     gathered = true;
     [kept.routes, kept.shares] = [new Map(), new Map()];
@@ -342,17 +343,19 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
     const { shares } = keepNow();
     if (!shares.has(depot)) {
       const kinds = new Set(works().filter((work) => (yieldsOf(work).piped || !yieldsOf(work).alone) && depotsBy(work).includes(depot)).map((work) => yieldsOf(work).item));
-      haul.yardsNow().forEach(({ routes }) => routes.forEach(({ item, to }) => { if (to.boxes.includes(depot)) kinds.add(item); })); // 다른 차고에서 보내오는 것
+      hubs().forEach(({ routes }) => routes.forEach(({ item, to }) => { if (to.boxes.includes(depot)) kinds.add(item); })); // 다른 차고나 항구에서 보내오는 것
       shares.set(depot, Math.floor(boxOf(depot).size / Math.max(kinds.size, 1)) * STACK);
     }
     return shares.get(depot);
   }
 
-  // 차고끼리 보내기로 한 것(haul.js의 routes)을 옮긴다. 보내는 차고가 맡은 창고와 일터 앞에서 꺼내, 받는 차고가 맡은 창고에 넣는다. 옮긴 것이 있으면 true
+  // 차고끼리, 항구끼리 보내기로 한 것(haul.js와 harbor.js의 routes)을 옮긴다. 보내는 곳이 맡은 창고와 일터 앞에서 꺼내, 받는 곳이 맡은 창고에 넣는다. 옮긴 것이 있으면 true
+  const hubs = () => [...haul.yardsNow(), ...harbors.portsNow()];
   function ship(passed) {
     let moved = false;
     const sum = (list) => list.reduce((all, n) => all + n, 0);
-    haul.yardsNow().forEach((yard) => {
+    hubs().forEach((yard) => {
+      const { loadOn } = shipsIn(yard.garage) ? harbors : haul;
       const ready = yard.routes.map((route) => {
         const { item, to } = route;
         const piles = [...yard.boxes.map((depot) => [boxOf(depot).things, item]), ...yard.works.filter((work) => work.stock > 0 && yieldsOf(work).item === item).map((work) => [work, 'stock'])];
@@ -367,7 +370,7 @@ function buildTown({ scene, mergeGeometries, uniforms, heightAt, nature, homes, 
         return { route, piles, boxes, spaceIn, many, space };
       }).filter(({ route }) => !route.why);
       ready.forEach(({ route, piles, boxes, spaceIn, many, space }) => {
-        route.part += (passed * haul.loadOn(route)) / ready.length;
+        route.part += (passed * loadOn(route) * (blessed('haul') ? WONDER.haul : 1)) / ready.length;
         const n = Math.min(Math.floor(route.part), many(), space());
         route.part -= Math.floor(route.part);
         if (!n) return;

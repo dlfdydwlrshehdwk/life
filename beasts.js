@@ -25,8 +25,8 @@ const BEASTS = {
   pig: { name: '돼지', called: '돼지를', calm: true, notice: 3, bolt: 4.2, stroll: 0.6, girth: 0.34, tall: 0.65, stride: 9, nod: 0.75, herd: 3, hides: 0.18, breeds: 3, young: '새끼 돼지' },
   horse: { name: '야생마', called: '말을', calm: true, curious: true, notice: 4.5, bolt: 5, stroll: 0.8, girth: 0.42, tall: 1.5, stride: 4.2, nod: 1.75 },
 };
-// 내 말. speed: 타고 달리는 빠르기(초원마다 조금씩 다르다. lands.js의 swift), seat: 앉는 높이, stay: 이만큼 떨어지면 따라온다, hear: 이보다 멀면 못 따라온다, ship: 배에 탈 때 이 안에 있으면 같이 싣는다.
-const HORSE = { speed: 8, seat: 0.56, stay: 3, hear: 40, ship: 16, trot: 7.5 };
+// 내 말. speed: 타고 달리는 빠르기(초원마다 조금씩 다르다. lands.js의 swift), seat: 앉는 높이, loaf: 세워두면 이 안에서 풀을 뜯으며 어슬렁거린다, hear: 묶은 동물이 이보다 멀면 못 따라온다, ship: 배에 탈 때 이 안에 있으면 같이 싣는다.
+const HORSE = { speed: 8, seat: 0.56, loaf: 1.8, hear: 40, ship: 16 };
 
 /* ---------- 모형. 사람 키가 1, 발바닥이 원점, 앞쪽이 +Z ---------- */
 
@@ -460,7 +460,7 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
   const head = pieceOf(shapes.horse.head, neck);
   const legs = hips.map((hip) => pieceOf(shapes.horse.leg, hip));
   const gait = { stride: 0, going: 0, nod: 0 };
-  // 앞선 것(goal)을 따라간다. stay: 이만큼 떨어지면 따라온다, quick: 가장 빠를 때. 움직인 거리(사람 키의 몇 배)를 돌려준다.
+  // 묶인 동물이 앞선 것(goal)을 따라간다. stay: 이만큼 떨어지면 따라온다, quick: 가장 빠를 때. 움직인 거리(사람 키의 몇 배)를 돌려준다.
   function trail(beast, goal, seconds, stay, quick) {
     const far = (beast.up.distanceTo(goal) * RADIUS) / BODY;
     if (far < stay || far > HORSE.hear) return 0;
@@ -469,7 +469,21 @@ function buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature
   }
   const steed = {
     object,
-    follow: (horse, goal, seconds) => trail(horse, goal, seconds, HORSE.stay, HORSE.trot),
+    // 나를 따라오지 않고, 세워둔 자리 둘레에서 풀을 뜯다가 가끔 몇 걸음 옮긴다. 움직인 거리(사람 키의 몇 배)를 돌려준다.
+    // post: 세워둔 자리, rest: 지금 하는 것을 마칠 때까지 남은 시간, walks: 걷는 중인지. 저장하지 않는다.
+    idle(horse, seconds) {
+      const { stroll, girth: wide } = BEASTS.horse;
+      if (!horse.post || horse.post.distanceTo(horse.up) * RADIUS > HORSE.loaf * 3 * BODY) Object.assign(horse, { post: horse.up.clone(), rest: 3, walks: false });
+      horse.rest -= seconds;
+      if (horse.rest < 0) {
+        const chance = scatter(horse.up.x * 7919 + horse.rest);
+        Object.assign(horse, { walks: !horse.walks, rest: horse.walks ? 4 + chance * 5 : 1 + chance * 1.6 });
+        if (horse.walks) horse.way.applyAxisAngle(horse.up, (chance - 0.5) * 1.8);
+      }
+      if (!horse.walks) return 0;
+      if (horse.post.distanceTo(horse.up) * RADIUS > HORSE.loaf * BODY) turnTo(horse, flat(push.subVectors(horse.post, horse.up), horse.up), 3, seconds);
+      return roam(horse, stroll * BODY * seconds, wide * 0.7) / BODY;
+    },
     // 고장마다 다른 말의 모습으로 바꾼다.
     wear(look) {
       if (trunk.geometry === shapes[look].body) return;

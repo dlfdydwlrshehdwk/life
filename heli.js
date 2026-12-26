@@ -235,7 +235,7 @@ Object.assign(HOME_SIZE, {
 // 헬리콥터에 태운 동물과 말은 줄에 매달려 같이 난다. 땅 가까이에서는 옆으로 벌어져 먼저 선다.
 // 자리는 동물마다 hang { up, way, high 지구 중심에서 발밑까지, big 크기 }에 적는다. 저장하지 않는다.
 function buildSling({ scene, mergeGeometries, paint, heightAt, beasts }) {
-  const [MOST, LINES] = [5, 3]; // 말 한 마리, 자동차, 묶은 동물 세 마리. 하나에 줄 셋
+  const [MOST, LINES] = [6, 3]; // 말 한 마리, 자동차, 포크레인, 묶은 동물 세 마리. 하나에 줄 셋
   const kit = landmarkKit(THREE);
   kit.tube(0.02, 0.02, 1, 0, 0, 0, '#e6d3a4', 5);
   const ropes = new THREE.InstancedMesh(mergeGeometries(kit.parts), paint, MOST * LINES);
@@ -263,7 +263,7 @@ function buildSling({ scene, mergeGeometries, paint, heightAt, beasts }) {
       const free = ease(0.3, 3.2, (air - (heightAt(up) || RADIUS)) / scale); // 1이면 다 떠올랐다.
       list.slice(0, MOST).forEach((beast, i) => {
         const isCar = Boolean(RIDES[beast.kind]);
-        const { tall, stride } = isCar ? { tall: 0.8, stride: 0 } : BEASTS[beast.kind || 'horse'];
+        const { tall, stride } = isCar ? { tall: RIDES[beast.kind].tall * 0.85, stride: 0 } : BEASTS[beast.kind || 'horse'];
         const angle = Math.PI * 0.5 + (i * Math.PI * 2) / list.length;
         const far = mix(HELI.stand, list.length > 1 ? HELI.apart : 0, free);
         const [x, z] = [Math.sin(angle) * far + Math.sin(clock * 1.2 + i * 2) * 0.09 * free, Math.cos(angle) * far - (0.15 + pace * 0.9) * free];

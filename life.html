@@ -45,6 +45,7 @@
   <script src="laying.js" defer></script>
   <script src="tunnels.js" defer></script>
   <script src="haul.js" defer></script>
+  <script src="harbor.js" defer></script>
   <script src="styles.js" defer></script>
   <script src="decors.js" defer></script>
   <script src="places.js" defer></script>
@@ -65,6 +66,7 @@
     <p class="here moored" id="tied" aria-hidden="true" hidden>내 말</p>
     <p class="here moored" id="biked" aria-hidden="true" hidden>내 자전거</p>
     <p class="here moored" id="parked" aria-hidden="true" hidden>내 자동차</p>
+    <p class="here moored" id="dug" aria-hidden="true" hidden>내 포크레인</p>
     <p class="here moored" id="leash" aria-hidden="true" hidden>묶어둔 동물</p>
     <p class="here" id="here" aria-hidden="true" hidden>나 여기</p>
 
@@ -72,8 +74,7 @@
       <h1 id="name">인생지구본</h1>
       <p id="lead">한 번 사는 동안 지구를 마음껏 꾸며보세요.</p>
       <button type="button" class="main" id="resume" hidden></button>
-      <h2>어디에서 태어날까요?</h2>
-      <div class="homes" id="homes"></div>
+      <button type="button" id="born">한국에서 태어나기</button>
     </section>
 
     <div id="hud" hidden>
@@ -114,7 +115,8 @@
         <div class="acts">
           <button type="button" class="act" id="act" hidden><span id="verb"></span><kbd>Space</kbd></button>
           <button type="button" class="act side" id="look" hidden><span id="lookName"></span><kbd>V</kbd></button>
-          <button type="button" class="act side" id="tether" hidden>데려가기<kbd>Q</kbd></button>
+          <button type="button" class="act side" id="tether" hidden><span id="tetherVerb"></span><kbd>Q</kbd></button>
+          <button type="button" class="act side" id="hunt" hidden><span id="huntVerb"></span><kbd>X</kbd></button>
           <button type="button" class="act side" id="horse" hidden><span id="horseVerb"></span><kbd>F</kbd></button>
           <button type="button" class="act side" id="turn" hidden>돌리기<kbd>R</kbd></button>
           <button type="button" class="act side" id="dress" hidden><span id="dressName"></span><kbd>C</kbd></button>

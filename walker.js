@@ -224,7 +224,7 @@ function buildWalker(mergeGeometries, paint) {
       const inHand = show || climb ? holding : HOLDS[pose]?.find((id) => tools[id].owned);
       Object.entries(tools).forEach(([id, { hand, back, owned }]) => {
         hand.visible = owned && inHand === id;
-        back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]) && !replaced(id) && seated !== 'car'; // 차에서는 의자에 걸리지 않게 내려놓는다.
+        back.visible = owned && !hand.visible && Boolean(TOOL_REST[id]) && !replaced(id) && !RIDES[seated]?.heavy; // 차에서는 의자에 걸리지 않게 내려놓는다.
       });
       oar.visible = row;
       now.work += ((pose ? 1 : 0) - now.work) * follow(14, seconds);
@@ -295,15 +295,15 @@ function buildWalker(mergeGeometries, paint) {
       legs.forEach((leg, i) => {
         const side = i ? 1 : -1;
         leg.rotation.z = { horse: side * 0.62, bike: side * 0.08 }[seated] || 0;
-        if (seated) leg.rotation.x = { horse: -0.55, bike: -0.42 - side * 0.34 * Math.sin(pedal), car: -1.42 }[seated];
+        if (seated) leg.rotation.x = { horse: -0.55, bike: -0.42 - side * 0.34 * Math.sin(pedal), car: -1.42, digger: -1.42 }[seated];
         if (pose === 'pilot') leg.rotation.x = -1.42;
         if (climb) leg.rotation.x = -0.5 - (i ? 1 : -1) * Math.sin(stride * 0.75) * 0.45;
       });
       if (seated) {
         body.position.y = 0.32;
         if (!pose) {
-          body.rotation.set({ horse: 0.1, bike: 0.24, car: -0.06 }[seated], 0, 0);
-          const [reach, near, turned] = { horse: [-0.95 + breath, 0.16, 0], bike: [-1.38, -0.1, 0.16], car: [-1.32, 0.12, 0.3] }[seated];
+          body.rotation.set({ horse: 0.1, bike: 0.24, car: -0.06, digger: 0 }[seated], 0, 0);
+          const [reach, near, turned] = { horse: [-0.95 + breath, 0.16, 0], bike: [-1.38, -0.1, 0.16], car: [-1.32, 0.12, 0.3], digger: [-1.05 + breath, -0.12, 0.2] }[seated];
           arms.forEach((arm, i) => arm.rotation.set(reach + (i ? 1 : -1) * steer * turned, 0, i ? -near : near));
         }
       }

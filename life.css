@@ -48,9 +48,8 @@ canvas:focus-visible { outline: none; }
 .title p { margin: 14px 0 36px; color: var(--sub); font-size: 18px; }
 .title h2 { margin-bottom: 10px; font-size: 16px; font-weight: 600; }
 .title .main { width: 100%; margin-bottom: 28px; padding: 13px 18px; font-size: 17px; }
-.homes { display: flex; gap: 8px; }
-.homes button { flex: 1; padding: 12px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 16px; font-weight: 600; white-space: nowrap; }
-.homes button:hover { border-color: #fff; }
+#born:not(.main) { width: 100%; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 16px; font-weight: 600; }
+#born:not(.main):hover { border-color: #fff; }
 
 .main { border: 0; border-radius: 10px; background: var(--sun); color: #2b2107; font-weight: 700; }
 .main:hover { background: #ffe08a; }
@@ -194,12 +193,12 @@ canvas:focus-visible { outline: none; }
 .recipes li > button + button { margin-top: 6px; background: rgb(255 255 255 / .16); color: var(--ink); }
 @media (hover: hover) { .recipes li > button + button:not(:disabled):hover { background: rgb(255 255 255 / .28); } }
 .recipes .steps { margin-top: 2px; color: var(--sub); font-size: 13px; }
-.steps:empty, #talkShip:empty { display: none; }
+.steps:empty, #talkPlan:empty, #talkShip:empty { display: none; }
 #talkPlan:has(+ #talkShip:not(:empty)) { margin-bottom: 0; }
 #talkShip { margin-top: 0; }
 .recipes .have { display: none; margin-left: 4px; color: var(--sun); font-size: 14px; font-weight: 500; }
 .recipes .owned .have { display: inline; }
-.recipes .owned .needs, .recipes .owned > button { display: none; }
+.recipes .owned .needs, .recipes .owned > button:not(.undo) { display: none; }
 
 .act { display: flex; align-items: center; gap: 10px; padding: 9px 18px; border: 0; border-radius: 10px; background: #fff; color: #191c22; font-size: 16px; font-weight: 700; }
 @media (hover: hover) { .act:hover { background: var(--sun); } }

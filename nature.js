@@ -19,7 +19,8 @@ const NATURE_LOOK = {
 };
 
 // 철광석이 나는 곳. 실제로 이름난 철산 자리이고, 이 밖의 땅에서는 한 덩이도 나지 않는다. many: 광맥 수. 캐면 다시 생기지 않는다.
-// 가까운 랴오둥은 대장간을 짓고 쇠도구를 하나씩 만들 만큼만 있고, 넉넉히 캐려면 멀리 가야 한다.
+// 가까운 재령에서 대장간을 짓고 쇠도구를 갖추고, 더 넉넉히 캐려면 멀리 가야 한다.
+// late: 나중에 더한 철산. 예전 저장의 번호가 밀리지 않게 모든 것을 놓은 다음 맨 뒤에 놓는다. 앞으로 더하는 철산에도 꼭 적는다.
 const IRON = [
   { name: '랴오둥 철산', at: [41, 123], many: 6 },
   { name: '싱부름 철산', at: [22.3, 85.6], many: 10 }, // 인도
@@ -28,6 +29,7 @@ const IRON = [
   { name: '키루나 철산', at: [67.8, 20.3], many: 12 }, // 스웨덴
   { name: '메사비 철산', at: [47.4, -92.6], many: 12 }, // 미국
   { name: '이타비라 철산', at: [-19.8, -43.5], many: 14 }, // 브라질
+  { name: '재령 철산', at: [38.4, 125.65], many: 10, late: true }, // 황해도. 한국에서 태어나면 가장 가깝다.
 ];
 
 // 모으는 것마다: 무엇이 나오는지, 몇 번 휘둘러야 하는지, 몇 개가 나오는지. tool이 있으면 quick번만 휘두르고 하나 더 나온다.
@@ -43,11 +45,13 @@ const GATHER = {
   bison: { item: 'hide', name: '가죽', verb: '들소 잡기', hits: 4, amount: [3, 4], must: 'knife', pose: 'stab' },
   cow: { item: 'hide', name: '가죽', verb: '소 잡기', hits: 3, amount: [2, 3], must: 'knife', pose: 'stab' },
   pig: { item: 'hide', name: '가죽', verb: '돼지 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
-  horse: { name: '말', verb: '말 길들이기', hits: 4, must: 'saddle', pose: 'tame' },
+  horse: { item: 'hide', name: '가죽', verb: '말 잡기', hits: 3, amount: [2, 3], must: 'knife', pose: 'stab' },
+  tame: { name: '말', verb: '말 길들이기', hits: 4, must: 'saddle', pose: 'tame' }, // 말을 잡지 않고 길들일 때
 };
-const MUST = { pick: '돌곡괭이가 있어야 철광석을 캘 수 있어요', knife: '쇠칼이 있어야 동물을 잡을 수 있어요', saddle: '안장이 있어야 말을 길들일 수 있어요' };
+const MUST = { pick: '돌곡괭이가 있어야 철광석을 캘 수 있어요', knife: '쇠칼이 있어야 사냥할 수 있어요', saddle: '안장이 있어야 말을 길들일 수 있어요' };
 const TREE_KINDS = ['pine', 'snowy', 'round', 'palm'];
-const gatherOf = (node) => GATHER[TREE_KINDS.includes(node.kind) ? 'tree' : node.kind];
+// how: 동물에게 무엇을 하는지('hunt', 'rope', 'tame'). 동물이 아니면 없다.
+const gatherOf = (node, how) => GATHER[(how === 'tame' && 'tame') || (TREE_KINDS.includes(node.kind) ? 'tree' : node.kind)];
 
 /* ---------- 모형. 키 1, 바닥이 원점 ---------- */
 
@@ -241,7 +245,8 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
     }
   });
   // 철광맥은 맨 뒤에 놓는다. 그래야 앞의 나무와 바위 번호가 그대로라서 예전 저장이 이어진다.
-  IRON.forEach(({ at, many }, site) => {
+  const veinsOf = (late) => IRON.forEach(({ at, many, late: added = false }, site) => {
+    if (added !== late) return;
     const start = direction(...at);
     side.set(0, 1, 0).cross(start).normalize();
     other.crossVectors(start, side);
@@ -255,6 +260,7 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
       if (nodes.length > before) nodes[before].site = site;
     }
   });
+  veinsOf(false);
   // 산에 심는 나무와 분화구의 호수. 자리가 안 맞는 것도 번호는 차지하게 해서 언제나 같은 번호가 되게 한다.
   buckets.giants.length = 0;
   mountains.groves().forEach(({ kind, up, size, pond, lake, ok }) => {
@@ -278,6 +284,7 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
     node.never = true;
     buckets.remove(node);
   });
+  veinsOf(true);
   return { nodes, buckets };
 }
 
@@ -370,6 +377,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     nodes,
     planted,
     gentle: mountains.gentle, // 동물이 다닐 만한 데인지. 산비탈이 가파르거나 너무 높으면 아니다.
+    late: veins.filter(({ site }) => IRON[site].late), // 나중에 더한 철산의 광맥
     // 철산마다 남은 광맥 수
     veinsAt: (site) => veins.filter((node) => node.site === site && !node.gone).length,
     // 집이 선 자리를 못 지나가게 막는다.

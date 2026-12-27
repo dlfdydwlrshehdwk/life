@@ -54,7 +54,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'work' 일터와 창고, 'home' 집, 'place' 편의시설, 'wonder' 나라의 명소(wonders.js가 넣는다. land: 지을 수 있는 나라), 'office' 나라마다 하나인 관저(offices.js가 넣는다), 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 // yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 길의 종류(roads.js의 WAYS), room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
-// yields에 더 적을 수 있는 것: self 이웃이 없어도 기계가 해내는 몫(1이면 한 사람 몫), uses 하나 만들 때마다 가까운 창고와 일터에서 꺼내 쓰는 재료 { 물건: 개수 }, piped 일손 없이도 관을 타고 창고까지 가는지, most 창고 하나에 모아두는 한도
+// yields에 더 적을 수 있는 것: self 이웃이 없어도 기계가 해내는 몫(1이면 한 사람 몫), uses 하나 만들 때마다 가까운 창고와 일터에서 꺼내 쓰는 재료 { 물건: 개수 }, piped 일손 없이도 관을 타고 창고까지 가는지, most 창고 하나에 모아두는 한도(uses가 있으면 창고를 모두 합쳐서. 그만큼 쌓이면 쉰다)
 // field: 이것이 있는 곳에만 짓는지('wood' 숲, 'stone' 돌산, 'iron' 철산, 'oil' 유전. works.js의 FIELDS), clears: 걸리는 나무와 바위를 치우고 짓는지, span: 길을 몇 토막 깔 때마다 needs가 한 번 드는지
 // first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수(창고끼리 짐도 나른다. packs.js). yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
 // foot: 산기슭에만 짓는지, burns: 가까운 창고에서 조금씩 꺼내 쓰는 것 { item, month 한 달에 몇 개, boost 그동안 몇 배로 모으는지 }, power: 둘레의 일터를 모두 돕는 발전소인지. 광산의 yields에는 item 대신 plus(몇 배로 캐는지)가 있고, 무엇이 나는지는 mines.js가 정한다.
@@ -64,7 +64,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // shore: 물가에만 짓는지, ships: 항구에 있는 배의 수(harbor.js), planes: 공항에 있는 비행기의 수(airport.js)
 // bus: 버스 정류장인지(bus.js), loud: 가까이 살면 시끄러운 일터인지(town.js의 cozyOf)
 // soil: 밭인지. 무엇이 나는지는 심은 것에 따라 다르다(crops.js), treat: 창고에 있으면 조금씩 꺼내 쓰고 더 잘 돌아가는 것 { items 그 가운데 아무거나, month 한 달에 몇 개, boost 몇 배로 모으는지(편의시설은 두 가지로 친다), on과 off 있을 때와 없을 때 건물 창에 적는 말 }
-// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js)
+// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js), fun: 편의시설 몇 가지로 치는지(없으면 하나)
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '돌을 묶었을 뿐인데 제법 잘 베여요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -191,7 +191,7 @@ const RECIPES = {
     icon: '<path d="M1 25 9 7l6 5 4-6 8 19z" fill="#8d857b"/><path d="M9 7 1 25h8l2-12zM19 6l-4 6 3 13h9z" fill="#a39b90"/><path d="M8 25v-8c0-4 12-4 12 0v8z" fill="#17151a"/><path d="M7 25V15h2.500v10zM18.500 25V15H21v10zM6 13h16v2.500H6z" fill="#a9763f"/><path d="M12 25l1-6M16 25l-1-6" stroke="#8d9cb0" stroke-width="1.500"/><circle cx="17" cy="17.500" r="1.300" fill="#ffd98a"/>',
   },
   dynamo: {
-    group: 'work', loud: true, name: '발전소', called: '발전소를', effect: '석탄을 때면 가까운 일터가 번쩍 힘을 내요', needs: { copper: 30, brick: 50, cement: 20 }, months: 7, takes: '일곱 달', seconds: 6.4, base: { kind: 'forge', tier: 2 }, power: true, burns: { item: 'coal', month: 2, boost: 1.5 },
+    group: 'work', loud: true, name: '발전소', called: '발전소를', effect: '석탄을 때면 가까운 일터가 번쩍 힘을 내요', needs: { copper: 30, brick: 50, cement: 20 }, months: 7, takes: '일곱 달', seconds: 6.4, base: { kind: 'forge', tier: 2 }, power: true, burns: { item: 'coal', month: 2, boost: 2 },
     icon: '<path d="M6 3h4v13H6zM13 3h4v13h-4z" fill="#a2503c"/><path d="M5.500 4h5v1.500h-5zM12.500 4h5v1.500h-5z" fill="#d3bf98"/><path d="M3 13h18v12H3z" fill="#a8503c"/><path d="M5.500 17h3.500v4H5.500zM10.500 17H14v4h-3.500zM15.500 17H19v4h-3.500z" fill="#ffd98a"/><path d="M25 8v17M22.500 11h5M22.500 14h5" stroke="#6b4c34" stroke-width="1.500"/><path d="m24 1-4 6h3l-1 5 5-7h-3z" fill="#ffd45e"/>',
   },
   depot: {
@@ -203,7 +203,7 @@ const RECIPES = {
     icon: '<path d="M4 11v13M24 11v13" stroke="#8a5c34" stroke-width="2"/><path d="M1 11 14 2l13 9z" fill="#b5694a"/><path d="M14 11v5" stroke="#e6d3a4" stroke-width="1.500"/><path d="M11.500 15h5l-.8 4h-3.400z" fill="#8a5c34"/><path d="M5 19h18v7H5z" fill="#a5a6a5"/><path d="M5 22.500h18M10 19v3.500M18 19v3.500M14 22.500V26" stroke="#7d7e7d"/><path d="M7 18h14v2H7z" fill="#4fb4d8"/>',
   },
   cement: {
-    group: 'work', loud: true, name: '시멘트 공장', called: '시멘트 공장을', effect: '돌과 물을 섞어 더 단단한 것을 만들어요', needs: { stone: 60, wood: 40, iron: 4 }, months: 5, takes: '다섯 달', seconds: 5.6, base: { kind: 'forge', tier: 1 }, burns: { item: 'coal', month: 1, boost: 1.5 }, yields: { item: 'cement', month: 5, keep: 40, uses: { stone: 2, water: 1 } },
+    group: 'work', loud: true, name: '시멘트 공장', called: '시멘트 공장을', effect: '돌과 물을 섞어 더 단단한 것을 만들어요', needs: { stone: 60, wood: 40, iron: 4 }, months: 5, takes: '다섯 달', seconds: 5.6, base: { kind: 'forge', tier: 1 }, burns: { item: 'coal', month: 1, boost: 1.5 }, yields: { item: 'cement', month: 5, keep: 40, most: 120, uses: { stone: 2, water: 1 } },
     icon: '<path d="M3 25V14l6-4 6 4v11z" fill="#c9c3b4"/><path d="m2 14 7-5 7 5" fill="none" stroke="#7f8a92" stroke-width="2.500"/><path d="M15 25c0-8 2-11 3-19h5c1 8 3 11 3 19z" fill="#a3573f"/><path d="M17.500 11h6M16.500 17h8" stroke="#4a5360" stroke-width="1.500"/><path d="M19 20h3v5h-3z" fill="#ff8a2e"/><path d="M7 18h4v7H7z" fill="#8a5c34"/>',
   },
   ironmine: {
@@ -463,11 +463,11 @@ const GROWS = {
       icon: '<path d="M2 25V13C2 7 7 4 14 4s12 3 12 9v12z" fill="#8fa1ad"/><path d="M4 25V14h20v11z" fill="#dfe3e6"/><path d="M5.500 17h5v8h-5zM17.500 17h5v8h-5z" fill="#c3ccd6"/><path d="M11.500 17h5v8h-5z" fill="#ffd968"/><path d="M5 15.500h6M11 15.500h6M17 15.500h6" stroke="#e0a83a" stroke-width="1.800"/><path d="M11.500 7h5v4.500h-5z" fill="#b98449"/>' },
   ],
   dynamo: [
-    { name: () => '석유 발전소', gift: '석탄 대신 석유로 더 힘차게 돌아요', needs: { iron: 10, brick: 40, cement: 40, copper: 10 }, months: 7, takes: '일곱 달', seconds: 6.4, burns: { item: 'oil', month: 2, boost: 2 },
+    { name: () => '석유 발전소', gift: '석탄 대신 석유로 더 힘차게 돌아요', needs: { iron: 10, brick: 40, cement: 40, copper: 10 }, months: 7, takes: '일곱 달', seconds: 6.4, burns: { item: 'oil', month: 2, boost: 3 },
       icon: '<path d="M2 25V14h14v11z" fill="#dfe3e6"/><path d="M2 21h14v4H2z" fill="#3f6f9c"/><path d="M4 14V3h3v11zM10 14V3h3v11z" fill="#f4f1ea"/><path d="M4 5h3v2H4zM10 5h3v2h-3zM4 9h3v2H4zM10 9h3v2h-3z" fill="#c8443a"/><path d="M4 16h2v3H4zM8 16h2v3H8zM12 16h2v3h-2z" fill="#ffd968"/><path d="M18 25V14c0-2 8-2 8 0v11z" fill="#c8443a"/><path d="m22.500 15-3 5h2l-.500 4 3-5h-2z" fill="#ffd968"/>' },
   ],
   cement: [
-    { name: () => '큰 시멘트 공장', gift: '길게 누운 가마가 빙글빙글. 혼자서도 잘 돌아요', needs: { brick: 50, stone: 60, copper: 8, iron: 6 }, months: 6, takes: '여섯 달', seconds: 6, yields: { item: 'cement', month: 8, keep: 90, self: 1, uses: { stone: 2, water: 1 } },
+    { name: () => '큰 시멘트 공장', gift: '길게 누운 가마가 빙글빙글. 혼자서도 잘 돌아요', needs: { brick: 50, stone: 60, copper: 8, iron: 6 }, months: 6, takes: '여섯 달', seconds: 6, yields: { item: 'cement', month: 8, keep: 90, self: 1, most: 360, uses: { stone: 2, water: 1 } },
       icon: '<path d="M2 25V6h4v19zM7 25V4h4v21z" fill="#d9d6cc"/><path d="M2 9h4M7 8h4" stroke="#3f7fc0" stroke-width="1.500"/><path d="m5 19 19-6v5L5 24z" fill="#b8744c"/><path d="m9 17.700 0 5M15 15.800v5M20 14.200v5" stroke="#4a5360" stroke-width="1.800"/><path d="M22 25V4h3v21z" fill="#e9e6dc"/><path d="M22 6h3v2h-3z" fill="#c8443a"/>' },
   ],
   ironmine: [
@@ -557,6 +557,7 @@ const keepsIn = (item) => stepOf(item)?.keeps || RECIPES[item.kind].keeps || 0; 
 const burnsOf = (item) => stepOf(item)?.burns || RECIPES[item.kind].burns; // 꺼내서 때는 것. 없으면 undefined
 const timesOf = (n) => (n === 2 ? '두 배' : `${n}배`);
 const roomsOf = (item) => stepOf(item)?.rooms || 1;
+const funOf = (item) => stepOf(item)?.fun || RECIPES[item.kind].fun || 1; // 편의시설 몇 가지로 치는지
 function verbOfGrow(item) {
   const { verb, name } = nextOf(item);
   return verb || `${name(item)}${intoOf(name(item))} 키우기`;

@@ -5975,7 +5975,8 @@ async function init() {
     if (keeps) return cellsOf(town.boxOf(item).things) >= town.boxOf(item).size ? '꽉 찼어요. 꺼내 쓰거나 창고를 넓혀요' : '';
     if (item.dry && lodes.grove(item.kind)) return FIELDS[RECIPES[item.kind].field].gone;
     if (item.dry) return nextOf(item) ? '여기까지는 다 캤어요. 더 깊이 파면 또 나와요' : RECIPES[item.kind].foot ? '산이 텅 비었어요. 허물고 다른 산을 찾아가요' : '밑바닥까지 텅 비었어요. 허물고 다른 곳을 찾아가요';
-    if (item.short) return `${naming(item.short)} 모자라서 쉬고 있어요. 가까운 창고에 넣어주세요`;
+    if (item.short) return `${naming(item.short)} 모자라서 쉬고 있어요. 창고마다 마흔 개는 내 몫으로 남겨두니, 가까운 창고에 더 넣어주세요`;
+    if (item.ample) return `시멘트가 넉넉해서 가마가 쉬고 있어요. 꺼내 쓰면 다시 구워요${nextOf(item) ? '. 공장을 키우면 더 많이 쌓아둬요' : ''}`;
     if (isPatch(item)) return (item.sown && !item.crop && !town.wateredBy(item) && item.care < 0.4 && '목이 말라 보여요. 우물이 가깝거나 물길을 내면 훨씬 많이 열려요') || '';
     if (yields && !yields.alone && !yields.self && !town.crewOf(item)) return '아직 일할 이웃이 없어요. 가까이에 집을 더 지으면 이사 와요';
     return lodes.low(item) ? FIELDS[RECIPES[item.kind].field]?.low || '바닥이 보이기 시작했어요' : '';
@@ -8181,7 +8182,7 @@ async function init() {
     });
     const fronts = airing(moved, seconds);
     placeLights();
-    smoke.update({ list: game.playing && !reducedMotion && cam.away < LIFE.reach * 2 ? [...(me.craft?.hill ? [{ up: me.craft.up, way: me.forward, smoke: [0, 0.4, 0], big: 2.2 }] : []), ...(charred.up ? [{ up: charred.up, way: me.forward, smoke: [0, -0.3, 0], big: 0.8 }] : []), ...craters.filter(({ peak }) => peak.k && !peak.cut && farFrom(peak) < 160 * BODY), ...(cam.away < LIFE.close ? worksNow().filter((place) => shapeOf(place).smoke && (!RECIPES[place.kind].power || place.fuel > 0) && farFrom(place) < LIFE.reach) : [])] : [], wind: wind.way, clock, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)) });
+    smoke.update({ list: game.playing && !reducedMotion && cam.away < LIFE.reach * 2 ? [...(me.craft?.hill ? [{ up: me.craft.up, way: me.forward, smoke: [0, 0.4, 0], big: 2.2 }] : []), ...(charred.up ? [{ up: charred.up, way: me.forward, smoke: [0, -0.3, 0], big: 0.8 }] : []), ...craters.filter(({ peak }) => peak.k && !peak.cut && farFrom(peak) < 160 * BODY), ...(cam.away < LIFE.close ? worksNow().filter((place) => shapeOf(place).smoke && (!RECIPES[place.kind].power || place.fuel > 0) && !place.short && !place.ample && farFrom(place) < LIFE.reach) : [])] : [], wind: wind.way, clock, light: ease(-0.12, 0.2, uniforms.uSun.value.dot(cam.up)) });
     nature.update(camera.position, cam.away);
     mountains.update(camera.position, seconds);
     if (game.peaks.length || me.flag || filmPeaks.length) showFlags();

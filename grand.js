@@ -6,7 +6,7 @@
 const GRAND = {
   port: 0.25, // 운하 하나를 열 때마다 화물선이 이만큼 더 나른다. 질러가서 남는 시간이다.
   power: 300, // 댐의 전기가 닿는 거리(키)
-  boost: 1.5, // 전기가 닿는 일터가 몇 배로 모으는지. 석탄을 때는 발전소와 같다.
+  boost: 3, // 전기가 닿는 일터가 몇 배로 모으는지. 석유를 때는 발전소와 같다.
 };
 const LAKE = '#3f9fbe'; // 댐에 고인 물. 이 색의 면으로는 걸어 들어가지 못한다(halls.js).
 const stagesOf = (names) => names.map(([verb, go, done, gift, needs, months, takes, story]) => ({ verb, go, done, gift, needs, months, takes, seconds: 8, story }));

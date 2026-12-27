@@ -1577,6 +1577,115 @@ function bedOf(kit, { base, stone }, { petals, heart = '#ffd24d', high, shape, r
   }
 }
 
+// 담장이 꺾이는 자리와 문에 닿는 자리에 저절로 서는 모서리 기둥. 담장보다 조금 도톰해서 어느 각도로 꺾여도 벌어진 틈을 메운다. 언제 서는지는 homes.js의 bendsNow가 정한다.
+const FENCE_POSTS = {
+  '': (kit) => {
+    kit.tube(0.13, 0.14, 0.78, 0, -0.04, 0, '#8a5c34', 8);
+    kit.tube(0.1, 0.13, 0.03, 0, 0.74, 0, '#b9824a', 8);
+  },
+  대한민국(kit) {
+    const stones = ['#b9ad98', '#a9a498', '#c4b79f', '#9a9488'];
+    [0, 1, 2].forEach((row) => {
+      for (let i = 0; i < 7; i += 1) {
+        const a = (i + row * 0.5) * 0.8976;
+        kit.box(0.17, 0.18, 0.1, Math.sin(a) * 0.15, -0.04 + row * 0.2, Math.cos(a) * 0.15, stones[(i * 3 + row) % 4], a);
+      }
+    });
+    kit.tube(0.17, 0.17, 0.58, 0, -0.04, 0, '#9a9488', 10);
+    kit.tube(0.36, 0.33, 0.06, 0, 0.5, 0, '#39414c', 14);
+    kit.tube(0.02, 0.36, 0.27, 0, 0.56, 0, '#4a5360', 14);
+    for (let i = 0; i < 12; i += 1) kit.beam([Math.sin(i * 0.5236) * 0.35, 0.58, Math.cos(i * 0.5236) * 0.35], [Math.sin(i * 0.5236) * 0.04, 0.82, Math.cos(i * 0.5236) * 0.04], 0.05, '#5d6876');
+    kit.spun([[0.07, 0], [0.09, 0.05], [0.03, 0.1], [0.001, 0.17]], 0, 0.8, 0, '#39414c', 9, 7);
+  },
+  일본(kit) {
+    kit.tube(0.12, 0.13, 0.94, 0, -0.04, 0, '#6b4c34', 9);
+    [0.18, 0.46, 0.72].forEach((y) => kit.tube(0.14, 0.14, 0.06, 0, y, 0, '#3a2c20', 9));
+    kit.tube(0.15, 0.15, 0.04, 0, 0.88, 0, '#3a2c20', 9);
+  },
+  중국(kit) {
+    kit.tube(0.14, 0.14, 0.84, 0, -0.04, 0, '#f3efe6', 14);
+    kit.tube(0.17, 0.17, 0.12, 0, -0.04, 0, '#9a9c9e', 14);
+    kit.tube(0.28, 0.26, 0.05, 0, 0.76, 0, '#3f4a4a', 14);
+    kit.tube(0.02, 0.28, 0.24, 0, 0.8, 0, '#3f4a4a', 14);
+    for (let i = 0; i < 10; i += 1) kit.beam([Math.sin(i * 0.6283) * 0.27, 0.82, Math.cos(i * 0.6283) * 0.27], [Math.sin(i * 0.6283) * 0.03, 1.03, Math.cos(i * 0.6283) * 0.03], 0.045, '#55605f');
+    kit.spun([[0.05, 0], [0.08, 0.05], [0.03, 0.1], [0.001, 0.18]], 0, 1, 0, '#c98f33', 9, 7);
+  },
+  우즈베키스탄(kit) {
+    kit.tube(0.15, 0.16, 0.86, 0, -0.04, 0, '#dcb97f', 12);
+    for (let i = 0; i < 10; i += 1) kit.box(0.1, 0.13, 0.04, Math.sin(i * 0.6283) * 0.15, 0.42, Math.cos(i * 0.6283) * 0.15, ['#2f9fae', '#24608f'][i % 2], i * 0.6283);
+    [0.38, 0.55, 0.8].forEach((y) => kit.tube(0.18, 0.18, 0.04, 0, y, 0, '#f3eee4', 12));
+    kit.spun([[0.15, 0], [0.18, 0.08], [0.1, 0.2], [0.001, 0.3]], 0, 0.84, 0, '#2f9fae', 12, 9);
+  },
+  인도(kit) {
+    kit.box(0.3, 0.16, 0.3, 0, -0.04, 0, '#c97b5c');
+    kit.box(0.25, 0.92, 0.25, 0, 0, 0, '#e0967a');
+    [0.44, 0.88].forEach((y) => kit.box(0.31, 0.07, 0.31, 0, y, 0, '#c97b5c'));
+    kit.spun([[0.1, 0], [0.15, 0.09], [0.08, 0.2], [0.001, 0.29]], 0, 0.94, 0, '#f3eee4', 10, 9);
+  },
+  이집트(kit) {
+    kit.tube(0.17, 0.19, 0.76, 0, -0.04, 0, '#d9b078', 12);
+    kit.tube(0.2, 0.2, 0.05, 0, 0.36, 0, '#b8492f', 12);
+    kit.tube(0.22, 0.17, 0.1, 0, 0.7, 0, '#e2bb83', 12);
+    kit.tube(0.05, 0.12, 0.08, 0, 0.8, 0, '#e2bb83', 8);
+  },
+  프랑스(kit) {
+    kit.box(0.3, 0.26, 0.3, 0, -0.04, 0, '#c9b89a');
+    kit.box(0.25, 0.86, 0.25, 0, 0, 0, '#d9c9ab');
+    kit.box(0.33, 0.06, 0.33, 0, 0.86, 0, '#e8dcc4');
+    kit.box(0.2, 0.05, 0.2, 0, 0.92, 0, '#e8dcc4');
+    kit.ball(0.09, 0, 1.04, 0, '#e8dcc4', 10);
+  },
+  페루(kit) {
+    const greys = ['#9b9a94', '#a9a8a2', '#8f8e88', '#b0afa8'];
+    [[0, 0.24, 0.42], [0.24, 0.22, 0.38], [0.46, 0.22, 0.36], [0.68, 0.1, 0.27]].forEach(([y, high, wide], row) => kit.box(wide, high - 0.015, wide, 0, y - (row ? 0 : 0.04), 0, greys[(row * 3 + 1) % 4], row * 0.12));
+  },
+  미국(kit) {
+    kit.box(0.15, 0.86, 0.15, 0, -0.04, 0, '#f7f4ec');
+    kit.box(0.2, 0.04, 0.2, 0, 0.82, 0, '#ece7da');
+    kit.tube(0.001, 0.12, 0.12, 0, 0.86, 0, '#f7f4ec', 4, Math.PI / 4);
+  },
+  러시아(kit) {
+    kit.box(0.17, 0.84, 0.17, 0, -0.04, 0, '#8a5c34');
+    [0.22, 0.62].forEach((y) => kit.box(0.2, 0.07, 0.2, 0, y, 0, '#f3f6fa'));
+    kit.tube(0.001, 0.17, 0.17, 0, 0.8, 0, '#3f7fc4', 4, Math.PI / 4);
+    kit.ball(0.045, 0, 0.98, 0, '#c8323c', 7);
+  },
+  영국(kit) {
+    const greens = ['#4a8a48', '#3f7a3f', '#5a9a52'];
+    kit.tube(0.2, 0.22, 0.66, 0, -0.04, 0, '#3f7a3f', 9);
+    for (let i = 0; i < 21; i += 1) {
+      const a = (i % 7) * 0.8976 + Math.floor(i / 7) * 0.45;
+      kit.add(new THREE.OctahedronGeometry(0.14, 0), greens[i % 3], Math.sin(a) * 0.17, 0.12 + Math.floor(i / 7) * 0.22, Math.cos(a) * 0.17, a * 2);
+    }
+    kit.add(new THREE.IcosahedronGeometry(0.21, 1), (x, y, z) => greens[Math.floor(scatter(x * 31 + y * 17 + z * 53) * 3)], 0, 0.86, 0);
+    for (let i = 0; i < 6; i += 1) kit.ball(0.04, Math.sin(i * 1.05) * 0.28, 0.24 + 0.32 * scatter(i), Math.cos(i * 1.05) * 0.28, i % 3 ? '#f7dbe2' : '#f2718c', 5);
+  },
+  이탈리아(kit) {
+    const pale = '#efe4cc';
+    kit.box(0.33, 0.14, 0.33, 0, -0.04, 0, pale);
+    kit.box(0.27, 0.6, 0.27, 0, 0, 0, pale);
+    kit.box(0.35, 0.09, 0.35, 0, 0.55, 0, pale);
+    kit.tube(0.14, 0.1, 0.17, 0, 0.64, 0, '#c2694a', 10);
+    kit.add(new THREE.IcosahedronGeometry(0.19, 1), LEAF, 0, 0.96, 0);
+    for (let i = 0; i < 7; i += 1) kit.ball(0.05, Math.sin(i * 2.4) * 0.16, 0.86 + (i % 4) * 0.07, Math.cos(i * 2.4) * 0.16, '#f2c230', 6);
+  },
+  호주(kit) {
+    kit.tube(0.14, 0.16, 0.88, 0, -0.05, 0, '#8f8578', 7);
+    kit.tube(0.12, 0.17, 0.05, 0, 0.82, 0, '#b0a594', 7);
+  },
+  캄보디아(kit) {
+    [[0.38, 0.14, -0.04], [0.28, 0.62, 0.08], [0.36, 0.12, 0.64]].forEach(([wide, high, y], i) => kit.box(wide, high, wide, 0, y, 0, i % 2 ? '#a8705a' : '#b5765c'));
+    [0.22, 0.42].forEach((y) => kit.box(0.31, 0.05, 0.31, 0, y, 0, '#c98a6c'));
+    kit.spun([[0.12, 0], [0.16, 0.07], [0.11, 0.16], [0.08, 0.24], [0.001, 0.36]], 0, 0.76, 0, '#c98a6c', 8, 12);
+  },
+  아랍에미리트(kit) {
+    kit.tube(0.11, 0.14, 1, 0, -0.04, 0, '#8a6a48', 8);
+    [0.2, 0.26, 0.54, 0.6].forEach((y) => kit.tube(0.15, 0.15, 0.035, 0, y, 0, '#dcc48c', 8));
+    kit.tube(0.08, 0.13, 0.06, 0, 0.94, 0, '#a88a5c', 8);
+  },
+};
+Object.entries(FENCE_POSTS).forEach(([land, make]) => { HOME_MODELS[land ? `corner ${land}` : 'corner'] = make; });
+
 Object.entries(DECORS).forEach(([kind, looks]) => Object.entries(looks).forEach(([land, make]) => { HOME_MODELS[land ? `${kind} ${land}` : kind] = make; }));
 
 // 크기. posts: 문기둥과 담장의 양 끝처럼 가운데 말고 따로 막는 자리 [옆, 반지름], long: 담장이 붙는 양 끝 사이의 길이, still: 멀리서 봐도 크게 그리지 않는 작은 것(대신 일찍 사라진다)
@@ -1584,10 +1693,13 @@ Object.assign(HOME_SIZE, {
   lamp: { size: 0.36, tall: 2, rank: 5, still: true, slim: 0.6 },
   seat: { size: 0.95, tall: 1.2, rank: 5, still: true, slim: 0.7 },
   fence: { size: 0.4, tall: 0.9, rank: 5, still: true, slim: 0.65, posts: [[-0.55, 0.26], [0.55, 0.26]], long: 1.6 },
-  gate: { size: 1.4, tall: 3.2, rank: 4, block: 0, posts: [[-1.36, 0.34], [1.36, 0.34]], long: 3.3 },
+  gate: { size: 1.4, tall: 3.2, rank: 4, block: 0, posts: [[-1.36, 0.34], [1.36, 0.34]], long: 2.84 },
   statue: { size: 0.85, tall: 2.3, rank: 3 },
   pond: { size: 1.55, tall: 1.4, rank: 4, slim: 0.9 },
   arbor: { size: 1.6, tall: 2.8, rank: 3, slim: 0.6 },
   'statue 프랑스': { tall: 4 }, 'statue 이탈리아': { tall: 3.6 }, 'statue 미국': { tall: 3.2 }, 'pond 미국': { tall: 3.1 }, 'pond 호주': { tall: 2.4 }, 'pond 아랍에미리트': { tall: 2.2 }, 'pond 중국': { tall: 1.9 },
-  'gate 캄보디아': { tall: 4.1 }, 'gate 호주': { tall: 3.7 }, 'arbor 중국': { tall: 3.4 }, 'arbor 아랍에미리트': { tall: 3.1 }, 'arbor 러시아': { tall: 3.2 },
+  'arbor 중국': { tall: 3.4 }, 'arbor 아랍에미리트': { tall: 3.1 }, 'arbor 러시아': { tall: 3.2 },
+  // 문마다 기둥의 바깥쪽 끝이 달라서, 담장이 붙는 자리도 저마다 다르다.
+  'gate 일본': { long: 2.9 }, 'gate 우즈베키스탄': { long: 3.2 }, 'gate 이집트': { long: 3.3 }, 'gate 프랑스': { long: 3.16 }, 'gate 페루': { long: 3.3 }, 'gate 미국': { long: 3 }, 'gate 러시아': { long: 3.04 },
+  'gate 영국': { long: 3.3 }, 'gate 이탈리아': { long: 3.3 }, 'gate 아랍에미리트': { long: 3.3 }, 'gate 캄보디아': { tall: 4.1, long: 3.3 }, 'gate 호주': { tall: 3.7, long: 3.3 },
 });

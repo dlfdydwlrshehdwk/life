@@ -555,6 +555,14 @@ const yieldsOf = (item) => {
 };
 const keepsIn = (item) => stepOf(item)?.keeps || RECIPES[item.kind].keeps || 0; // 창고의 칸 수. 창고가 아니면 0
 const burnsOf = (item) => stepOf(item)?.burns || RECIPES[item.kind].burns; // 꺼내서 때는 것. 없으면 undefined
+// 건물 창에서 켜고 끌 수 있는 것이면 그 스위치의 이름. 없으면 ''. 끈 것은 건물의 off에 적힌다: 일손도 재료도 쓰지 않고, 창고는 새로 받지 않는다.
+const switchOf = (item) => {
+  const yields = yieldsOf(item);
+  if (keepsIn(item)) return '물건 받기';
+  if (RECIPES[item.kind].power) return '가동';
+  if (!yields || item.seat || yields.soil || (yields.alone && !yields.piped)) return ''; // 모닥불, 밭, 우물은 저절로 되는 것이라 끌 것이 없다.
+  return { ranch: '가죽 모으기', forge: '벽돌 굽기' }[item.kind] || '가동';
+};
 const timesOf = (n) => (n === 2 ? '두 배' : `${n}배`);
 const roomsOf = (item) => stepOf(item)?.rooms || 1;
 const funOf = (item) => stepOf(item)?.fun || RECIPES[item.kind].fun || 1; // 편의시설 몇 가지로 치는지

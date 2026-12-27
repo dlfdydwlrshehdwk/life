@@ -1076,7 +1076,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     mesh.dispose(); // 모형은 같이 쓰므로 그대로 둔다.
     return wide;
   }
-  const [side, fore, matrix, big] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3()];
+  const [side, fore, matrix, big, push] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3()];
   const lean = new THREE.Matrix4().makeRotationZ(0.09).multiply(new THREE.Matrix4().makeRotationX(-0.05)); // 유적은 기울고 조금 가라앉았다.
   const [fresh, mossy, bright] = [new THREE.Color('#ffffff'), new THREE.Color('#b9c79c'), new THREE.Color(1.4, 1.34, 1.12)];
   let glowing = null; // 눌러서 고른 건물. 조금 밝게 그린다.
@@ -1149,6 +1149,29 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   // 멀리서 몇 배로 그리는지. 나라의 명소는 벌써 크게(big) 지어서 그만큼 덜 키운다.
   const growBy = ({ kind }, grow) => Math.max(grow / (HOME_SIZE[kind].big || 1), 1);
 
+  // 담장이 꺾이는 자리와 문에 닿는 자리마다 저절로 서는 모서리 기둥(decors.js의 FENCE_POSTS). 저장하지 않고, 건물이 달라졌을 때만 다시 찾는다.
+  // { of 어느 담장의 것인지, pair 만나는 둘, look 모형, up, way }
+  const bends = { news: -1, list: [] };
+  function bendsNow() {
+    if (bends.news === news) return bends.list;
+    Object.assign(bends, { news, list: [] });
+    const ends = list.filter((item) => HOME_SIZE[item.kind].long && item.built === 1).flatMap((item) => [1, -1].map((s) => {
+      const up = spotBy(new THREE.Vector3(), item, [(s * shapeOf(item).long) / 2, 0]);
+      return { item, up, out: new THREE.Vector3().crossVectors(item.up, item.way).multiplyScalar(s).normalize() }; // out: 끝에서 바깥으로 나가는 쪽
+    }));
+    ends.forEach((a, i) => ends.slice(i + 1).forEach((b) => {
+      if (a.item === b.item || a.up.distanceTo(b.up) * RADIUS > 0.3 * BODY) return;
+      const [wall] = [a, b].filter(({ item }) => item.kind === 'fence');
+      if (!wall || (a.item.kind === b.item.kind && a.out.dot(b.out) < -0.995)) return; // 곧게 이어진 담장
+      const up = a.up.clone().add(b.up).normalize();
+      if (bends.list.some((each) => each.up.distanceTo(up) * RADIUS < 0.3 * BODY)) return;
+      const way = new THREE.Vector3().crossVectors(push.subVectors(a.out, b.out), up);
+      const look = `corner ${dressOf(wall.item)}`;
+      bends.list.push({ kind: 'fence', of: wall.item, pair: [a.item, b.item], look: look in HOME_MODELS ? look : 'corner', up, way: way.lengthSq() > 0.01 ? way.normalize() : wall.item.way.clone(), built: 1 });
+    }));
+    return bends.list;
+  }
+
   // 모든 건물의 모형과 자리를 정한다. 달라진 것이 있을 때만 부른다. 그리는 것은 showSeen이 한다.
   // key: places의 열쇠(건물. 명소에서 새로 솟는 부분은 건물의 bud), wide와 high: 옆과 위로 몇 배인지, own: 멀리서 크게 그리는 배수
   function setPlace(key, item, look, wide, high, own) {
@@ -1195,6 +1218,12 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
       item.bud ||= { of: item };
       before.delete(item.bud);
       setPlace(item.bud, item, `${item.kind} new ${(item.tier || 0) + 1}`, wide, Math.max(item.rise, 0.02), own);
+    });
+    bendsNow().forEach((corner) => {
+      const [seen, high] = [Math.min(...corner.pair.map(({ shown }) => shown)), Math.min(...corner.pair.map(({ sunk = 0 }) => 1 - ease(0, 1, sunk)))];
+      if (seen < 0.01) return;
+      before.delete(corner);
+      setPlace(corner, corner, corner.look, BODY * seen, Math.max(high, 0.02), 1);
     });
     before.forEach((item) => {
       stale.add(places.get(item).look);
@@ -1261,7 +1290,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
         const item = mesh.userData.items[i];
         mesh.getMatrixAt(i, matrix);
         spots.forEach(([x, z, turn], k) => {
-          const swing = item.relic || item.dry ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + (item.no % 97) * 2.1 + k * 2.4); // 유적과 다 퍼낸 유전은 멈춰 있다.
+          const swing = item.relic || item.dry || item.off ? 0.8 : Math.sin(nodded * (1 + 0.13 * k) + (item.no % 97) * 2.1 + k * 2.4); // 유적과 다 퍼냈거나 꺼둔 유전은 멈춰 있다.
           tilted.makeRotationX(NOD.swing * swing);
           turned.makeRotationY(turn).setPosition(x, NOD.high, z).multiply(tilted).premultiply(matrix);
           arm.setMatrixAt(i * spots.length + k, turned);

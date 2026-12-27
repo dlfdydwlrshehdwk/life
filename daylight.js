@@ -27,6 +27,8 @@ const NIGHT_CHUNK = `
     return pow(nightGrade(pow(max(color, 0.0), vec3(2.2)), p), vec3(1.0 / 2.2));
   }`;
 
+// 해가 머리 위에 있는 방향. turns: 해가 돈 정도(바퀴), year: 한 해가 지난 정도(0~1)
+const sunBy = (turns, year) => direction(-10 * Math.cos((year + 0.03) * Math.PI * 2), -turns * 360);
 // 돌려주는 것: { point(해가 도는 정도(바퀴), 한 해가 지난 정도) }
 function buildDaylight({ scene, uniforms }) {
   // 지구 너머 하늘에 떠 있는 장난감 해와 달
@@ -53,7 +55,7 @@ function buildDaylight({ scene, uniforms }) {
     moon, // 그믐회가 훔쳐 가면 숨긴다(chance.js).
     point(turns, year) {
       const lon = -turns * 360;
-      uniforms.uSun.value.copy(direction(-10 * Math.cos((year + 0.03) * Math.PI * 2), lon));
+      uniforms.uSun.value.copy(sunBy(turns, year));
       sun.position.copy(uniforms.uSun.value).multiplyScalar(3.2);
       moon.position.copy(direction(12, lon + 165)).multiplyScalar(2.6);
     },

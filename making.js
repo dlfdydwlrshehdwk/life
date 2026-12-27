@@ -555,14 +555,15 @@ const yieldsOf = (item) => {
 };
 const keepsIn = (item) => stepOf(item)?.keeps || RECIPES[item.kind].keeps || 0; // 창고의 칸 수. 창고가 아니면 0
 const burnsOf = (item) => stepOf(item)?.burns || RECIPES[item.kind].burns; // 꺼내서 때는 것. 없으면 undefined
-// 건물 창에서 켜고 끌 수 있는 것이면 그 스위치의 이름. 없으면 ''. 끈 것은 건물의 off에 적힌다: 일손도 재료도 쓰지 않고, 창고는 새로 받지 않는다.
+// 건물 창에서 켜고 끌 수 있는 것이면 그 스위치의 이름. 없으면 ''. 끈 것은 건물의 off에 적힌다: 일손도 재료도 쓰지 않고, 창고와 항구와 공항은 저절로 들어오고 나가는 것이 멈춘다.
 const switchOf = (item) => {
   const yields = yieldsOf(item);
-  if (keepsIn(item)) return '물건 받기';
-  if (RECIPES[item.kind].power) return '가동';
+  if (keepsIn(item) || RECIPES[item.kind].power) return '가동';
   if (!yields || item.seat || yields.soil || (yields.alone && !yields.piped)) return ''; // 모닥불, 밭, 우물은 저절로 되는 것이라 끌 것이 없다.
   return { ranch: '가죽 모으기', forge: '벽돌 굽기' }[item.kind] || '가동';
 };
+// 그 창고에 그 물건이 저절로 들어가도 되는지. only: 창고마다 고른 '넣을 물건'들(없으면 가리지 않는다). 손으로 넣는 것은 언제나 된다.
+const takesIn = ({ off, only }, id) => !off && (!only?.length || only.includes(id));
 const timesOf = (n) => (n === 2 ? '두 배' : `${n}배`);
 const roomsOf = (item) => stepOf(item)?.rooms || 1;
 const funOf = (item) => stepOf(item)?.fun || RECIPES[item.kind].fun || 1; // 편의시설 몇 가지로 치는지
@@ -609,15 +610,17 @@ const cellsOf = (things) => Object.values(things).reduce((all, n) => all + Math.
 const roomFor = (things, size, id) => Math.max(size - cellsOf(things), 0) * STACK + Math.ceil(things[id] / STACK) * STACK - things[id];
 
 // 물건을 담는 곳을 함께 다룬다: 가방('bag'), 화물차의 짐칸('load'), 헬리콥터의 짐칸('trunk'), 배의 짐칸('hold'), 창고('depot').
-// size(): 가방 칸, boxes(): 가방 말고 가진 것 [{ id, things 담긴 것, size 칸, near 가까이 있어서 쓸 수 있는지 }]. 창고는 여러 채일 수 있다.
+// size(): 가방 칸, boxes(): 가방 말고 가진 것 [{ id, things 담긴 것, size 칸, near 가까이 있어서 쓸 수 있는지, takes(물건) 저절로 넣어도 되는지(없으면 무엇이든) }]. 창고는 여러 채일 수 있다.
 function buildStore({ game, size, boxes }) {
   let held = null; // 한꺼번에 여러 번 셈하는 동안 기억해둔, 담는 곳들
   const all = (place) => (place === 'bag' ? [{ id: 'bag', things: game.bag, size: size(), near: true }] : (held || boxes()).filter(({ id }) => id === place));
   const open = (place) => all(place).filter(({ near }) => near);
   const sum = (list, count) => list.reduce((total, box) => total + count(box), 0);
   const [FILL, SPEND] = [['bag', 'load', 'trunk', 'hold', 'depot'], ['depot', 'hold', 'trunk', 'load', 'bag']]; // 채우는 차례와 쓰는 차례
-  const fill = (id, n, place) => open(place).reduce((rest, { things, size: many }) => {
-    const put = Math.min(rest, roomFor(things, many, id));
+  const roomIn = ({ things, size: many, takes }, id) => (!takes || takes(id) ? roomFor(things, many, id) : 0); // 저절로 더 넣을 수 있는 개수
+  const fill = (id, n, place) => open(place).reduce((rest, box) => {
+    const { things } = box;
+    const put = Math.min(rest, roomIn(box, id));
     things[id] += put;
     return rest - put;
   }, n);
@@ -632,17 +635,17 @@ function buildStore({ game, size, boxes }) {
     open: (place) => open(place).length > 0,
     have: (id) => (id === 'money' ? game.money : sum(FILL, (place) => sum(open(place), ({ things }) => things[id]))),
     // 그곳에 그 물건을 더 담을 수 있는 개수
-    spare: (id, place) => sum(open(place), ({ things, size: many }) => roomFor(things, many, id)),
+    spare: (id, place) => sum(open(place), (box) => roomIn(box, id)),
     free: (id) => sum(FILL, (place) => store.spare(id, place)),
     // 재료를 쓰고 나면 그 물건 하나를 담을 자리가 나는지
     fits(id, needs) {
-      const left = SPEND.flatMap(open).map(({ things, size: many }) => ({ things: { ...things }, many }));
+      const left = SPEND.flatMap(open).map((box) => ({ ...box, things: { ...box.things } }));
       Object.entries(needs).forEach(([item, n]) => left.reduce((rest, { things }) => {
         const use = Math.min(rest, things[item]);
         things[item] -= use;
         return rest - use;
       }, n));
-      return left.some(({ things, many }) => roomFor(things, many, id) > 0);
+      return left.some((box) => roomIn(box, id) > 0);
     },
     put: (id, n) => FILL.reduce((rest, place) => fill(id, rest, place), n),
     take(id, n) {

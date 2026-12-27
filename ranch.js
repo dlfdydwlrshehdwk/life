@@ -370,8 +370,8 @@ function buildRanch({ scene, mergeGeometries, paint, heightAt, homes, beasts, ga
         lead = beast.up;
       });
     },
-    // 지금 그릴 동물들: 묶인 동물과, 가까운 목장과 마구간의 동물. film: 되감는 중인지(묶인 동물은 빼고 보여준다)
-    guests({ me, away, film, clock, seconds }) {
+    // 지금 그릴 동물들: 묶인 동물과, 가까운 목장과 마구간의 동물. film: 되감는 중인지(묶인 동물은 빼고 보여준다), out(말): 짐을 나르러 나가 있는지(packs.js가 그린다)
+    guests({ me, away, film, out, clock, seconds }) {
       const tied = film || away > LIFE.reach ? [] : game.herd.filter((beast) => !beast.aboard && gap(beast.up, me.up) < RANCH.see);
       tie(me.flying ? [] : tied.filter((beast) => !waits(beast, me)), me, clock); // 하늘에 있으면 땅에서 기다리는 동물의 밧줄은 놓는다.
       if (away > LIFE.reach) return tied;
@@ -381,13 +381,14 @@ function buildRanch({ scene, mergeGeometries, paint, heightAt, homes, beasts, ga
         list.forEach((body, i) => { body.big = isGrown(item.herd[i], game.months) ? 1 : mix(RANCH.baby, 1, clamp01((game.months - item.herd[i].born) / RANCH.young)); });
         if (stallsIn(item)) rest(item, list, seconds);
         else graze(list, seconds);
+        const here = list.filter((body, i) => !out(item.herd[i]));
         fore.copy(item.way).addScaledVector(item.up, -item.way.dot(item.up)).normalize();
-        list.forEach((body) => {
+        here.forEach((body) => {
           spotBy(body.up, item, [body.x * grow, body.z * grow]);
           body.way.copy(fore).applyAxisAngle(item.up, body.angle).addScaledVector(body.up, -body.way.dot(body.up)).normalize();
           body.big *= grow;
         });
-        return list;
+        return here;
       })];
     },
     // 묶여 있던 자리에서 문을 지나 안으로 걸어 들어간다.

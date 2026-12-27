@@ -96,7 +96,7 @@ const PILE_MODELS = {
 // 돌려주는 것: { mates() 이웃들(한 집씩), matesIn(건물) 그 건물에 사는 이웃들, works() 재료가 쌓이는 일터와 우물, jobs() 이웃이 일하는 일터들, depots() 창고들, start(지금 달), grow(지금 달, 내가 마을 곁에 있는지), update, … }
 // onMove(이웃): 이웃이 이사 왔을 때, onHouse(이웃들): 모닥불 곁에서 기다리던 이웃들이 새집에 들어갔을 때, onStrike(일터, 자리, 사람 자리): 이웃이 한 번 두드릴 때
 // onStage(단계): 마을이 커졌을 때, onBack(모인 것, 태어난 새끼들): 오래 떠나 있다가 돌아왔을 때, onBorn(목장, 새끼, 바로 알릴지): 새끼가 태어났을 때, onRipe(밭): 밭이 다 익었을 때
-function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, homes, roads, haul, harbors, airports, bus, villages, lodes, game, onMove, onHouse, onStrike, onStage, onBack, onBorn, onLow, onRipe }) {
+function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, homes, roads, haul, packs, harbors, airports, bus, villages, lodes, game, onMove, onHouse, onStrike, onStage, onBack, onBorn, onLow, onRipe }) {
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
   // 한 번 고른 것을 기억해둔다. 건물이 그대로면 다시 고르지 않는다. routes: 일터마다 모은 것이 가는 창고들, shares: 창고마다 나눈 칸, nears: 물어본 것마다 건물 → 답(nearTo, 편의시설, 포근한 정도). routes와 shares는 길이 바뀔 수 있어서 1초에 네 번 비운다.
   const kept = { news: -1, all: [], picks: new Map(), nears: new Map(), routes: new Map(), shares: new Map() };
@@ -268,6 +268,7 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   let gathered = false; // 방금 셈했는지. 한 장면에 두 번 셈하지 않는다.
   function gather() {
     haul.check();
+    packs.check();
     harbors.check();
     airports.check();
     bus.check();
@@ -426,16 +427,16 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
     return shares.get(depot);
   }
 
-  // 차고끼리, 항구끼리, 공항끼리 보내기로 한 것(haul.js, harbor.js, airport.js의 routes)을 옮긴다. 보내는 곳이 맡은 창고에서 꺼내, 받는 곳이 맡은 창고에 넣는다. 항구와 공항은 맡은 일터 앞에 쌓인 것도 가져간다. 옮긴 것이 있으면 true
-  const hubs = () => [...haul.yardsNow(), ...harbors.portsNow(), ...airports.portsNow()];
+  // 차고끼리, 마구간끼리, 항구끼리, 공항끼리 보내기로 한 것(haul.js, packs.js, harbor.js, airport.js의 routes)을 옮긴다. 보내는 곳이 맡은 창고에서 꺼내, 받는 곳이 맡은 창고에 넣는다. 항구와 공항은 맡은 일터 앞에 쌓인 것도 가져간다. 옮긴 것이 있으면 true
+  const hubs = () => [...haul.yardsNow(), ...packs.yardsNow(), ...harbors.portsNow(), ...airports.portsNow()];
   function ship(passed) {
     let moved = false;
     const sum = (list) => list.reduce((all, n) => all + n, 0);
     hubs().forEach((yard) => {
-      const { loadOn } = (shipsIn(yard.garage) && harbors) || (planesIn(yard.garage) && airports) || haul;
+      const { loadOn } = (shipsIn(yard.garage) && harbors) || (planesIn(yard.garage) && airports) || (stallsIn(yard.garage) && packs) || haul;
       const ready = yard.routes.map((route) => {
         const { item, to } = route;
-        const piles = [...yard.boxes.map((depot) => [boxOf(depot).things, item]), ...(trucksIn(yard.garage) ? [] : yard.works).filter((work) => work.stock > 0 && yieldsOf(work).item === item).map((work) => [work, 'stock'])];
+        const piles = [...yard.boxes.map((depot) => [boxOf(depot).things, item]), ...(trucksIn(yard.garage) || stallsIn(yard.garage) ? [] : yard.works).filter((work) => work.stock > 0 && yieldsOf(work).item === item).map((work) => [work, 'stock'])];
         const boxes = to.boxes.map((depot) => ({ ...boxOf(depot), share: shareOf(depot) }));
         const spaceIn = ({ things, size, share }) => Math.max(Math.min(roomFor(things, size, item), share - things[item]), 0);
         // 보내는 쪽에서도 쓰는 물건은 조금 남긴다.

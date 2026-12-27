@@ -135,40 +135,6 @@ function buildSeaways(coastAt, opens) {
     }
     return doors.get(key);
   }
-  // 가까운 것부터 꺼내는 더미
-  function buildHeap() {
-    const [keys, costs] = [[], []];
-    const swap = (a, b) => {
-      [keys[a], keys[b]] = [keys[b], keys[a]];
-      [costs[a], costs[b]] = [costs[b], costs[a]];
-    };
-    return {
-      size: () => keys.length,
-      push(key, cost) {
-        let i = keys.push(key) - 1;
-        costs.push(cost);
-        while (i && costs[(i - 1) >> 1] > costs[i]) {
-          swap(i, (i - 1) >> 1);
-          i = (i - 1) >> 1;
-        }
-      },
-      pop() {
-        const top = keys[0];
-        swap(0, keys.length - 1);
-        keys.pop();
-        costs.pop();
-        for (let i = 0; ;) {
-          const [a, b] = [2 * i + 1, 2 * i + 2];
-          let least = i;
-          if (a < keys.length && costs[a] < costs[least]) least = a;
-          if (b < keys.length && costs[b] < costs[least]) least = b;
-          if (least === i) return top;
-          swap(i, least);
-          i = least;
-        }
-      },
-    };
-  }
   function find(from, to) {
     const goal = nodes[to].up;
     const [cost, back] = [new Float32Array(nodes.length).fill(Infinity), new Int32Array(nodes.length).fill(-1)];

@@ -47,6 +47,7 @@
   <script src="tunnels.js" defer></script>
   <script src="canals.js" defer></script>
   <script src="haul.js" defer></script>
+  <script src="packs.js" defer></script>
   <script src="harbor.js" defer></script>
   <script src="airport.js" defer></script>
   <script src="styles.js" defer></script>
@@ -249,6 +250,7 @@
     <dialog id="building" aria-labelledby="buildingName">
       <h2 id="buildingName"></h2>
       <p id="buildingText"></p>
+      <label class="lode" id="lode" hidden><span id="lodeText"></span><span id="lodeMany"></span><progress id="lodeLeft"></progress></label>
       <label class="looks" id="buildingLook" hidden><span id="buildingLookName">모습</span> <select id="buildingStyle"></select></label>
       <ul id="herd" hidden></ul>
       <section class="cargo" id="cargo" hidden>

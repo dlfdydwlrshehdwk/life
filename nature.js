@@ -200,6 +200,49 @@ function groveAt({ x, y, z }) {
   return 0.15 + 0.85 * ease(-0.7, 0.9, wave);
 }
 
+// 이름난 숲과 돌산(works.js의 WOODS, QUARRIES)에 나무와 바위를 빽빽하게 모아 심는다. 그 안에 있던 다른 것은 빼고, 솎으려던 것은 남긴다.
+// 앞의 번호가 밀리지 않게 모든 것을 놓은 다음에 부른다. 돌려주는 것: Map(이름 → { nodes 거기 있는 것들, fresh 새로 심은 것들, last 앞에서 몇 개까지 캐서 없앴는지 })
+function plantStands({ nodes, buckets, put, spare, room, radius, heightAt }) {
+  const stands = new Map();
+  const [side, other] = [new THREE.Vector3(), new THREE.Vector3()];
+  [[WOODS, false], [QUARRIES, true]].forEach(([spots, rocky], group) => spots.forEach((spot, site) => {
+    const { name, at, tree = biomeAt(...at).tree || 'pine', tall = 1 } = spot;
+    const start = direction(...at);
+    const wide = wideOf(spot) * BODY;
+    const inside = [];
+    buckets.each(start, (node) => { if (node.up.distanceTo(start) * radius < wide && !['iron', 'spring', 'mountain'].includes(node.kind)) inside.push(node); });
+    const stay = inside.filter((node) => (node.kind === 'rock') === rocky);
+    inside.filter((node) => !stay.includes(node)).forEach((node) => {
+      node.never = true;
+      buckets.remove(node);
+    });
+    stay.forEach((node) => spare.delete(node));
+    const first = nodes.length;
+    side.set(0, 1, 0).cross(start).normalize();
+    other.crossVectors(start, side);
+    for (let i = 0; ; i += 1) {
+      const seed = group * 5000 + site * 300 + i * 1.31;
+      const far = (0.84 * Math.sqrt(i) + 0.7 * scatter(seed + 0.2)) * BODY;
+      if (far > wide) break;
+      const up = start.clone().addScaledVector(side, (Math.cos(i * 2.4) * far) / radius).addScaledVector(other, (Math.sin(i * 2.4) * far) / radius).normalize();
+      if (!heightAt(up)) continue;
+      const edge = far / wide; // 가장자리로 갈수록 성기고 작다.
+      if (scatter(seed + 0.5) < edge * edge * 0.45) continue;
+      if (rocky) {
+        const big = (0.8 + 1.5 * scatter(seed + 0.7) ** 2) * (1.25 - 0.4 * edge);
+        put('rock', up, NATURE_LOOK.rock * big, NATURE_LOOK.rock * big * 1.15);
+      } else {
+        const kind = tree === 'mixed' ? ['round', 'round', 'pine'][Math.floor(scatter(seed + 0.7) * 3)] : tree;
+        const size = (0.85 + 0.45 * scatter(seed + 0.9)) * tall;
+        put(kind, up, NATURE_LOOK.tree * size, room.tree * Math.sqrt(size));
+      }
+    }
+    const fresh = nodes.slice(first);
+    stands.set(name, { nodes: [...stay, ...fresh].sort((a, b) => scatter(a.id + 0.77) - scatter(b.id + 0.77)), fresh, last: 0 });
+  }));
+  return stands;
+}
+
 // 언제나 같은 순서로 만들어서, 번호만 저장해도 어느 나무를 벴는지 알 수 있다.
 function plantNodes({ land, points }, radius, heightAt, mountains) {
   const nodes = [];
@@ -221,7 +264,7 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
   });
   FIRST_SPRINGS.forEach((spot) => put('spring', direction(...spot), NATURE_LOOK.spring, room.spring));
   const [side, other] = [new THREE.Vector3(), new THREE.Vector3()];
-  const spare = []; // 너무 빽빽하지 않게 솎아낼 것
+  const spare = new Set(); // 너무 빽빽하지 않게 솎아낼 것
   const cradle = direction(...HOMES.대한민국);
   land.forEach(({ corners, lat, lon }, i) => {
     const first = nodes.length;
@@ -253,7 +296,7 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
       const [far, wood, stone] = NATURE_LOOK.cradle;
       const born = node.up.distanceTo(cradle) * radius < far * BODY;
       const share = node.kind === 'rock' ? (born ? stone : NATURE_LOOK.stones) : keep === 1 ? 1 : born ? wood : keep * (0.35 + groveAt(node.up));
-      if (scatter(node.id + 0.63) > share) spare.push(node);
+      if (scatter(node.id + 0.63) > share) spare.add(node);
     });
   });
   // 철광맥은 맨 뒤에 놓는다. 그래야 앞의 나무와 바위 번호가 그대로라서 예전 저장이 이어진다.
@@ -297,12 +340,14 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
     buckets.remove(node);
   });
   veinsOf(true);
+  // 앞으로 새로 더하는 자연물은 이 숲과 돌산보다 뒤에 놓는다. 숲을 더할 때도 목록의 맨 끝이 아니면 뒤의 번호가 밀린다.
+  const stands = plantStands({ nodes, buckets, put, spare, room, radius, heightAt });
   // 솎는 것도 자리와 번호는 그대로 두고 맨 나중에 뺀다. 먼저 빼면 다른 것이 그 자리에 들어서서 번호가 모두 달라진다.
   spare.forEach((node) => {
     node.never = true;
     buckets.remove(node);
   });
-  return { nodes, buckets };
+  return { nodes, buckets, stands };
 }
 
 /* ---------- 그리기 ---------- */
@@ -314,7 +359,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
   const dots = dotModels(mergeGeometries);
   const paints = Object.fromEntries(['leafy', 'green', 'stone'].map((kind) => [kind, shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), uniforms, kind)]));
   const paintOf = { round: paints.leafy, pine: paints.green, snowy: paints.green, palm: paints.green, rock: paints.stone, iron: paints.stone, spring: paints.stone };
-  const { nodes, buckets } = plantNodes(map, radius, heightAt, mountains);
+  const { nodes, buckets, stands } = plantNodes(map, radius, heightAt, mountains);
   const skyward = new THREE.Vector3(0, 1, 0);
   const pose = new THREE.Object3D();
   const nothing = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -385,6 +430,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     return [kind, { mesh, free: Array.from({ length: NATURE_LOOK.planted }, (_, i) => NATURE_LOOK.planted - 1 - i) }];
   }));
   let sown = 0;
+  let held = null; // 지금 손대고 있는 것
   const lean = new THREE.Quaternion();
   const squash = new THREE.Vector3();
   const spot = new THREE.Vector3();
@@ -394,7 +440,26 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     nodes,
     planted,
     gentle: mountains.gentle, // 동물이 다닐 만한 데인지. 산비탈이 가파르거나 너무 높으면 아니다.
-    late: veins.filter(({ site }) => IRON[site].late), // 나중에 더한 철산의 광맥
+    late: [...veins.filter(({ site }) => IRON[site].late), ...[...stands.values()].flatMap(({ fresh }) => fresh)], // 나중에 더한 철산의 광맥과 숲, 돌산
+    // 이름난 숲이나 돌산을 캔 만큼(share 0~1) 성기게 한다. 캔 양은 mines.js가 센다. 달라졌을 때만 고친다.
+    thin(name, share) {
+      const stand = stands.get(name);
+      const { nodes: list } = stand;
+      const last = Math.floor(list.length * share);
+      if (stand.last === last || (held && list.includes(held))) return;
+      stand.last = last;
+      list.forEach((node, i) => {
+        const bare = i < last;
+        if (bare === Boolean(node.thin) || (node.never && !node.thin)) return; // 마을이나 터에서 치운 것은 건드리지 않는다.
+        Object.assign(node, { thin: bare, never: bare });
+        if (bare) buckets.remove(node);
+        else {
+          node.bald = mountains.barren(node);
+          if (!node.bald) buckets.add(node);
+        }
+        if (!node.gone) place(node, bare || node.bald ? nothing : matrixOf(node, matrix));
+      });
+    },
     // 철산마다 남은 광맥 수
     veinsAt: (site) => veins.filter((node) => node.site === site && !node.gone).length,
     // 집이 선 자리를 못 지나가게 막는다.
@@ -470,6 +535,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     // 따로 그리기 시작하거나 끝낸다.
     pick(node) {
       if (!actors[node.kind]) return;
+      held = node;
       place(node, nothing);
       actors[node.kind].visible = true;
       nature.bend(node, skyward, 0, 1);
@@ -477,6 +543,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     drop(node) {
       if (!actors[node.kind]) return;
       actors[node.kind].visible = false;
+      held = null;
       place(node, node.gone ? nothing : matrixOf(node, matrix));
     },
     // axis를 축으로 angle만큼 기울이고, 크기를 big배로
@@ -494,6 +561,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     },
     restore() {
       [...planted].forEach(nature.uproot);
+      stands.forEach((stand, name) => nature.thin(name, 0));
       nodes.filter(({ gone }) => gone).forEach((node) => {
         node.gone = false;
         place(node, node.never || node.bald ? nothing : matrixOf(node, matrix));

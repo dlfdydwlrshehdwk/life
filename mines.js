@@ -58,9 +58,11 @@ const LODE = {
   wide: 18.4, // 산줄기 산의 보통 너비. 이보다 큰 산에는 그만큼 많이 묻혀 있다.
   size: [0.7, 1.5], // 그래도 작은 산과 큰 산의 차이는 이 안에서
   low: 0.25, // 지금 깊이에서 이만큼 남으면 바닥이 보인다고 말해준다.
+  old: 500, // 숲과 돌산이 정해지기 전에 아무 데나 지은 나무꾼 집과 채석장마다, 둘레에 남은 개수
 };
-// 묻힌 곳은 광산이면 산줄기 산의 번호(건물의 lode), 철광산과 시추탑이면 그곳의 이름(건물의 field)으로 적는다.
-// 돌려주는 것: { leftOf(건물) 지금 깊이에서 남은 개수, spent(건물) 다 캤는지, low(건물) 바닥이 보이는지, take(건물, 개수) 캔 만큼 적기, has(종류, 묻힌 곳) 끝까지 파면 아직 나올 것이 있는지, lodeBy(자리) 가장 가까운 산의 번호 }
+// 묻힌 곳은 광산이면 산줄기 산의 번호(건물의 lode), 철광산과 시추탑, 나무꾼 집과 채석장이면 그곳의 이름(건물의 field)으로 적는다.
+// 숲과 돌산은 깊이와 상관없이 곳마다 정해진 개수(works.js의 many)가 있다.
+// 돌려주는 것: { leftOf(건물) 지금 깊이에서 남은 개수, allOf(건물) 거기 처음부터 있던 개수, leftAt(종류, 묻힌 곳) 끝까지 파면 남은 개수, shareAt(종류, 묻힌 곳) 그 가운데 얼마를 캤는지(0~1), spent(건물) 다 캤는지, low(건물) 바닥이 보이는지, take(건물, 개수) 캔 만큼 적기, holds(건물) 끝이 있는 것을 캐는지, grove(종류) 숲과 돌산에 짓는 것인지, has(종류, 묻힌 곳) 끝까지 파면 아직 나올 것이 있는지, lodeBy(자리) 가장 가까운 산의 번호 }
 // deep: 더 깊이 닿게 하는 명소(wonders.js)가 있으면 몇 배로 캘 수 있는지
 function buildLodes({ mountains, game, deep }) {
   const { ranges } = mountains;
@@ -70,17 +72,26 @@ function buildLodes({ mountains, game, deep }) {
     if (!bases.has(key)) bases.set(key, kind === 'pit' ? ORES[veinOf(ranges[place]).ore].month * Math.min(Math.max(ranges[place].wide / LODE.wide, LODE.size[0]), LODE.size[1]) : RECIPES[kind].yields.month * richOf({ kind, field: place }));
     return bases.get(key);
   }
-  const placeOf = ({ kind, field, lode }) => (LODE.reach[kind] ? field ?? lode : undefined);
-  const allOf = (item) => LODE.reach[item.kind][item.tier || 0] * baseOf(item.kind, placeOf(item)) * deep();
+  const counted = (kind) => Boolean(RECIPES[kind].field) && !LODE.reach[kind];
+  const placeOf = ({ kind, no, field, lode }) => (LODE.reach[kind] ? field ?? lode : counted(kind) ? field ?? `뒷산 ${no}` : undefined);
+  const manyAt = (kind, place) => FIELDS[RECIPES[kind].field].spots.find(({ name }) => name === place)?.many ?? LODE.old;
+  const allAt = (kind, place, tier) => (counted(kind) ? manyAt(kind, place) : LODE.reach[kind].at(tier) * baseOf(kind, place)) * deep();
+  const allOf = (item) => allAt(item.kind, placeOf(item), item.tier || 0);
+  const leftAt = (kind, place) => Math.max(allAt(kind, place, -1) - (game.dug[place] || 0), 0);
   const leftOf = (item) => (placeOf(item) === undefined ? Infinity : Math.max(allOf(item) - (game.dug[placeOf(item)] || 0), 0));
   return {
     leftOf,
+    allOf,
+    leftAt,
+    shareAt: (kind, place) => 1 - leftAt(kind, place) / allAt(kind, place, -1),
+    holds: (item) => placeOf(item) !== undefined,
+    grove: counted,
     spent: (item) => leftOf(item) < 1,
     low: (item) => placeOf(item) !== undefined && leftOf(item) < allOf(item) * LODE.low,
     take(item, n) {
       if (placeOf(item) !== undefined) game.dug[placeOf(item)] = +((game.dug[placeOf(item)] || 0) + n).toFixed(2);
     },
-    has: (kind, place) => LODE.reach[kind].at(-1) * baseOf(kind, place) * deep() - (game.dug[place] || 0) >= 1,
+    has: (kind, place) => leftAt(kind, place) >= 1,
     lodeBy: (up) => ranges.reduce((best, m, i) => (up.distanceTo(m.up) - (m.wide * BODY) / RADIUS < up.distanceTo(ranges[best].up) - (ranges[best].wide * BODY) / RADIUS ? i : best), 0),
   };
 }

@@ -312,6 +312,7 @@ canvas:focus-visible { outline: none; }
 .mark svg { width: 18px; height: 18px; }
 .mark i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
 .mark.site { background: rgb(74 42 30 / .9); }
+.mark.site small { color: #e9cfa8; font-size: 13px; font-variant-numeric: tabular-nums; }
 .mark.peak { background: rgb(38 50 68 / .9); }
 .mark.peak small { color: #b9c6d8; font-size: 12px; font-weight: 500; }
 .mark.ready { background: var(--sun); color: #2b2107; }
@@ -390,6 +391,12 @@ dialog button:disabled { opacity: .45; }
 #building { width: min(440px, calc(100% - 32px)); }
 #building h2 { margin: 0 0 6px; font-size: 20px; }
 #building > p { font-size: 16px; font-weight: 400; color: var(--sub); }
+/* 숲이나 광산에 남은 개수 */
+.lode { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 14px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lode progress { width: 100%; height: 10px; border: 0; border-radius: 5px; background: rgb(255 255 255 / .16); overflow: hidden; appearance: none; }
+.lode progress::-webkit-progress-bar { background: transparent; }
+.lode progress::-webkit-progress-value { border-radius: 5px; background: var(--sun); }
+.lode progress::-moz-progress-bar { border-radius: 5px; background: var(--sun); }
 /* 옮기기: 드는 나무를 단추 안에 적는다 */
 #buildingMove { display: inline-flex; align-items: center; gap: 8px; }
 #buildingMove[hidden] { display: none; }

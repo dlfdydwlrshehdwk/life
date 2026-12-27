@@ -55,8 +55,8 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 // yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 길의 종류(roads.js의 WAYS), room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
 // yields에 더 적을 수 있는 것: self 이웃이 없어도 기계가 해내는 몫(1이면 한 사람 몫), uses 하나 만들 때마다 가까운 창고와 일터에서 꺼내 쓰는 재료 { 물건: 개수 }, piped 일손 없이도 관을 타고 창고까지 가는지, most 창고 하나에 모아두는 한도
-// field: 이것이 묻힌 곳에만 짓는지('iron' 철산, 'oil' 유전. works.js의 FIELDS), span: 길을 몇 토막 깔 때마다 needs가 한 번 드는지
-// first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수. yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
+// field: 이것이 있는 곳에만 짓는지('wood' 숲, 'stone' 돌산, 'iron' 철산, 'oil' 유전. works.js의 FIELDS), clears: 걸리는 나무와 바위를 치우고 짓는지, span: 길을 몇 토막 깔 때마다 needs가 한 번 드는지
+// first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수(창고끼리 짐도 나른다. packs.js). yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
 // foot: 산기슭에만 짓는지, burns: 가까운 창고에서 조금씩 꺼내 쓰는 것 { item, month 한 달에 몇 개, boost 그동안 몇 배로 모으는지 }, power: 둘레의 일터를 모두 돕는 발전소인지. 광산의 yields에는 item 대신 plus(몇 배로 캐는지)가 있고, 무엇이 나는지는 mines.js가 정한다.
 // base: 먼저 이만큼 키워야 하는 건물 { kind, tier }, on: 만들기 화면에서 만들지 않고 이 건물 위에서 조립한다(GROWS), pad: 헬기장인지. 헬리콥터는 heli.js에 있다.
 // chain: 다 지으면 그 끝에서 이어 짓는지(담장), over: 길 위에도 세우는지(마을 문), faces: 이만큼(키) 가까운 길 쪽을 보고 서는지
@@ -114,7 +114,7 @@ const RECIPES = {
     icon: '<path d="M7 27 11 2M21 27 17 2" stroke="#8a5c34" stroke-width="2.400" stroke-linecap="round"/><path d="M9 9h10M8 21h12" stroke="#8a5c34" stroke-width="2"/><path d="M6 8h16v6H6z" fill="#c8443a"/><path d="M5 14h18v7H5z" fill="#d6a567"/><path d="M8 3h12v5H8z" fill="#5f8aa6"/><path d="M13 3h2v18h-2z" fill="#f4e7c8"/><path d="M5 17h18" stroke="#f4e7c8" stroke-width="1.500"/>',
   },
   rope: {
-    group: 'tool', name: '밧줄', called: '밧줄을', effect: '동물은 살살 묶어 데려오고, 바위산은 꽉 잡고 올라요', needs: { hide: 4 }, months: 0.5, takes: '보름', seconds: 2.6,
+    group: 'tool', name: '밧줄', called: '밧줄을', effect: '칡덩굴을 꼬아요. 동물은 살살 묶어 데려오고, 바위산은 꽉 잡고 올라요', needs: { wood: 12 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#a9803a" stroke-width="3.500"/><ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#e6c98a" stroke-width="1.500" stroke-dasharray="2.500 1.500"/><ellipse cx="13" cy="15.500" rx="6" ry="5" fill="none" stroke="#c79f5a" stroke-width="3"/><path d="M20 21c2 2 4 2 6 1M9 8l8-3 1 4-8 2z" fill="none" stroke="#a9803a" stroke-width="2.500" stroke-linecap="round"/><path d="m10 7 7-2 1 4-7 2z" fill="#8a4f28"/>',
   },
   coat: {
@@ -166,7 +166,7 @@ const RECIPES = {
     icon: '<path d="M5 13h3v12H5zM21 13h3v12h-3z" fill="#8a5c34"/><path d="M8 13h13v12H8z" fill="#6a6c6e"/><path d="M6 2h5v9H6z" fill="#a5a6a5"/><path d="M1 14 14 5l13 9z" fill="#5a4a44"/><path d="M9.500 17h5v6h-5z" fill="#ff8a2e"/><path d="M11 19.500h2V23h-2z" fill="#ffd98a"/><path d="M14 17h10l-2 2.500h-2V22h2v3h-6v-3h2v-2.500c-2 0-4-1-4-2.500z" fill="#c9d0d8"/>',
   },
   lumber: {
-    group: 'work', loud: true, name: '나무꾼 집', called: '나무꾼 집을', effect: '이웃이 콧노래를 부르며 나무를 쌓아둬요', needs: { wood: 14, stone: 6 }, months: 3, takes: '석 달', seconds: 4.4, yields: { item: 'wood', month: 6, keep: 30 },
+    group: 'work', loud: true, name: '나무꾼 집', called: '나무꾼 집을', effect: '이름난 숲 곁에서 이웃이 콧노래를 부르며 나무를 베요. 숲마다 끝이 있어요', needs: { wood: 14, stone: 6 }, months: 3, takes: '석 달', seconds: 4.4, field: 'wood', clears: true, yields: { item: 'wood', month: 6, keep: 30 },
     icon: '<path d="M4 13h20v12H4z" fill="#a9763f"/><path d="M4 16h11M4 19h11M4 22h11" stroke="#7a5330"/><path d="M15 13h9v12h-9z" fill="#5f4129"/><path d="M1 14 14 4l13 10z" fill="#5d7350"/><circle cx="17.500" cy="22.500" r="2.300" fill="#e0bd86"/><circle cx="22" cy="22.500" r="2.300" fill="#e0bd86"/><circle cx="19.800" cy="18.600" r="2.300" fill="#e0bd86"/><path d="M7 18h4v7H7z" fill="#5f4129"/>',
   },
   patch: {
@@ -174,7 +174,7 @@ const RECIPES = {
     icon: '<path d="M1 25 6 9h16l5 16z" fill="#8a6643"/><path d="M8.500 9 5 25M12.500 9 11 25M16.500 9l2 16M20 9l5 16" stroke="#6b4c30" stroke-width="1.300"/><path d="M7 14c-3-1-3-4-2-6 2 1 3 3 2 6zM7 14c2-1 4-3 3-6-2 1-3 3-3 6zM14 15c-3-1-4-5-2-8 2 2 3 5 2 8zM14 15c3-1 4-5 2-8-2 2-3 5-2 8zM21 14c-2-1-4-3-3-6 2 1 3 3 3 6zM21 14c3-1 3-4 2-6-2 1-3 3-2 6z" fill="#8fc24a"/><path d="M10 22c-3-1-4-4-2-7 2 2 3 4 2 7zM10 22c3-1 4-4 2-7-2 2-3 4-2 7zM19 22c-3-1-4-4-2-7 2 2 3 4 2 7zM19 22c3-1 4-4 2-7-2 2-3 4-2 7z" fill="#a9d65a"/>',
   },
   quarry: {
-    group: 'work', loud: true, name: '채석장', called: '채석장을', effect: '깡깡! 이웃이 돌을 캐서 쌓아둬요', needs: { wood: 14, stone: 10 }, months: 3, takes: '석 달', seconds: 4.4, yields: { item: 'stone', month: 5, keep: 30 },
+    group: 'work', loud: true, name: '채석장', called: '채석장을', effect: '깡깡! 이름난 돌산 곁에서 이웃이 돌을 캐요. 돌산마다 바닥이 있어요', needs: { wood: 14, stone: 10 }, months: 3, takes: '석 달', seconds: 4.4, field: 'stone', clears: true, yields: { item: 'stone', month: 5, keep: 30 },
     icon: '<path d="M2 25V8l5-3 6 2v6h5v6h5v6z" fill="#969899"/><path d="M2 8l5-3 6 2-5 2zM8 13h10l-1 2H8zM13 19h10l-1 2h-9z" fill="#cfccc2"/><path d="M8 9v16M13 15v10" stroke="#7d7e7d"/><path d="M25 25 20 3M16 3h9" stroke="#8a5c34" stroke-width="1.800"/><path d="M17 3v5" stroke="#e6d3a4"/><path d="M14.500 8h5v4h-5z" fill="#c0beb6"/>',
   },
   loom: {
@@ -214,7 +214,7 @@ const RECIPES = {
     icon: '<path d="M8 10 15 4l7 6v7H8z" fill="#a9743f"/><path d="M6 11 15 3l9 8-1.500 1.500L15 6 7.500 12.500z" fill="#9c4432"/><path d="M12.500 11h5v6h-5z" fill="#3a2a20"/><path d="M1 19h26M1 23h26" stroke="#d3a869" stroke-width="2"/><path d="M3 15v11M10 15v11M18 15v11M25 15v11" stroke="#8a5c34" stroke-width="2"/>',
   },
   stable: {
-    group: 'work', name: '마구간', called: '마구간을', effect: '쉬는 말도 짐을 거들어요. 당근은 넉넉히 주세요', needs: { wood: 30, stone: 18 }, months: 4, takes: '넉 달', seconds: 5, first: 'saddle', stalls: 3,
+    group: 'work', name: '마구간', called: '마구간을', effect: '말이 짐을 지고 다른 마구간까지 걸어가요. 당근은 넉넉히 주세요', needs: { wood: 30, stone: 18 }, months: 4, takes: '넉 달', seconds: 5, first: 'rope', stalls: 3,
     icon: '<path d="M3 12h22v14H3z" fill="#b98449"/><path d="M1 13 6 5h16l5 8z" fill="#c2a05a"/><path d="M5 14h8v12H5zM15 14h8v12h-8z" fill="#3a2a20"/><path d="M5 21h8v5H5zM15 21h8v5h-8z" fill="#a9743f"/><path d="M8 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21zM18 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21z" fill="#c98548"/>',
   },
   helipad: {

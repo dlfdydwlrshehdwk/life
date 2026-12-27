@@ -9,8 +9,8 @@ const HALLS = {
   ride: 0.5, // 말이나 자동차는 이 높이까지만 오른다.
 };
 
-// 모형 하나를 재서 { half 가운데에서 끝까지 몇 칸인지, wide 한 줄의 칸 수, high 칸마다 디딜 높이(막힌 칸은 NaN) }을 준다. reach: 모형의 반지름, tall: 이보다 높이 있는 면은 보지 않는다.
-function treadsOf(geometry, reach, tall) {
+// 모형 하나를 재서 { half 가운데에서 끝까지 몇 칸인지, wide 한 줄의 칸 수, high 칸마다 디딜 높이(막힌 칸은 NaN) }을 준다. reach: 모형의 반지름, tall: 이보다 높이 있는 면은 보지 않는다, most: 이보다 높은 데에는 올라서지 않는다.
+function treadsOf(geometry, reach, tall, most = Infinity) {
   const { cell, step, head, steep } = HALLS;
   const half = Math.ceil((reach + 0.8) / cell);
   const wide = half * 2 + 1;
@@ -82,7 +82,7 @@ function treadsOf(geometry, reach, tall) {
       if (at < 0 || at >= high.length || onEdge(at) || !Number.isNaN(high[at])) return;
       const from = high[next[i]];
       let y = -1;
-      [0, ...(floors[at] || [])].forEach((each) => { if (each > y && Math.abs(each - from) <= step && stands(at, each)) y = each; });
+      [0, ...(floors[at] || [])].forEach((each) => { if (each > y && each <= most && Math.abs(each - from) <= step && stands(at, each)) y = each; });
       if (y < 0) return;
       high[at] = y;
       next.push(at);
@@ -100,7 +100,7 @@ function buildHalls({ homes, heightAt }) {
   let [counted, list] = [-1, []];
   const mapOf = (item) => {
     const look = lookOf(item);
-    maps[look] ||= treadsOf(homes.shapeBy(item), HOME_SIZE[item.kind].size * 1.05, HOME_SIZE[item.kind].hall);
+    maps[look] ||= treadsOf(homes.shapeBy(item), HOME_SIZE[item.kind].size * 1.05, HOME_SIZE[item.kind].hall, shapeOf(item).tread);
     return maps[look];
   };
   const listNow = () => {

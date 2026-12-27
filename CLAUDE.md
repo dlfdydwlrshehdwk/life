@@ -69,7 +69,8 @@
 | `grand.js` | 큰 공사 일곱 가지(운하 둘, 해저터널 둘, 댐 셋): 자리, 재료, 단계마다의 모형. `wonders.js`가 `WONDERS`에 합친다 | `GRAND`, `GRANDS` |
 | `wonders.js` | 나라의 명소 21곳(예전의 2곳은 `gone`): 정해진 자리(`plotAt`), 모형, 재료, 다 지으면 좋아지는 것. 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다. 피라미드는 네 번에 나눠 쌓는다 | `WONDERS`, `WONDER` |
 | `greatwall.js` | 만리장성: 지나는 길과 관문의 자리, 성벽과 망루의 모형, 이은 데까지 그리기, 막기, 성벽 위의 높이(`buildWall`) | `WALL` |
-| `halls.js` | 명소 안으로 걸어 들어가기: 모형을 재서 칸마다 디딜 높이와 막힌 데를 정한다(`buildHalls`) | `HALLS` |
+| `offices.js` | 관저: 나라마다 하나, 네 단계의 이름과 모형(15개국 60채), 국기, 문지기, 그 나라에서 짓는 시간이 몇 배인지 | `OFFICE`, `OFFICES`(이름), `COURTS`(모형) |
+| `halls.js` | 명소와 관저 안으로 걸어 들어가기: 모형을 재서 칸마다 디딜 높이와 막힌 데를 정한다(`buildHalls`) | `HALLS` |
 | `bus.js` | 버스: 나라마다 다른 정류장과 버스 모형, 어느 정류장끼리 이어졌는지, 정류장을 돌며 이웃을 태우는 모습 | `BUS`, `BUSES`, `STOP_LOOKS` |
 | `feasts.js` | 축제 20가지: 언제 어디서 열리는지, 마당과 한가운데의 모형, 옷과 손에 든 것, 춤추는 모양, 용·연·불꽃놀이, 마당 차리고 치우기(`buildFeasts`) | `FEAST`, `FEASTS`, `FEAST_PROPS`, `FEAST_STEPS`, `FEAST_AIRS` |
 | `peddlers.js` | 떠돌이 상인: 나라마다 다른 장수의 모습과 좌판, 파는 것과 찾는 것(`packOf`), 낡은 지도의 보물 16곳 | `PEDDLE`, `PEDDLERS`, `WARES`, `HOARDS` |
@@ -87,7 +88,7 @@
 
 게임에는 들어가지 않고 따로 여는 것이 하나 있다. `sounds.html`(`sounds.js`, `sounds.css`)은 게임의 모든 소리를 이름을 보며 하나씩 들어보는 목록이다. 사용자가 이상한 소리를 이름으로 짚어 말할 수 있게 만들었다. `tools.js`, `tunes.js`, `sound.js`를 같이 쓰므로 소리를 고치면 저절로 바뀐다.
 
-`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 내 모습 → 부탁과 볼거리 → 의뢰와 재료를 얻는 곳 → 뜻밖의 일(상인, 보물, 지붕, 그믐회) → 유적 → 이야기 적기 → 시작과 저장 → 날씨 → 되감기와 엔딩 → 걷기 → 포크레인 → 터널 지나가기 → 산꼭대기 → 축제에서 춤추기 → 낚시와 음식 → 만리장성 위 걷기 → 배 → 항구와 공항(여객선, 비행기 타고 가기) → 하늘 → 말과 자전거와 자동차, 차고에 넣기, 차만 따로 보내기(`sendCar`), 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃, 밭에서 거두기 → 집 자리 고르기 → 건물 옮기기 → 터널 뚫기와 산 깎기 → 길 깔기와 넓히기, 길 까는 차 → 건물 창과 차고에 넣은 내 차 → 차고와 항구의 이름과 보낼 물건(`showCargo`) → 만들기 → 채집 → 돌산 캐기 → 누르기·끌기·확대 → 마을 이름표 → 일터 이름표 → 카메라와 빛 → 소리 → `frame`.
+`life.js`의 `init()` 안은 이 순서로 나뉜다: 상태 → 화면 글자 → 내 모습 → 부탁과 볼거리 → 의뢰와 재료를 얻는 곳 → 뜻밖의 일(상인, 보물, 지붕, 그믐회) → 유적 → 이야기 적기 → 시작과 저장 → 날씨 → 되감기와 엔딩 → 걷기 → 포크레인 → 터널 지나가기 → 산꼭대기 → 축제에서 춤추기 → 낚시와 음식 → 만리장성 위 걷기 → 배 → 항구와 공항(여객선, 비행기 타고 가기) → 하늘 → 말과 자전거와 자동차, 차고에 넣기, 차만 따로 보내기(`sendCar`), 묶은 동물(마구간, 목장) → 철산과 초원 → 마을 → 일터와 이웃, 밭에서 거두기 → 관저 → 집 자리 고르기 → 건물 옮기기 → 터널 뚫기와 산 깎기 → 길 깔기와 넓히기, 길 까는 차 → 건물 창과 차고에 넣은 내 차 → 차고와 항구의 이름과 보낼 물건(`showCargo`) → 만들기 → 채집 → 돌산 캐기 → 누르기·끌기·확대 → 마을 이름표 → 일터 이름표 → 카메라와 빛 → 소리 → `frame`.
 
 ## 알아둘 것
 
@@ -119,7 +120,7 @@
 
 **동물 누르기.** 들판의 동물은 눌러도 바로 잡지 않는다(사용자가 정함). 누르면 `me.eyed`로 고르기만 하고, 할 수 있는 일마다 단추가 나온다: `#act` 길들이기(스페이스), `#tether` 데려가기(Q), `#hunt` 사냥하기(X). 무엇을 할 수 있는지는 `waysWith(동물)`이 가진 도구를 보고 `['tame', 'rope', 'hunt']` 가운데에서 준다. 지금 단추가 가리키는 동물은 `me.prey`, 그 답은 `me.ways`다. 단추를 누르면 `approach(how)`가 `me.goal.how`를 넣고, 다가가면 `me.work.how`가 된다. 말도 잡고(`GATHER.horse`) 묶을 수 있다. 길들이는 값은 `GATHER.tame`이라 채집 값은 `GATHER[kind]`가 아니라 `gatherOf(node, how)`로 읽는다. 동물에게 할 일을 더하려면 `HOWS`, `waysWith`, `PREY_KEYS`에 넣는다.
 
-**재료창.** 오른쪽 아래의 `.stuff`에 있다. 가방 단추(`#sackGo`, B)를 누르면 `openSack`이 `#sack`을 접고 편다. 어느 쪽이었는지는 `localStorage`의 `life-globe-sack`에 남고, 없으면 넓은 화면에서만 펼친다. 만들기 화면이 열려 있는 동안에는 숨고, 작은 화면에서는 지을 자리를 고르기 시작하면 접힌다. 여기에는 **가방 것과 돈만** 나온다. 배나 창고에 있는 것은 적지 않는다(사용자가 정함). 음식을 먹어 기운이 도는 동안에는 도구 줄 끝에 그 음식의 그림이 노랗게 붙는다(얼마나 남았는지는 적지 않는다).
+**재료창.** 오른쪽 아래의 `.stuff`에 있다. 가방 단추(`#sackGo`, B)를 누르면 `openSack`이 `#sack`을 접고 편다. 어느 쪽이었는지는 `localStorage`의 `life-globe-sack`에 남고, 없으면 넓은 화면에서만 펼친다. 만들기 화면이 열려 있는 동안에는 숨고, 작은 화면에서는 지을 자리를 고르기 시작하면 접힌다. 여기에는 **가방 것과 돈만** 나온다. 배나 창고에 있는 것은 적지 않는다(사용자가 정함). (지금은 꺼둔 것) 음식을 먹어 기운이 도는 동안에는 도구 줄 끝에 그 음식의 그림이 노랗게 붙는다(얼마나 남았는지는 적지 않는다).
 
 **가방 창과 연 창고.** 만들기의 '가방'에는 가방과 지금 연 것 하나(`#chest`)만 나온다(사용자가 정함: "마인크래프트처럼 열고 있는 창고의 내용물만"). 무엇이 열려 있는지는 `chestNow()`가 정한다: 배를 타고 있으면 짐칸, 날고 있으면 헬리콥터 짐칸, `openChest(건물)`로 연 창고(`chestAt`, 창을 닫거나 멀어지면 비운다), 없으면 몸이 닿아 있는 배, 헬리콥터, 화물차의 짐칸. 차고 창에서 열면(`openChest(창고, 차고)`, `loadAt`) 가방 대신 화물차의 짐칸이 왼쪽에 나온다: 돌려주는 것에 `from`이 있으면 그것이 왼쪽 칸이다. 돌려주는 것은 `{ name, put, pull, things, size, from }`이고, 옮기기는 `store.shift(물건, 개수, 여기, 저기)`다. 고르는 것은 물건이 아니라 **누른 한 칸**(`picked`의 `from`, `at`)이라 막대는 30개까지다. 개수를 고르는 칸(`#pick`)은 `sticky`로 창 맨 아래에 붙어 있어서 다른 칸을 밀지 않는다. 상인 창의 막대는 `topOf()`(가장 많이 가진 물건의 개수, 적어도 30)까지이고 '모두' 단추가 있다. 사는 것은 30개까지다.
 
@@ -181,11 +182,12 @@
 - 조개는 낚싯대 없이 갯벌(`mud: true`)에서 손으로 줍는다. `clamHere()`가 `{ kind: 'clam' }`을 주고 채집과 같은 길을 지난다.
 - 낡은 장화와 유리병은 두 종류 넘게 낚은 다음부터 가끔 걸린다(`onOdd`). 유리병에서는 보물 지도가 나오기도 한다(`mapNear`).
 
-**음식.** 배고픔은 없다(사용자가 정함: "배고픔은 아직 반영하지 않는다"). 안 먹어도 아무렇지 않고 먹으면 좋아지기만 한다. 이웃에게 주는 기능도 아직 넣지 않는다.
+**음식.** 배고픔은 없다(사용자가 정함: "배고픔은 아직 반영하지 않는다"). 안 먹어도 아무렇지 않다. 이웃에게 주는 기능도 아직 넣지 않는다.
+- **먹으면 좋아지는 기운은 꺼두었다(사용자가 정함: "추가 기능은 아직 없애줘. 삭제 말고 기능 off로").** `foods.js`의 `COOK.perks`가 `false`이면 요리하고 먹고 맛본 음식이 기록될 뿐, 달라지는 것도 그것을 알리는 글과 그림도 없다. 코드는 그대로 있으니 지우지 않는다. 켤 때는 `true`로만 바꾸면 된다(콘솔에서 `COOK.perks = true`로도 바로 켜진다). 기운을 새로 다루는 곳은 꼭 `perked(…)`로 물어서 스위치를 따르게 한다.
 - **요리**는 `RECIPES`의 `group: 'food'`라서 만들기와 같은 길(`startCraft` → `craft`)을 지난다. 일터가 없어도 어디서나 하고, 하는 동안 `lightCamp`가 곁에 모닥불(`cookfire`, 저장하지 않는 건물)을 피운다. `COOK.camp`만큼 멀어지거나 시간이 지나거나 다른 것을 지으려고 하면 `quench`가 끈다. 도구가 아니라 가방에 담기는 물건이라 `tool` 기록이 남지 않는다. 음식인지는 `isDish(이름)`, 먹을 수 있는지는 `canEat(물건)`으로 묻는다.
 - **안 가본 나라의 요리는 보이지 않는다**(`hides`). 몇 가지가 더 있는지도 알려주지 않는다.
 - **먹기**는 다 만든 다음 T(`me.plate`)나 가방 창의 '먹기'(`#munch`)이고 `me.eat`이 있는 동안 앉아서 먹는다. 움직이면 그만둔 것이고 음식은 그대로 있다.
-- **기운**은 `game.meal`(`{ id, left 남은 초 }`) 하나뿐이고 새로 먹으면 바뀐다. 걷거나 일해서 시간이 흐를 때만 `digest`가 줄인다. 무엇이 좋아지는지는 `perked('swift')`처럼 묻는다: `gather` 재료, `swift` 걷기, `climb` 추위와 산, `fish` 낚시, `sail` 배, `trade` 물건값. 맛본 음식이 많을수록 오래간다(`food` 기록의 수로 센다). **건축 시간을 줄이는 기운은 넣지 않는다**: 나중에 그 일을 하는 건물을 따로 만든다(사용자가 정함).
+- **기운**(켰을 때)은 `game.meal`(`{ id, left 남은 초 }`) 하나뿐이고 새로 먹으면 바뀐다. 걷거나 일해서 시간이 흐를 때만 `digest`가 줄인다. 무엇이 좋아지는지는 `perked('swift')`처럼 묻는다: `gather` 재료, `swift` 걷기, `climb` 추위와 산, `fish` 낚시, `sail` 배, `trade` 물건값. 맛본 음식이 많을수록 오래간다(`food` 기록의 수로 센다). **건축 시간을 줄이는 기운은 넣지 않는다**: 나중에 그 일을 하는 건물을 따로 만든다(사용자가 정함).
 
 
 **움직이는 부분.** 건물은 모형마다 메시 하나로 그려서 일부만 움직일 수 없다. 유전의 펌프는 `NODS`에 적힌 자리에 들보(`nodArm`)만 `homes.js`의 `nod`가 매 프레임 따로 그린다. 건물 메시의 자리를 빌려 쓰므로 멀리서 크게 그리거나 자라는 중에도 맞는다.
@@ -244,6 +246,12 @@
 - **걸어 들어가기.** 명소는 통째로 막지 않는다. `halls.at(자리)`가 발 디딜 높이와 막혔는지를 준다(`halls.js`). 모형을 바꾸면 저절로 다시 재므로 따로 적을 것이 없다. 더 높이 오르게 하려면 `climb`을 적는다(피라미드 12). 계단은 한 턱이 `HALLS.step`을 넘지 않게, 문은 어깨가 지나가게 만들고, 사방에서 걸어 들어가 본다.
 - **만리장성.** 명소 건물 하나(`moves: true`)가 지금 성벽이 끝난 관문이고, 한 구간을 이으면 `homes.grown`이 다음 관문(`WALL.gates`)으로 옮긴다. 지나온 성벽과 관문은 `greatwall.js`가 `tier`를 보고 그린다. 막는 칸은 `node.wall`이고 길은 이것을 무시한다(길이 지나는 데는 밑이 트인다). 지나갈 자리에는 `wall.keeps`가 집을 못 짓게 한다. 위를 걷는 동안에는 `me.atop`이 참이고 `walk`가 `stroll`로 넘어간다. 성벽 위의 높이는 `wall.topAt(자리)`다.
 - **좋아지는 것**은 `gain`에 적는다: 물건 이름이면 `town.js`의 `blessOf(물건)`이 `rateOf`에 곱하고, 그 밖의 것(`gift`, `price`, `fun`, `folks`, `fuel`, `haste`, `sail` 배와 하늘 탈것의 빠르기, `quiet` 시끄러운 일터 곁에서도 푹 자기, `haul` 짐차, 화물선, 비행기가 나르는 양, `keep` 창고의 칸, `breed` 새끼가 태어나는 빠르기, `deep` 땅속에서 캘 수 있는 양, `ride` 땅에서 타는 것의 빠르기, 큰 공사의 `port`, `strait`, `power`)은 쓰는 데에서 `town.blessed(이름)`으로 묻는다. 나눠 짓는 명소는 지은 만큼만 돕는다(`blessBy`). 완성한 명소는 `spots.place`에도 들어서 편의시설 한 가지로 친다. 유적으로 남긴 명소는 돕지 않고, 같은 명소를 짓기 시작하면 `mindRelics`가 걷어둔다.
+
+**관저.** 건물 하나(`kind: 'office'`, `group: 'office'`, `tab: 'place'`)이고 단계는 `tier`(0~3), 어느 나라 것인지는 `home`이다. **나라마다 하나, 그 나라의 이야기만큼만 키우고, 그 나라 안에서만 돕는다(사용자가 정함).** 저장하는 칸은 따로 없다. 관저인지는 `isOffice(건물)`, 그 나라의 관저는 `officeIn(나라)`로 묻는다.
+- **어디까지 키울 수 있는지**는 `chaptersIn(나라)`(0~4)가 정한다: 마을이 있으면 들어준 부탁의 수(`TRUST.after`까지)이고 맡았으면 4다. 마을이 없는 나라는 그 나라의 명소(`storyIn`)를 본다: 표지판을 읽으면 1, 터 2, 뼈대 3, 완성 4. `growthOf`가 이것을 보고 다음 단계를 감추고, 무엇이 먼저인지는 `nextWord(관저)`가 건물 창에 적는다. 둘 수 없는 까닭은 `whyOffice(나라, 옮기는 관저)`다.
+- **시간.** 몇 배인지는 `paceIn(만들 것, 나라)`가 준다(도구, 탈것, 요리는 1). `craft`가 시작할 때 한 번 정해서(`me.craft.faster`) 흐르는 달과 보여주는 시간에 같이 쓴다. 온 세상을 돕는 빅벤은 `hasteNow()`다. **걸리는 시간을 화면에 쓸 때는 `takes`를 바로 읽지 말고 `spanOf(만들 것, 나라, 단계)`로 읽는다**: 줄어든 만큼 '석 달'이 '두 달'이 된다. 부르는 말은 `SPAN_WORDS`다.
+- **모습.** 나라의 모습을 고르지 않는다(`looksFor`가 `[]`). 이름 없는 땅에서 미리 보는 모형은 대한민국의 것이다. `effect`, `about`, `gift`가 나라마다 달라서 글이 아니라 건물을 받는 함수이고 `wordOf(말, 건물)`로 읽는다.
+- **걸어 들어가기**는 명소와 같다(`HOME_SIZE`의 `hall`). 다만 `tread`보다 높은 데에는 올라서지 않는다(담과 분수, 낮은 지붕 위로 올라가지 않게. 더 높여야 하는 것은 `HIGH_TREADS`). 대문은 폭 0.6키, 높이 1.2키가 넘게 트여 있어야 들어가진다.
 
 **큰 공사.** 땅의 모양을 바꾸는 일곱 가지다: 수에즈·파나마 운하(`work: 'canal'`), 채널·세이칸 터널(`'sea'`), 싼샤·후버·아스완 댐(`'dam'`). `GRANDS`가 `WONDERS`에 합쳐지므로 터, 표지판, 의뢰, 단계, 되감기는 명소와 같은 길을 지난다. 바라는 마을이 없어서 표지판을 읽으면 바로 의뢰가 된다. 명소의 수나 '지은 명소'에는 세지 않으니 `isGrand(건물)`로 가른다.
 - **파낸 자리.** `ditches`에 `{ lane, half, from, to, sunk 바다 밑 터널의 바닥 }`으로 있고 땅과 바다의 셰이더, `heightAt`(`dugHeight`), `coastAt`(`dugCoast`)이 모두 이것을 본다. 그래서 배, 걷기, 짓기는 저절로 진짜 바다처럼 여긴다. 달라지면 `tellDug()`를 부른다. 셰이더의 칸은 `DIG.slots`(6)이고 처음부터 셋(`NARROWS`)이 차 있다. 묻는 것은 `dugAt`(파낸 데인지), `wetAt`(물길인지), `bridgeAt`(다리 위인지), `sunkAt`(열린 바다 밑 터널인지)이다.
@@ -381,6 +389,8 @@
   특산물이 새로우면 `rebuild.js`의 `GIFT_PILES`에 모닥불 곁에 쌓이는 모형도 넣는다.
 - **만들기 차례와 재료:** 카드의 차례는 `RECIPES`에 적은 순서가 아니라 `hardOf(이름)`이 정한다(쉬운 것이 위, 사용자가 정함). 재료의 값(`PRICES.worth`, 특산물은 `cost`)에 `base`, `at`, `on`, `first`, `after`, `plan`, 앞 순서의 배의 몫을 더한 것이다. 먼저 있어야 하는 것을 적는 칸을 새로 만들면 `hardOf`에도 넣는다. **건물과 기계의 `needs`에는 가죽, 옷감, 비단을 쓰지 않는다(사용자가 정함: "벽돌, 시멘트, 돌, 철").** 벽돌은 공장 다음, 시멘트는 철공소 다음에 나오니 그 앞의 건물은 나무와 돌로 한다.
 - **건물 추가:** `HOME_MODELS`에 모형, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'home'` 또는 `'decor'`로 넣는다. 나라 설계도가 필요하면 `plan`에 나라 이름을 적고 그 나라의 `COUNTRIES` 항목 `house`와 맞춘다. 지금은 나라마다 설계도가 하나뿐이라, 둘째 설계도를 주려면 `life.js`의 `give`도 고쳐야 한다. 집(`home`)은 층을 올릴 수 있게 모형을 `kit.part('ground' | 'each' | 'above' | 'top')`로 나눠 적고 `STOREY`에 한 층의 높이를 넣는다. 나눠 적지 않으면 층을 올려도 모습이 그대로다.
+- **관저 고치기:** 이름과 소개는 `offices.js`의 `OFFICES`, 모형은 `COURTS`의 그 나라 네 개다(앞의 것이 낮은 단계). 실제로 있는 관청과 관저로만 하고, 반지름은 `OFFICE.size`(3.3)를 넘지 않게, 높이는 `COURT_TALLS`에 적는다. 국기와 문지기는 `ensignOf`, `pairOf`를 쓴다. 줄어드는 시간은 `OFFICE.pace`이고 바꾸면 `PACE_WORDS`도 고친다. 재료는 `RECIPES.office`와 `GROWS.office`다. 고친 뒤에는 사방에서 보고, 대문으로 걸어 들어가 본다.
+
 - **꾸미기 추가:** `decors.js`의 `DECORS`에 `종류: { 나라: 모형 }`(이름 없는 땅은 `''`), `STYLE_NAMES`에 부르는 이름, `HOME_SIZE`에 크기, `RECIPES`에 `group: 'decor'`를 넣는다. 만들기, 보상, 되감기에는 저절로 들어간다. 나라마다 실제로 있는 것으로 정하고, 색은 `STYLES`에서 가져온다. 여러 개씩 놓는 것(가로등, 쉼터, 담장)은 삼각형이 1,700개쯤을 넘지 않게 한다. 하나만 세우는 것은 더 써도 된다.
 - **편의시설 추가:** 꾸미기와 같고 `places.js`에 모형을, `RECIPES`에 `group: 'place'`로 넣는다. `town.js`의 `FUN_CHATS`에 이웃이 하는 말도 넣는다.
 - **나라 모습 추가:** `styles.js`의 `STYLES`에 색과 지붕을 적으면 일터는 저절로 갈아입는다. 집은 `'cabin 나라'`, `'stone 나라'` 모형과 `STYLE_NAMES`를 따로 만든다. 지붕 모양은 `ROOFS`, 일터마다 어느 색을 바꿀지는 `PAINTS`에 있다. 일터 모형의 색을 바꾸면 `PAINTS`도 같이 고쳐야 갈아입는다.
@@ -421,7 +431,7 @@
 
 자동 테스트 파일은 저장소에 없다. 지금까지는 `puppeteer-core`로 설치된 Chrome을 띄워 확인했다.
 
-- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, crops, tunnels, villages, town, story, relics, pack, store, fleet, wheels, beasts, ranch, wind, roads, freight, packs, lodes, transit, harbors, airports, hugShore, hugStrip, setOff, mountains, sights, halls, wall, sound, weather, feasts, chance, fishing, meet, askOf, walker, wardrobe, camera, renderer, begin, act, look, heightAt, coastAt`.
+- 콘솔에서 `const L = await life`로 상태를 들여다보고 바꿀 수 있다: `game, me, cam, nature, homes, crops, tunnels, villages, town, story, relics, pack, store, fleet, wheels, beasts, ranch, wind, roads, freight, packs, lodes, transit, harbors, airports, hugShore, hugStrip, setOff, mountains, sights, halls, wall, sound, weather, feasts, chance, fishing, meet, askOf, chaptersIn, walker, wardrobe, camera, renderer, begin, act, look, heightAt, coastAt`.
   - 재료 채우기: `Object.assign(L.game.bag, { wood: 12 }); L.pack.refresh()`
   - 이웃 부르기: 집 두 채와 일터를 지은 뒤 `L.game.months += 1.6`. 쌓인 것 보기: `L.town.works().map((w) => w.stock)`, 마을 단계 보기: `L.town.hamlets()`
   - 목장에 동물 넣기: `목장.herd = [{ kind: 'cow', breed: '한우', look: 'brown' }]`. 새끼 보기: 둘을 넣고 `L.game.months += 6`. 곁에 동물 놓기: `L.beasts.release({ kind, breed, look, up, way, shown: 1 })`
@@ -430,6 +440,7 @@
   - 화면 밖이라고 뺀 건물이 정말 안 보이는 것인지 보기: 같은 순간을 두 번 그려 점을 비교한다. `HOME_LOOK.edge = 10`과 `THREE.Frustum.prototype.intersectsSphere = () => true`로 바꾸고 `L.homes.update(L.cam.away, 0, L.camera)`를 부르면 모두 그린다.
   - 마을 맡기: `L.game.villages.han = 3`을 하고 마을 사람에게 말을 걸면 명소를 세워달라고 한다. `TALES.han.wish.build`의 명소를 제자리에 `tier: 2`로 놓고 다시 말을 걸면 맡는 단추가 나온다(정말로 지으면 말을 걸지 않아도 맡는다). 맡은 뒤의 모닥불은 `L.villages.seatOf('han')`, 광장으로 키우기는 `L.homes.grown(모닥불, 2)`
   - 명소 짓지 않고 놓기: `const p = plotAt('taj'); L.homes.add({ kind: 'taj', tier: 2, up: p.up.clone(), way: p.way.clone(), home: '인도', mine: true, built: 1, no: 900, stock: 0, part: 0, folks: [] })`. `tier`를 0이나 1로 하면 터와 뼈대다. 만리장성은 `plotAt('greatwall', 3)`에 `tier: 3`으로 놓고 `L.wall.plan()`을 부른다. 성벽 위로 가기: `L.wall.spot(new THREE.Vector3(), 몇 번째 칸, 옆으로)` 곁에 서서 단추를 누른다. 명소 알게 되기: `L.game.villages = { gujarat: 3 }; L.game.heard = { gujarat: 3 }`이나 `L.game.saw.push('rome')`. 표지판 앞에 서기: `L.me.up.copy(L.sights.plots.find((p) => p.id === 'taj').stand)`
+  - 관저 보기: `L.homes.add({ kind: 'office', tier: 3, up, way, home: '영국', mine: true, built: 1, no: 900, stock: 0, part: 0, folks: [] })`. 단계는 `L.homes.grown(관저, 1)`로 바꾼다. 정말로 짓게 하려면 부탁을 들어준 것으로 한다: `L.game.villages.han = 1; L.pack.refresh()`(마을이 없는 나라는 `L.game.saw.push('london')`처럼 표지판을 읽은 것으로). 몇 장까지인지: `L.chaptersIn('대한민국')`
   - 큰 공사 짓지 않고 놓기: 명소와 같다. `plotAt('suez')`에 `kind: 'suez', tier: 3`으로 놓고 `L.canals.plan()`을 부르면 운하가 열린다. 파는 과정은 `tier`를 1, 2로 바꿔 본다. 해저터널(`channel`, `seikan`)도 `tier: 3`이면 문이 선다: `const lane = L.canals.laneBy('channel')`, 문 앞에 서기 `L.me.up.copy(lane.spot(new THREE.Vector3(), -0.6))`, 건너가기 `L.me.goal = { up: lane.spot(new THREE.Vector3(), lane.length + 2), node: null }`. 댐의 전기는 `L.town.powerOf(일터)`
   - 지금 부탁 보기: `L.villages.list.map(L.askOf)`. 다음 부탁으로 넘기기: `L.game.villages.han = 2`(의뢰에도 나오게 하려면 `L.game.heard.han = 2`)
   - 어느 나라 모습으로 놓기: `L.homes.add`에 `style: '일본'`을 같이 적는다. 이미 지은 것은 `L.homes.restyle(건물, '일본')`. 고를 수 있는 나라 늘리기: `L.game.log.push({ m: 1, k: 'land', name: '일본' })`
@@ -450,7 +461,7 @@
   - 날씨 고르기: `L.weather.want('storm')`(`SKIES`의 이름. `''`이면 다시 저절로). 눈은 겨울이어야 땅에도 쌓인다: `L.game.months = 33.6`(1월). 날씨를 고른 채 두면 축제 곁에서도 비가 온다.
   - 축제 보기: 철을 맞추고 그 마을 곁에 선다. `L.game.months = 24 + ((FEASTS.ganggang.from + 0.25 - 1 - LIFE.startMonth) % 12 + 12) % 12`, `L.me.up.copy(…)`. 한강 마을과 맡은 마을은 놀이마당이 있어야 열린다. 마당은 `L.feasts.now()`, 내 놀이마당에서 열기: `L.homes.add({ kind: 'play', … })` 곁에 선다.
   - 낚시하기: `L.game.tools.rod = true; L.walker.carry(L.game.tools)`를 하고 물가에 서서 T를 누른다. 바로 물게 하기: `L.me.fish.long = 0`, 월척으로 바꾸기: 물었을 때 `L.me.fish.big = true`. 물고기 떼의 자리: `L.fishing.spotsOf(GROUNDS[4])`. 다 낚은 바다: `L.game.fished['남해 멸치'] = [999, L.game.months]`. 갯벌은 `36.9, 126.5` 둘레의 물가다.
-  - 요리하고 먹기: 재료를 채우고 만들기의 요리에서 고른다. 음식 갖기: `L.game.bag.bibimbap = 1`, 기운만 넣기: `L.game.meal = { id: 'broil', left: 200 }`. 다른 나라 요리 보기는 위의 `land` 기록을 넣는다.
+  - 요리하고 먹기: 재료를 채우고 만들기의 요리에서 고른다. 음식 갖기: `L.game.bag.bibimbap = 1`, 기운만 넣기(`COOK.perks = true`를 먼저 한다): `L.game.meal = { id: 'broil', left: 200 }`. 다른 나라 요리 보기는 위의 `land` 기록을 넣는다.
 
   - 뜻밖의 일 보기: 상인 부르기 `L.game.chance.next = 0`, 보물 지도 갖기 `L.game.chance.maps = { akagi: 0 }` 뒤에 `L.me.up.copy(L.chance.hoardAt('akagi').up)`, 지붕 뜯기 `집.torn = L.game.months`(정말로 뜯기는 것은 집 세 채 곁에서 `L.weather.want('storm')`), 그믐회 부르기 `L.game.chance.moon.at = 0`(밤이고 이웃이 둘 이상, 내 집 가까이). 마지막 장은 `L.game.chance.moon.step = 3`
   - 소리 들여다보기: 화면을 한 번 누른 다음 `L.sound.look()`(`state`가 `'running'`이면 켜진 것, `song` 지금 곡, `now` 어디에서 무엇을 하는지, `beds` 이어지는 소리들). 소리 하나 내보기: `L.sound.play('gong')`, `L.sound.cheer(true)`. 다른 나라 음악 듣기: `L.me.up.copy(direction(30, 31))`로 옮기고 7초쯤 기다린다. 크기 바꾸기: `L.sound.change({ music: 10 })`

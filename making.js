@@ -51,14 +51,14 @@ const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="1
 const nameOf = (id) => ITEMS[id]?.name || '돈';
 const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 
-// 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'work' 일터와 창고, 'home' 집, 'place' 편의시설, 'wonder' 나라의 명소(wonders.js가 넣는다. land: 지을 수 있는 나라), 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
+// 만들 수 있는 것. group: 'tool' 도구, 'ride' 탈것(성능은 rides.js의 RIDES), 'work' 일터와 창고, 'home' 집, 'place' 편의시설, 'wonder' 나라의 명소(wonders.js가 넣는다. land: 지을 수 있는 나라), 'office' 나라마다 하나인 관저(offices.js가 넣는다), 'decor' 꾸미기, needs: 드는 재료, months: 걸리는 달 수, seconds: 만드는 모습을 보는 시간(초)
 // plan: 설계도가 있어야 하는 나라, size: 심을 때 차지하는 반지름(집은 homes.js의 HOME_SIZE), after: 먼저 있어야 하는 도구(이것이 그 도구를 대신한다), at: 이 일터 곁에서만 만든다(철광석이 드는 도구는 모두 대장간)
 // yields: 이웃이 일하면 쌓이는 것 { item 물건, month 한 달에 몇 개, keep 문 앞에 쌓아두는 한도, alone 일하는 이웃 없이도 저절로 쌓이는지 }, keeps: 창고의 칸 수, lay: 자리를 고르지 않고 걸어가면서 까는 길의 종류(roads.js의 WAYS), room: 가지면 늘어나는 가방 칸 수. 이웃과 창고는 town.js에 있다.
 // yields에 더 적을 수 있는 것: self 이웃이 없어도 기계가 해내는 몫(1이면 한 사람 몫), uses 하나 만들 때마다 가까운 창고와 일터에서 꺼내 쓰는 재료 { 물건: 개수 }, piped 일손 없이도 관을 타고 창고까지 가는지, most 창고 하나에 모아두는 한도
 // field: 이것이 있는 곳에만 짓는지('wood' 숲, 'stone' 돌산, 'iron' 철산, 'oil' 유전. works.js의 FIELDS), clears: 걸리는 나무와 바위를 치우고 짓는지, span: 길을 몇 토막 깔 때마다 needs가 한 번 드는지
 // first: 먼저 만들어야 하는 도구, pens: 목장에 둘 수 있는 동물 수, stalls: 마구간에 둘 수 있는 말의 수(창고끼리 짐도 나른다. packs.js). yields의 herd는 거기 사는 동물만큼 모인다는 뜻이다(ranch.js).
 // foot: 산기슭에만 짓는지, burns: 가까운 창고에서 조금씩 꺼내 쓰는 것 { item, month 한 달에 몇 개, boost 그동안 몇 배로 모으는지 }, power: 둘레의 일터를 모두 돕는 발전소인지. 광산의 yields에는 item 대신 plus(몇 배로 캐는지)가 있고, 무엇이 나는지는 mines.js가 정한다.
-// base: 먼저 이만큼 키워야 하는 건물 { kind, tier }, on: 만들기 화면에서 만들지 않고 이 건물 위에서 조립한다(GROWS), pad: 헬기장인지. 헬리콥터는 heli.js에 있다.
+// base: 먼저 이만큼 키워야 하는 건물 { kind, tier }, on: 만들기 화면에서 만들지 않고 이 건물 위에서 조립한다(GROWS), pad: 헬기장인지. 헬리콥터는 heli.js에 있다. about(건물): 지은 다음의 소개가 effect와 다르면 그 말
 // chain: 다 지으면 그 끝에서 이어 짓는지(담장), over: 길 위에도 세우는지(마을 문), faces: 이만큼(키) 가까운 길 쪽을 보고 서는지
 // tab: 만들기 화면에서 group과 다른 묶음에 보일 때, trucks: 차고에 있는 짐차 수, rail: 기차역인지. 짐차와 기차는 haul.js에 있다.
 // shore: 물가에만 짓는지, ships: 항구에 있는 배의 수(harbor.js), planes: 공항에 있는 비행기의 수(airport.js)
@@ -562,9 +562,10 @@ const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', pl
 // 묶음마다 맨 위에 적는 한마디. 화면 글자는 이렇게 고정된 말로 하고, 계속 바뀌는 값은 재료 개수만 보여준다.
 const TAB_WORDS = {
   tool: '좋은 연장 하나면 하루가 길어져요', ride: '멀리 갈수록 이야깃거리가 늘어요', work: '일터 가까이에 빈집을 두면 이웃이 이사 와서 일해요', home: '같은 집도 짓는 나라에 따라 모습이 달라요', place: '쉴 곳이 있으면 이웃이 신나서 재료를 더 모아요',
-  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', food: '안 먹어도 괜찮아요. 맛있는 걸 먹으면 하루가 더 잘 풀려요', bag: '한 칸에 30개까지 쌓여요. 창고와 배, 화물차의 짐은 그 곁에서 열어요',
+  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', food: '낚은 것과 거둔 것으로 한 그릇. 가본 나라가 늘면 요리도 늘어요', bag: '한 칸에 30개까지 쌓여요. 창고와 배, 화물차의 짐은 그 곁에서 열어요',
 };
-const aboutOf = (item) => stepOf(item)?.gift || RECIPES[item.kind].effect; // 지은 건물을 소개하는 한마디
+const wordOf = (say, item) => (typeof say === 'function' ? say(item) : say); // 관저처럼 나라마다 다른 말은 건물을 받는 함수다.
+const aboutOf = (item) => wordOf(stepOf(item)?.gift || RECIPES[item.kind].about || RECIPES[item.kind].effect, item); // 지은 건물을 소개하는 한마디
 const tabOf = (id) => RECIPES[id].tab || RECIPES[id].group; // 만들기 화면의 어느 묶음에 있는지
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
 
@@ -694,8 +695,8 @@ const halfOf = (needs) => Object.fromEntries(Object.entries(needs).filter(([id, 
 // ride() → 지금 가진 배의 종류, has(이름) → 이미 가진 탈것이나 일터인지, opened() 열릴 때 할 일, progress(이름) → 설계도를 얼마나 모았는지, make(이름), lift() 깐 길 걷어내기, whyLift() → 걷어낼 수 없는 까닭(깐 길이 없으면 null), drop(물건, 개수, 어디서 { things }) 버리기, chest() → 지금 열어둔 창고나 짐칸 { name, put, things, size }(없으면 null), moved() 짐을 옮긴 다음 할 일, closed()
 // 돌려주는 것: { refresh, toggle, open(묶음), close, enough(이름), affords(드는 재료) }
 // eat(물건, 어디서 { things }): 하나 먹기, hides(이름) → 아직 보여주지 않을 것인지(안 가본 나라의 요리)
-// scrap(이름): 가진 탈것을 해체하기, whyScrap(이름) → 해체할 수 없는 까닭(가지고 있지 않으면 null, 할 수 있으면 '')
-function buildPack({ game, store, locked, blocked, ride, has, opened, progress, make, lift, whyLift, scrap, whyScrap, drop, eat, hides, chest, moved, closed }) {
+// scrap(이름): 가진 탈것을 해체하기, whyScrap(이름) → 해체할 수 없는 까닭(가지고 있지 않으면 null, 할 수 있으면 ''), spanOf(이름) → 여기서 만드는 데 걸리는 시간을 부르는 말
+function buildPack({ game, store, locked, blocked, ride, has, opened, progress, make, lift, whyLift, scrap, whyScrap, drop, eat, hides, spanOf, chest, moved, closed }) {
   const find = (id) => document.getElementById(id);
   const pack = find('pack');
   const { used, have } = store;
@@ -812,7 +813,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     const card = add(find('recipes'), `
       <div class="face">${svgOf(icon)}</div>
       <div class="words"><h3>${name}${DISHES[id]?.from ? `<small>${DISHES[id].from}</small>` : ''}</h3><p>${effect}</p><p class="steps"></p>
-        <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(iconOf(item))}<span></span></span>`).join('')}<span>${takes}</span></p>
+        <p class="needs">${Object.keys(needs).map((item) => `<span data-need="${item}">${svgOf(iconOf(item))}<span></span></span>`).join('')}<span class="takes">${takes}</span></p>
       </div>
       <button type="button"></button>`);
     const button = card.querySelector('button');
@@ -938,10 +939,11 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
       need.classList.toggle('short', have(item) < n);
     });
     card.querySelector('.steps').textContent = progress(id);
+    card.querySelector('.takes').textContent = spanOf(id);
     const why = locked(id) || (!enough(id) && '재료가 모자라요') || blocked(id);
     button.disabled = Boolean(why);
     button.classList.toggle('main', !why);
-    button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (['work', 'home', 'place', 'decor'].includes(group) && '자리 고르기') || (group === 'food' && '요리하기') || (has(id) ? '새로 만들기' : '만들기');
+    button.textContent = why || (RECIPES[id].lay && '깔기 시작') || (RECIPES[id].level && '산 고르기') || (['work', 'home', 'place', 'office', 'decor'].includes(group) && '자리 고르기') || (group === 'food' && '요리하기') || (has(id) ? '새로 만들기' : '만들기');
     button.setAttribute('aria-label', `${RECIPES[id].name}, ${button.textContent}`);
     if (!undo) return;
     const no = RECIPES[id].lay ? whyLift(RECIPES[id].lay) : whyScrap(id);

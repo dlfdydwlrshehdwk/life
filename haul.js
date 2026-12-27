@@ -13,11 +13,12 @@ const HAUL = {
   lanes: { 2: [0.56], 4: [0.54, 1.62], 8: [0.87, 1.87, 2.87, 3.88] }, // 차로 수마다, 가운데에서 비켜 달리는 거리. 안쪽 차로부터
   focus: 1, // 보내는 물건을 모으는 일터가 하나뿐이면 이만큼(몇 배) 더 모은다. 일터가 늘수록 나눠 가진다.
   heed: 4.1, // 앞에 사람이 이만큼 가까우면 멈춘다.
+  nose: 1.35, // 차의 한가운데에서 앞 범퍼까지. 정지선에 설 때 쓴다.
   swath: 0.8, // 차가 지나가는 자리의 너비(가운데에서 한쪽으로)
   far: 0.45, // 멀리서 볼 때 건물이 커지는 정도에 견줘 얼마나 커지는지. 길이 넓어지는 정도(ROAD.far)와 같다.
   puff: 0.13, // 연기 덩이 사이의 시간(초)
 };
-const LEFTIES = ['일본', '영국', '인도']; // 차가 왼쪽으로 다니는 나라
+const LEFTIES = ['일본', '영국', '인도', '호주']; // 차가 왼쪽으로 다니는 나라
 // 나라마다 다른 짐차와 기관차의 색
 const TRUCK_PAINT = { 대한민국: '#3f7fc0', 일본: '#efe9dc', 중국: '#5f8f58', 미국: '#c04a3a', 인도: '#e0902c', 러시아: '#5f7f8a', 프랑스: '#8fa6b8', 호주: '#d9a53a' };
 const LOCO_PAINT = { 대한민국: '#36546f', 일본: '#3c4148', 중국: '#2f6b4c', 미국: '#7a2f2a', 인도: '#2f74ad', 러시아: '#2f6644', 영국: '#3b7a3f', 프랑스: '#6a4a30', 페루: '#2a5c9c', 호주: '#8c3f22' };
@@ -300,6 +301,9 @@ function trackOf(points, lanesBy = () => 2) {
     },
   };
 }
+// 도시의 신호등과 건널목을 건너는 사람들. streets.js가 적고 짐차와 버스와 택시가 모두 이것을 본다.
+// lights: { up 네거리의 한가운데, axis 큰길이 뻗은 쪽, stops [큰길, 옆길]의 정지선까지 거리(키), half [큰길, 옆길] 너비의 절반(키), red [큰길, 옆길]이 멈출 때인지 }, folk: { up }
+const STREET = { lights: [], folk: [] };
 // 달리는 것의 조각을 모아 그린다. models: 조각마다 모형, most: 조각마다 몇 개까지
 // 달리는 차는 { up 자리, way 앞쪽, track 따라가는 길, s 간 거리, pace, row 좋아하는 차로, lane 가운데에서 비켜선 정도, aim 들어가려는 차로, line 길이 가는 쪽, yaw 차로를 바꾸느라 비스듬한 정도, spun 바퀴가 돈 각도, parked 세워둔 것인지 }를 가진다.
 function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
@@ -356,6 +360,16 @@ function buildCars({ scene, mergeGeometries, paint, floorOf }, models, most) {
       };
       // 사람은 정말로 차가 지나갈 자리에 있을 때만 기다린다. 길가에 서 있으면 그냥 지나간다.
       if (me && ahead(me.up, 0) < HAUL.heed) limit = 0;
+      STREET.folk.forEach(({ up }) => { if (ahead(up, 0) < HAUL.heed) limit = 0; });
+      // 빨간불이면 정지선 앞에 선다. 이미 넘어선 차는 그대로 지나간다.
+      STREET.lights.forEach(({ up, axis, stops, half, red }) => {
+        const far = spot.subVectors(up, car.up).lengthSq() * span * span;
+        const on = spot.dot(car.way) * span;
+        if (on < 0 || far > 200) return;
+        const road = Math.abs(car.way.dot(axis)) > 0.7 ? 0 : 1;
+        const gap = on - stops[road] - HAUL.nose;
+        if (red[road] && gap > -0.7 && far - on * on < (half[road] + 0.3) ** 2) limit = Math.min(limit, Math.sqrt(2 * gain * Math.max(gap, 0)));
+      });
       // 앞차가 가까울수록 천천히 가서 room만큼 떨어져 선다.
       all.forEach((other) => {
         if (other === car || other.parked || other.way.dot(car.way) < 0.4 || (Math.abs(other.lane - car.lane) > 0.75 && Math.abs(other.aim - car.aim) > 0.75)) return; // 옆 차로의 차는 앞을 막지 않는다.

@@ -9,6 +9,7 @@ const PAVING = {
   row: 0.5, // 이만큼마다 한 줄씩 그린다.
   dash: 2.5, // 점선 하나와 빈칸 하나를 더한 길이
   zebra: 7, // 갈림길에서 갈림길까지 이만큼은 되어야 횡단보도를 긋는다.
+  walk: 0.75, // 도시의 차도 곁에 까는 보도의 너비(streets.js)
 };
 // 차도마다의 모습. curb: 가장자리 돌의 너비, round: 갈림길 모서리의 반지름, middle: 가운데 줄, lanes: 차로를 나누는 점선의 자리, median: 중앙분리대 너비의 절반
 const TAR_LOOKS = {
@@ -18,7 +19,7 @@ const TAR_LOOKS = {
 };
 const familyOf = (kind) => (WAYS[kind].lanes ? 'street' : kind); // 차도는 몇 차선이든 한 갈래로 친다.
 
-// 돌려주는 것: { lineOf(길) 달릴 때 따라가는 자리들(points와 같은 차례), forget(길) 다시 다듬게 한다, shapeOf(길) 그릴 모양, smooth(자리들), lanesAt(자리) 그 자리의 차로 수, blank 빈 모양 }
+// 돌려주는 것: { farFrom(길, 자리), lineOf(길) 달릴 때 따라가는 자리들(points와 같은 차례), forget(길) 다시 다듬게 한다, shapeOf(길) 그릴 모양, smooth(자리들), lanesAt(자리) 그 자리의 차로 수, blank 빈 모양 }
 function buildPaving({ heightAt, landOf }) {
   const [side, up, spot, edge] = Array.from({ length: 4 }, () => new THREE.Vector3());
   const colors = (...list) => list.map((color) => new THREE.Color(color));
@@ -262,7 +263,7 @@ function buildPaving({ heightAt, landOf }) {
   const leanOf = (road, i, other, j) => side.crossVectors(alongOf(road, i), alongOf(other, j)).length();
 
   /* 차도는 세 층으로 그린다: 가장자리 돌, 그 위에 아스팔트, 맨 위에 줄. 아스팔트는 모두 같은 높이와 색이라 겹치면 한 덩어리가 되고, 겹친 곳의 가장자리 돌은 저절로 덮인다. 그래서 어떻게 만나도 찢어지지 않는다. */
-  const LAYER = { curb: -0.027, line: 0.015 }; // 아스팔트에서 얼마나 위아래인지
+  const LAYER = { walk: -0.041, curb: -0.027, line: 0.015 }; // 아스팔트에서 얼마나 위아래인지
   // 그 길과 만나는 차도들. 한 점으로 줄어든 토막은 뺀다.
   const tarsBy = (road) => [...road.mates].filter((other) => {
     if (!other.kind || !WAYS[other.kind].lanes) return false;
@@ -345,6 +346,7 @@ function buildPaving({ heightAt, landOf }) {
     const tone = YELLOW.includes(landOf(points[0])) ? LINE.yellow : LINE.white;
     const lefty = LEFTIES.includes(landOf(points[0]));
     const meets = meetsOf(road);
+    road.meets = meets; // 신호등을 세울 네거리를 찾을 때 본다(streets.js).
     // 너비가 다른 차도와 곧게 이어지면 좁은 쪽이 점점 넓어진다.
     const flares = joints.map((joint) => (joint?.road && wideOf(joint.road.kind) > wide ? { inner: wideOf(joint.road.kind) - TAR_LOOKS[joint.road.kind].curb - inner, wide: wideOf(joint.road.kind) - wide } : null));
     const flareAt = (s) => [s - from, to - s].reduce(([i, o], far, end) => {
@@ -401,16 +403,29 @@ function buildPaving({ heightAt, landOf }) {
     });
     const columns = Array.from({ length: partsOf(wide) * 2 - 1 }, (_, i) => (i + 1) / partsOf(wide) - 1); // 땅의 높이를 잰 자리(frameAt)와 맞춘다. 그래야 줄이 묻히지 않는다.
     const under = 0.15; // 가장자리 돌은 아스팔트 밑으로 조금 들어간다.
+    // 도시를 지나는 데에는 가장자리 돌 바깥에 보도를 깐다(roads.js의 pave).
+    const { paved } = road;
+    const tiles = sidewalkOf(landOf(points[0]));
+    const low = WAYS[kind].high + LAYER.walk;
+    // 돌 밑에서 바깥 끝까지. 땅의 높이는 바깥 끝에서만 한 번 재고 사이는 곧게 잇는다.
+    const walkOf = (frame, hand, o) => {
+      const [a, b] = [frame(hand * (o - 0.06), low), frame(hand * (o + PAVING.walk), low)];
+      return SIDE_CUTS.map((k) => ({ at: a.at.clone().lerp(b.at, k), across: a.across.clone().lerp(b.across, k) }));
+    };
     const rowOf = (s) => {
       const frame = frameAt(track, s, wide);
       const [[i0, o0, h0], [i1, o1, h1]] = [edgeOf(frame, -1), edgeOf(frame, 1)];
-      return { hid: [h0, h1], tars: [-i0, ...columns.map((k) => k * wide), i1].map((x) => frame(x, tar)), curbs: [[-o0, under - i0], [i1 - under, o1]].map((pair) => pair.map((x) => frame(x, curb))) };
+      return { s, hid: [h0, h1], walks: paved ? [walkOf(frame, -1, o0), walkOf(frame, 1, o1)] : null, tars: [-i0, ...columns.map((k) => k * wide), i1].map((x) => frame(x, tar)), curbs: [[-o0, under - i0], [i1 - under, o1]].map((pair) => pair.map((x) => frame(x, curb))) };
     };
     const rows = [...stops].filter((s) => s >= from - 1e-6 && s <= to + 1e-6).sort((a, b) => a - b).filter((s, i, all) => !i || s - all[i - 1] > 0.01).map(rowOf);
     for (let j = 0; j < rows.length - 1; j += 1) {
       const [a, b] = [rows[j], rows[j + 1]];
       for (let i = 0; i < a.tars.length - 1; i += 1) flat(a.tars[i], a.tars[i + 1], b.tars[i], b.tars[i + 1], TAR[0]);
       a.curbs.forEach((pair, i) => (a.hid[i] && b.hid[i]) || flat(pair[0], pair[1], b.curbs[i][0], b.curbs[i][1], CURB[0]));
+      if (a.walks && b.walks) a.walks.forEach((line, i) => {
+        if (a.hid[i] && b.hid[i]) return;
+        for (let k = 0; k < SIDE_CUTS.length - 1; k += 1) flat(line[k], line[k + 1], b.walks[i][k], b.walks[i][k + 1], tiles(k, Math.floor((a.s + b.s) / PAVING.row / 2)));
+      });
     }
     // 아무것과도 이어지지 않은 끝은 둥글게 마무리한다. 이어진 데서 꺾였으면 벌어진 틈도 같은 모양으로 메운다.
     joints.forEach((joint, end) => {
@@ -434,6 +449,9 @@ function buildPaving({ heightAt, landOf }) {
         tars.forEach((each, j) => flat(j ? tars[j - 1][k] : middle, each[k], j ? tars[j - 1][k + 1] : middle, each[k + 1], TAR[0]));
         if (!covered(outs[k]) || !covered(outs[k + 1])) flat(ins[k], outs[k], ins[k + 1], outs[k + 1], CURB[0]);
       }
+      if (main || !paved) return;
+      const rings = SIDE_CUTS.map((k) => ring(o - 0.06 + (PAVING.walk + 0.06) * k, low));
+      for (let k = 0; k < parts; k += 1) for (let j = 0; j < rings.length - 1; j += 1) flat(rings[j][k], rings[j + 1][k], rings[j][k + 1], rings[j + 1][k + 1], tiles(j, k));
     });
 
     // 줄을 그을 곳. 다른 길과 만나는 데와 넓은 길에 덮인 데는 비운다. { a, b, tags 양 끝이 무엇인지 }
@@ -615,6 +633,13 @@ function buildPaving({ heightAt, landOf }) {
     },
     forget(road) { road.line = null; },
     shapeOf,
+    // 그 자리가 차도의 가운데 줄에서 얼마나 떨어졌는지(키). 길의 끝 너머면 Infinity
+    farFrom(road, point) {
+      trim(road);
+      if (road.track.list.length < 2) return Infinity;
+      const met = nearOn(road, point);
+      return met.past ? Infinity : met.far;
+    },
     blank,
     smooth: middleOf,
     lanesAt: (point) => laneCount.get(point) ?? 2,

@@ -64,6 +64,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // shore: 물가에만 짓는지, ships: 항구에 있는 배의 수(harbor.js), planes: 공항에 있는 비행기의 수(airport.js)
 // bus: 버스 정류장인지(bus.js), loud: 가까이 살면 시끄러운 일터인지(town.js의 cozyOf)
 // soil: 밭인지. 무엇이 나는지는 심은 것에 따라 다르다(crops.js), treat: 창고에 있으면 조금씩 꺼내 쓰고 더 잘 돌아가는 것 { items 그 가운데 아무거나, month 한 달에 몇 개, boost 몇 배로 모으는지(편의시설은 두 가지로 친다), on과 off 있을 때와 없을 때 건물 창에 적는 말 }
+// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js)
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '돌을 묶었을 뿐인데 제법 잘 베여요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -281,6 +282,10 @@ const RECIPES = {
   dugout: {
     group: 'home', name: '호주 전통집', called: '호주 전통집을', effect: '바위를 파고 들어간 땅속집. 벽에서 오팔이 반짝여요', needs: { stone: 28, opal: 5, money: 150 }, months: 7, takes: '일곱 달', seconds: 5.8, plan: '호주',
     icon: '<path d="M1 25c0-9 5-16 13-16s13 7 13 16z" fill="#c98a5a"/><path d="M3 18c6-2 16-2 22 0l1 3.500c-7-2-17-2-24 0z" fill="#e2b384"/><path d="M8 10V4h2v5.500zM18 10V5h2v6z" fill="#e8ecef"/><path d="M7 4h4v1.500H7zM17 5h4v1.500h-4z" fill="#b9c2c8"/><path d="M11 25v-6a3 3 0 0 1 6 0v6z" fill="#2f6f6a"/><path d="M5 20h4v3.500H5zM19 20h4v3.500h-4z" fill="#ffd98a"/><path d="m8 15 2 1M17.500 14l2 1" stroke="#7fe0d0" stroke-width="1.800" stroke-linecap="round"/><path d="m11.500 14.500 1.500.800M21 15.500l1.300.800" stroke="#f6a8c4" stroke-width="1.800" stroke-linecap="round"/><path d="M8.500 17.500h11l1 1.500h-13z" fill="#a9b4ba"/>',
+  },
+  kitchen: {
+    group: 'work', tab: 'place', cooks: true, name: '부엌', called: '부엌을', effect: '맛있는 냄새가 여기서 시작돼요. 요리는 부엌에 가서 해요', needs: { wood: 16, stone: 20 }, months: 2, takes: '두 달', seconds: 4,
+    icon: '<path d="M4 13h20v12H4z" fill="#b8683c"/><path d="M3 11h22v3H3z" fill="#e2b98a"/><path d="M8 25v-3a4 4 0 0 1 8 0v3z" fill="#2a2422"/><path d="M12 25c-2 0-2.500-1.800-1.300-3.200.700-.800 1-1.300 1-2.300 1.600 1 3 5.500.300 5.500z" fill="#ff9a2e"/><path d="M7 7h11v2.500a3.500 2.500 0 0 1-3.500 2h-4A3.500 2.500 0 0 1 7 9.500z" fill="#33363b"/><path d="M6.500 5.500h12V7h-12z" fill="#55595f"/><path d="M11.500 4h2v1.500h-2z" fill="#55595f"/><path d="M21 9c-1-2 1-3 0-5" fill="none" stroke="#c3ccd6" stroke-width="1.700" stroke-linecap="round"/>',
   },
   tea: {
     group: 'place', name: '찻집', called: '찻집을', effect: '일 끝나고 한 잔. 수다가 제일 맛있는 안주예요', needs: { wood: 44, stone: 24, water: 10 }, months: 3, takes: '석 달', seconds: 4.6, treat: { items: ['tealeaf', 'coffee'], month: 1, on: '갓 우린 향기가 골목 끝까지 가요', off: '창고에 찻잎이나 커피콩이 있으면 손님이 곱절로 온대요' },
@@ -558,11 +563,12 @@ function verbOfGrow(item) {
 }
 
 // 나라의 명소는 여기 없다. 터의 표지판과 의뢰에서 짓는다.
-const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', place: '편의시설', road: '길', decor: '꾸미기', food: '요리', bag: '가방' };
+const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', place: '편의시설', city: '도시', road: '길', decor: '꾸미기', bag: '가방' };
 // 묶음마다 맨 위에 적는 한마디. 화면 글자는 이렇게 고정된 말로 하고, 계속 바뀌는 값은 재료 개수만 보여준다.
 const TAB_WORDS = {
   tool: '좋은 연장 하나면 하루가 길어져요', ride: '멀리 갈수록 이야깃거리가 늘어요', work: '일터 가까이에 빈집을 두면 이웃이 이사 와서 일해요', home: '같은 집도 짓는 나라에 따라 모습이 달라요', place: '쉴 곳이 있으면 이웃이 신나서 재료를 더 모아요',
-  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', food: '낚은 것과 거둔 것으로 한 그릇. 가본 나라가 늘면 요리도 늘어요', bag: '한 칸에 30개까지 쌓여요. 창고와 배, 화물차의 짐은 그 곁에서 열어요',
+  city: '이웃이 모이면 가게가 서고, 가게가 모이면 도시가 돼요. 차도 곁을 누르면 길가에 나란히 서요',
+  road: '이어야 길이에요. 집과 일터, 역과 역을 이어봐요', decor: '여러 가지로 꾸밀수록 이웃이 신나서 재료를 더 모아요', food: '낚은 것과 거둔 것으로 한 그릇. 가본 나라가 늘면 차림표도 늘어요', bag: '한 칸에 30개까지 쌓여요. 창고와 배, 화물차의 짐은 그 곁에서 열어요',
 };
 const wordOf = (say, item) => (typeof say === 'function' ? say(item) : say); // 관저처럼 나라마다 다른 말은 건물을 받는 함수다.
 const aboutOf = (item) => wordOf(stepOf(item)?.gift || RECIPES[item.kind].about || RECIPES[item.kind].effect, item); // 지은 건물을 소개하는 한마디
@@ -677,15 +683,16 @@ const cellsIn = (things) => Object.entries(things).flatMap(([id, n]) => Array.fr
 // 만들기 화면에서 위에 놓을수록 쉬운 것이다. 드는 재료의 값(냥)과 걸리는 달에, 먼저 있어야 하는 것들의 몫까지 더해서 잰다.
 // HARD_PLAN: 설계도를 받으러 마을을 도와야 하는 수고. 먼 나라면 far
 const HARD_PLAN = { near: 60, far: 300 };
+const HARD_CITY = [0, 0, 60, 300, 600, 900]; // 마을을 그만큼 키우는 수고(STAGES의 차례)
 function hardOf(id) {
-  const { needs, months, base, first, at, on, after, trucks, plan } = RECIPES[id];
+  const { needs, months, base, first, at, on, after, trucks, plan, city = 0 } = RECIPES[id];
   const cost = (stuff) => Object.entries(stuff).reduce((sum, [item, n]) => sum + n * (item === 'money' ? 1 : COUNTRIES[sourceOf(item)]?.cost || PRICES.worth[item] || PRICES.plain), 0);
   const steps = base ? GROWS[base.kind].slice(0, base.tier) : [];
   const ride = RIDES[id];
   const lower = ride && Object.keys(RIDES).find((other) => RIDES[other].path === ride.path && RIDES[other].rank === ride.rank - 1); // 바로 앞의 배
   const before = [base?.kind, first, at, on, after, lower, trucks && 'depot'].filter(Boolean);
   const learn = plan ? HARD_PLAN[COUNTRIES[plan].far ? 'far' : 'near'] : 0;
-  return cost(needs) + months + learn + steps.reduce((sum, step) => sum + cost(step.needs) + step.months, 0) + before.reduce((sum, other) => sum + hardOf(other), 0);
+  return cost(needs) + months + learn + HARD_CITY[city] + steps.reduce((sum, step) => sum + cost(step.needs) + step.months, 0) + before.reduce((sum, other) => sum + hardOf(other), 0);
 }
 
 // 허물거나 해체하면 돌려받는 재료. 절반이고 돈은 빠진다.
@@ -806,7 +813,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
 
   let sure = ''; // 해체하기를 한 번 누른 것. 한 번 더 눌러야 해체한다.
   // given: 만들지 않고 저절로 생기는 것. 명소와 함께 화면에 넣지 않는다.
-  const shown = Object.keys(RECIPES).filter((id) => !RECIPES[id].given && GROUPS[tabOf(id)]);
+  const shown = Object.keys(RECIPES).filter((id) => !RECIPES[id].given && (GROUPS[tabOf(id)] || RECIPES[id].group === 'food'));
   const hard = Object.fromEntries(shown.map((id) => [id, hardOf(id)]));
   const cards = Object.fromEntries(shown.sort((a, b) => hard[a] - hard[b]).map((id) => {
     const { group, name, effect, needs, takes, icon } = RECIPES[id];
@@ -835,7 +842,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     return [id, { card, button, undo, group }];
   }));
 
-  // 도구, 집, 꾸미기를 나눠 보는 단추
+  // 도구, 집, 꾸미기를 나눠 보는 단추. 요리('food')는 단추가 없고 부엌에서 열 때만 나온다.
   let tab = 'tool';
   const tabs = Object.fromEntries(Object.entries(GROUPS).map(([group, name]) => {
     const button = document.createElement('button');
@@ -916,6 +923,8 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     find('packRoom').textContent = `${mine.name} ${cellsOf(mine.things)}/${mine.size}칸`;
     if (cells.length < mine.size) cells.push(...grid(find('cells'), mine.size - cells.length));
     find('cells').hidden = tab !== 'bag';
+    find('tabs').hidden = tab === 'food';
+    find('packTitle').firstChild.textContent = tab === 'food' ? '요리하기 ' : '만들기 ';
     showPick();
     showBox();
     showCaught();
@@ -961,7 +970,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
   }
   function open(group) {
     opened();
-    tab = group || tab;
+    tab = group || (tab === 'food' ? 'tool' : tab);
     sure = '';
     pack.hidden = false;
     pack.scrollTop = 0;

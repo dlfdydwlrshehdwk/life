@@ -17,9 +17,9 @@ const ROAD = {
 // lanes: 차도이면 차로 수, haul: 이 길로만 이어졌을 때 짐차가 몇 배 더 나르고, 버스로 다니는 이웃이 더 모으는 몫이 몇 배가 되는지, pace: 그 위에서 짐차와 버스가 몇 배 빨리 달리는지
 const WAYS = {
   path: { id: 'road', name: '도보길', wide: 0.56 * BODY, on: 0.85 * BODY, high: 0.035, walk: 1.5, ride: 1.3, wheel: 1, meets: ['path', 'street', 'avenue', 'boulevard'] },
-  street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.105, turn: 0.36, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },
-  avenue: { id: 'avenue', name: '4차선 차도', wide: 2.36 * BODY, on: 2.4 * BODY, high: 0.105, turn: 0.26, walk: 1.5, ride: 1.4, wheel: 1.3, lanes: 4, haul: 1.25, pace: 1.25, meets: ['avenue', 'boulevard'] },
-  boulevard: { id: 'boulevard', name: '8차선 대로', wide: 4.68 * BODY, on: 4.7 * BODY, high: 0.105, turn: 0.16, walk: 1.5, ride: 1.4, wheel: 1.5, lanes: 8, haul: 1.5, pace: 1.5, meets: ['boulevard'] },
+  street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.12, turn: 0.36, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },
+  avenue: { id: 'avenue', name: '4차선 차도', wide: 2.36 * BODY, on: 2.4 * BODY, high: 0.12, turn: 0.26, walk: 1.5, ride: 1.4, wheel: 1.3, lanes: 4, haul: 1.25, pace: 1.25, meets: ['avenue', 'boulevard'] },
+  boulevard: { id: 'boulevard', name: '8차선 대로', wide: 4.68 * BODY, on: 4.7 * BODY, high: 0.12, turn: 0.16, walk: 1.5, ride: 1.4, wheel: 1.5, lanes: 8, haul: 1.5, pace: 1.5, meets: ['boulevard'] },
   rail: { id: 'rail', name: '기찻길', wide: 0.85 * BODY, on: 0.9 * BODY, high: 0.09, turn: 0.26, walk: 1.2, ride: 1.1, wheel: 0, meets: ['rail'] },
 };
 // 이어진 길을 따로 세는 갈래. walk: 사람이 다니는 길, street: 짐차가 다니는 길, avenue와 boulevard: 그만큼 넓은 차도로만 이어진 길, rail: 기차가 다니는 길. 터널은 모두 잇는다.
@@ -61,6 +61,7 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
   // 이음매와 갈림길은 만나는 길의 모양까지 같이 달라진다. 다시 그릴 길을 적어두고 한 장면에 한 번만 그린다.
   // at: 달라진 자리. 있으면 거기서 가까운 길만 다시 그린다.
   const worn = new Set();
+  const later = new Set(); // 보도만 달라져서 급하지 않은 길. 한 장면에 하나씩 다시 그린다.
   function wear(road, at) {
     [road, ...road.mates].forEach((each) => {
       if (!each.kind || (at && each !== road && !each.points.some((point) => point.distanceToSquared(at) < squared(12 * BODY)))) return;
@@ -249,12 +250,13 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
     return free;
   }
   let lit = '';
+  const stood = []; // 등불이 선 길의 자리들
   // bright(자리): 등불을 켤 만큼 큰 마을인지, key: 이 값이나 길이 바뀌면 다시 세운다.
   function light(bright, key) {
     if (lit === `${version} ${key}`) return;
     lit = `${version} ${key}`;
     let n = 0;
-    const stood = [];
+    stood.length = 0;
     list.filter(({ mesh, kind }) => mesh.visible && kind !== 'rail').forEach(({ points, kind }) => {
       const { wide } = WAYS[kind];
       for (let i = 3; i < points.length - 1; i += 1) {
@@ -280,9 +282,25 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
     lamps.instanceMatrix.needsUpdate = true;
   }
 
+  // 도시를 지나는 차도에 보도를 깐다. fits(길): 도시의 길인지
+  function pave(fits) {
+    list.forEach((road) => {
+      if (!WAYS[road.kind].lanes) return;
+      const paved = fits(road);
+      if (paved === Boolean(road.paved)) return;
+      road.paved = paved;
+      later.add(road);
+    });
+  }
+
   return {
     list,
     add,
+    pave,
+    open,
+    lamps: () => stood,
+    ready: () => !worn.size && !later.size, // 다시 그릴 길이 없는지
+    farFrom: paving.farFrom,
     settle: regroup,
     extend(road, at) {
       road.points.push(at);
@@ -449,6 +467,9 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
     },
     update(away) {
       worn.forEach((road) => reshape(road.mesh, paving.shapeOf(road)));
+      const [next] = [...later].filter((road) => list.includes(road) && !worn.has(road));
+      if (next) reshape(next.mesh, paving.shapeOf(next));
+      [...later].forEach((road) => { if (road === next || worn.has(road) || !list.includes(road)) later.delete(road); });
       worn.clear();
       uniforms.uWide.value = (Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power) - 1) * ROAD.far;
       lamps.visible = lamps.count > 0 && away < HOME_LOOK.grow * 3;

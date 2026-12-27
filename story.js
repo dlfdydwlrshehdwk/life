@@ -112,8 +112,8 @@ function lifeOf({ log, home, homes, trees, tally }) {
     places: new Set(homes.filter(({ kind }) => RECIPES[kind].group === 'place').map(({ kind }) => kind)).size, charms: new Set(homes.filter(({ kind }) => RECIPES[kind].group === 'decor' && kind !== 'tunnel').map(({ kind }) => kind)).size, dresses: dressesOf(homes.filter((item) => !isOld(item))).length,
     pads: count('helipad'), stations: count('station'), garages: count('garage'), ports: count('harbor'), airports: count('airport'), stops: count('stop'), heli: log.some(({ k, id }) => k === 'tool' && id === 'heli'), pits: count('pit'), rigs: count('derrick'), ironmines: count('ironmine'), machines: homes.filter((item) => yieldsOf(item)?.self).length, beasts: penned(pensOf).length, breeds: breedsIn(penned(pensOf)).length, horses: penned(stallsIn).length, peaks: many('peak'), tunnels: count('tunnel') / 2, hills: log.filter(({ k, k2 }) => k === 'hill' && !k2).length,
     wonders: homes.filter((item) => isWonder(item) && !isGrand(item)).length, grands: homes.filter((item) => isWonder(item) && isGrand(item)).length, feasts: many('feast'), crops: many('crop'), catches: many('fish'), foods: many('food'), hoards: many('hoard'), moon: log.find(({ k }) => k === 'moon')?.id || '', mends: many('mend'), outfits: new Set(log.filter(({ k }) => k === 'dress').map(({ guise }) => guise.wear)).size,
-    offices: count('office'), palaces: grown('office'), stage: Math.max(...log.filter(({ k }) => k === 'town').map(({ stage }) => stage), 0),
-    works: homes.filter(({ kind }) => RECIPES[kind].group === 'work' && !RECIPES[kind].bus && !RECIPES[kind].given && !RECIPES[kind].soil).length, tools: new Set(log.filter(({ k, id }) => k === 'tool' && RECIPES[id].group === 'tool').map(({ id }) => id)).size,
+    offices: count('office'), palaces: grown('office'), shops: homes.filter(isStore).length, malls: count('mall'), skies: homes.filter(hasDeck).length, stage: Math.max(...log.filter(({ k }) => k === 'town').map(({ stage }) => stage), 0),
+    works: homes.filter(({ kind }) => RECIPES[kind].group === 'work' && !RECIPES[kind].bus && !RECIPES[kind].given && !RECIPES[kind].soil && !RECIPES[kind].cooks).length, tools: new Set(log.filter(({ k, id }) => k === 'tool' && RECIPES[id].group === 'tool').map(({ id }) => id)).size,
   };
   // 저마다 기준에 견줘 가장 두드러진 것을 고른다.
   const best = (list, plain) => {
@@ -122,11 +122,11 @@ function lifeOf({ log, home, homes, trees, tally }) {
   };
   const deed = best([
     [facts.moon === 'steal' ? 2.2 : 0, '달을 훔친'], [facts.moon === 'keep' ? 2.2 : 0, '달을 지킨'], [facts.hoards / 3, '전설을 파헤친'], [facts.mends / 6, '비바람을 막아준'],
-    [facts.trees / 8, '숲을 남긴'], [facts.feasts / 6, '온 세상 축제를 누빈'], [facts.crops / 6, '온 세상 밭을 일군'], [facts.foods / 12, '온 세상 맛을 본'], [facts.catches / 20, '일곱 바다를 낚은'], [facts.wonders, '세상의 자랑을 남긴'], [facts.grands * 1.5, '세계 지도를 고친'], [facts.trusts / 2, '마을을 다시 일으킨'], [facts.palaces * 1.2, '나라를 이끈'], [facts.offices / 3, '나라 살림을 돌본'], [facts.hills / 2, '산을 옮긴'], [facts.tunnels / 3, '산길을 뚫은'], [facts.flowers / 4, '꽃길을 만든'], [facts.towers / 4, '소원을 쌓은'], [facts.charms / 8, '골목을 예쁘게 가꾼'], [facts.places / 4, '이웃을 웃게 한'], [facts.dresses / 6, '온 세상 집을 모은'],
+    [facts.trees / 8, '숲을 남긴'], [facts.feasts / 6, '온 세상 축제를 누빈'], [facts.crops / 6, '온 세상 밭을 일군'], [facts.foods / 12, '온 세상 맛을 본'], [facts.catches / 20, '일곱 바다를 낚은'], [facts.wonders, '세상의 자랑을 남긴'], [facts.grands * 1.5, '세계 지도를 고친'], [facts.trusts / 2, '마을을 다시 일으킨'], [facts.palaces * 1.2, '나라를 이끈'], [facts.skies * 1.3, '하늘에 닿은'], [facts.offices / 3, '나라 살림을 돌본'], [facts.hills / 2, '산을 옮긴'], [facts.tunnels / 3, '산길을 뚫은'], [facts.flowers / 4, '꽃길을 만든'], [facts.towers / 4, '소원을 쌓은'], [facts.charms / 8, '골목을 예쁘게 가꾼'], [facts.places / 4, '이웃을 웃게 한'], [facts.dresses / 6, '온 세상 집을 모은'],
     [facts.stage > 2 ? facts.folks / 3 : 0, '도시를 일군'], [facts.flats / 3, '하늘 높이 집을 올린'], [facts.houses / 5, '마을을 세운'], [facts.abroad / 2, '온 세상에 집을 지은'], [facts.helps / 7, '마을을 도운'], [facts.folks / 8, '이웃과 어울려 산'], [facts.beasts / 12, '동물을 보살핀'], [facts.breeds / 6, '온 세상 가축을 모은'], [facts.pads / 3, '하늘길을 이은'], [facts.stations / 3, '철길을 놓은'], [facts.stops / 4, '버스 길을 낸'], [facts.ports / 3, '뱃길을 연'], [facts.airports / 3, '지구를 한 동네로 만든'], [facts.machines / 6, '기계를 돌린'], [facts.peaks / 4, '세상 꼭대기에 선'],
   ], (facts.houses && '보금자리를 지은') || (facts.trees && '나무를 심은') || '바람처럼 산');
   const job = best([
-    [facts.hoards / 2.5, '보물 사냥꾼'],
+    [facts.hoards / 2.5, '보물 사냥꾼'], [facts.malls * 1.4, '백화점 사장'], [facts.shops / 3, '가게 주인'],
     [facts.sail / 15000, '항해사'], [facts.feasts / 4, '춤꾼'], [facts.crops / 4, '농부'], [facts.catches / 12, '강태공'], [facts.foods / 8, '미식가'], [facts.outfits / 7, '멋쟁이'], [facts.fly / ((facts.airports > 1 && 120000) || (facts.heli ? 40000 : 15000)), (facts.airports > 1 && '세계 여행가') || (facts.heli ? '조종사' : '하늘 여행자')], [facts.earned / 500, '상인'], [facts.walk / 60000, '여행자'], [facts.ride / 40000, '기수'], [facts.bike / 30000, '자전거 여행자'], [facts.car / 50000, '운전사'], [facts.digger / 15000, '포크레인 기사'], [facts.truck / 30000, '화물차 기사'], [facts.paver / 12000, '길 내는 사람'], [facts.hunts / 30, '사냥꾼'], [facts.pits / 3, '광부'], [facts.rigs / 2, '석유왕'], [facts.ironmines / 2, '강철왕'], [facts.cuts / 160, '나무꾼'], [facts.houses / 8, '목수'], [facts.plants / 2, '공장장'], [facts.wonders / 3, '건축가'], [facts.palaces / 3, '지도자'], [facts.stations / 4, '기관사'], [facts.garages / 3, '짐꾼'], [facts.beasts / 14, '목장 주인'], [facts.horses / 5, '조련사'], [facts.peaks / 5, '산악인'],
   ], (facts.lands > 1 && '나그네') || '몽상가');
   return { ...facts, name: `${deed} ${job}` };
@@ -138,7 +138,7 @@ function showFacts(list, life) {
   list.replaceChildren(...[
     ['지은 집', `${life.houses}채`], life.peaks ? ['오른 산', `${life.peaks}곳`] : ['지은 일터', `${life.works}곳`], ['함께 산 이웃', `${life.folks}명`],
     ['심은 나무', `${life.trees}그루`], (life.grands && ['해낸 큰 공사', `${life.grands}곳`]) || (life.wonders && ['지은 명소', `${life.wonders}곳`]) || (life.trusts && ['맡은 마을', `${life.trusts}곳`]) || ['들어준 부탁', `${life.helps}번`], ['다녀온 나라', `${life.lands}곳`],
-    life.beasts + life.horses ? ['기른 동물', `${life.beasts + life.horses}마리`] : (life.hoards && ['찾은 보물', `${life.hoards}개`]) || (life.feasts && ['배운 춤', `${life.feasts}가지`]) || (life.foods > 3 && ['맛본 음식', `${life.foods}가지`]) || (life.catches > 3 && ['낚은 물고기', `${life.catches}가지`]) || (life.crops && ['거둔 작물', `${life.crops}가지`]) || ['만든 도구', `${life.tools}개`], ['여행한 거리', `${comma(life.walk + life.sail + life.fly + life.ride + life.bike + life.car + life.digger + life.truck + life.paver)}km`], ['번 돈', `${comma(life.earned)}냥`],
+    life.beasts + life.horses ? ['기른 동물', `${life.beasts + life.horses}마리`] : (life.shops > 1 && ['연 가게', `${life.shops}곳`]) || (life.hoards && ['찾은 보물', `${life.hoards}개`]) || (life.feasts && ['배운 춤', `${life.feasts}가지`]) || (life.foods > 3 && ['맛본 음식', `${life.foods}가지`]) || (life.catches > 3 && ['낚은 물고기', `${life.catches}가지`]) || (life.crops && ['거둔 작물', `${life.crops}가지`]) || ['만든 도구', `${life.tools}개`], ['여행한 거리', `${comma(life.walk + life.sail + life.fly + life.ride + life.bike + life.car + life.digger + life.truck + life.paver)}km`], ['번 돈', `${comma(life.earned)}냥`],
   ].map(([name, value]) => {
     const cell = document.createElement('div');
     const [label, number] = [document.createElement('dt'), document.createElement('dd')];
@@ -164,7 +164,7 @@ function filmOf(log, end) {
   });
   const met = new Set();
   const beats = list.map((item) => {
-    const kind = (item.k === 'tool' && `tool ${item.id}`) || (item.k === 'grow' && `grow ${RECIPES[item.kind].land ? item.kind : RECIPES[item.kind].group} ${item.tier}${isOffice(item) && item.tier === GROWS.office.length ? ` ${item.land}` : ''}`) || (item.k === 'pen' && `pen ${item.born ? 'born' : item.kind}`) || (item.k === 'road' && `road ${item.kind || ''}`) || (isSmall(item) && `small ${item.kind}`) || item.k;
+    const kind = (item.k === 'tool' && `tool ${item.id}`) || (item.k === 'grow' && `grow ${RECIPES[item.kind].land || RECIPES[item.kind].local ? item.kind : RECIPES[item.kind].group} ${item.tier}${isOffice(item) && item.tier === GROWS.office.length ? ` ${item.land}` : ''}`) || (item.k === 'pen' && `pen ${item.born ? 'born' : item.kind}`) || (item.k === 'road' && `road ${item.kind || ''}`) || (isSmall(item) && `small ${item.kind}`) || item.k;
     const first = !met.has(kind) && item.out === undefined;
     met.add(kind);
     return { item, first, hold: item.pair || (item.k === 'dress' && !item.fresh) ? 0.01 : (isSmall(item) ? HOLD_SMALL : FILM_HOLD[item.k])[first ? 0 : 1] };

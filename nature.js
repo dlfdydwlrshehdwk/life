@@ -14,6 +14,7 @@ const NATURE_LOOK = {
   stones: 0.36, // 놓은 바위 가운데 남기는 몫. 위의 수를 바꾸면 번호가 밀리니 바위의 양은 이것으로 고친다. 나무는 고장마다 다르다(earth.js의 biomeAt에 있는 keep).
   // 이름난 숲(works.js의 WOODS). gap: 나무 사이, room: 이보다 가까이 붙지 않는다, blur: 줄이 안 보이게 흩는 정도(모두 사람 키의 몇 배), big: 다른 데 나무의 몇 배인지 [한가운데, 가장자리]
   woods: { gap: 0.56, room: 0.82, blur: 0.5, big: [1.6, 0.95] },
+  shut: { cell: 0.25, trunk: 0.6, close: 0.8 }, // 이름난 숲을 못 지나가게 막는 칸의 크기, 줄기에서 이만큼 안과 이 둘을 더한 것의 두 배보다 좁은 틈은 막힌다.
   cradle: [55, 0.85, 0.7], // 태어난 자리에서 이만큼(키) 안에서는 덜 솎는다 [거리, 남기는 나무, 남기는 바위]. 처음에는 모두 손으로 모아야 한다.
   planted: 300, // 종류마다 심을 수 있는 나무 수
   chunks: 600, // 지구를 몇 조각으로 나눠 그릴지. 안 보이는 조각은 그리지 않는다.
@@ -206,7 +207,7 @@ function groveAt({ x, y, z }) {
 }
 
 // 이름난 숲(works.js의 WOODS)에 나무를 빽빽하게 모아 심는다. 그 안에 있던 다른 것은 빼고, 솎으려던 것은 남긴다. 한가운데로 갈수록 크고 촘촘해서 멀리서도 한 덩어리로 보인다.
-// 앞의 번호가 밀리지 않게 모든 것을 놓은 다음에 부른다. 돌려주는 것: Map(이름 → { at 한가운데, nodes 거기 있는 나무들, fresh 새로 심은 것들, last 몇 그루까지 베어서 없앴는지 })
+// 앞의 번호가 밀리지 않게 모든 것을 놓은 다음에 부른다. 숲의 나무에는 wood에 숲의 이름이 있다. 돌려주는 것: Map(이름 → { at 한가운데, tall 나무가 몇 배로 큰지, nodes 거기 있는 나무들, fresh 새로 심은 것들, last 몇 그루까지 베어서 없앴는지 })
 function plantStands({ nodes, buckets, put, spare, room, radius, heightAt }) {
   const stands = new Map();
   const [side, other] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -247,7 +248,8 @@ function plantStands({ nodes, buckets, put, spare, room, radius, heightAt }) {
       put(kind, up, NATURE_LOOK.tree * size, near * BODY * Math.sqrt(tall));
     }
     const fresh = nodes.slice(first);
-    stands.set(name, { at, nodes: [...stay, ...fresh], fresh, last: 0 });
+    [...stay, ...fresh].forEach((node) => { node.wood = name; });
+    stands.set(name, { at, tall, nodes: [...stay, ...fresh], fresh, last: 0 });
   });
   return stands;
 }
@@ -445,11 +447,59 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
   const squash = new THREE.Vector3();
   const spot = new THREE.Vector3();
 
+  /* 이름난 숲은 나무가 빽빽해서 지나가지 못한다. 땅을 작은 칸으로 나눠 남은 나무 둘레를 칠해 두고, 나무가 없어지면 다음에 물어볼 때 다시 칠한다. */
+  const SPAN = radius / BODY;
+  const { cell, trunk, close } = NATURE_LOOK.shut;
+  const thickets = [...stands].map(([name, { at, tall, nodes: list }]) => {
+    const up = direction(...at);
+    const side = new THREE.Vector3(0, 1, 0).cross(up).normalize();
+    const half = Math.ceil((Math.max(...list.map((node) => node.up.distanceTo(up))) * SPAN + trunk * tall + close * 2 + 1) / cell);
+    return { name, up, side, fore: new THREE.Vector3().crossVectors(up, side), half, near: Math.cos((half * cell) / SPAN), wide: half * 2 + 1, tall, list, cells: null };
+  });
+  // 남은 나무 둘레를 넉넉히 칠하고, 바깥에서부터 칠하지 않은 데로 번져 나간 다음, 넉넉히 칠한 만큼 다시 다가간다. 그래서 나무 사이의 좁은 틈과 숲속의 빈터는 막힌 채로 남는다.
+  function paintWood(wood) {
+    const { up, side, fore, half, wide, tall, list } = wood;
+    const [thick, shut] = [new Uint8Array(wide * wide), new Uint8Array(wide * wide).fill(1)];
+    const stamp = (cells, x, z, size, value) => {
+      for (let q = Math.max(Math.ceil(z - size), 0); q <= Math.min(z + size, wide - 1); q += 1) for (let p = Math.max(Math.ceil(x - size), 0); p <= Math.min(x + size, wide - 1); p += 1) if ((p - x) ** 2 + (q - z) ** 2 <= size * size) cells[q * wide + p] = value;
+    };
+    list.forEach((node) => { if (!node.gone && !node.never && !node.bald) stamp(thick, (node.up.dot(side) * SPAN) / cell + half, (node.up.dot(fore) * SPAN) / cell + half, (trunk * Math.sqrt(tall) + close) / cell, 1); });
+    const line = [0];
+    const seen = new Uint8Array(wide * wide);
+    seen[0] = 1;
+    while (line.length) {
+      const n = line.pop();
+      const [x, z] = [n % wide, Math.floor(n / wide)];
+      shut[n] = 0;
+      let rim = false; // 칠한 칸과 맞닿았는지
+      [[x - 1, z], [x + 1, z], [x, z - 1], [x, z + 1]].forEach(([p, q]) => {
+        const next = q * wide + p;
+        if (p < 0 || q < 0 || p >= wide || q >= wide || seen[next]) return;
+        if (thick[next]) {
+          rim = true;
+          return;
+        }
+        seen[next] = 1;
+        line.push(next);
+      });
+      if (rim) stamp(shut, x, z, close / cell, 0);
+    }
+    wood.cells = shut;
+  }
+  const repaint = ({ wood }) => { if (wood) thickets.find(({ name }) => name === wood).cells = null; };
   const veins = nodes.filter(({ kind }) => kind === 'iron');
   const nature = {
     nodes,
     planted,
-    gentle: mountains.gentle, // 동물이 다닐 만한 데인지. 산비탈이 가파르거나 너무 높으면 아니다.
+    gentle: (up) => mountains.gentle(up) && !nature.woodAt(up), // 동물이 다닐 만한 데인지. 산비탈이 가파르거나 너무 높거나 이름난 숲이면 아니다.
+    // 나무가 빽빽해서 못 지나가는 자리면 그 숲의 이름, 아니면 ''. 다 벤 데는 보통 땅이다.
+    woodAt(up) {
+      const wood = thickets.find((each) => up.dot(each.up) > each.near);
+      if (!wood) return '';
+      if (!wood.cells) paintWood(wood);
+      const [x, z] = [wood.side, wood.fore].map((way) => Math.round((up.dot(way) * SPAN) / cell) + wood.half);
+      return wood.cells[z * wood.wide + x] ? wood.name : '';
+    },
     late: [...veins.filter(({ site }) => IRON[site].late), ...[...stands.values()].flatMap(({ fresh }) => fresh)], // 나중에 더한 철산의 광맥과 이름난 숲의 나무
     from, // 이름난 숲의 나무는 이 번호부터다. 숲을 고치면 여기부터 번호가 달라진다.
     // 이름난 숲을 벤 만큼(share 0~1) 비운다. camps: 나무꾼 집의 자리들. 거기서 가까운 나무부터, 없으면 숲의 가장자리부터 없앤다.
@@ -461,6 +511,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
       if (stand.last === last || (held && list.includes(held))) return;
       const more = last - stand.last;
       stand.last = last;
+      repaint(list[0]);
       if (more < 0) {
         list.filter(({ thin }) => thin).forEach((node) => {
           node.thin = false;
@@ -500,6 +551,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
         node.never = true;
         buckets.remove(node);
         place(node, nothing);
+        repaint(node);
       });
     },
     // 산의 모양이 정해지면 둘레의 나무와 바위를 비탈에 맞춰 다시 세운다. 너무 높거나 가파른 데 있는 것은 없앤다.
@@ -509,6 +561,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
         const bald = mountains.barren(node);
         if (bald !== Boolean(node.bald)) {
           node.bald = bald;
+          repaint(node);
           if (bald) buckets.remove(node);
           else buckets.add(node);
         }
@@ -581,6 +634,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     remove(node) {
       node.gone = true;
       place(node, nothing);
+      repaint(node);
     },
     restore() {
       [...planted].forEach(nature.uproot);
@@ -588,6 +642,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
       nodes.filter(({ gone }) => gone).forEach((node) => {
         node.gone = false;
         place(node, node.never || node.bald ? nothing : matrixOf(node, matrix));
+        repaint(node);
       });
     },
     // 지구 뒤쪽에 있는 조각은 그리지 않고, 멀리 있는 조각은 간단하게 그린다. high: 카메라가 얼마나 높은지

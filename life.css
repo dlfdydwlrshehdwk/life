@@ -437,6 +437,9 @@ dialog button:disabled { opacity: .45; }
 .cargo li input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .cargo li svg { flex: none; width: 26px; height: 26px; }
 .cargo li span { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.cargo li small { display: block; color: var(--sub); font-size: 14px; font-weight: 400; }
+.cargo h3 { margin: 16px 0 0; font-size: 17px; }
+.cargo h3 + p { margin-top: 2px; }
 .cargo li label:has(input:checked) { border-color: var(--sun); background: rgb(255 212 94 / .16); }
 .cargo li label:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 1px; }
 .grow { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 8px; padding: 14px 0; border-block: 1px solid var(--line); }
@@ -445,7 +448,7 @@ dialog button:disabled { opacity: .45; }
 .grow p { font-size: 15px; font-weight: 400; color: var(--sub); }
 .grow .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .grow button { flex: none; }
-#herd:not([hidden]) + .cargo[hidden] + form .grow, .cargo:not([hidden]) + form .grow { border-top: 0; padding-top: 0; }
+:is(#herd, .cargo):not([hidden]) ~ form .grow { border-top: 0; padding-top: 0; }
 
 .status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: #0b1230; font-size: 17px; text-align: center; transition: opacity .7s, visibility .7s; }
 .status.done { opacity: 0; visibility: hidden; }

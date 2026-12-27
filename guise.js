@@ -95,7 +95,7 @@ const capeOn = (kit, color, inside) => {
 const checkOf = (one, two, many = 14, tall = 0.035) => (x, y, z) => ((Math.floor((Math.atan2(x, z) / (Math.PI * 2) + 1) * many) + Math.floor(y / tall)) % 2 ? one : two);
 
 // 옷 한 벌. land: 어느 나라 옷인지(그 나라에 가본 다음 옷감으로 짓는다. 없으면 처음부터 입을 수 있다), colors: [윗옷, 아래옷, 띠]의 본래 색, hat: 같이 생기는 모자의 이름, hatColor: 그 색
-// sleeve: 소매('cap' 짧은, 'long' 긴, 'wide' 넓은), leg: 바지('bare' 맨다리, 'slim', 'wide', 'short'), full: 치마의 아래폭, gown: 바지를 입어도 내려오는 옷자락의 길이(1이면 발목), shoe: 신의 색, secret: 비밀을 푼 다음에만 생기는 옷인지
+// sleeve: 소매('cap' 짧은, 'long' 긴, 'wide' 넓은), leg: 바지('bare' 맨다리, 'slim', 'wide', 'short'), full: 치마의 아래폭, gown: 바지를 입어도 내려오는 옷자락의 길이(1이면 발목), shoe: 신의 색, secret: 비밀을 푼 다음에만 생기는 옷인지, mall: 백화점에서만 파는 옷이면 그 값(냥)
 // more(kit, { coat, skirt, trim }, 치마인지): 몸통에 더하는 것
 const WEARS = {
   hide: { name: '가죽옷', colors: ['#b9824a', '#8a5c34', '#e6d3a4'], sleeve: 'cap', leg: 'bare', full: 0.22, shoe: '#8a5c34', more(kit, { coat, skirt, trim }) {
@@ -132,6 +132,54 @@ const WEARS = {
       const [y, a] = [0.02 + (i % 4) * 0.066, i * 1.57 + (i % 4) * 0.8];
       kit.ball(0.017, Math.sin(a) * girthOf(y), y, Math.cos(a) * girthOf(y), trim, 5);
     }
+  } },
+  // 백화점에서 사는 옷
+  track: { mall: 60, name: '운동복', colors: ['#c8323c', '#2f3440', '#fbf8f0'], hat: '야구 모자', hatColor: '#33508f', sleeve: 'long', leg: 'slim', full: 0.21, shoe: '#fbf8f0', more(kit, { skirt, trim }) {
+    kit.beam([0, 0.3, 0.11], [0, -0.02, 0.166], 0.014, trim);
+    kit.tube(0.082, 0.112, 0.045, 0, 0.268, 0, skirt, 11);
+    [-1, 1].forEach((side) => [0, 0.024].forEach((z) => kit.beam([side * 0.118, 0.27, 0.05 + z], [side * 0.166, -0.02, 0.03 + z], 0.011, trim)));
+    ringOn(kit, -0.034, 0.035, skirt);
+  } },
+  denim: { mall: 80, name: '청재킷', colors: ['#5f8fb8', '#33507a', '#e8c86a'], hat: '헤드폰', hatColor: '#c8323c', sleeve: 'long', leg: 'slim', full: 0.22, shoe: '#c9a566', more(kit, { coat, trim }) {
+    kit.box(0.09, 0.27, 0.03, 0, 0.02, 0.135, '#fbf8f0');
+    [-1, 1].forEach((side) => {
+      kit.beam([side * 0.028, 0.285, 0.1], [side * 0.09, 0.27, 0.075], 0.04, toneOf(coat, 0.07));
+      kit.beam([side * 0.052, 0.26, 0.118], [side * 0.052, 0, 0.16], 0.014, trim);
+      kit.box(0.055, 0.05, 0.02, side * 0.095, 0.15, 0.108, toneOf(coat, 0.07));
+      kit.ball(0.009, side * 0.095, 0.185, 0.122, trim, 5);
+    });
+    ringOn(kit, -0.034, 0.035, toneOf(coat, -0.06));
+  } },
+  raincoat: { mall: 90, name: '노란 비옷', colors: ['#f0c63a', '#3f5f7a', '#fbf8f0'], hat: '비옷 모자', hatColor: '#f0c63a', sleeve: 'long', leg: 'slim', full: 0.24, gown: 0.62, shoe: '#c8323c', more(kit, { coat, trim }) {
+    kit.tube(0.085, 0.128, 0.05, 0, 0.262, 0, toneOf(coat, -0.05), 11);
+    [0.2, 0.11, 0.02].forEach((y) => kit.beam([-0.035, y, girthOf(y) + 0.008], [0.035, y, girthOf(y) + 0.008], 0.018, trim));
+    [-1, 1].forEach((side) => kit.box(0.07, 0.06, 0.03, side * 0.085, -0.02, 0.142, toneOf(coat, -0.05)));
+  } },
+  trench: { mall: 160, name: '트렌치코트', colors: ['#cbab7a', '#4a4238', '#8a6238'], hat: '선글라스', hatColor: '#1f2229', sleeve: 'long', leg: 'slim', full: 0.24, gown: 0.78, shoe: '#3a2f28', more(kit, { coat, trim }) {
+    kit.box(0.075, 0.09, 0.03, 0, 0.215, 0.113, '#fbf8f0');
+    [-1, 1].forEach((side) => {
+      kit.beam([side * 0.075, 0.3, 0.06], [side * 0.02, 0.12, 0.152], 0.05, toneOf(coat, 0.05));
+      [0.13, 0.06].forEach((y) => kit.ball(0.013, side * 0.058, y, girthOf(y) - 0.006, trim, 5));
+      kit.box(0.05, 0.022, 0.09, side * 0.115, 0.272, 0, toneOf(coat, -0.06));
+    });
+    ringOn(kit, -0.012, 0.036, trim, 0.011);
+    kit.box(0.046, 0.044, 0.02, 0, -0.016, 0.178, '#e8c86a');
+  } },
+  suit: { mall: 200, name: '정장', colors: ['#2f3a52', '#2f3a52', '#c8323c'], hat: '중절모', hatColor: '#2f3440', sleeve: 'long', leg: 'slim', full: 0.19, shoe: '#1f2229', more(kit, { coat, trim }) {
+    kit.box(0.08, 0.17, 0.03, 0, 0.135, 0.12, '#fbf8f0');
+    kit.beam([0, 0.275, 0.122], [0, 0.12, 0.146], 0.03, trim);
+    kit.ball(0.02, 0, 0.275, 0.12, trim, 6);
+    [-1, 1].forEach((side) => kit.beam([side * 0.075, 0.3, 0.062], [side * 0.022, 0.1, 0.154], 0.046, toneOf(coat, 0.06)));
+    buttonsOn(kit, '#e8c86a', 0, [0.07, 0.02]);
+    kit.box(0.04, 0.022, 0.02, 0.09, 0.185, 0.106, '#fbf8f0');
+  } },
+  party: { mall: 260, name: '반짝이 옷', colors: ['#7a2f7a', '#7a2f7a', '#f0d98a'], hat: '깃털 머리띠', hatColor: '#f0d98a', sleeve: 'cap', leg: 'slim', full: 0.33, shoe: '#e8c86a', more(kit, { trim }) {
+    for (let i = 0; i < 26; i += 1) {
+      const [y, a] = [0.01 + (i % 5) * 0.055, i * 2.4];
+      kit.ball(0.011, Math.sin(a) * girthOf(y), y, Math.cos(a) * girthOf(y), i % 3 ? trim : '#fbf8f0', 4);
+    }
+    ringOn(kit, -0.034, 0.045, trim);
+    kit.tube(0.076, 0.104, 0.028, 0, 0.29, 0, trim, 12);
   } },
   // 그믐회와 달을 훔치면 받는 옷, 달을 지키면 받는 옷(chance.js)
   moonthief: { secret: true, name: '그믐회 망토', colors: ['#24273c', '#1c1e30', '#8f97b8'], hat: '그믐회 두건', hatColor: '#24273c', sleeve: 'wide', leg: 'slim', full: 0.24, gown: 0.55, shoe: '#17182a', more(kit, { coat, trim }) {
@@ -249,6 +297,41 @@ const WEARS = {
 
 // 마을 사람이 쓰지 않는 모자들. 바닥은 머리 꼭대기쯤(homes.js의 HATS와 같다)
 const MORE_HATS = {
+  track(kit, hat, trim) {
+    kit.add(new THREE.SphereGeometry(0.184, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.92, 1), hat, 0, 0.865, -0.01);
+    kit.add(new THREE.CylinderGeometry(0.135, 0.135, 0.018, 12, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.15), hat, 0, 0.885, 0.135);
+    kit.ball(0.02, 0, 1.03, -0.01, trim, 5);
+    kit.box(0.07, 0.05, 0.02, 0, 0.93, 0.163, trim);
+  },
+  denim(kit, hat) {
+    kit.add(new THREE.TorusGeometry(0.196, 0.018, 6, 16, Math.PI), '#2f3440', 0, 0.83, -0.01);
+    [-1, 1].forEach((side) => {
+      kit.add(new THREE.CylinderGeometry(0.055, 0.055, 0.045, 12).rotateZ(Math.PI / 2), hat, side * 0.19, 0.815, -0.005);
+      kit.add(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10).rotateZ(Math.PI / 2), '#fbf8f0', side * 0.193, 0.815, -0.005);
+    });
+  },
+  raincoat(kit, hat) {
+    kit.add(new THREE.SphereGeometry(0.19, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.9, 1), hat, 0, 0.87, -0.01);
+    kit.add(new THREE.CylinderGeometry(0.19, 0.285, 0.05, 14).rotateX(0.16), hat, 0, 0.885, -0.03);
+  },
+  trench(kit, hat) {
+    [-1, 1].forEach((side) => {
+      kit.box(0.092, 0.058, 0.02, side * 0.056, 0.795, 0.166, hat);
+      kit.beam([side * 0.1, 0.835, 0.155], [side * 0.172, 0.83, -0.02], 0.014, hat);
+    });
+    kit.box(0.03, 0.014, 0.02, 0, 0.83, 0.17, hat);
+  },
+  suit(kit, hat, trim) {
+    kit.tube(0.265, 0.265, 0.018, 0, 0.94, 0, hat, 16);
+    kit.tube(0.145, 0.165, 0.13, 0, 0.95, 0, hat, 12);
+    kit.box(0.05, 0.02, 0.24, 0, 1.066, 0, toneOf(hat, -0.05));
+    kit.tube(0.166, 0.169, 0.034, 0, 0.955, 0, trim, 12);
+  },
+  party(kit, hat) {
+    kit.add(new THREE.TorusGeometry(0.184, 0.015, 5, 22).rotateX(Math.PI / 2 - 0.1), hat, 0, 0.9, -0.012);
+    [-0.5, 0, 0.5].forEach((lean, i) => kit.within([0.12, 0.9, 0.1], 0.6, 1, () => kit.beam([0, 0, 0], [lean * 0.12, 0.26 - 0.04 * Math.abs(i - 1), -0.05], 0.035, i === 1 ? '#fbf8f0' : hat)));
+    kit.ball(0.03, 0.12, 0.91, 0.12, '#e8413c', 6);
+  },
   moonthief(kit, hat) {
     kit.add(new THREE.SphereGeometry(0.205, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.6).rotateX(-0.62), hat, 0, 0.835, -0.025);
     kit.add(new THREE.ConeGeometry(0.095, 0.19, 9).rotateX(-0.7), hat, 0, 1.03, -0.13);

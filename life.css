@@ -285,8 +285,9 @@ canvas:focus-visible { outline: none; }
 .talk h2 b { font-weight: 700; }
 .talk .tale { color: var(--sun); font-size: 14px; font-weight: 600; }
 .tale:empty { display: none; }
-.talk #talkText { margin: 5px 0 10px; font-size: 16px; }
-.offer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
+.talk :is(#talkText, #meetText) { margin: 5px 0 10px; font-size: 16px; }
+.offer[hidden] { display: none; }
+.offer:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
 .need { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; }
 .need svg { width: 26px; height: 26px; }
 .need > span { display: inline-flex; align-items: center; gap: 5px; }
@@ -298,13 +299,21 @@ canvas:focus-visible { outline: none; }
 .talk #talkTake { width: 100%; margin: -6px 0 18px; }
 .goods { display: grid; gap: 6px; margin-top: 10px; }
 .goods li { display: grid; grid-template-columns: 28px 1fr 92px 92px; align-items: center; gap: 6px; }
+.goods li.one { grid-template-columns: 28px 1fr 190px; }
 .goods svg { width: 26px; }
 .goods small { margin-left: 6px; color: var(--sub); font-size: 13px; }
 .goods button { padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 14px; white-space: nowrap; }
+#meetRows span small { display: inline-block; margin: 0 0 0 2px; white-space: nowrap; }
 .goods button:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / .1); }
 .goods button small { display: block; margin: 0; font-size: 12px; }
 .goods button.low { border-style: dashed; color: #f0b98a; } /* 많이 팔아서 값이 내려간 것 */
 .goods button:disabled { opacity: .4; cursor: default; }
+.goods:empty, .choices:empty { display: none; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+.choices button { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.choices button:not(.main) { border: 1px solid var(--line); background: none; }
+.choices button:not(.main):hover { border-color: #fff; }
+.choices button:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
 
 /* 지도 위 마을 이름과 부탁 */
 #marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -378,6 +378,9 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   const joyOf = (work) => (nearTo(joyful, work).some(({ joy }) => joy > game.months) ? FEAST.joy : 1) + FEAST.dance * Object.keys(game.feasts).length;
   // 보탬(1.5배, 2배, …)들을 한데 모은다. 곱하면 뒤로 갈수록 끝없이 불어나서, 저마다 처음 양에서 더해지는 만큼만 더한다.
   const heap = (...times) => times.reduce((sum, each) => sum + each - 1, 1);
+  // 뜻밖의 일(chance.js): 태풍에 지붕이 뜯긴 집의 이웃은 잠을 설쳐서 덜 모으고, 고쳐주면 한동안 더 모은다. 달을 지켜냈으면 평생 조금 더 모은다.
+  const roofOf = ({ torn }) => (torn ? CHANCE.slack : 1);
+  const moonOf = () => (game.chance.moon.end === 'keep' ? 1 + MOON.bless : 1);
   function rateOf(work) {
     const { item, month, alone, herd, self = 0 } = yieldsOf(work);
     if (work.seat) return month * (1 + TRUST.stage * stageBy(work)) * heap(cheerOf(work), joyOf(work)) * blessOf('gift'); // 모닥불의 특산물은 마을을 다시 잘 지을수록 많이 모인다.
@@ -385,10 +388,10 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
     if (work.dry) return 0;
     if (isPatch(work)) return work.crop ? month * (self + handsOf(work).length) : 0; // 밭은 익었을 때만 거둔다. 얼마나 나는지는 익을 때 정해진다(cropOn).
     const helper = helperOf(work);
-    const hands = handsOf(work).reduce((sum, mate) => sum + 1 + handyOf(mate.house) + cozyOf(mate.house).more + BUS.gain * (rides.has(mate) ? rides.get(mate).line.buses * rides.get(mate).line.quick : 0), 0);
+    const hands = handsOf(work).reduce((sum, mate) => sum + (1 + handyOf(mate.house) + cozyOf(mate.house).more + BUS.gain * (rides.has(mate) ? rides.get(mate).line.buses * rides.get(mate).line.quick : 0)) * roofOf(mate.house) + (mate.house.glad > game.months ? CHANCE.thanks[1] : 0), 0);
     // 목장에는 돌보는 이웃이 없어도 동물마다 조금씩 모인다.
-    const more = heap(helper ? stepOf(helper).quick : 1, powerOf(work), saltOf(work), lionsOf(work), cheerOf(work), cartOf(work), haul.gainOf(work), joyOf(work), 1 + TOWN.flag * game.peaks.length, treatOf(work));
-    return blessOf(item) * more * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
+    const more = heap(helper ? stepOf(helper).quick : 1, powerOf(work), saltOf(work), lionsOf(work), cheerOf(work), cartOf(work), haul.gainOf(work), joyOf(work), 1 + TOWN.flag * game.peaks.length, treatOf(work), moonOf());
+    return blessOf(item) * hushOf(game.chance, game.months) * more * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
   }
   // 그 밭이 물을 먹고 있는지: 물길을 냈거나, 가까이에 우물이 있거나, 비가 온다.
   const wateredBy = (field) => Boolean(field.tier) || nearTo(wells, field).length > 0 || rains(field.up);
@@ -866,13 +869,18 @@ const SKY_CHATS = {
   sand: ['모래바람이 부는 날에는 말을 아껴요. 입에 모래가 들어가거든요'],
 };
 
-// season: 고향에서 지금 열린 축제. 없으면 undefined
-function chatOf({ folk, no, floor, walk }, { sky, season, work, full, stored, ease, porter, fun, rider, cozy }) {
+// season: 고향에서 지금이 철인 축제. 없으면 undefined, yardless: 그 축제를 열려면 놀이마당이 있어야 하는데 아직 없는지
+// torn: 지붕이 뜯겼는지, glad: 내가 지붕을 고쳐줬는지, moon: 그믐회의 이야기(game.chance.moon), hushed: 그믐회 때문에 뒤숭숭한지
+function chatOf({ folk, no, floor, walk }, { sky, torn, glad, moon = {}, hushed, season, yardless, work, full, stored, ease, porter, fun, rider, cozy }) {
   const from = VILLAGES[folk.from].name;
   const thing = work ? ITEMS[yieldsOf(work).item].name : '재료';
   const lines = [
     ...(SKY_CHATS[sky] || []),
-    ...(season ? [`지금쯤 고향에서는 ${season.name}${subjectOf(season.name)} 한창이겠네요. ${season.dance}${objectOf(season.dance)} 추던 때가 그리워요`] : []),
+    ...(glad ? ['지붕 고쳐주신 거, 우리 식구가 두고두고 이야기해요. 오늘은 두 사람 몫을 할게요'] : []),
+    ...(hushed ? ['밤마다 등불이 마을을 돌아다녀요. 다들 창문으로 내다보느라 잠을 못 자요', '두건 쓴 사람 이야기 들었어요? 다들 그 얘기만 하느라 일이 안 돼요'] : []),
+    ...((moon.end === 'steal' && moon.back && ['달이 어디 갔을까요? 어제는 분명히 있었는데', '달이 없으니 밤길이 캄캄해요. 괜히 하늘만 자꾸 봐요']) || (moon.end === 'keep' && ['요즘 달이 유난히 밝지 않아요? 누가 닦아놓은 것 같아요']) || []),
+    ...(season && yardless ? [`${season.name}인데 놀 데가 없으니 허전하네요. 놀이마당만 있으면 ${season.dance}${objectOf(season.dance)} 출 텐데요`] : []),
+    ...(season && !yardless ? [`지금쯤 고향에서는 ${season.name}${subjectOf(season.name)} 한창이겠네요. ${season.dance}${objectOf(season.dance)} 추던 때가 그리워요`] : []),
     ...feastsOf(folk.from).map(({ hint }) => `${VILLAGES[folk.from].name} 이야기 하나 해드릴까요? ${hint}`),
     ...(porter ? ['둘이서 하니 훨씬 빨리 쌓여요. 나르는 건 저한테 맡겨주세요'] : []),
     ...((ease.well && ease.road && ['우물도 가깝고 길도 좋으니 힘이 절로 나요. 남들보다 두 배로 모으고 있어요']) || [ease.well ? '출근길에 풀이 무릎까지 와요. 길이 나면 날아다닐 텐데요' : '물 길으러 다녀오면 아침이 다 가요. 우물이 가까우면 좋겠어요']),
@@ -898,7 +906,7 @@ function chatOf({ folk, no, floor, walk }, { sky, season, work, full, stored, ea
     '밤에 멀리서도 보이게 창에 불을 켜둘게요',
   ];
   // 모자란 것과 자리가 꽉 찬 것은 다른 말보다 먼저, 그다음부터는 다른 말과 번갈아 한다.
-  const need = (work?.short && `${ITEMS[work.short].name}${subjectOf(ITEMS[work.short].name)} 모자라서 쉬고 있어요. 가까운 창고에 넣어주세요`) || (full && (stored ? `창고에 ${thing} 둘 자리가 없어서 쉬고 있어요. 좀 꺼내 가세요` : '쌓아둘 데가 없어서 쉬고 있어요. 가져가시거나 창고를 지어주세요'));
+  const need = (torn && '지붕이 날아가서 누우면 별이 보여요. 낭만은 있는데 잠은 안 와요. 담장이라도 있었으면 바람이 비켜 갔을 텐데') || (work?.short && `${ITEMS[work.short].name}${subjectOf(ITEMS[work.short].name)} 모자라서 쉬고 있어요. 가까운 창고에 넣어주세요`) || (full && (stored ? `창고에 ${thing} 둘 자리가 없어서 쉬고 있어요. 좀 꺼내 가세요` : '쌓아둘 데가 없어서 쉬고 있어요. 가져가시거나 창고를 지어주세요'));
   const turn = need === walk.need ? walk.chats : 0;
   const line = need && turn % 2 === 0 ? need : lines[(no + (turn >> (need ? 1 : 0))) % lines.length];
   Object.assign(walk, { need, chats: turn + 1, heed: 3 });

@@ -904,7 +904,7 @@ const HATS = {
 // 팔의 모양: 오른손이 가는 자리. 왼손은 마주 본다. down 내린 것, wide 손을 잡으려고 벌린 것, up 든 것, front 앞으로 모은 것
 const ARMS = { down: [0.2, 0.42, 0.1], wide: [0.42, 0.52, 0.03], up: [0.3, 0.94, 0.05], front: [0.09, 0.56, 0.25] };
 // 마을 사람 한 명의 조각들. wear: 나라의 옷 대신 입을 것과 머리(FEAST_TOPS의 이름)와 치마폭, held(kit): 손에 든 것. 축제의 사람들도 이것으로 만든다(feasts.js).
-function folkParts(country, { wear = {}, arms = 'down', held } = {}) {
+function folkParts(country, { wear = {}, arms = 'down', cap, held } = {}) {
   const { coat, skirt, trim, hat, skin = '#e9b98f', top, wide = 1 } = { ...FOLK[country], ...wear };
   const kit = landmarkKit(THREE);
   kit.tube(0.14, 0.24 * wide, 0.42, 0, 0, 0, skirt, 9);
@@ -919,7 +919,7 @@ function folkParts(country, { wear = {}, arms = 'down', held } = {}) {
   });
   kit.ball(0.165, 0, 0.82, 0, skin, 12);
   kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), '#3a2b24', 0, 0.835, -0.012);
-  (top ? FEAST_TOPS[top] : HATS[country])(kit, hat, trim);
+  (cap || (top ? FEAST_TOPS[top] : HATS[country]))(kit, hat, trim);
   held?.(kit);
   return kit.parts;
 }

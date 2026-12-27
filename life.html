@@ -60,6 +60,8 @@
   <script src="halls.js" defer></script>
   <script src="bus.js" defer></script>
   <script src="feasts.js" defer></script>
+  <script src="peddlers.js" defer></script>
+  <script src="chance.js" defer></script>
   <script src="town.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="signs.js" defer></script>
@@ -200,6 +202,17 @@
           <button type="button" id="dealEvery">모두</button>
         </div>
         <ul class="goods" id="goods"></ul>
+      </section>
+      <section class="pack talk" id="meet" aria-labelledby="meetTitle" hidden>
+        <header>
+          <h2 id="meetTitle" tabindex="-1"><b id="meetName"></b> <span id="meetFrom"></span></h2>
+          <button type="button" class="close" id="meetClose" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        </header>
+        <p class="tale" id="meetTale"></p>
+        <p id="meetText"></p>
+        <p class="offer" id="meetOffer"><span class="need" id="meetNeed"></span><span id="meetPay"></span></p>
+        <ul class="goods" id="meetRows"></ul>
+        <div class="choices" id="meetPicks"></div>
       </section>
       <section class="pack quests" id="quests" aria-labelledby="questTitle" hidden>
         <header>

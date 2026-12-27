@@ -86,10 +86,16 @@ const drapeOn = (kit, color, thick = 0.08) => {
   kit.beam([0.09, 0.3, 0.03], [-0.1, 0.03, 0.135], thick, color);
   kit.beam([0.09, 0.3, -0.03], [0.09, 0.02, -0.15], thick * 1.2, color);
 };
+// 어깨에서 등으로 늘어뜨린 망토
+const capeOn = (kit, color, inside) => {
+  kit.add(new THREE.CylinderGeometry(0.13, 0.27, 0.56, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76 + 0.7).translate(0, 0.02, -0.02), color);
+  kit.add(new THREE.CylinderGeometry(0.268, 0.128, 0.56, 14, 1, true, Math.PI * 0.62, Math.PI * 0.76 + 0.7).rotateX(Math.PI).rotateY(Math.PI).translate(0, 0.02, -0.02), inside);
+  kit.tube(0.1, 0.15, 0.05, 0, 0.27, 0, color, 12);
+};
 const checkOf = (one, two, many = 14, tall = 0.035) => (x, y, z) => ((Math.floor((Math.atan2(x, z) / (Math.PI * 2) + 1) * many) + Math.floor(y / tall)) % 2 ? one : two);
 
 // 옷 한 벌. land: 어느 나라 옷인지(그 나라에 가본 다음 옷감으로 짓는다. 없으면 처음부터 입을 수 있다), colors: [윗옷, 아래옷, 띠]의 본래 색, hat: 같이 생기는 모자의 이름, hatColor: 그 색
-// sleeve: 소매('cap' 짧은, 'long' 긴, 'wide' 넓은), leg: 바지('bare' 맨다리, 'slim', 'wide', 'short'), full: 치마의 아래폭, gown: 바지를 입어도 내려오는 옷자락의 길이(1이면 발목), shoe: 신의 색
+// sleeve: 소매('cap' 짧은, 'long' 긴, 'wide' 넓은), leg: 바지('bare' 맨다리, 'slim', 'wide', 'short'), full: 치마의 아래폭, gown: 바지를 입어도 내려오는 옷자락의 길이(1이면 발목), shoe: 신의 색, secret: 비밀을 푼 다음에만 생기는 옷인지
 // more(kit, { coat, skirt, trim }, 치마인지): 몸통에 더하는 것
 const WEARS = {
   hide: { name: '가죽옷', colors: ['#b9824a', '#8a5c34', '#e6d3a4'], sleeve: 'cap', leg: 'bare', full: 0.22, shoe: '#8a5c34', more(kit, { coat, skirt, trim }) {
@@ -126,6 +132,18 @@ const WEARS = {
       const [y, a] = [0.02 + (i % 4) * 0.066, i * 1.57 + (i % 4) * 0.8];
       kit.ball(0.017, Math.sin(a) * girthOf(y), y, Math.cos(a) * girthOf(y), trim, 5);
     }
+  } },
+  // 그믐회와 달을 훔치면 받는 옷, 달을 지키면 받는 옷(chance.js)
+  moonthief: { secret: true, name: '그믐회 망토', colors: ['#24273c', '#1c1e30', '#8f97b8'], hat: '그믐회 두건', hatColor: '#24273c', sleeve: 'wide', leg: 'slim', full: 0.24, gown: 0.55, shoe: '#17182a', more(kit, { coat, trim }) {
+    capeOn(kit, coat, '#1c1e30');
+    kit.add(new THREE.TorusGeometry(0.036, 0.012, 5, 10, 4).rotateZ(-2), '#e6ebee', 0, 0.21, 0.155);
+    ringOn(kit, -0.034, 0.05, trim);
+  } },
+  moonlight: { secret: true, name: '달빛 망토', colors: ['#dfe6f7', '#8f9fd0', '#f0d98a'], hat: '초승달 머리띠', hatColor: '#f0d98a', sleeve: 'wide', leg: 'wide', full: 0.27, gown: 0.6, shoe: '#c9d3ee', more(kit, { coat, skirt, trim }) {
+    capeOn(kit, coat, skirt);
+    kit.add(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14).rotateX(Math.PI / 2), trim, 0, 0.21, 0.15);
+    ringOn(kit, -0.034, 0.05, trim);
+    for (let i = 0; i < 12; i += 1) kit.ball(0.012, Math.sin(i * 2.4) * 0.17, -0.1 + 0.025 * i, -0.13 - 0.05 * Math.abs(Math.cos(i * 2.4)), '#fbf8f0', 4); // 등에 뿌린 별
   } },
   대한민국: { land: '대한민국', name: '한복', colors: ['#f3efe4', '#4f7fb5', '#d2554b'], hat: '갓', hatColor: '#2f2a28', sleeve: 'wide', leg: 'wide', full: 0.28, shoe: '#f7f1e3', more(kit, { skirt, trim }, skirted) {
     if (skirted) ringOn(kit, -0.034, 0.17, skirt, 0.008, 14); // 치마는 가슴까지 올려 입는다.
@@ -231,6 +249,15 @@ const WEARS = {
 
 // 마을 사람이 쓰지 않는 모자들. 바닥은 머리 꼭대기쯤(homes.js의 HATS와 같다)
 const MORE_HATS = {
+  moonthief(kit, hat) {
+    kit.add(new THREE.SphereGeometry(0.205, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.6).rotateX(-0.62), hat, 0, 0.835, -0.025);
+    kit.add(new THREE.ConeGeometry(0.095, 0.19, 9).rotateX(-0.7), hat, 0, 1.03, -0.13);
+  },
+  moonlight(kit, hat) {
+    kit.add(new THREE.TorusGeometry(0.184, 0.015, 5, 22).rotateX(Math.PI / 2 - 0.1), hat, 0, 0.885, -0.012);
+    kit.add(new THREE.TorusGeometry(0.05, 0.017, 5, 12, 4).rotateZ(-0.45), '#fbf8f0', 0, 0.955, 0.17);
+    [-1, 1].forEach((side) => [0.6, 1.2].forEach((a) => kit.ball(0.02, side * Math.sin(a) * 0.187, 0.904 - 0.012 * a, Math.cos(a) * 0.187 - 0.012, '#fbf8f0', 5)));
+  },
   영국(kit, hat, trim) {
     kit.tube(0.225, 0.225, 0.02, 0, 0.94, 0, hat, 14);
     kit.add(new THREE.SphereGeometry(0.17, 12, 7, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.95, 1), hat, 0, 0.95, 0);

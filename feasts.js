@@ -981,8 +981,8 @@ const feastTurn = ({ from }, months) => {
 const feastOpen = (seat, months) => Object.values(FEASTS).find((feast) => feast.seat === seat && feastTurn(feast, months).past < feast.long);
 const feastsOf = (seat) => Object.values(FEASTS).filter((feast) => feast.seat === seat);
 
-// fits(자리, 길까지 볼지): 마당을 차릴 만큼 빈 땅인지, yards(): 내가 지은 놀이마당들, hush: 움직임을 줄일지, onSound(이름, 자리): 폭죽과 불꽃 소리
-function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt, fits, yards, hush, onSound }) {
+// fits(자리, 길까지 볼지): 마당을 차릴 만큼 빈 땅인지, yards(): 내가 지은 놀이마당들, quiet(마을 이름): 저절로 열리지 않는 마을인지(태어난 마을과 내가 맡은 마을. 거기서는 놀이마당을 지어야 열린다), hush: 움직임을 줄일지, onSound(이름, 자리): 폭죽과 불꽃 소리
+function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt, fits, yards, quiet, hush, onSound }) {
   const flurry = buildFlurry(scene, 340);
   const glow = lightSprite(THREE, '#ff9c4a', 1);
   glow.visible = false;
@@ -1040,8 +1040,7 @@ function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt,
 
   // 마을의 남쪽 빈 땅부터 살피고, 빈 땅이 없으면 모닥불 둘레에서 춤만 춘다.
   function groundBy(seat) {
-    const village = villages.all.find(({ id }) => id === seat);
-    const core = villages.seatOf(seat)?.up || village.up;
+    const core = villages.all.find(({ id }) => id === seat).up;
     const east = new THREE.Vector3(0, 1, 0).cross(core).normalize();
     const north = core.clone().cross(east);
     const south = (up) => north.clone().negate().addScaledVector(up, north.dot(up)).normalize();
@@ -1059,7 +1058,7 @@ function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt,
   function raise(feast, place) {
     const ground = place.item ? { up: place.item.up.clone(), way: place.item.way.clone(), bare: true } : groundBy(feast.seat);
     const { id, home, wear, arms, held, show, crew, prop } = feast;
-    stage = { ...ground, key: place.key, host: place.item || villages.seatOf(feast.seat) || null, feast, level: heightAt(ground.up), show: 0, leaving: false, clock: scatter(months) * 20, fire: 0, item: null, meshes: {}, own: [], seats: Array.from({ length: folksIn(feast) + 1 }, (_, i) => ({ now: i, goal: i })) };
+    stage = { ...ground, key: place.key, host: place.item || null, feast, level: heightAt(ground.up), show: 0, leaving: false, clock: scatter(months) * 20, fire: 0, item: null, meshes: {}, own: [], seats: Array.from({ length: folksIn(feast) + 1 }, (_, i) => ({ now: i, goal: i })) };
     const { meshes } = stage;
     const dressed = (name, many, look) => { meshes[name] = copiesBy(`${id} ${name}`, many, () => folkParts(home, look)); };
     const [first, second] = [Math.ceil(folksIn(feast) / 2), Math.floor(folksIn(feast) / 2)];
@@ -1104,10 +1103,10 @@ function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt,
     stage = null;
   }
 
-  // 1초에 네 번: 가까이에서 열린 축제를 찾는다. 놀이마당에서는 그 나라에서 가장 가까운 마을의 축제가 열린다.
+  // 1초에 네 번: 가까이에서 열린 축제를 찾는다. 놀이마당에서는 그 나라에서 가장 가까운 마을의 축제가 열린다. 태어난 마을과 맡은 마을에서는 놀이마당이 있어야 열리고, 허물면 다시는 열리지 않는다.
   function think(up) {
     const far = (at) => (at.distanceTo(up) * RADIUS) / BODY;
-    const places = villages.list.map((village) => ({ key: village.id, seat: village.id, up: villages.seatOf(village.id)?.up || village.up }));
+    const places = villages.list.filter(({ id }) => !quiet(id)).map(({ id, up: at }) => ({ key: id, seat: id, up: at }));
     yards().forEach((item) => {
       const seat = villages.list.filter(({ home }) => home === item.home).sort((a, b) => a.up.distanceTo(item.up) - b.up.distanceTo(item.up))[0];
       if (seat) places.push({ key: `yard ${item.no}`, seat: seat.id, up: item.up, item });

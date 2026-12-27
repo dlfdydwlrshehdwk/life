@@ -50,6 +50,7 @@ function buildDaylight({ scene, uniforms }) {
   const sun = ball(0.17, ['#ffd45e', '#ffc93f', '#ffdf83'], 0xffa53a);
   const moon = ball(0.085, ['#e9ecf4', '#d5dae8', '#c3cadd', '#f4f6fb'], 0x7f93d6);
   return {
+    moon, // 그믐회가 훔쳐 가면 숨긴다(chance.js).
     point(turns, year) {
       const lon = -turns * 360;
       uniforms.uSun.value.copy(direction(-10 * Math.cos((year + 0.03) * Math.PI * 2), lon));

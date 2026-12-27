@@ -289,7 +289,7 @@ function buildTunnels({ scene, mergeGeometries, uniforms, landAt, heightAt, moun
   function hillsOn(lane) {
     const steps = Math.ceil(lane.length / 0.6);
     const spots = Array.from({ length: steps + 1 }, (_, i) => [-1.4, 0, 1.4].map((t) => lane.spot(new THREE.Vector3(), (lane.length * i) / steps, t))).flat();
-    return [...mountains.ranges, ...mountains.peaks].filter((m) => m.k && spots.some((up) => mountains.riseOf(m, up) > 0.05));
+    return [...mountains.ranges, ...mountains.peaks, ...mountains.crags].filter((m) => m.k && spots.some((up) => mountains.riseOf(m, up) > 0.05));
   }
   /* 뚫을 자리 */
   // near에서 가까운 산을 뚫는 길. turn: 몇 번 돌렸는지. { why 못 뚫는 까닭, m 산, a 들어가는 문, b 나가는 문, length }
@@ -332,6 +332,7 @@ function buildTunnels({ scene, mergeGeometries, uniforms, landAt, heightAt, moun
     if (!end || end > TUNNEL.most) return { ...plan, length: 0, why: '너무 길어요. 돌리기로 방향을 바꾸거나 산의 다른 쪽을 눌러요' };
     if (deep < 2.2 || end < TUNNEL.least) return { ...plan, length: 0, why: '산을 스치기만 해요. 돌리기로 방향을 바꿔요' };
     Object.assign(plan, { b: lane.spot(new THREE.Vector3(), end), lane });
+    if (hillsOn(lane).some(({ crag }) => crag)) return { ...plan, why: '돌산은 뚫지 않아요. 캐다 보면 저절로 길이 나요' };
     // 다른 터널과 만나지 않게 한다.
     for (let s = 0; s <= end; s += 1) if (inside(lane.spot(spot, s), TUNNEL.gap)) return { ...plan, why: '다른 터널과 너무 가까워요' };
     return { ...plan, why: '' };

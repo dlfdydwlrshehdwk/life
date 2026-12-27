@@ -115,7 +115,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
 
   const stand = (base) => {
     const side = new THREE.Vector3(0, 1, 0).cross(base.up).normalize();
-    return { ...base, side, south: side.clone().cross(base.up), k: 1, most: 1, open: false, cut: false, tops: null }; // most: 내가 깎아서 남은 크기, open: 터널 속이라 땅 높이로 다니는 산, cut: 위를 잘라서 그리는 산
+    return Object.assign(base, { side, south: side.clone().cross(base.up), k: 1, most: 1, open: false, cut: false, tops: null }); // most: 내가 깎아서 남은 크기, open: 터널 속이라 땅 높이로 다니는 산, cut: 위를 잘라서 그리는 산
   };
   const ranges = spots.map(({ up, size, range, seed }) => {
     const look = RANGE_LOOKS[RANGE_STYLES[range]];
@@ -126,7 +126,8 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     id, look, up: direction(...look.at), high: look.high, wide: look.wide, seed: 9000 + i * 40, shape: look.shape,
     rings: look.rings || Math.round(Math.min(Math.max(8 + look.wide * 0.36, 12), 27)), spokes: look.spokes || Math.round(Math.min(Math.max(20 + look.wide * 0.55, 22), 48)),
   }));
-  const all = [...ranges, ...peaks];
+  const crags = QUARRIES.map((spot, i) => stand(Object.assign(cragOf(spot, 12000 + i * 40), { up: direction(...spot.at) }))); // 이름난 돌산(crags.js)
+  const all = [...ranges, ...peaks, ...crags];
 
   /* ---------- 모양 만들기 ---------- */
 
@@ -307,13 +308,18 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
         const steep = Math.hypot(uy * vz - uz * vy, ux * vy - uy * vx) / Math.max(Math.abs(flat), 1e-6);
         const [x, y, z] = [xs, ys, zs].map((v) => (v[a] + v[b] + v[c]) / 3);
         const s = scatter(seed + n * 1.31);
-        tint.set(rockColor(style, { x: x / k, y: y / k, z: z / k, k: y / (high * k), steep, far: Math.hypot(x, z) / k, angle: Math.atan2(z, x), s }));
+        // 돌산의 캔 자리인지는 세모 둘을 묶어서 정한다. 따로 정하면 가장자리가 톱니처럼 보인다.
+        const four = style.fresh ? [corner(spokes, j, i), corner(spokes, j, i + 1), corner(spokes, j + 1, i), corner(spokes, j + 1, i + 1)] : null;
+        const fresh = Boolean(four && style.fresh(four.reduce((sum, p) => sum + xs[p], 0) / 4 / k, four.reduce((sum, p) => sum + zs[p], 0) / 4 / k));
+        tint.set(rockColor(style, { fresh, x: x / k, y: y / k, z: z / k, k: y / (high * k), steep, far: Math.hypot(x, z) / k, angle: Math.atan2(z, x), s }));
         tint.offsetHSL(0, 0, (scatter(seed + n * 0.77) - 0.5) * 0.045);
         // 산기슭은 둘레 땅의 색에 섞여 든다.
         const edge = (j + 0.5) / rings;
-        if (style.foot !== false && edge > 0.72) {
+        const blend = fresh ? 0.93 : 0.7; // 돌산의 캔 바닥은 끝에서만 섞인다.
+        const low = style.fresh ? 1 - ease(0.6, 2.4, y) : 1; // 돌산은 바위가 바로 솟아서 땅에 가까운 데만 섞인다.
+        if (style.foot !== false && edge > blend + 0.02) {
           const { lat, lon } = spotOf(toward(m, x, z, spot));
-          tint.lerp(ground.set(biomeAt(lat, lon).color), ease(0.7, 0.97, edge) * 0.9);
+          tint.lerp(ground.set(biomeAt(lat, lon).color), ease(blend, fresh ? 1 : 0.97, edge) * 0.9 * low);
         }
         [a, b, c].forEach((p) => {
           positions.push(tops[p * 3], tops[p * 3 + 1], tops[p * 3 + 2]);
@@ -437,7 +443,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     if (last && ranges[i - 1].range === m.range && last.list.length < 10) last.list.push(m);
     else groups.push({ list: [m] });
   });
-  peaks.forEach((m) => groups.push({ list: [m], peak: m }));
+  [...peaks, ...crags].forEach((m) => groups.push({ list: [m], peak: m }));
   groups.forEach((group) => {
     const middle = group.list.reduce((sum, { up }) => sum.add(up), new THREE.Vector3()).normalize();
     group.mesh = new THREE.Mesh(new THREE.BufferGeometry(), stone);
@@ -520,10 +526,13 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   function fit(list = kept) {
     kept = list;
     const was = new Map(all.map((m) => [m, m.tops ? m.k : null]));
+    const fresh = new Set(); // 크기는 그대로인데 새로 파인 돌산
     const setUp = (m, k) => {
-      if (m.k === k && m.tops) return;
+      if (m.k === k && m.tops && !m.stale) return;
       if (!m.reach) measure(m);
       m.k = k;
+      if (m.stale) fresh.add(m);
+      m.stale = false;
       if (k) raise(m);
     };
     const roomBy = (m, list) => list.reduce((least, { up, far }) => Math.min(least, (up.distanceTo(m.up) * radius - far) / BODY / m.wide), 1);
@@ -538,20 +547,20 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
       }
       return k < MOUNTAIN_LOOK.least ? 0 : k;
     };
-    const sizes = new Map(peaks.map((m) => [m, sizeOf(m)]));
+    const sizes = new Map([...peaks, ...crags].map((m) => [m, sizeOf(m)]));
     ranges.forEach((m) => {
       const inside = peaks.some((peak) => sizes.get(peak) && peak.up.distanceTo(m.up) * SPAN < peak.wide * sizes.get(peak) * MOUNTAIN_LOOK.hidden);
       sizes.set(m, inside || !landAt(m.up) ? 0 : sizeOf(m));
     });
     all.forEach((m) => setUp(m, sizes.get(m)));
-    const changed = all.filter((m) => was.get(m) !== m.k);
+    const changed = all.filter((m) => was.get(m) !== m.k || fresh.has(m));
     if (!changed.length) return;
     news += 1;
     register();
     groups.filter(({ list: some }) => some.some((m) => changed.includes(m))).forEach(draw);
     if (!nature) return;
     changed.forEach((m) => {
-      if (m.id) block(m);
+      if (m.id || m.crag) block(m);
       nature.settle(m.up, (m.wide + 1) / SPAN);
     });
   }
@@ -655,6 +664,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   return {
     peaks, heightAt, at, steepAt, onTrail, gentle, barren, groves, fit, flags, spots, hillsBy, closest,
     ranges, // 산줄기에 있는 산들
+    crags, // 이름난 돌산들
     covered, riseOf,
     // 터널이 지나는 산들을 열어서 안으로 다니게 한다. 열린 산은 heightAt에서 빠진다.
     // lane: { a 들어가는 문의 자리, n 옆쪽, w 앞쪽, length }, half: 통로 반너비, low: 이 높이까지 잘라낸다, whole: 걸리는 시간(초)
@@ -686,6 +696,21 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     shave(hills) {
       ranges.forEach((m, i) => { m.most = hills[i] ?? 1; });
     },
+    // 그 돌산에서 up이 어느 쪽인지. 남쪽에서 몇 바퀴 돌았는지로 준다. 조금 어긋난 것으로는 다시 파지 않게 24쪽으로 나눈다.
+    sideOf(name, up) {
+      const m = crags.find(({ crag }) => crag === name);
+      beside.subVectors(up, m.up);
+      return Math.round((Math.atan2(beside.dot(m.side), beside.dot(m.south)) / TURN) * 24) / 24;
+    },
+    // 돌산을 캔 만큼(share 0~1) turn 쪽(sideOf가 준 것)부터 판다. 달라졌으면 참이고, 다시 세우는 것은 fit이 한다.
+    quarry(name, share, turn = 0) {
+      const m = crags.find(({ crag }) => crag === name);
+      const carved = share >= 1 ? CRAG.steps : Math.min(Math.floor(share * CRAG.steps), CRAG.steps - 1);
+      const most = share >= 1 ? 0 : 1;
+      if (m.carved === carved && m.turn === turn && m.most === most) return false;
+      Object.assign(m, { carved, dug: m.dugBy(carved), turn, most, way: [Math.sin(turn * TURN), Math.cos(turn * TURN)], stale: true });
+      return true;
+    },
     // 산기슭을 따라 한 바퀴 도는 자리들
     footOf: (m, many) => Array.from({ length: many }, (_, i) => toward(m, Math.cos((i / many) * TURN) * reachAt(m, (i / many) * m.spokes), Math.sin((i / many) * TURN) * reachAt(m, (i / many) * m.spokes))),
     news: () => news,
@@ -696,7 +721,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     },
     meet(world) {
       nature = world;
-      peaks.forEach(block);
+      [...peaks, ...crags].forEach(block);
       all.filter(({ k }) => k).forEach((m) => nature.settle(m.up, (m.wide + 1) / SPAN));
     },
     // 지구 뒤쪽에 있는 산은 그리지 않는다. 높은 산은 지평선 너머에서도 머리가 보인다.

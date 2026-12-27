@@ -44,9 +44,9 @@ const VEINS = [
   [['일본 알프스', 'jade', '이토이가와의 비취가 나요']],
   [['캄차카산맥', 'gold', '화산 둘레에 금이 묻혀 있어요']],
 ];
-// 그 산(mountains.js의 산줄기)에서 나는 것 { name 산맥 이름, ore, tale }. 이름난 산이면 null
-function veinOf({ id, range, up }) {
-  if (id) return null;
+// 그 산(mountains.js의 산줄기)에서 나는 것 { name 산맥 이름, ore, tale }. 이름난 산이나 돌산이면 null
+function veinOf({ id, crag, range, up }) {
+  if (id || crag) return null;
   const { lat } = spotOf(up);
   const [name, ore, tale] = VEINS[range].find(([, , , north = -90]) => lat >= north);
   return { name, ore, tale };
@@ -83,7 +83,10 @@ function buildLodes({ mountains, game, deep }) {
     leftOf,
     allOf,
     leftAt,
-    shareAt: (kind, place) => 1 - leftAt(kind, place) / allAt(kind, place, -1),
+    // 숲이 얼마나 비고 돌산이 얼마나 파였는지(0~1). 스페이스 니들로 더 깊이 캐는 것은 땅 밑의 것이라 치지 않는다. 그래야 한 번 비워진 땅에 산이 다시 솟지 않는다.
+    wornAt: (kind, place) => Math.min((game.dug[place] || 0) / manyAt(kind, place), 1),
+    // 손으로 캔 것도 땅에서 줄어든다.
+    dig(place, n) { game.dug[place] = +((game.dug[place] || 0) + n).toFixed(2); },
     holds: (item) => placeOf(item) !== undefined,
     grove: counted,
     spent: (item) => leftOf(item) < 1,

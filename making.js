@@ -166,7 +166,7 @@ const RECIPES = {
     icon: '<path d="M5 13h3v12H5zM21 13h3v12h-3z" fill="#8a5c34"/><path d="M8 13h13v12H8z" fill="#6a6c6e"/><path d="M6 2h5v9H6z" fill="#a5a6a5"/><path d="M1 14 14 5l13 9z" fill="#5a4a44"/><path d="M9.500 17h5v6h-5z" fill="#ff8a2e"/><path d="M11 19.500h2V23h-2z" fill="#ffd98a"/><path d="M14 17h10l-2 2.500h-2V22h2v3h-6v-3h2v-2.500c-2 0-4-1-4-2.500z" fill="#c9d0d8"/>',
   },
   lumber: {
-    group: 'work', loud: true, name: '나무꾼 집', called: '나무꾼 집을', effect: '이름난 숲 곁에서 이웃이 콧노래를 부르며 나무를 베요. 숲마다 끝이 있어요', needs: { wood: 14, stone: 6 }, months: 3, takes: '석 달', seconds: 4.4, field: 'wood', clears: true, yields: { item: 'wood', month: 6, keep: 30 },
+    group: 'work', loud: true, name: '나무꾼 집', called: '나무꾼 집을', effect: '이름난 숲 어귀에서 이웃이 콧노래를 부르며 나무를 베요. 베는 만큼 숲이 비어요', needs: { wood: 14, stone: 6 }, months: 3, takes: '석 달', seconds: 4.4, field: 'wood', clears: true, yields: { item: 'wood', month: 6, keep: 30 },
     icon: '<path d="M4 13h20v12H4z" fill="#a9763f"/><path d="M4 16h11M4 19h11M4 22h11" stroke="#7a5330"/><path d="M15 13h9v12h-9z" fill="#5f4129"/><path d="M1 14 14 4l13 10z" fill="#5d7350"/><circle cx="17.500" cy="22.500" r="2.300" fill="#e0bd86"/><circle cx="22" cy="22.500" r="2.300" fill="#e0bd86"/><circle cx="19.800" cy="18.600" r="2.300" fill="#e0bd86"/><path d="M7 18h4v7H7z" fill="#5f4129"/>',
   },
   patch: {
@@ -174,7 +174,7 @@ const RECIPES = {
     icon: '<path d="M1 25 6 9h16l5 16z" fill="#8a6643"/><path d="M8.500 9 5 25M12.500 9 11 25M16.500 9l2 16M20 9l5 16" stroke="#6b4c30" stroke-width="1.300"/><path d="M7 14c-3-1-3-4-2-6 2 1 3 3 2 6zM7 14c2-1 4-3 3-6-2 1-3 3-3 6zM14 15c-3-1-4-5-2-8 2 2 3 5 2 8zM14 15c3-1 4-5 2-8-2 2-3 5-2 8zM21 14c-2-1-4-3-3-6 2 1 3 3 3 6zM21 14c3-1 3-4 2-6-2 1-3 3-2 6z" fill="#8fc24a"/><path d="M10 22c-3-1-4-4-2-7 2 2 3 4 2 7zM10 22c3-1 4-4 2-7-2 2-3 4-2 7zM19 22c-3-1-4-4-2-7 2 2 3 4 2 7zM19 22c3-1 4-4 2-7-2 2-3 4-2 7z" fill="#a9d65a"/>',
   },
   quarry: {
-    group: 'work', loud: true, name: '채석장', called: '채석장을', effect: '깡깡! 이름난 돌산 곁에서 이웃이 돌을 캐요. 돌산마다 바닥이 있어요', needs: { wood: 14, stone: 10 }, months: 3, takes: '석 달', seconds: 4.4, field: 'stone', clears: true, yields: { item: 'stone', month: 5, keep: 30 },
+    group: 'work', loud: true, name: '채석장', called: '채석장을', effect: '깡깡! 이름난 돌산 발치에서 이웃이 돌을 캐요. 캐는 만큼 산이 낮아져요', needs: { wood: 14, stone: 10 }, months: 3, takes: '석 달', seconds: 4.4, field: 'stone', clears: true, yields: { item: 'stone', month: 5, keep: 30 },
     icon: '<path d="M2 25V8l5-3 6 2v6h5v6h5v6z" fill="#969899"/><path d="M2 8l5-3 6 2-5 2zM8 13h10l-1 2H8zM13 19h10l-1 2h-9z" fill="#cfccc2"/><path d="M8 9v16M13 15v10" stroke="#7d7e7d"/><path d="M25 25 20 3M16 3h9" stroke="#8a5c34" stroke-width="1.800"/><path d="M17 3v5" stroke="#e6d3a4"/><path d="M14.500 8h5v4h-5z" fill="#c0beb6"/>',
   },
   loom: {

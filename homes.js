@@ -1100,6 +1100,7 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
   // 걸을 때 부딪히는 크기. 차지하는 크기보다 작아서 바싹 붙여 지은 건물 사이로도 지나갈 수 있다.
   const slimOf = (item) => blockOf(item) * (HOME_SIZE[item.kind].slim ?? 0.8);
   let dirty = true;
+  let hills = 0; // 산의 모양이 이 번호일 때 건물들의 높이를 셈했다. 돌산이 파이면 발치에 선 채석장도 같이 내려앉는다.
   let lastGrow = 0;
   let news = 0; // 건물이 생기거나 없어지거나 자랄 때마다 하나씩 는다.
   // 멀리서는 내가 지은 것이 마을 집보다 먼저, 크게 키운 것이 더 먼저 보인다.
@@ -1373,7 +1374,8 @@ function buildHomes({ scene, mergeGeometries, uniforms, heightAt, nature, mounta
     // 멀어질수록 크게 그린다. 서로 겹치면 중요한 것만 남긴다. camera: 이번 장면을 그릴 카메라. 자리를 다 옮긴 다음에 부른다.
     update(away, seconds, camera) {
       const grow = Math.max(1, (away / HOME_LOOK.grow) ** HOME_LOOK.power);
-      if (Math.abs(grow / lastGrow - 1) > 0.002) dirty = true;
+      if (Math.abs(grow / lastGrow - 1) > 0.002 || hills !== mountains.news()) dirty = true;
+      hills = mountains.news();
       if (dirty) arrange(grow, seconds);
       showSeen(camera);
       nod(grow, seconds);

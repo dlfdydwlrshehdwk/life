@@ -70,6 +70,7 @@
   <script src="chance.js" defer></script>
   <script src="town.js" defer></script>
   <script src="quests.js" defer></script>
+  <script src="lore.js" defer></script>
   <script src="signs.js" defer></script>
   <script src="guise.js" defer></script>
   <script src="story.js" defer></script>
@@ -123,6 +124,7 @@
         <div class="picks">
           <button type="button" id="questGo">의뢰<kbd>J</kbd></button>
           <button type="button" id="guiseGo">내 모습<kbd>K</kbd></button>
+          <button type="button" id="loreGo">정보<kbd>I</kbd></button>
           <label class="loud">음악<input type="range" id="musicLoud" min="0" max="10" step="1"></label>
           <label class="loud">소리<input type="range" id="soundLoud" min="0" max="10" step="1"></label>
           <button type="button" id="hush"><span id="hushVerb"></span><kbd>M</kbd></button>
@@ -236,6 +238,14 @@
         <p class="note" id="questNone">아직 받은 의뢰가 없어요. 마을 사람에게 말을 걸어봐요</p>
         <ul id="questList"></ul>
       </section>
+      <section class="pack lore" id="lore" aria-labelledby="loreTitle" hidden>
+        <header>
+          <h2 id="loreTitle" tabindex="-1">정보</h2>
+          <button type="button" class="close" id="loreClose" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        </header>
+        <div class="tabs" id="loreTabs"></div>
+        <ul id="loreList"></ul>
+      </section>
       <section class="pack guise" id="guise" aria-labelledby="guiseTitle" hidden>
         <header>
           <h2 id="guiseTitle" tabindex="-1">내 모습</h2>
@@ -260,10 +270,13 @@
       <h1 id="endName" tabindex="-1"></h1>
       <dl class="facts" id="endFacts"></dl>
       <div id="relics">
-        <h2>새 지구에 유적으로 남길 건물</h2>
+        <h2>다시 태어나면 유적으로 남을 건물</h2>
         <div class="relics" id="relicList"></div>
       </div>
-      <button type="button" class="main" id="leave">다시 태어나기</button>
+      <div class="ways">
+        <button type="button" class="main" id="stay">이 지구에서 더 살기</button>
+        <button type="button" id="leave">다시 태어나기</button>
+      </div>
     </section>
     <p class="hint" id="hint" role="status"></p>
 
@@ -323,6 +336,13 @@
         <button value="no" autofocus>닫기</button>
         <button value="go" class="main" id="signGo"></button>
       </form>
+    </dialog>
+    <dialog class="board dusk" id="dusk" aria-labelledby="duskName">
+      <h2 id="duskName">여든 살이 되었어요</h2>
+      <p>이제 나이가 들어서 망치가 제법 무거워요. 나무 한 그루를 베고 나면 한참을 앉아서 쉬어요.</p>
+      <p id="duskFolk"></p>
+      <p>불을 쬐며 가만히 눈을 감으니, 빈손으로 이 땅에 섰던 열다섯 살의 봄이 떠올라요.</p>
+      <form method="dialog"><button value="yes" class="main" autofocus>살아온 날 돌아보기</button></form>
     </dialog>
     <dialog class="board" id="news" aria-labelledby="newsName">
       <h2 id="newsName"></h2>

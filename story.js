@@ -216,7 +216,7 @@ function filmOf(log, end) {
 
 // 영화와 결과 화면. set은 지구를 바꾸는 함수들(life.js).
 // 돌려주는 것: { on 보여주는 중인지, card 결과 화면인지, look 카메라가 볼 자리, year 계절, turn 해가 도는 정도, start, update, stop }
-function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave }) {
+function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onStay, onLeave }) {
   const find = (id) => document.getElementById(id);
   const [spot, before] = [new THREE.Vector3(), new THREE.Vector3()];
   let film = null;
@@ -416,7 +416,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
     grand = null;
     enter('rise');
     if (reducedMotion) finish();
-    else say(`${ageAt(end)}살, 긴 여행이 끝났어요`, true);
+    else say(`${ageAt(end)}살, 지나온 길을 돌아봐요`, true);
   }
   function blank() {
     changing = [];
@@ -571,6 +571,7 @@ function buildStory({ game, me, cam, set, homes, nature, reducedMotion, onLeave 
   // 스페이스를 누르다가 건너뛰지 않게 단추에 초점을 주지 않는다. 대신 Esc로 건너뛴다.
   find('skip').addEventListener('click', finish);
   window.addEventListener('keydown', (event) => { if (event.code === 'Escape' && story.on && !story.card) finish(); });
+  find('stay').addEventListener('click', onStay);
   find('leave').addEventListener('click', () => onLeave(picked));
   return story;
 }

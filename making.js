@@ -647,6 +647,15 @@ function buildStore({ game, size, boxes }) {
       }, n));
       return left.some((box) => roomIn(box, id) > 0);
     },
+    // 한꺼번에 받으면 다 담지 못하는 물건들. 물건끼리 빈칸을 나눠 쓰는 것까지 센다. skip: 곧 없어져서 담으면 안 되는 창고의 물건 칸
+    spill(things, skip) {
+      const left = FILL.flatMap(open).filter((box) => box.things !== skip).map((box) => ({ ...box, things: { ...box.things } }));
+      return Object.entries(things).filter(([id, n]) => left.reduce((rest, box) => {
+        const put = Math.min(rest, roomIn(box, id));
+        box.things[id] += put;
+        return rest - put;
+      }, n) > 0).map(([id]) => id);
+    },
     put: (id, n) => FILL.reduce((rest, place) => fill(id, rest, place), n),
     take(id, n) {
       if (id === 'money') game.money -= n;

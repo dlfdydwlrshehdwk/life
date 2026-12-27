@@ -48,8 +48,8 @@ canvas:focus-visible { outline: none; }
 .title p { margin: 14px 0 36px; color: var(--sub); font-size: 18px; }
 .title h2 { margin-bottom: 10px; font-size: 16px; font-weight: 600; }
 .title .main { width: 100%; margin-bottom: 28px; padding: 13px 18px; font-size: 17px; }
-#born:not(.main) { width: 100%; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 16px; font-weight: 600; }
-#born:not(.main):hover { border-color: #fff; }
+:is(#born, #leave):not(.main) { width: 100%; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 16px; font-weight: 600; }
+:is(#born, #leave):not(.main):hover { border-color: #fff; }
 
 .main { border: 0; border-radius: 10px; background: var(--sun); color: #2b2107; font-weight: 700; }
 .main:hover { background: #ffe08a; }
@@ -117,6 +117,16 @@ canvas:focus-visible { outline: none; }
 .steps .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 1px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .steps .needs svg { width: 21px; height: 21px; }
 .steps .done { display: flex; gap: 8px; color: var(--sub); font-size: 14px; }
+
+/* 정보: 재료마다 한마디와 소문. 탭은 그대로 있고 목록만 움직인다. */
+.lore .tabs { grid-template-columns: repeat(5, 1fr); }
+.lore #loreList { flex: 0 1 auto; min-height: 0; margin: 6px -8px 0 0; padding-right: 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.lore li { display: flex; align-items: flex-start; gap: 13px; padding: 12px 2px; }
+.lore li + li { border-top: 1px solid var(--line); }
+.lore li svg { flex: none; width: 34px; height: 34px; margin-top: 2px; }
+.lore h3 { font-size: 17px; }
+.lore p { font-size: 15px; line-height: 1.45; }
+.lore .rumor { margin-top: 3px; color: var(--sub); font-size: 14px; }
 
 /* 가운데 아래: 지금 할 일 */
 .bag { position: absolute; bottom: 16px; left: 50%; display: grid; justify-items: center; gap: 8px; transform: translateX(-50%); pointer-events: none; }
@@ -260,9 +270,9 @@ canvas:focus-visible { outline: none; }
 .tabs button { min-height: 40px; padding: 0 3px; border: 0; border-radius: 7px; background: none; color: var(--sub); font-size: 15px; font-weight: 600; }
 .tabs button[aria-pressed="true"] { background: rgb(255 255 255 / .17); color: var(--ink); }
 /* 내 모습: 누르는 대로 바로 갈아입는다. */
-.guise { display: flex; flex-direction: column; }
-.guise[hidden] { display: none; }
-.guise > * { flex: none; }
+.guise, .lore { display: flex; flex-direction: column; }
+:is(.guise, .lore)[hidden] { display: none; }
+:is(.guise, .lore) > * { flex: none; }
 .guise .tabs { grid-template-columns: repeat(4, 1fr); }
 .guise .wardrobe { flex: 0 1 auto; min-height: 0; margin-right: -8px; padding: 2px 8px 2px 0; overflow-y: auto; overscroll-behavior: contain; }
 .guise h3 { margin: 14px 0 7px; color: var(--sub); font-size: 14px; font-weight: 600; }
@@ -335,6 +345,12 @@ canvas:focus-visible { outline: none; }
 .mark.peak { background: rgb(38 50 68 / .9); }
 .mark.peak small { color: #b9c6d8; font-size: 12px; font-weight: 500; }
 .mark.ready { background: var(--sun); color: #2b2107; }
+/* 멈춰버린 일터: 없는 것의 그림에 느낌표. 다 캔 곳은 빗금 */
+.mark.halt { padding: 0; background: none; }
+.stuck { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid #f0604d; border-radius: 50%; background: #5a6b82; }
+.mark .stuck svg { width: 20px; height: 20px; }
+.stuck::after { content: "!"; position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; border-radius: 50%; background: #f0604d; color: #fff; font-size: 13px; font-weight: 800; line-height: 17px; text-align: center; }
+.stuck.end::after { content: ""; top: 50%; right: 0; width: 100%; height: 3px; margin-top: -1.5px; border-radius: 0; transform: rotate(-45deg); }
 .mark.own { background: #fff; color: #191c22; }
 
 /* 매어둔 뗏목 */
@@ -389,7 +405,8 @@ canvas:focus-visible { outline: none; }
 .relics svg { width: 34px; }
 .relics b { display: block; font-size: 15px; line-height: 1.3; }
 .relics small { color: var(--sub); font-size: 13px; }
-.ending .main { margin: 0; }
+.ending .ways .main { margin: 0; }
+.ways { display: grid; gap: 9px; }
 
 dialog { margin: auto; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #171c27; color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
@@ -406,6 +423,13 @@ dialog button:disabled { opacity: .45; }
 .board :is(#signGift, #newsMore) { color: var(--sub); }
 .board p + p { margin-top: 8px; }
 .board [hidden] { display: none; }
+/* 80살의 이야기: 한 줄씩 천천히 떠오른다. */
+.dusk { background: #221f33; }
+.dusk > *:not(h2) { animation: arrive 1s ease-out both; }
+.dusk p { line-height: 1.6; }
+.dusk p + p { margin-top: 12px; animation-delay: 1.1s; }
+.dusk p + p + p { animation-delay: 2.4s; }
+.dusk form { animation-delay: 3.4s; }
 /* 내가 지은 건물을 누르면 뜨는 창 */
 #building { width: min(440px, calc(100% - 32px)); }
 #building h2 { margin: 0 0 6px; font-size: 20px; }
@@ -501,11 +525,22 @@ dialog button:disabled { opacity: .45; }
   #hud:has(.menu.up) ~ .hint { visibility: hidden; }
 }
 @media (max-height: 500px) {
-  .menu.up { max-height: calc(100% - 80px); }
-  /* 눕힌 화면에서도 메뉴가 한눈에 들어오게 마지막 두 단추를 나란히 둔다. */
-  .menu.up .picks { grid-template-columns: 1fr 1fr; }
-  .loud { grid-column: 1 / 3; }
-  #hush, #again { padding: 6px 8px; justify-content: center; font-size: 15px; }
+  .menu.up { max-height: calc(100% - 74px); }
+  /* 눕힌 화면에서도 메뉴가 한눈에 들어오게 단추를 셋과 둘씩 나란히 둔다. */
+  .menu.up .picks { grid-template-columns: repeat(6, 1fr); }
+  .picks button { grid-column: span 2; padding: 6px 8px; justify-content: center; font-size: 15px; }
+  .loud { grid-column: 1 / -1; }
+  /* 결과 화면은 칭호부터 단추까지 한눈에 들어오게 납작하게 줄인다. */
+  .ending { left: 24px; width: min(470px, 100% - 48px); }
+  .ending #endAge { margin: 0; }
+  .ending h1 { font-size: 32px; }
+  .ending h2 { margin-bottom: 6px; }
+  .facts { grid-template-columns: repeat(5, auto); gap: 8px 22px; margin: 14px 0; }
+  .facts dt { font-size: 13px; }
+  .facts dd { font-size: 17px; }
+  .relics { margin-bottom: 10px; }
+  .ways { grid-template-columns: 1fr 1fr; }
+  .picks :is(#hush, #again) { grid-column: span 3; }
   .pack { top: 12px; right: 84px; max-height: calc(100% - 24px); }
   /* 눕힌 화면은 낮아서 재료창을 단추 왼쪽에 펼친다. */
   .stuff { grid-auto-flow: column; align-items: end; }

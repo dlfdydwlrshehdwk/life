@@ -169,19 +169,30 @@ function dotModels(mergeGeometries) {
 const FIRST_SPRINGS = [[36.1, 127.3], [37.3, 127.2], [35.1, 135.9], [36.6, 140], [33.8, 113.2]];
 
 // 가까이 있는 것을 빨리 찾는 칸
-function buildBuckets(wide) {
+function buildBuckets(wide, radius) {
   const cells = new Map();
-  const giants = []; // 산은 칸보다 커서 따로 두고 언제나 살핀다. 처음 자리를 정할 때만 쓴다.
+  const giants = new Map(); // 산은 칸보다 커서 걸치는 칸마다 적어둔다. 처음 자리를 정할 때만 쓴다.
+  let widest = 0; // 칸에 넣은 것 가운데 가장 넓은 것
   const index = (v) => Math.floor(v / wide) + 512;
   const keyOf = (a, b, c) => (a * 1024 + b) * 1024 + c;
+  // up에서 far 안에 걸치는 칸들. visit가 참을 주면 그만두고 참을 준다.
+  const sweep = ({ x, y, z }, far, visit) => {
+    const [a1, a2, b1, b2, c1, c2] = [index(x - far), index(x + far), index(y - far), index(y + far), index(z - far), index(z + far)];
+    for (let a = a1; a <= a2; a += 1) for (let b = b1; b <= b2; b += 1) for (let c = c1; c <= c2; c += 1) if (visit(keyOf(a, b, c))) return true;
+    return false;
+  };
   return {
     cells,
     giants,
     add(node) {
       if (node.kind === 'mountain') {
-        giants.push(node);
+        sweep(node.up, node.wide / 2 / radius + wide, (key) => {
+          if (!giants.has(key)) giants.set(key, []);
+          giants.get(key).push(node);
+        });
         return;
       }
+      widest = Math.max(widest, node.wide);
       const key = keyOf(index(node.up.x), index(node.up.y), index(node.up.z));
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(node);
@@ -190,9 +201,14 @@ function buildBuckets(wide) {
       const cell = cells.get(keyOf(index(node.up.x), index(node.up.y), index(node.up.z)));
       if (cell?.includes(node)) cell.splice(cell.indexOf(node), 1);
     },
+    // 너비가 size인 것을 up에 놓으면 벌써 있는 것에 걸리는지. 십만 번 넘게 물으니 닿을 만한 칸만 본다.
+    taken(up, size) {
+      const { x, y, z } = up;
+      const hits = ({ up: spot, wide: other }) => ((spot.x - x) ** 2 + (spot.y - y) ** 2 + (spot.z - z) ** 2) * radius * radius <= ((size + other) / 2) ** 2;
+      return Boolean(giants.get(keyOf(index(x), index(y), index(z)))?.some(hits)) || sweep(up, (size + widest) / 2 / radius, (key) => cells.get(key)?.some(hits));
+    },
     // up에서 wide 안쪽에 있을 만한 것들
     each(up, visit) {
-      giants.forEach(visit);
       const [x, y, z] = [index(up.x), index(up.y), index(up.z)];
       for (let a = x - 1; a <= x + 1; a += 1) for (let b = y - 1; b <= y + 1; b += 1) for (let c = z - 1; c <= z + 1; c += 1) cells.get(keyOf(a, b, c))?.forEach(visit);
     },
@@ -257,12 +273,10 @@ function plantStands({ nodes, buckets, put, spare, room, radius, heightAt }) {
 // 언제나 같은 순서로 만들어서, 번호만 저장해도 어느 나무를 벴는지 알 수 있다.
 function plantNodes({ land, points }, radius, heightAt, mountains) {
   const nodes = [];
-  const buckets = buildBuckets(0.02);
+  const buckets = buildBuckets(0.02, radius);
   const room = { tree: 0.62 * NATURE_LOOK.tree, rock: 0.7 * NATURE_LOOK.tree, iron: 0.8 * NATURE_LOOK.tree, spring: 1.1 * NATURE_LOOK.tree };
   const put = (kind, up, size, wide) => {
-    let free = true;
-    buckets.each(up, (other) => { free &&= other.up.distanceTo(up) * radius > (wide + other.wide) / 2; });
-    if (!free) return;
+    if (buckets.taken(up, wide)) return;
     const node = { id: nodes.length, kind, up, size, wide };
     nodes.push(node);
     buckets.add(node);
@@ -328,7 +342,7 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
   });
   veinsOf(false);
   // 산에 심는 나무와 분화구의 호수. 자리가 안 맞는 것도 번호는 차지하게 해서 언제나 같은 번호가 되게 한다.
-  buckets.giants.length = 0;
+  buckets.giants.clear();
   mountains.groves().forEach(({ kind, up, size, pond, lake, ok }) => {
     const wide = kind === 'spring' ? size * 2 : room.tree * 0.8;
     let free = ok && heightAt(up) > 0 && !mountains.barren({ kind, up, pond });
@@ -405,8 +419,9 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
     list.forEach((node) => (best.lists[node.kind] ||= []).push(node));
   };
   buckets.cells.forEach(sortInto);
+  const dice = Float64Array.from(nodes, ({ id }) => scatter(id + 0.4)); // 줄 세울 때마다 다시 셈하지 않는다.
   hubs.forEach((hub) => Object.entries(hub.lists).forEach(([kind, list]) => {
-    list.sort((a, b) => scatter(a.id + 0.4) - scatter(b.id + 0.4)); // 앞에서부터 일부만 그려도 고루 남게 섞는다.
+    list.sort((a, b) => dice[a.id] - dice[b.id]); // 앞에서부터 일부만 그려도 고루 남게 섞는다.
     const mesh = new THREE.InstancedMesh(models[kind], paintOf[kind], list.length);
     list.forEach((node, i) => {
       hub.wide = Math.max(hub.wide, node.up.distanceTo(hub.up));

@@ -482,6 +482,7 @@ function buildBand(ctx) {
     node.connect(to);
     return node;
   };
+  const queue = []; // 급하지 않아서 하나씩 만들 것들 [이름, 만들기]. ready가 이것부터 만든다.
   const hush = () => keep('hush', () => bufferOf([3, 4].map((seed) => Float32Array.from({ length: LOW * 5 }, noisy(seed))), LOW));
   // 낮은 소리가 많은 부드러운 거친 소리. 바람의 바탕이다.
   const breeze = () => keep('breeze', () => bufferOf([5, 6].map((seed) => {
@@ -632,9 +633,20 @@ function buildBand(ctx) {
       const look = HITS[name] || CRIES[name];
       return ring(HITS[name] ? hitOf(name) : cryOf(name), when, { loud: loud * look.loud, pitch, side, to, seat: sideOf });
     },
+    // 이어지는 소리에 쓸 바탕이 벌써 있는지. 아직이면 다음 차례에 만든다.
+    has(name) {
+      const [key, make] = (BEDS[name].loop && [`loop ${name}`, () => loopOf(name)]) || (BEDS[name].airy ? ['breeze', breeze] : ['hush', hush]);
+      if (made.has(key)) return true;
+      if (!queue.some(([other]) => other === key)) queue.push([key, make]);
+      return false;
+    },
     // 다음에 쓸 소리를 하나 미리 만든다. 다 만들었으면 false
     ready() {
-      const left = [['hit', HITS, hitOf], ['loop', LOOPS, loopOf], ['cry', CRIES, cryOf]].flatMap(([kind, list, make]) => Object.keys(list).map((name) => [`${kind} ${name}`, () => make(name)]));
+      if (queue.length) {
+        queue.shift()[1]();
+        return true;
+      }
+      const left = [['hush', hush], ['breeze', breeze], ...[['hit', HITS, hitOf], ['loop', LOOPS, loopOf], ['cry', CRIES, cryOf]].flatMap(([kind, list, make]) => Object.keys(list).map((name) => [`${kind} ${name}`, () => make(name)]))];
       const next = left.find(([key]) => !made.has(key));
       next?.[1]();
       return Boolean(next);
@@ -697,11 +709,11 @@ function buildBand(ctx) {
         },
       };
     },
-    // 넓은 방의 울림
-    room() {
+    // 넓은 방의 울림. later면 울림은 조금 뒤에 만든다(ready). 그때까지는 울리지 않을 뿐이다.
+    room(later) {
       const wet = ctx.createConvolver();
       const size = Math.round(rate * 1.9);
-      wet.buffer = bufferOf([5, 6].map((seed) => {
+      const echoOf = (seed) => {
         const [noise, wave] = [noisy(seed), new Float32Array(size)];
         let soft = 0;
         for (let i = 0; i < size; i += 1) {
@@ -710,7 +722,10 @@ function buildBand(ctx) {
           wave[i] = soft * (1 - t) ** 3.2 * Math.min(i / (rate * 0.012), 1);
         }
         return wave;
-      }));
+      };
+      const fill = () => { wet.buffer = bufferOf([5, 6].map(echoOf)); };
+      if (later) queue.push(['room', fill]);
+      else fill();
       return wet;
     },
   };
@@ -746,7 +761,7 @@ function buildSound({ place }) {
   const last = new Map(); // 소리마다 마지막으로 난 때
   const now = { place: '길', on: false, near: 1, night: 0, month: 6, trees: 0, coast: -9, high: 0, ground: 'grass', warm: 1, cave: false, ride: 'walk', speed: 0, burn: 0, spin: 0, fire: null, passing: null, village: false };
   const song = { piece: null, from: 0, next: 0, out: null, place: null, turn: {}, wait: 0.6, stay: 0, want: null };
-  const pace = { walk: 0, gallop: 0, chain: 0, oar: 0, chuff: 0, bird: 3, creak: 5, make: 1, bright: null };
+  const pace = { walk: 0, gallop: 0, chain: 0, oar: 0, chuff: 0, bird: 3, creak: 5, make: 0.5, bright: null };
 
   function readSound() {
     try {
@@ -776,7 +791,7 @@ function buildSound({ place }) {
       guard.release.value = 0.2;
       guard.connect(ctx.destination);
       const [music, sound, tune, air, cave] = [0, 0, 1, SOUND.air, 1].map((value) => band.gainOf(value));
-      const [hall, wet, echo] = [band.room(), band.gainOf(SOUND.room), band.gainOf(0.5)];
+      const [hall, wet, echo] = [band.room(true), band.gainOf(SOUND.room), band.gainOf(0.5)];
       music.connect(guard);
       sound.connect(guard);
       tune.connect(music);
@@ -784,7 +799,7 @@ function buildSound({ place }) {
       wet.connect(hall).connect(music);
       air.connect(sound);
       // 터널 속의 소리와 해냈을 때의 가락은 울린다.
-      const cavern = band.room();
+      const cavern = band.room(true);
       cave.connect(sound);
       cave.connect(echo).connect(cavern).connect(sound);
       mix = { music, sound, tune, air, cave };
@@ -874,7 +889,7 @@ function buildSound({ place }) {
   /* 둘레의 소리 */
   function bed(name, strong, speed, side) {
     if (!beds.has(name)) {
-      if (strong < 0.01) return;
+      if (strong < 0.01 || !band.has(name)) return; // 누르자마자 한꺼번에 만들면 멈칫한다.
       beds.set(name, band.bed(name, mix.air));
     }
     beds.get(name).set(strong, speed, side);

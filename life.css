@@ -352,6 +352,8 @@ canvas:focus-visible { outline: none; }
 .stuck::after { content: "!"; position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; border-radius: 50%; background: #f0604d; color: #fff; font-size: 13px; font-weight: 800; line-height: 17px; text-align: center; }
 .stuck.end::after { content: ""; top: 50%; right: 0; width: 100%; height: 3px; margin-top: -1.5px; border-radius: 0; transform: rotate(-45deg); }
 .mark.own { background: #fff; color: #191c22; }
+/* 멈춰버린 일터가 있는 내 마을 */
+.mark.worry::after { content: "!"; content: "!" / "멈춘 일터가 있어요"; position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; background: #f0604d; color: #fff; font-size: 13px; font-weight: 800; line-height: 18px; text-align: center; }
 
 /* 매어둔 뗏목 */
 .here.moored { background: #fff; color: #191c22; font-weight: 600; }

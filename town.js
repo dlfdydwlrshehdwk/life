@@ -406,7 +406,7 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   const roofOf = ({ torn }) => (torn ? CHANCE.slack : 1);
   const moonOf = () => (game.chance.moon.end === 'keep' ? 1 + MOON.bless : 1);
   function rateOf(work) {
-    const { item, month, alone, herd, self = 0 } = yieldsOf(work);
+    const { item, month, alone, herd, uses, self = 0 } = yieldsOf(work);
     if (work.seat) return month * (1 + TRUST.stage * stageBy(work)) * heap(cheerOf(work), joyOf(work)) * blessOf('gift'); // 모닥불의 특산물은 마을을 다시 잘 지을수록 많이 모인다.
     if (work.off) return 0;
     if (alone) return month * blessOf(item) * (rains(work.up) ? WEATHER.well : 1); // 비가 오면 우물이 빨리 찬다.
@@ -416,7 +416,11 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
     const hands = handsOf(work).reduce((sum, mate) => sum + (1 + handyOf(mate.house) + cozyOf(mate.house).more + BUS.gain * (rides.has(mate) ? rides.get(mate).line.buses * rides.get(mate).line.quick : 0)) * roofOf(mate.house) + (mate.house.glad > game.months ? CHANCE.thanks[1] : 0), 0);
     // 목장에는 돌보는 이웃이 없어도 동물마다 조금씩 모인다.
     const more = heap(helper ? stepOf(helper).quick : 1, powerOf(work), saltOf(work), lionsOf(work), cheerOf(work), cartOf(work), haul.gainOf(work), joyOf(work), 1 + TOWN.flag * game.peaks.length, treatOf(work), moonOf(), firmOf(work));
-    return blessOf(item) * hushOf(game.chance, game.months) * more * (herd ? hidesOf(work, game.months) * (1 + RANCH.hand * hands) : month * (self + hands) * richOf(work));
+    const calm = blessOf(item) * hushOf(game.chance, game.months);
+    if (herd) return calm * more * hidesOf(work, game.months) * (1 + RANCH.hand * hands);
+    // 땅에 끝이 있는 것을 캐는 데와 그것으로 만드는 데(시멘트)는 이웃과 보탬이 늘어도 완만하게 빨라진다(mines.js의 LODE).
+    const times = more * (self + hands);
+    return calm * month * richOf(work) * (uses || lodes.holds(work) ? digPace(times) : times);
   }
   // 그 밭이 물을 먹고 있는지: 물길을 냈거나, 가까이에 우물이 있거나, 비가 온다.
   const wateredBy = (field) => Boolean(field.tier) || nearTo(wells, field).length > 0 || rains(field.up);

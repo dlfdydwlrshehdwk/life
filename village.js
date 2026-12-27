@@ -127,9 +127,10 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const facing = (a, b) => b.clone().sub(a).normalize();
   // 북쪽에 큰 집, 둘레에 초가집. 남쪽은 들어오는 길로 비워둔다.
   const SPOTS = [[-66, 5.2], [66, 5.2], [-118, 5.4], [118, 5.4], [-36, 7.6], [36, 7.6]].map(([angle, far]) => [Math.sin((angle * Math.PI) / 180) * far, Math.cos((angle * Math.PI) / 180) * far]);
-  const all = Object.entries(VILLAGES).map(([id, { name, home, at, gone = false }]) => {
-    const up = settle(at);
-    mountains.spare(up, VILLAGE_ROOM * BODY);
+  const places = Object.values(VILLAGES).map(({ at }) => settle(at));
+  mountains.spare(places, VILLAGE_ROOM * BODY); // 산은 자리를 다 정한 다음 한 번만 비켜 세운다.
+  const all = Object.entries(VILLAGES).map(([id, { name, home, gone = false }], i) => {
+    const up = places[i];
     nature.clear(up, VILLAGE_ROOM * BODY);
     const folk = { mesh: buildFolk(mergeGeometries, paint, home), up: from(up, 1.5, -1.6) };
     scene.add(folk.mesh);

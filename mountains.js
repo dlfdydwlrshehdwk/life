@@ -288,7 +288,11 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
 
   const WHOLE_HILL = -99; // 자르지 않는 산의 꼭짓점에 적는 높이
   const tint = new THREE.Color();
-  const ground = new THREE.Color();
+  const inks = new Map(); // 색의 글자를 읽어둔 것. 면마다 다시 읽지 않는다.
+  const inkOf = (color) => {
+    if (!inks.has(color)) inks.set(color, new THREE.Color(color));
+    return inks.get(color);
+  };
   // 산들을 한 덩어리로 굽는다.
   function bake(list) {
     const [positions, colors, rises] = [[], [], []];
@@ -311,7 +315,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
         // 돌산의 캔 자리인지는 세모 둘을 묶어서 정한다. 따로 정하면 가장자리가 톱니처럼 보인다.
         const four = style.fresh ? [corner(spokes, j, i), corner(spokes, j, i + 1), corner(spokes, j + 1, i), corner(spokes, j + 1, i + 1)] : null;
         const fresh = Boolean(four && style.fresh(four.reduce((sum, p) => sum + xs[p], 0) / 4 / k, four.reduce((sum, p) => sum + zs[p], 0) / 4 / k));
-        tint.set(rockColor(style, { fresh, x: x / k, y: y / k, z: z / k, k: y / (high * k), steep, far: Math.hypot(x, z) / k, angle: Math.atan2(z, x), s }));
+        tint.copy(inkOf(rockColor(style, { fresh, x: x / k, y: y / k, z: z / k, k: y / (high * k), steep, far: Math.hypot(x, z) / k, angle: Math.atan2(z, x), s })));
         tint.offsetHSL(0, 0, (scatter(seed + n * 0.77) - 0.5) * 0.045);
         // 산기슭은 둘레 땅의 색에 섞여 든다.
         const edge = (j + 0.5) / rings;
@@ -319,7 +323,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
         const low = style.fresh ? 1 - ease(0.6, 2.4, y) : 1; // 돌산은 바위가 바로 솟아서 땅에 가까운 데만 섞인다.
         if (style.foot !== false && edge > blend + 0.02) {
           const { lat, lon } = spotOf(toward(m, x, z, spot));
-          tint.lerp(ground.set(biomeAt(lat, lon).color), ease(blend, fresh ? 1 : 0.97, edge) * 0.9 * low);
+          tint.lerp(inkOf(biomeAt(lat, lon).color), ease(blend, fresh ? 1 : 0.97, edge) * 0.9 * low);
         }
         [a, b, c].forEach((p) => {
           positions.push(tops[p * 3], tops[p * 3 + 1], tops[p * 3 + 2]);
@@ -467,10 +471,16 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     if (group.cap) Object.assign(group.cap, { geometry, visible: group.split });
   }
   function draw(group) {
+    group.old = false;
     group.mesh.geometry.dispose();
     group.mesh.geometry = bake(group.list);
     group.empty = !group.mesh.geometry.attributes.position.count;
     mark(group);
+  }
+  // 모양이 바뀐 산은 적어두기만 하고, 그리기 바로 앞에서 한 번만 굽는다. 켤 때 마을마다 다시 굽지 않게 한다.
+  const freshen = () => groups.forEach((group) => { if (group.old) draw(group); });
+  // 산에 둔 것들을 다시 세운다. 부딪힘과 나무가 이 자리를 보니 미루지 않는다.
+  function adorn(group) {
     if (!group.peak) return;
     if (group.extra) {
       scene.remove(group.extra);
@@ -557,7 +567,10 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     if (!changed.length) return;
     news += 1;
     register();
-    groups.filter(({ list: some }) => some.some((m) => changed.includes(m))).forEach(draw);
+    groups.filter(({ list: some }) => some.some((m) => changed.includes(m))).forEach((group) => {
+      group.old = true;
+      adorn(group);
+    });
     if (!nature) return;
     changed.forEach((m) => {
       if (m.id || m.crag) block(m);
@@ -587,6 +600,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
   const topOf = (list) => Math.max(...list.map((m) => m.high * m.k * 1.05 + 1), 3);
   // 산들의 위를 잘라낸 것으로 바꾼다. ore: 속에 보일 광물의 색
   function slice(list, ore) {
+    freshen();
     if (sliced.length) mend();
     sliced = list;
     list.forEach((m) => { m.cut = true; });
@@ -714,9 +728,9 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     // 산기슭을 따라 한 바퀴 도는 자리들
     footOf: (m, many) => Array.from({ length: many }, (_, i) => toward(m, Math.cos((i / many) * TURN) * reachAt(m, (i / many) * m.spokes), Math.sin((i / many) * TURN) * reachAt(m, (i / many) * m.spokes))),
     news: () => news,
-    // 언제나 비워둘 곳을 더한다.
-    spare(up, far) {
-      always.push({ up, far });
+    // 언제나 비워둘 곳들을 더한다.
+    spare(list, far) {
+      always.push(...list.map((up) => ({ up, far })));
       fit();
     },
     meet(world) {
@@ -726,6 +740,7 @@ function buildMountains({ scene, mergeGeometries, radius, uniforms, landAt }) {
     },
     // 지구 뒤쪽에 있는 산은 그리지 않는다. 높은 산은 지평선 너머에서도 머리가 보인다.
     update(eye, seconds) {
+      freshen();
       if (slide) {
         slide.time += seconds;
         const { from, to, time, whole, then } = slide;

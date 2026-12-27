@@ -37,22 +37,25 @@ function cloudPuffs(seed) {
   return [...puffs, ...bumps, ...crumbs];
 }
 
-// 겉면까지의 거리(안쪽은 음수). 가까운 덩어리끼리는 부드럽게 이어진다.
-function cloudDistance(puffs, x, y, z) {
+// 앞의 덩어리들까지의 거리 d에 덩어리 하나를 더한다. 가까운 덩어리끼리는 부드럽게 이어진다.
+function cloudMelt(d, [a, b, c, r], x, y, z) {
   const { melt } = CLOUD_LOOK;
-  let d = 1;
-  for (let i = 0; i < puffs.length; i += 1) {
-    const [a, b, c, r] = puffs[i];
-    const next = Math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2) - r;
-    if (next < d + melt) {
-      const k = Math.max(melt - Math.abs(d - next), 0) / melt;
-      d = Math.min(d, next) - k * k * melt * 0.25;
-    }
-  }
-  // 평평한 바닥
+  const next = Math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2) - r;
+  if (next >= d + melt) return d;
+  const k = Math.max(melt - Math.abs(d - next), 0) / melt;
+  return Math.min(d, next) - k * k * melt * 0.25;
+}
+// 평평한 바닥
+function cloudFloor(d, y) {
   const floor = -y;
   const k = Math.max(0.05 - Math.abs(d - floor), 0) / 0.05;
   return Math.max(d, floor) + k * k * 0.0125;
+}
+// 겉면까지의 거리(안쪽은 음수)
+function cloudDistance(puffs, x, y, z) {
+  let d = 1;
+  for (let i = 0; i < puffs.length; i += 1) d = cloudMelt(d, puffs[i], x, y, z);
+  return cloudFloor(d, y);
 }
 
 // 거리 값이 0인 겉면을 칸마다 점 하나로 이어 붙인다(서피스 네트).
@@ -65,31 +68,35 @@ function cloudGeometry(THREE, seed) {
   const at = (i, j, k) => i + nx * (j + ny * k);
   // 칸마다 가까이 있는 덩어리만 골라 계산한다.
   const reach = 0.08;
-  const nearby = Array.from({ length: nx * ny * nz }, () => null);
-  puffs.forEach((puff) => {
+  const field = new Float64Array(nx * ny * nz).fill(1);
+  const boxes = puffs.map((puff) => {
     const r = puff[3] + reach;
     const [from, to] = [-r, r].map((far) => low.map((v, m) => Math.min(Math.max(Math.round((puff[m] + far - v) / cell), 0), many[m] - 1)));
     for (let k = from[2]; k <= to[2]; k += 1) {
       for (let j = from[1]; j <= to[1]; j += 1) {
-        for (let i = from[0]; i <= to[0]; i += 1) (nearby[at(i, j, k)] ||= []).push(puff);
+        const [row, y, z] = [at(0, j, k), low[1] + j * cell, low[2] + k * cell];
+        for (let i = from[0]; i <= to[0]; i += 1) field[row + i] = cloudMelt(field[row + i], puff, low[0] + i * cell, y, z);
       }
     }
+    return { puff, from, to };
   });
-  const values = Float32Array.from(nearby, (list, n) => {
-    if (!list) return 1;
-    return cloudDistance(list, low[0] + (n % nx) * cell, low[1] + (Math.floor(n / nx) % ny) * cell, low[2] + Math.floor(n / nx / ny) * cell);
-  });
+  const nearby = (i, j, k) => boxes.filter(({ from, to }) => i >= from[0] && i <= to[0] && j >= from[1] && j <= to[1] && k >= from[2] && k <= to[2]).map(({ puff }) => puff);
+  const values = Float32Array.from(field, (d, n) => (d === 1 ? 1 : cloudFloor(d, low[1] + (Math.floor(n / nx) % ny) * cell)));
   const positions = [];
   const normals = [];
   const shades = [];
   const pointOf = new Int32Array(values.length).fill(-1);
   const corners = Array.from({ length: 8 }, (_, n) => [n & 1, (n >> 1) & 1, n >> 2]);
+  const hops = corners.map(([a, b, c]) => at(a, b, c)); // 칸의 첫 모서리에서 저마다 몇 번째인지
   const normal = new THREE.Vector3();
   for (let k = 0; k < nz - 1; k += 1) {
     for (let j = 0; j < ny - 1; j += 1) {
       for (let i = 0; i < nx - 1; i += 1) {
-        const near = corners.map(([a, b, c]) => values[at(i + a, j + b, k + c)]);
-        if (near.every((v) => v > 0) || near.every((v) => v <= 0)) continue;
+        const n0 = at(i, j, k);
+        let out = 0; // 여덟 모서리 가운데 구름 밖에 있는 것. 거의 모든 칸은 통째로 밖이거나 안이다.
+        for (let c = 0; c < 8; c += 1) if (values[n0 + hops[c]] > 0) out += 1;
+        if (!out || out === 8) continue;
+        const near = hops.map((hop) => values[n0 + hop]);
         const sum = [0, 0, 0];
         let hits = 0;
         corners.forEach((from, n) => [1, 2, 4].forEach((bit, axis) => {
@@ -100,7 +107,8 @@ function cloudGeometry(THREE, seed) {
         }));
         const p = [i, j, k].map((v, m) => low[m] + (v + sum[m] / hits) * cell);
         const e = 0.012;
-        const around = nearby[at(i, j, k)] || puffs;
+        const beside = nearby(i, j, k);
+        const around = beside.length ? beside : puffs;
         const slope = [0, 1, 2].map((m) => {
           const [a, b] = [[...p], [...p]];
           a[m] += e;
@@ -123,6 +131,7 @@ function cloudGeometry(THREE, seed) {
     for (let j = 1; j < ny - 1; j += 1) {
       for (let i = 1; i < nx - 1; i += 1) {
         const n = at(i, j, k);
+        if (pointOf[n] < 0) continue; // 겉면이 지나지 않는 칸
         steps.forEach((step, axis) => {
           const inside = values[n] <= 0;
           if (inside === values[n + step] <= 0) return;

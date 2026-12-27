@@ -18,6 +18,7 @@ const LIFE = {
   look: 14 * BODY, // 처음 카메라 거리
   nigh: 2.6, // 건물의 가장자리에서 이만큼(키) 안에 서면 '보기' 단추가 뜬다.
   peek: 6, // 의뢰의 자리를 이만큼(초) 보여주고 돌아온다.
+  trips: 90, // 잇달아 이만큼(장면) 탈이 나면 새로고침하라고 말한다.
   hail: 60 * BODY, // 배가 이만큼 가까이 있으면 짐칸을 쓸 수 있다.
   work: 14 * BODY, // 일터가 이만큼 가까이 있으면 그곳에서 만들 수 있다.
   plan: 40 * BODY, // 지을 자리는 이만큼 떨어진 데까지 고를 수 있다.
@@ -62,7 +63,7 @@ const $ = (id) => document.getElementById(id);
 
 /* ---------- 저장 ---------- */
 
-// 저장이 막힌 브라우저에서도 게임은 돌아가야 한다.
+// 저장이 막힌 브라우저에서도 게임은 돌아가야 한다. writeSave는 저장했는지를 돌려준다.
 function readSave() {
   try {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -75,7 +76,10 @@ function writeSave(save) {
   try {
     if (save) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     else localStorage.removeItem(SAVE_KEY);
-  } catch { /* 저장 공간이 없으면 이번 판만 이어진다. */ }
+    return true;
+  } catch {
+    return false; // 저장 공간이 없으면 이번 판만 이어진다.
+  }
 }
 // 명소를 아무 데나 짓던 때의 것을 제자리로 옮긴다. 그때는 tier 2가 다 지은 것이라, 단계가 늘어난 명소도 다 지은 것으로 친다.
 function toSite(item) {
@@ -152,10 +156,15 @@ async function init() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.002, 10);
-  const room = new THREE.PMREMGenerator(renderer);
-  scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
+  // 사방에서 은은하게 비치는 빛. 그래픽카드 안에서 만든 것이라, 폰에서 다른 앱을 오래 쓰다 와서 그림판이 새로 생기면 다시 만든다.
+  function lightRoom() {
+    const room = new THREE.PMREMGenerator(renderer);
+    scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture;
+    room.dispose();
+  }
+  lightRoom();
   scene.environmentIntensity = 0.42;
-  room.dispose();
+  canvas.addEventListener('webglcontextrestored', lightRoom);
   const key = new THREE.DirectionalLight('#fff4e2', 2.3);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -1108,7 +1117,7 @@ async function init() {
     const own = myWonder(id);
     store.still(() => signs.read({ id, ...(title ? { title, text, name } : { title: name }), effect: own ? '지금 성벽이 끝난 관문에서 이어 지어요' : effect, stages: stagesOf(id), go: own ? '' : pack.affords(needs) ? '지으러 가기' : '터 미리 보기' }));
   }
-  // 큰일을 해냈다고 알리는 창. 카메라가 다 보여준 다음에 뜬다. news: { title, text, more }
+  // 큰일을 해냈다고 알리는 창. 카메라가 다 보여준 다음에 뜬다. news: { title, text, more, ok }
   function showNews() {
     if (!shown.news || cam.show || me.craft || me.hop || document.querySelector('dialog[open]')) return;
     signs.tell(shown.news);
@@ -1442,7 +1451,11 @@ async function init() {
   function save() {
     if (!game.playing || story.on) return;
     sinceSave = 0;
-    writeSave(packLife());
+    if (writeSave(packLife())) shown.unsaved = false;
+    else if (!shown.unsaved && !shown.news) {
+      shown.unsaved = true; // 막혀 있는 동안 한 번만 말한다.
+      shown.news = { title: '저장이 안 되고 있어요', text: '이대로 창을 닫으면 지금까지 산 이야기가 사라져요', more: '브라우저의 저장 공간을 비우거나, 시크릿 창이면 보통 창으로 열어주세요', ok: '알겠어요' };
+    }
   }
   function packLife() {
     // 여객선이나 비행기를 타고 가는 중이면 나도, 실은 것도 벌써 내린 것으로 적는다.
@@ -1828,8 +1841,16 @@ async function init() {
     teach('walk', window.matchMedia('(hover: none)').matches ? '땅을 누르면 걸어가고, 나무를 누르면 베요' : '방향키나 클릭으로 걷고, 스페이스로 채집해요');
     save();
   }
+  // 시작 화면에 있는 동안, 들어가자마자 보일 건물의 모형을 조금씩 미리 만든다. 그래야 '시작하기'를 눌렀을 때 덜 멈칫한다.
+  const soon = []; // 미리 만들 건물들
+  function preview(seconds) {
+    const until = performance.now() + seconds * 1000;
+    while (soon.length && performance.now() < until) homes.shapeBy(soon.shift());
+  }
   function openTitle() {
     const old = readSave();
+    const lots = [...sights.plots, ...sights.list.filter(({ prop }) => prop)].map(({ prop, up }) => ({ kind: prop, up }));
+    soon.splice(0, soon.length, ...lots, ...(old?.homes || []).map((item) => ({ ...item, up: new THREE.Vector3().fromArray(item.up) })));
     $('resume').hidden = !old;
     $('born').classList.toggle('main', !old);
     if (old) $('resume').textContent = `${LIFE.startAge + Math.floor(old.months / 12)}살부터 이어서 살기`;
@@ -2105,6 +2126,8 @@ async function init() {
     story.stop();
   }
   window.addEventListener('pagehide', save);
+  // 폰은 다른 앱을 쓰는 동안 말없이 창을 닫아버리기도 한다.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   /* 걷기 */
   const [ahead, axis, push, wish] = Array.from({ length: 4 }, () => new THREE.Vector3());
@@ -7607,12 +7630,14 @@ async function init() {
   const seeking = () => (game.tools.pick && !game.tools.knife) || (game.tools.saddle && !myHorses().length);
   const heightOf = ({ iron, oval, vein, stand, sea, peak }) => (sea && 1) || ((iron || oval) && !seeking() && 2) || ((vein || stand || (peak && !(peak.id in asked))) && 2) || 3;
   let worded = -1; // 이름표의 글을 heightNow가 몇일 때 적었는지
+  let halted = new Set(); // 멈춰버린 일터들. 멀리서는 내 마을 이름표에 느낌표 하나로만 알려준다.
   // 이름표의 글을 적는다. 자리는 placeMarks가 매 장면 옮긴다.
   function wordMarks() {
     worded = heightNow();
     const far = worded > 0;
     asked = askedNow();
     mining = !lockOf('pit');
+    halted = new Set(far ? [...town.works(), ...town.plants()].filter(stuckOn) : []);
     marks.forEach((item) => {
       const { village, site, mark } = item;
       if (site) {
@@ -7687,6 +7712,7 @@ async function init() {
           const seat = own[i].items?.find((item) => item.seat)?.seat; // 맡은 마을이면 그 마을의 이름
           const text = own[i].text || (seat ? VILLAGES[seat].name : `내 ${STAGES[own[i].stage].name}`);
           if (mark.textContent !== text) mark.textContent = text;
+          mark.classList.toggle('worry', Boolean(own[i].items?.some((item) => halted.has(item))));
         }
       }
       hideMark(mark, !visible);
@@ -8293,6 +8319,7 @@ async function init() {
     last = now;
     clock += seconds;
     let moved = 0;
+    if (soon.length && !game.playing && !story.on) preview(0.003);
     if (story.on) {
       tunnels.sync();
       moved = story.update(seconds);
@@ -8417,7 +8444,22 @@ async function init() {
     placeTags();
     listen(moved, seconds);
     earth.clouds.update(clock, story.on ? [{ up: story.look, wide: 0.34 }] : (game.playing && [{ up: me.up, wide: mix(0.3, 0.05, farness()) }]) || [], 1, camera, fronts);
-    renderer.render(scene, camera);
+  }
+  // 한 장면에서 탈이 나도 게임이 통째로 멈추지 않게 그 자리만 건너뛴다. 잇달아 나면 새로고침하라고 한 번 말해준다.
+  let trips = 0; // 잇달아 탈이 난 장면 수
+  function attempt(job) {
+    try {
+      job();
+      return true;
+    } catch (error) {
+      if (!trips) console.error(error);
+      return false;
+    }
+  }
+  function tick(now) {
+    const smooth = [() => frame(now), () => renderer.render(scene, camera)].map(attempt).every(Boolean);
+    trips = smooth ? 0 : trips + 1;
+    if (trips === LIFE.trips) attempt(() => signs.tell({ title: '앗, 지구가 잠깐 멈칫했어요', text: '새로고침하면 방금 하던 데서 이어서 살 수 있어요', ok: '알겠어요' }));
   }
   function resize() {
     [width, height] = [stage.clientWidth, stage.clientHeight];
@@ -8435,7 +8477,7 @@ async function init() {
   let hidden = 3; // 처음 몇 장면은 느려서 로딩 화면 뒤에서 그린다.
   last = performance.now();
   renderer.setAnimationLoop((now) => {
-    frame(now);
+    tick(now);
     if (!hidden) return;
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');

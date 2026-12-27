@@ -35,7 +35,7 @@ const SIGN_ICON = '<path d="M7 14h2.500v12H7zM18.500 14H21v12h-2.500z" fill="#6b
 
 // 표지판을 읽는 창과, 큰일을 해냈을 때 뜨는 알림 창.
 // needsHtml(재료들): 가진 개수와 드는 개수를 적은 글, go(명소): 터를 보러 가기, closed(): 닫힌 다음
-// 돌려주는 것: { read({ id, title, text, name 명소의 이름, effect, stages 짓는 단계들, go 단추의 글 }) 모르는 명소면 title과 text만 준다, tell({ title, text, more }) }
+// 돌려주는 것: { read({ id, title, text, name 명소의 이름, effect, stages 짓는 단계들, go 단추의 글 }) 모르는 명소면 title과 text만 준다, tell({ title, text, more, ok 단추의 글 }) }
 function buildSigns({ needsHtml, go, closed }) {
   const find = (id) => document.getElementById(id);
   let now = '';
@@ -64,10 +64,11 @@ function buildSigns({ needsHtml, go, closed }) {
       open('sign');
       find('sign').scrollTop = 0;
     },
-    tell({ title, text, more }) {
+    tell({ title, text, more, ok = '좋아요' }) {
       write('newsName', title);
       write('newsText', text);
       write('newsMore', more);
+      write('newsOk', ok);
       open('news');
     },
   };

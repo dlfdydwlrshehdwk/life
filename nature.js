@@ -38,19 +38,21 @@ const IRON = [
 
 // 모으는 것마다: 무엇이 나오는지, 몇 번 휘둘러야 하는지, 몇 개가 나오는지. tool이 있으면 quick번만 휘두르고 하나 더 나온다.
 // best: 더 좋은 도구. 있으면 swift번만 휘두르고 more개 더 나온다. finest: 가장 좋은 도구. fast번만 휘두르고 rich개 더 나온다.
+// meat: 사냥하면 같이 나오는 고기
 // must: 이 도구가 없으면 아예 못 한다. 동물의 움직임과 모형은 beasts.js에 있다.
 const GATHER = {
   tree: { item: 'wood', name: '나무', verb: '나무 베기', hits: 5, amount: [2, 3], tool: 'axe', quick: 3, best: 'ironaxe', swift: 2, more: 2, finest: 'goldaxe', fast: 1, rich: 4, pose: 'chop' },
   rock: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 6, amount: [2, 3], tool: 'pick', quick: 3, best: 'ironpick', swift: 2, more: 2, finest: 'gempick', fast: 1, rich: 4, pose: 'dig' },
   crag: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 7, amount: [2, 3], tool: 'pick', quick: 4, best: 'ironpick', swift: 3, more: 2, finest: 'gempick', fast: 2, rich: 4, pose: 'dig', endless: true }, // 돌산(crags.js)
   spring: { item: 'water', name: '물', verb: '물 뜨기', hits: 2, amount: [1, 1], pose: 'scoop', endless: true },
+  clam: { item: 'clam', name: '조개', verb: '조개 줍기', hits: 3, amount: [2, 3], pose: 'scoop', endless: true }, // 갯벌(fishing.js)
   iron: { item: 'iron', name: '철광석', verb: '철광석 캐기', hits: 5, amount: [2, 3], must: 'pick', best: 'ironpick', swift: 3, more: 1, finest: 'gempick', fast: 2, rich: 2, pose: 'dig' },
-  deer: { item: 'hide', name: '가죽', verb: '사슴 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
-  antelope: { item: 'hide', name: '가죽', verb: '영양 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
-  bison: { item: 'hide', name: '가죽', verb: '들소 잡기', hits: 4, amount: [3, 4], must: 'knife', pose: 'stab' },
-  cow: { item: 'hide', name: '가죽', verb: '소 잡기', hits: 3, amount: [2, 3], must: 'knife', pose: 'stab' },
-  pig: { item: 'hide', name: '가죽', verb: '돼지 잡기', hits: 2, amount: [1, 2], must: 'knife', pose: 'stab' },
-  horse: { item: 'hide', name: '가죽', verb: '말 잡기', hits: 3, amount: [2, 3], must: 'knife', pose: 'stab' },
+  deer: { item: 'hide', name: '가죽', verb: '사슴 잡기', hits: 2, amount: [1, 2], meat: 2, must: 'knife', pose: 'stab' },
+  antelope: { item: 'hide', name: '가죽', verb: '영양 잡기', hits: 2, amount: [1, 2], meat: 2, must: 'knife', pose: 'stab' },
+  bison: { item: 'hide', name: '가죽', verb: '들소 잡기', hits: 4, amount: [3, 4], meat: 5, must: 'knife', pose: 'stab' },
+  cow: { item: 'hide', name: '가죽', verb: '소 잡기', hits: 3, amount: [2, 3], meat: 4, must: 'knife', pose: 'stab' },
+  pig: { item: 'hide', name: '가죽', verb: '돼지 잡기', hits: 2, amount: [1, 2], meat: 4, must: 'knife', pose: 'stab' },
+  horse: { item: 'hide', name: '가죽', verb: '말 잡기', hits: 3, amount: [2, 3], meat: 2, must: 'knife', pose: 'stab' },
   tame: { name: '말', verb: '말 길들이기', hits: 4, must: 'saddle', pose: 'tame' }, // 말을 잡지 않고 길들일 때
 };
 const MUST = { pick: '돌곡괭이가 있어야 철광석을 캘 수 있어요', knife: '쇠칼이 있어야 사냥할 수 있어요', saddle: '안장이 있어야 말을 길들일 수 있어요' };

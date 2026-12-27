@@ -138,6 +138,7 @@ canvas:focus-visible { outline: none; }
 .sack small { margin-left: 3px; color: var(--sun); font-size: 13px; font-weight: 600; }
 .sack .gears { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
 .sack .gears:not(:has(li:not([hidden]))) { display: none; }
+.sack .gears .meal { margin: -2px; padding: 2px; border-radius: 7px; background: rgb(255 210 94 / .3); } /* 지금 기운이 나는 음식 */
 .keys { display: flex; gap: 6px; padding: 6px; }
 .keys svg { width: 26px; height: 26px; }
 #hud:has(.pack:not([hidden])) .sack { display: none; } /* 만들기 화면에도 가방이 있다. */
@@ -190,11 +191,20 @@ canvas:focus-visible { outline: none; }
 .hold-ways button:disabled { opacity: .45; cursor: default; }
 .hold-ways button[hidden] { display: none; }
 .help { margin: 7px 0 18px; color: var(--sub); font-size: 13px; }
+/* 낚시 수첩: 잡아본 물고기마다 가장 큰 것과 그 바다 */
+.caught { margin-top: 12px; border-radius: 10px; background: rgb(255 255 255 / .07); }
+.caught summary { padding: 10px 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.caught ul { display: grid; gap: 7px; padding: 0 14px 13px; }
+.caught li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 0 10px; font-size: 15px; }
+.caught svg { width: 26px; }
+.caught small { display: block; color: var(--sub); font-size: 13px; }
+.caught b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .recipes { display: grid; gap: 14px; margin-top: 12px; }
 .recipes li { display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; }
 .recipes .face { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 10px; background: rgb(255 255 255 / .1); }
 .recipes .face svg { width: 38px; }
 .recipes h3 { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.recipes h3 small { margin-left: 7px; color: var(--sub); font-size: 13px; font-weight: 500; }
 .recipes p { color: var(--sub); font-size: 14px; }
 .recipes .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0 7px; color: var(--ink); }
 .needs > span { display: inline-flex; align-items: center; gap: 4px; }

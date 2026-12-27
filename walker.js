@@ -106,6 +106,17 @@ const TOOL_MODELS = {
     kit.box(0.022, 0.075, 0.2, 0, -0.04, 0.19, '#d3dae0');
     kit.box(0.02, 0.045, 0.07, 0, -0.01, 0.31, '#e9eef2');
   },
+  // 낚싯대. 끝이 +Z로 1.24만큼 뻗는다(fishing.js가 그 끝에서 줄을 그린다).
+  rod(kit) {
+    kit.beam([0, 0, -0.17], [0, 0, 0.13], 0.044, '#6b4428');
+    kit.beam([0, 0, 0.12], [0, 0, 0.56], 0.028, '#c79f5a');
+    kit.beam([0, 0, 0.55], [0, 0, 0.94], 0.02, '#d9b56f');
+    kit.beam([0, 0, 0.93], [0, 0, 1.24], 0.012, '#f0dca8');
+    [0.13, 0.55, 0.93].forEach((z) => kit.box(0.036, 0.036, 0.03, 0, -0.018, z, '#c8443a'));
+    kit.add(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12).rotateZ(Math.PI / 2), '#8d9399', 0, -0.07, 0.07);
+    kit.box(0.02, 0.05, 0.02, 0, -0.05, 0.07, '#5a636c');
+    kit.beam([-0.03, -0.07, 0.07], [-0.09, -0.07, 0.07], 0.014, '#5a636c');
+  },
   // 둥글게 감아 허리에 찬 밧줄
   rope(kit) {
     [[0.1, 0], [0.085, 0.03], [0.1, 0.055]].forEach(([r, x], i) => kit.add(new THREE.TorusGeometry(r, 0.02, 5, 14).rotateY(Math.PI / 2), i % 2 ? '#c79f5a' : '#e6c98a', x - 0.03, 0, 0.08));
@@ -136,6 +147,7 @@ const TOOL_REST = {
   pick: [[0.13, 0.03, -0.27], [-Math.PI / 2, 0, 0.55]],
   knife: [[0.175, 0.07, 0.05], [1.25, 0, 0]], // 허리춤
   rope: [[-0.19, 0, -0.06], [0, 0, 0]],
+  rod: [[0.17, -0.2, -0.2], [-Math.PI / 2, 0, -0.1]],
 };
 Object.assign(TOOL_REST, { backpack: TOOL_REST.sack, ironpack: TOOL_REST.sack, jige: TOOL_REST.sack, ironaxe: TOOL_REST.axe, ironpick: TOOL_REST.pick, goldaxe: TOOL_REST.axe, gempick: TOOL_REST.pick });
 
@@ -226,8 +238,12 @@ function buildWalker(mergeGeometries, paint) {
     kit.beam([0, 0.55, 0], [0, -0.75, 0], 0.035, '#8a5c34');
     kit.box(0.13, 0.3, 0.03, 0, -1, 0, '#b98449');
   });
-  const HOLDS = { chop: ['goldaxe', 'ironaxe', 'axe'], dig: ['gempick', 'ironpick', 'pick'], stab: ['knife'], lasso: ['rope'], back: ['jige', 'ironpack', 'backpack', 'sack'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다. back은 동작이 아니라 등에 메는 가방이다.
+  const HOLDS = { chop: ['goldaxe', 'ironaxe', 'axe'], dig: ['gempick', 'ironpick', 'pick'], stab: ['knife'], lasso: ['rope'], fish: ['rod'], back: ['jige', 'ironpack', 'backpack', 'sack'] }; // 동작마다 드는 도구. 앞의 것이 더 좋다. back은 동작이 아니라 등에 메는 가방이다.
   const replaced = (id) => Object.values(HOLDS).some((list) => list.slice(0, Math.max(list.indexOf(id), 0)).some((better) => tools[better].owned)); // 더 좋은 것이 있으면 앞의 것은 지니지 않는다.
+  // 먹는 동안 앞에 드는 그릇(foods.js)
+  const tray = new THREE.Group();
+  tray.position.set(0, 0.08, 0.27);
+  body.add(tray);
   let stride = 0;
   const now = { walk: 0, work: 0 };
   return {
@@ -237,6 +253,16 @@ function buildWalker(mergeGeometries, paint) {
     carry(owned) {
       Object.entries(tools).forEach(([id, tool]) => { tool.owned = Boolean(owned[id]); });
     },
+    hold(mesh) {
+      tray.clear();
+      if (mesh) tray.add(mesh);
+    },
+    // 낚싯대에서 손잡이부터 far만큼(키) 간 자리. far가 0이면 물고기를 들어 보이는 왼손이다.
+    tip(out, far) {
+      const part = far ? tools.rod.hand : arms[0];
+      part.updateWorldMatrix(true, false);
+      return part.localToWorld(out.set(0, far ? 0 : -0.27, far));
+    },
     // 고른 머리와 옷을 입힌다. next: guise.js의 BARE와 같은 모양
     dress: (next) => dress(next),
     // 털옷을 입거나 벗는다. 껴입은 동안에는 모자와 넓은 옷자락을 뺀다.
@@ -245,8 +271,8 @@ function buildWalker(mergeGeometries, paint) {
       fur.forEach((part) => { part.visible = on; });
       dress(guise, on);
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'dance' 손을 들고 춤추기, 'join' 손잡고 춤추기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
-    animate({ moved, pose, beat, clock, seconds, holding, seated, pedal = 0, steer = 0 }) {
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'stir' 솥 젓기, 'eat' 앉아서 먹기, 'fish' 낚시(rod: fishing.js의 poseOf가 주는 팔의 각도), 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'dance' 손을 들고 춤추기, 'join' 손잡고 춤추기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
+    animate({ moved, pose, beat, clock, seconds, holding, seated, pedal = 0, steer = 0, rod }) {
       const sits = RIDES[seated]?.sits || seated; // 화물차는 자동차처럼, 길 까는 차는 포크레인처럼 앉는다.
       const row = pose === 'row';
       const show = pose === 'show';
@@ -315,6 +341,31 @@ function buildWalker(mergeGeometries, paint) {
         body.rotation.set(0, 0, sway * 0.07);
         body.position.y = 0.32;
       }
+      if (pose === 'fish') {
+        // 오른손으로 낚싯대를 쥐고 왼손으로 줄을 감는다. 낚으면 왼손으로 들어 보인다.
+        const { arm, crank, lean, up } = rod;
+        arms[1].rotation.set(up ? -1.15 : -arm, 0, -0.08);
+        if (up) arms[0].rotation.set(-2.2, 0, -0.3);
+        else arms[0].rotation.set(-0.95 - 0.22 * Math.sin(crank), 0, 0.5 + 0.12 * Math.cos(crank));
+        body.rotation.set(lean, 0, 0);
+        body.position.y = 0.32;
+      }
+      if (pose === 'stir') {
+        // 솥 앞에 허리를 굽히고 국자를 젓는다.
+        arms[1].rotation.set(-1.3 + 0.17 * Math.sin(clock * 4.6), 0, -0.1 + 0.2 * Math.cos(clock * 4.6));
+        arms[0].rotation.set(-0.25, 0, -0.55);
+        body.rotation.set(0.24, 0, 0);
+        body.position.y = 0.31;
+      }
+      const sitting = pose === 'eat'; // 땅에 다리를 뻗고 앉아 왼손으로 그릇을 들고 먹는다.
+      if (sitting) {
+        const bite = Math.max(Math.sin(clock * 5.2), 0);
+        arms[0].rotation.set(-1.05, 0, 0.42);
+        arms[1].rotation.set(-1.05 - 1.2 * bite, 0, -0.42);
+        body.rotation.set(0.04 + 0.05 * bite, 0, 0);
+        body.position.y = 0.09;
+      }
+      legs.forEach((leg) => { leg.position.y = sitting ? 0.07 : 0.3; });
       if (pose === 'fly') {
         // 한 손은 머리 위의 불 줄을 당기고, 한 손은 바구니를 잡는다.
         arms[1].rotation.set(-2.75 + 0.22 * Math.sin(clock * 2.2), 0, -0.12);
@@ -338,7 +389,7 @@ function buildWalker(mergeGeometries, paint) {
         const side = i ? 1 : -1;
         leg.rotation.z = { horse: side * 0.62, bike: side * 0.08 }[seated] || 0;
         if (seated) leg.rotation.x = { horse: -0.55, bike: -0.42 - side * 0.34 * Math.sin(pedal), car: -1.42, digger: -1.42 }[sits];
-        if (pose === 'pilot') leg.rotation.x = -1.42;
+        if (pose === 'pilot' || sitting) leg.rotation.x = -1.42;
         if (climb) leg.rotation.x = -0.5 - (i ? 1 : -1) * Math.sin(stride * 0.75) * 0.45;
       });
       if (seated) {
@@ -350,7 +401,7 @@ function buildWalker(mergeGeometries, paint) {
         }
       }
       // 옷자락은 몸을 조금만 따라 기울고, 걸을 때 살랑인다. 타고 앉으면 다리에 걸리니 감춘다.
-      flap.visible = flared && !seated && pose !== 'pilot';
+      flap.visible = flared && !seated && !sitting && pose !== 'pilot';
       flap.position.y = body.position.y;
       flap.rotation.set(body.rotation.x * 0.2 - (climb ? 0.3 : 0), body.rotation.y * 0.4, body.rotation.z * 0.6 + swing * 0.05);
       head.rotation.x = -body.rotation.x * 0.6 + breath * 0.5;

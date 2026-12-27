@@ -68,6 +68,8 @@
   <script src="signs.js" defer></script>
   <script src="guise.js" defer></script>
   <script src="story.js" defer></script>
+  <script src="fishing.js" defer></script>
+  <script src="foods.js" defer></script>
   <script src="tunes.js" defer></script>
   <script src="sound.js" defer></script>
   <script src="life.js" defer></script>
@@ -129,6 +131,7 @@
           <button type="button" class="act" id="act" hidden><span id="verb"></span><kbd>Space</kbd></button>
           <button type="button" class="act side" id="look" hidden><span id="lookName"></span><kbd>V</kbd></button>
           <button type="button" class="act side" id="dance" hidden><span id="danceVerb"></span><kbd>G</kbd></button>
+          <button type="button" class="act side" id="cast" hidden><span id="castVerb"></span><kbd>T</kbd></button>
           <button type="button" class="act side" id="tether" hidden><span id="tetherVerb"></span><kbd>Q</kbd></button>
           <button type="button" class="act side" id="hunt" hidden><span id="huntVerb"></span><kbd>X</kbd></button>
           <button type="button" class="act side" id="horse" hidden><span id="horseVerb"></span><kbd>F</kbd></button>
@@ -176,10 +179,15 @@
             <button type="button" id="every">모두</button>
           </div>
           <div class="hold-ways">
+            <button type="button" id="munch">먹기</button>
             <button type="button" id="carry"></button>
             <button type="button" class="toss" id="toss"></button>
           </div>
         </div>
+        <details class="caught" id="caught" hidden>
+          <summary>낚시 수첩</summary>
+          <ul id="caughtList"></ul>
+        </details>
         <ul class="recipes" id="recipes"></ul>
       </section>
       <section class="pack talk" id="talk" aria-labelledby="talkTitle" hidden>

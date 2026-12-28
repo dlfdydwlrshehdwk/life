@@ -1040,7 +1040,7 @@ function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt,
 
   // 마을의 남쪽 빈 땅부터 살피고, 빈 땅이 없으면 모닥불 둘레에서 춤만 춘다.
   function groundBy(seat) {
-    const core = villages.all.find(({ id }) => id === seat).up;
+    const core = villages.list.find(({ id }) => id === seat).up;
     const east = new THREE.Vector3(0, 1, 0).cross(core).normalize();
     const north = core.clone().cross(east);
     const south = (up) => north.clone().negate().addScaledVector(up, north.dot(up)).normalize();

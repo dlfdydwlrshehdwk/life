@@ -84,7 +84,7 @@ const TALES = {
     steps: [
       { name: '학이 쉬던 소나무', see: 'huangshan', text: '옛날에 우리 주막에 온 손님이 벽에 노란 학을 그려줬어요. 손뼉을 치면 학이 나와 춤을 췄대요. 지금은 황산의 소나무에서 쉰다는데, 보고 와줄래요?', saw: '바위틈의 소나무가 손님을 맞듯 가지를 벌리고 있어요. 학은 없고 구름만 앉아 있어요', thanks: '아직 자리를 비워뒀다는 뜻이에요. 돌아올 거예요!' },
       { name: '학이 내려앉을 물', raise: 'pond', pay: 120, text: '학은 맑은 물이 있어야 내려앉는대요. 우리 주막 앞에는 흙탕물뿐이에요. 마을 곁에 연못을 하나 파줄래요?', thanks: '연못에 달이 먼저 내려앉았어요. 학도 곧 오겠죠?' },
-      { name: '손님의 외상값', needs: { money: 300 }, text: '그 손님은 반년이나 외상으로 마셨대요. 술값은 나중에 올 마음씨 좋은 사람이 낼 거라고 했다는데, 아무리 봐도 당신이에요. 300냥이에요.', thanks: '정말 내시네요! 벽의 학이 방금 눈을 깜빡였어요.' },
+      { name: '손님의 외상값', needs: { money: 300 }, text: `그 손님은 반년이나 외상으로 마셨대요. 술값은 나중에 올 마음씨 좋은 사람이 낼 거라고 했다는데, 아무리 봐도 당신이에요. 300${COIN}이에요.`, thanks: '정말 내시네요! 벽의 학이 방금 눈을 깜빡였어요.' },
     ],
     wish: { name: '돌아온 노란 학', build: 'huanghe', text: '학이 돌아와도 앉을 데가 없어요. 손님이 술값 대신 두고 간 설계도가 있어요. 강 건너에서도 보이는 높은 누각을 세워줄래요?', wait: '강 건너에서 학 우는 소리가 들렸어요.', thanks: '지붕 끝에 노란 게 앉아 있어요! 손님 말이 맞았어요. 이 마을도 당신에게 맡길래요.' },
   },
@@ -144,7 +144,7 @@ const TALES = {
     steps: [
       { name: '커튼으로 만든 드레스', needs: { silk: 4 }, text: '온 세상 손님을 부르는 박람회를 열 거예요. 초대장을 돌리러 가야 하는데, 제 드레스가 커튼으로 만든 거예요. 다들 눈치챘어요.', thanks: '커튼은 창문에 돌려줬어요. 이제 초대장을 돌리러 가요!' },
       { name: '포도주 빛깔의 소', see: 'limousin', text: '박람회에 내놓을 자랑거리를 찾아요. 리무쟁의 소는 포도주처럼 붉다던데, 정말 그런지 보고 와줄래요?', saw: '붉은 소들이 언덕에서 풀을 뜯어요. 잘 익은 해의 포도주 색이에요', thanks: '합격이에요! 그런데 박람회장 한가운데가 아직 텅 비었어요.' },
-      { name: '위원회의 성의', needs: { money: 500 }, text: '한가운데에 무얼 세우려면 위원회의 허락이 있어야 해요. 콧대가 하늘을 찌르는 분들이죠. "당신의 성의를 봐야겠소." 500냥이래요.', thanks: '"흠, 제법이군." 도장을 벌써 찍어놓고 저러시는 거예요.' },
+      { name: '위원회의 성의', needs: { money: 500 }, text: `한가운데에 무얼 세우려면 위원회의 허락이 있어야 해요. 콧대가 하늘을 찌르는 분들이죠. "당신의 성의를 봐야겠소." 500${COIN}이래요.`, thanks: '"흠, 제법이군." 도장을 벌써 찍어놓고 저러시는 거예요.' },
     ],
     wish: { name: '하늘에 뜬 쇠 레이스', build: 'eiffel', text: '위원회가 자기들 콧대보다 높은 것을 세워보래요. 쇠로 레이스를 뜨듯 하늘까지 올리면 어떨까요? 다들 말도 안 된다지만 저는 보고 싶어요.', wait: '"고철 덩어리가 될 거요." 위원회가 매일 와서 구경하며 하는 말이에요.', thanks: '다들 고개를 젖히고 입을 못 다물어요. 콧대도 같이 젖혀졌고요! 마을도 당신 손에 맡길래요.' },
   },
@@ -398,13 +398,6 @@ const ASKS = {
     { item: 'mandarin', n: 20, text: '강가에서 귤 멀리 던지기를 해요. 작년 귤은 이웃 마을까지 굴러갔어요. 다 던지고 나면 주우러 가서 먹어요.', thanks: '제일 멀리 간 귤이 제일 달았어요.' },
   ],
 };
-// 예전에 있던 마을(village.js의 gone)을 맡은 인생에서는 같은 나라 마을의 부탁을 같이 쓴다.
-Object.keys(VILLAGES).filter((id) => VILLAGES[id].gone).forEach((id) => {
-  const seat = seatIn(VILLAGES[id].home);
-  TALES[id] = TALES[seat];
-  ASKS[id] = ASKS[seat];
-});
-
 // 그 마을의 done번째 부탁: 이야기의 세 장, 그다음은 나머지 부탁. needs: 가져다줄 것들, pay: 들어주면 받는 돈
 function requestOf(id, done) {
   const { steps } = TALES[id];
@@ -519,7 +512,7 @@ function buildSights({ homes, heightAt, mountains, nature }) {
     return start;
   }
   const list = Object.entries(SIGHTS).map(([id, { name, at, far, prop, find }]) => ({ id, name, prop, find, far: find ? HOME_SIZE[find].size + 5 : far, up: find ? plotAt(find).up : settle(at, prop ? 4 : 2), item: null }));
-  const plots = wondersNow.flatMap((id) => plotsOf(id).map((plot) => {
+  const plots = Object.keys(WONDERS).flatMap((id) => plotsOf(id).map((plot) => {
     const far = HOME_SIZE[id].size;
     return { id, prop: `plot ${id}`, ...plot, far, item: null, stand: spotBy(new THREE.Vector3(), plot, [SIGN_AT[0] * far, SIGN_AT[1] * far + 1.3]) };
   }));

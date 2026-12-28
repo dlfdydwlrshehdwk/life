@@ -45,48 +45,6 @@ const BUILT_WORDS = { tower: '쌓았어요', flowers: '가꿨어요', tunnel: '�
 
 const inOrder = (log) => log.map((item, i) => [item, i]).sort(([a, i], [b, k]) => a.m - b.m || i - k).map(([item]) => item);
 
-// 이야기를 적기 전에 저장한 인생은 남아 있는 것으로 짐작해서 채운다.
-function storyOf(save, start) {
-  if (save.log) return save.log;
-  const log = [];
-  const spread = (list, from, to, put) => list.forEach((item, i) => put(item, save.months * mix(from, to, (i + 1) / (list.length + 1))));
-  const visit = (m, up) => log.push({ m, k: 'walk', up, at: 1 });
-  visit(0, start);
-  spread(Object.keys(save.tools || {}), 0.02, 0.2, (id, m) => log.push({ m, k: 'tool', id }));
-  spread(save.gone || [], 0, 1, (id, m) => log.push({ m, k: 'cut', id }));
-  spread(Object.entries(save.villages || {}).flatMap(([id, n]) => Array(n).fill(id)), 0.1, 0.9, (id, m) => {
-    visit(m, direction(...VILLAGES[id].at).toArray());
-    log.push({ m, k: 'help', id });
-  });
-  let no = 0;
-  spread(save.homes || [], 0.15, 1, (item, m) => {
-    no += 1;
-    item.no = no;
-    visit(m, item.up);
-    log.push({ m, k: 'home', no, kind: item.kind, up: item.up, way: item.way, land: item.home });
-  });
-  (save.trees || []).forEach((item) => {
-    no += 1;
-    item.no = no;
-    log.push({ m: Math.max(item.born, 0), k: 'tree', no, kind: item.kind, up: item.up });
-  });
-  visit(save.months, save.up);
-  // 집을 지었거나 마을을 도운 나라는 다녀온 것이다.
-  const seen = new Set([save.home]);
-  return inOrder(log).flatMap((item) => {
-    const name = item.land || (item.k === 'help' && VILLAGES[item.id].home);
-    if (!name || seen.has(name)) return [item];
-    seen.add(name);
-    return [{ m: item.m, k: 'land', name }, item];
-  });
-}
-
-// 거리를 재기 전에 저장한 인생은 지나간 자리를 이어서 어림한다.
-function tallyOf(log, money) {
-  const spots = log.filter(({ k }) => k === 'walk').map(({ up }) => new THREE.Vector3().fromArray(up));
-  return { walk: spots.reduce((sum, up, i) => sum + (i ? up.distanceTo(spots[i - 1]) * EARTH_KM : 0), 0), sail: 0, earned: money };
-}
-
 // 받침이 있는지에 따라 붙는 말이 달라진다.
 const closedEnd = (word) => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
 const subjectOf = (word) => (closedEnd(word) ? '이' : '가');
@@ -138,7 +96,7 @@ function showFacts(list, life) {
   list.replaceChildren(...[
     ['지은 집', `${life.houses}채`], life.peaks ? ['오른 산', `${life.peaks}곳`] : ['지은 일터', `${life.works}곳`], ['함께 산 이웃', `${life.folks}명`],
     ['심은 나무', `${life.trees}그루`], (life.grands && ['해낸 큰 공사', `${life.grands}곳`]) || (life.wonders && ['지은 명소', `${life.wonders}곳`]) || (life.trusts && ['맡은 마을', `${life.trusts}곳`]) || ['들어준 부탁', `${life.helps}번`], ['다녀온 나라', `${life.lands}곳`],
-    life.beasts + life.horses ? ['기른 동물', `${life.beasts + life.horses}마리`] : (life.shops > 1 && ['연 가게', `${life.shops}곳`]) || (life.hoards && ['찾은 보물', `${life.hoards}개`]) || (life.feasts && ['배운 춤', `${life.feasts}가지`]) || (life.foods > 3 && ['맛본 음식', `${life.foods}가지`]) || (life.catches > 3 && ['낚은 물고기', `${life.catches}가지`]) || (life.crops && ['거둔 작물', `${life.crops}가지`]) || ['만든 도구', `${life.tools}개`], ['여행한 거리', `${comma(life.walk + life.sail + life.fly + life.ride + life.car + life.digger + life.truck + life.paver)}km`], ['번 돈', `${comma(life.earned)}냥`],
+    life.beasts + life.horses ? ['기른 동물', `${life.beasts + life.horses}마리`] : (life.shops > 1 && ['연 가게', `${life.shops}곳`]) || (life.hoards && ['찾은 보물', `${life.hoards}개`]) || (life.feasts && ['배운 춤', `${life.feasts}가지`]) || (life.foods > 3 && ['맛본 음식', `${life.foods}가지`]) || (life.catches > 3 && ['낚은 물고기', `${life.catches}가지`]) || (life.crops && ['거둔 작물', `${life.crops}가지`]) || ['만든 도구', `${life.tools}개`], ['여행한 거리', `${comma(life.walk + life.sail + life.fly + life.ride + life.car + life.digger + life.truck + life.paver)}km`], ['번 돈', `${comma(life.earned)}${COIN}`],
   ].map(([name, value]) => {
     const cell = document.createElement('div');
     const [label, number] = [document.createElement('dt'), document.createElement('dd')];

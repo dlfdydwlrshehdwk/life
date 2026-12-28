@@ -59,7 +59,6 @@ const LODE = {
   wide: 18.4, // 산줄기 산의 보통 너비. 이보다 큰 산에는 그만큼 많이 묻혀 있다.
   size: [0.7, 1.5], // 그래도 작은 산과 큰 산의 차이는 이 안에서
   low: 0.25, // 지금 깊이에서 이만큼 남으면 바닥이 보인다고 말해준다.
-  old: 500, // 숲과 돌산이 정해지기 전에 아무 데나 지은 나무꾼 집과 채석장마다, 둘레에 남은 개수
   // 캐는 빠르기. 이웃과 보탬이 늘어서 처음 이웃 한 명의 calm배가 될 때까지는 그대로 빨라지고, 그 위로는 slow만큼 완만해진다(1이면 그대로, 0이면 calm에서 멈춤).
   // 마을이 크든 작든 어디나 같다. 그대로 두면 이웃이 많은 마을에서 이름난 숲 하나가 몇 분 만에 사라진다.
   calm: 2,
@@ -69,7 +68,7 @@ const LODE = {
 const digPace = (times) => (times <= LODE.calm ? times : LODE.calm * (times / LODE.calm) ** LODE.slow);
 // 묻힌 곳은 광산이면 산줄기 산의 번호(건물의 lode), 철광산과 시추탑, 나무꾼 집과 채석장이면 그곳의 이름(건물의 field)으로 적는다.
 // 숲과 돌산은 깊이와 상관없이 곳마다 정해진 개수(works.js의 many)가 있다.
-// 돌려주는 것: { leftOf(건물) 지금 깊이에서 남은 개수, allOf(건물) 거기 처음부터 있던 개수, leftAt(종류, 묻힌 곳) 끝까지 파면 남은 개수, shareAt(종류, 묻힌 곳) 그 가운데 얼마를 캤는지(0~1), spent(건물) 다 캤는지, low(건물) 바닥이 보이는지, take(건물, 개수) 캔 만큼 적기, holds(건물) 끝이 있는 것을 캐는지, grove(종류) 숲과 돌산에 짓는 것인지, has(종류, 묻힌 곳) 끝까지 파면 아직 나올 것이 있는지, lodeBy(자리) 가장 가까운 산의 번호 }
+// 돌려주는 것: { leftOf(건물) 지금 깊이에서 남은 개수, allOf(건물) 거기 처음부터 있던 개수, leftAt(종류, 묻힌 곳) 끝까지 파면 남은 개수, shareAt(종류, 묻힌 곳) 그 가운데 얼마를 캤는지(0~1), spent(건물) 다 캤는지, low(건물) 바닥이 보이는지, take(건물, 개수) 캔 만큼 적기, holds(건물) 끝이 있는 것을 캐는지, grove(종류) 숲과 돌산에 짓는 것인지, has(종류, 묻힌 곳) 끝까지 파면 아직 나올 것이 있는지 }
 // deep: 더 깊이 닿게 하는 명소(wonders.js)가 있으면 몇 배로 캘 수 있는지
 function buildLodes({ mountains, game, deep }) {
   const { ranges } = mountains;
@@ -80,8 +79,8 @@ function buildLodes({ mountains, game, deep }) {
     return bases.get(key);
   }
   const counted = (kind) => Boolean(RECIPES[kind].field) && !LODE.reach[kind];
-  const placeOf = ({ kind, no, field, lode }) => (LODE.reach[kind] ? field ?? lode : counted(kind) ? field ?? `뒷산 ${no}` : undefined);
-  const manyAt = (kind, place) => FIELDS[RECIPES[kind].field].spots.find(({ name }) => name === place)?.many ?? LODE.old;
+  const placeOf = ({ kind, field, lode }) => (LODE.reach[kind] ? field ?? lode : counted(kind) ? field : undefined);
+  const manyAt = (kind, place) => FIELDS[RECIPES[kind].field].spots.find(({ name }) => name === place).many;
   const allAt = (kind, place, tier) => (counted(kind) ? manyAt(kind, place) : LODE.reach[kind].at(tier) * baseOf(kind, place)) * deep();
   const allOf = (item) => allAt(item.kind, placeOf(item), item.tier || 0);
   const leftAt = (kind, place) => Math.max(allAt(kind, place, -1) - (game.dug[place] || 0), 0);
@@ -102,7 +101,6 @@ function buildLodes({ mountains, game, deep }) {
       if (placeOf(item) !== undefined) game.dug[placeOf(item)] = +((game.dug[placeOf(item)] || 0) + n).toFixed(2);
     },
     has: (kind, place) => leftAt(kind, place) >= 1,
-    lodeBy: (up) => ranges.reduce((best, m, i) => (up.distanceTo(m.up) - (m.wide * BODY) / RADIUS < up.distanceTo(ranges[best].up) - (ranges[best].wide * BODY) / RADIUS ? i : best), 0),
   };
 }
 // 광산에서 모으는 것. 다른 일터의 yields와 같은 모양으로 바꾼다. plus: 광산을 키우면 몇 배로 캐는지

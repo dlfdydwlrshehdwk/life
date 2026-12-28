@@ -921,7 +921,7 @@ const SKY_CHATS = {
 
 // season: 고향에서 지금이 철인 축제. 없으면 undefined, yardless: 그 축제를 열려면 놀이마당이 있어야 하는데 아직 없는지
 // torn: 지붕이 뜯겼는지, glad: 내가 지붕을 고쳐줬는지, moon: 그믐회의 이야기(game.chance.moon), hushed: 그믐회 때문에 뒤숭숭한지
-function chatOf({ folk, no, floor, walk }, { sky, torn, glad, moon = {}, hushed, season, yardless, work, full, stored, ease, porter, fun, rider, cozy }) {
+function chatOf({ folk, no, floor, walk }, { sky, torn, glad, moon = {}, rumor, hushed, season, yardless, work, full, stored, ease, porter, fun, rider, cozy }) {
   const from = VILLAGES[folk.from].name;
   const thing = work ? ITEMS[yieldsOf(work).item].name : '재료';
   const lines = [
@@ -929,6 +929,7 @@ function chatOf({ folk, no, floor, walk }, { sky, torn, glad, moon = {}, hushed,
     ...(glad ? ['지붕 고쳐주신 거, 우리 식구가 두고두고 이야기해요. 오늘은 두 사람 몫을 할게요'] : []),
     ...(hushed ? ['밤마다 등불이 마을을 돌아다녀요. 다들 창문으로 내다보느라 잠을 못 자요', '두건 쓴 사람 이야기 들었어요? 다들 그 얘기만 하느라 일이 안 돼요'] : []),
     ...((moon.end === 'steal' && moon.back && ['달이 어디 갔을까요? 어제는 분명히 있었는데', '달이 없으니 밤길이 캄캄해요. 괜히 하늘만 자꾸 봐요']) || (moon.end === 'keep' && ['요즘 달이 유난히 밝지 않아요? 누가 닦아놓은 것 같아요']) || []),
+    ...(rumor ? [`들으셨어요? ${rumor}`] : []),
     ...(season && yardless ? [`${season.name}인데 놀 데가 없으니 허전하네요. 놀이마당만 있으면 ${season.dance}${objectOf(season.dance)} 출 텐데요`] : []),
     ...(season && !yardless ? [`지금쯤 고향에서는 ${season.name}${subjectOf(season.name)} 한창이겠네요. ${season.dance}${objectOf(season.dance)} 추던 때가 그리워요`] : []),
     ...feastsOf(folk.from).map(({ hint }) => `${VILLAGES[folk.from].name} 이야기 하나 해드릴까요? ${hint}`),

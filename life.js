@@ -40,9 +40,9 @@ const SHARP = {
   least: 0.6,
 };
 
-// 태어나는 나라. 예전에는 셋 가운데 골랐다. 그때의 저장도 이어지게 HOMES에는 처음 서던 자리가 모두 있다.
+// 태어나는 나라와 처음 서는 자리
 const BORN = '대한민국';
-const HOMES = { 대한민국: [36.5, 127.8], 일본: [35.1, 136.6], 중국: [34.2, 112.5] };
+const HOMES = { 대한민국: [36.5, 127.8] };
 
 // 처음 만든 도구를 어디에 쓰는지. 평생 한 번만 말한다.
 const TOOL_WORDS = {
@@ -53,8 +53,9 @@ const TOOL_WORDS = {
   rod: '물가나 배 위에 서면 낚시하기가 나와요. 이름난 어장은 지도에도 보여요',
 };
 
-const SAVE_KEY = 'life-globe-2'; // 나무와 돌의 자리가 바뀌면(NATURE_LOOK의 개수 등) 번호를 올린다. 벤 나무를 번호로 기억하기 때문이다.
-const RELIC_KEY = 'life-globe-relics'; // 지난 생에서 하나씩 남긴 건물
+// 저장의 모양이나 나무와 돌의 번호(NATURE_LOOK의 개수, 놓는 순서)가 바뀌면 두 이름의 번호를 같이 올려서 새로 시작한다. 예전 저장을 맞춰주는 코드는 쓰지 않는다.
+const SAVE_KEY = 'life-globe-3';
+const RELIC_KEY = 'life-globe-relics-3'; // 지난 생에서 하나씩 남긴 건물
 const SACK_KEY = 'life-globe-sack'; // 재료창을 펼쳐뒀는지
 const FACE_KEY = 'life-globe-face'; // 마지막에 고른 얼굴과 머리. 다시 태어나도 그 얼굴이다. 옷은 새로 마련한다.
 const TOLD_KEY = 'life-globe-told'; // 한 번 보여준 설명들. 다시 태어나도 남는다.
@@ -81,30 +82,10 @@ function writeSave(save) {
     return false; // 저장 공간이 없으면 이번 판만 이어진다.
   }
 }
-// 명소를 아무 데나 짓던 때의 것을 제자리로 옮긴다. 그때는 tier 2가 다 지은 것이라, 단계가 늘어난 명소도 다 지은 것으로 친다.
-function toSite(item) {
-  const tier = (item.tier || 0) >= 2 ? GROWS[item.kind].length : item.tier || 0;
-  const plot = plotAt(item.kind, tier);
-  return plot ? { ...item, tier, up: plot.up.toArray(), way: plot.way.toArray() } : item;
-}
-// 저장을 통째로 고친다. 살아온 기록도 같이 고쳐서 되감기에서도 그 자리에 짓는다.
-function toSites(old) {
-  const fixed = ({ kind }) => Boolean(WONDERS[kind]?.at);
-  const log = old.log || [];
-  const seated = new Set(log.filter((item) => item.k === 'home' && fixed(item)).map(({ no }) => no));
-  return {
-    ...old,
-    homes: old.homes.map((item) => (fixed(item) ? toSite(item) : item)),
-    ...(old.log && { log: log.filter(({ k, no }) => k !== 'shift' || !seated.has(no)).map((item) => {
-      if (item.k === 'home' && fixed(item)) return { ...toSite({ ...item, tier: 0 }), tier: undefined };
-      return item.k === 'grow' && fixed(item) && item.tier >= 2 ? { ...item, tier: GROWS[item.kind].length } : item;
-    }) }),
-  };
-}
 function readRelics() {
   try {
-    const list = JSON.parse(localStorage.getItem(RELIC_KEY))?.map((relic) => (WONDERS[relic.kind] ? toSite(relic) : relic));
-    return Array.isArray(list) ? list.filter(({ kind }) => kind in HOME_SIZE) : [];
+    const list = JSON.parse(localStorage.getItem(RELIC_KEY));
+    return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
@@ -282,13 +263,14 @@ async function init() {
   // fished: 어장마다 낚은 개수와 그때 { 어장: [개수, 달] }, caught: 잡아본 물고기마다 가장 큰 것 { 종류: [cm, 어장] }(fishing.js), meal: 지금 기운이 나는 음식 { id, left 남은 시간(초) }(foods.js)
   // ended: 80살의 이야기와 되감기를 한 번 보고 더 살기로 했는지. 그러면 저절로 다시 나오지 않는다.
   // load: 화물차의 짐. 차고에 넣어둔 차에는 in(차고의 번호)이, 차고에서 꺼내 온 길 까는 차에는 base(재료를 꺼내 쓸 차고의 번호)가 있다.
-  const game = { playing: false, home: '', months: 0, ended: false, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), load: emptyBag(), tools: {}, boat: null, sky: null, horse: null, car: null, digger: null, truck: null, paver: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], pin: '', coming: 0, stage: 0, peaks: [], met: [], saw: [], heard: {}, hills: {}, dug: {}, face: {}, feasts: {}, glut: {}, fished: {}, caught: {}, meal: null, chance: freshChance(0), guise: { ...BARE }, closet: [], log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, car: 0, digger: 0, truck: 0, paver: 0, earned: 0 } };
+  const game = { playing: false, home: '', months: 0, ended: false, bag: emptyBag(), hold: emptyBag(), trunk: emptyBag(), load: emptyBag(), tools: {}, boat: null, sky: null, horse: null, car: null, digger: null, truck: null, paver: null, herd: [], money: 0, villages: {}, plans: {}, trees: [], coming: 0, stage: 0, peaks: [], met: [], saw: [], heard: {}, hills: {}, dug: {}, face: {}, feasts: {}, glut: {}, fished: {}, caught: {}, meal: null, chance: freshChance(), guise: { ...BARE }, closet: [], log: [], tally: { walk: 0, sail: 0, fly: 0, ride: 0, car: 0, digger: 0, truck: 0, paver: 0, earned: 0 } };
   // 뜻밖의 일(chance.js): 떠돌이 상인, 보물 지도, 태풍에 뜯긴 지붕, 그믐회
   const chance = buildChance({
     scene, mergeGeometries, homes, heightAt, game, fits: bareAt, landAt: (up) => countryAt(up), moon: daylight.moon, still: reducedMotion,
     depots: () => town.depots().map((item) => ({ up: item.up, things: town.boxOf(item).things })),
     folks: () => town.mates().length,
-    pack: (land) => packOf({ land, months: game.months, have: store.have, map: mapFor(), found: Object.values(game.chance.maps).filter(Boolean).length }),
+    pack: (land) => packOf({ land, months: game.months, have: store.have }),
+    ledge: ledgeOn,
     onCome({ land }) {
       const { name } = PEDDLERS[peddlerIn(land)];
       sound.play('bell', { up: chance.stall()?.up, loud: 0.8, pitch: 1.5 });
@@ -422,14 +404,14 @@ async function init() {
       wardrobe.close();
       openMenu(false);
     },
-    progress: (id) => (id === 'office' && startWord()) || (id === 'galleon' && !has(id) && shipPlanOf(game.villages).text) || (COOK.perks && PERKS[DISHES[id]?.perk]?.tip) || '',
+    progress: (id) => (id === 'office' && startWord()) || (id === 'galleon' && !has(id) && shipPlanOf(game.villages).text) || (RECIPES[id].nations && cityWords(id)) || (COOK.perks && PERKS[DISHES[id]?.perk]?.tip) || '',
     moved() {
       showBag();
       save();
     },
     make: (id) => ((RECIPES[id].lay && startPave(RECIPES[id].lay)) || (['tool', 'ride', 'food'].includes(RECIPES[id].group) ? startCraft : startPlan)(id)),
     eat: (item, place) => eat(item, place),
-    hides: (id) => Boolean(DISHES[id]?.from) && !learned(DISHES[id].from),
+    hides: (id) => Boolean(DISHES[id]?.from) && !learned(DISHES[id].from, 'food'),
     spanOf: (id) => spanOf(id, landHere()),
     lift: startLift,
     whyLift,
@@ -512,7 +494,7 @@ async function init() {
       note('help', { id: village.id }, village.folk.up);
       sound.cheer();
       if (pay) sound.play('coin', { late: 0.5 });
-      const lesson = learned(village.home) ? '' : ` ${village.home}의 집과 옷, 요리도 배웠어요`;
+      const prize = prizeOf(village);
       const done = (game.villages[village.id] || 0) + 1;
       const ship = shipPlanOf(game.villages).ready;
       game.villages[village.id] = done;
@@ -522,18 +504,16 @@ async function init() {
       villages.show(game.villages, true);
       const drawn = !ship && shipPlanOf(game.villages).ready;
       const next = askOf(village);
-      if (done >= PLAN_AFTER && !game.plans[house]) {
-        game.plans[house] = true;
-        tell(`${thanks} ${drawn ? '큰 범선과 ' : ''}${RECIPES[house].name} 설계도를 받았어요`);
-      } else if (drawn) tell(`${thanks} 세 나라가 힘을 모아 큰 범선 설계도를 줬어요${lesson && `.${lesson}`}`);
-      else if (next.build) tell(thanks);
-      else tell(`${thanks}${village.huts.length > before ? ' 마을에 새 집도 생겼어요' : ''}${lesson}`);
+      if (prize.plan) game.plans[house] = true;
+      const got = prizeWord(prize, true);
+      if (drawn) tell(`${thanks} 세 나라가 힘을 모아 큰 범선 설계도를 줬어요${got && `. ${got}`}`);
+      else if (got) tell(`${thanks} ${got}`);
+      else tell(`${thanks}${!next.build && village.huts.length > before ? ' 마을에 새 집도 생겼어요' : ''}`);
       showBag();
       save();
     },
-    take: (village) => takeOn(village),
     trusted: ({ id }) => Boolean(villages.seatOf(id)),
-    known: (land) => learned(land),
+    prize: (village) => prizeWord(prizeOf(village)),
     closed: () => canvas.focus({ preventScroll: true }),
   });
   const quests = buildQuests({
@@ -567,11 +547,11 @@ async function init() {
   });
 
   /* 내 모습 */
-  // 처음부터 있는 옷, 백화점에서 산 옷, 배운 나라(learned)의 옷(옷감으로 한 벌 지으면 계속 입는다), 춤을 배운 축제의 옷. 아직 배우지 않은 나라의 옷은 있다고 알려주지 않는다.
+  // 처음부터 있는 옷, 백화점에서 산 옷, 옷 짓는 법을 배운 나라(learned)의 옷(옷감으로 한 벌 지으면 계속 입는다), 춤을 배운 축제의 옷. 아직 배우지 않은 나라의 옷은 있다고 알려주지 않는다.
   function wearsNow() {
     return [
       ...Object.keys(WEARS).filter((id) => !WEARS[id].land && (!(WEARS[id].secret || WEARS[id].mall) || game.closet.includes(id))).map((id) => ({ id, made: true })),
-      ...Object.keys(WEARS).filter((id) => WEARS[id].land && (game.closet.includes(id) || learned(WEARS[id].land))).map((id) => ({ id, made: game.closet.includes(id) })),
+      ...Object.keys(WEARS).filter((id) => WEARS[id].land && (game.closet.includes(id) || learned(WEARS[id].land, 'wear'))).map((id) => ({ id, made: game.closet.includes(id) })),
       ...Object.keys(game.feasts).filter((id) => FEASTS[id]).map((id) => ({ id: `feast ${id}`, made: true })),
     ];
   }
@@ -865,9 +845,9 @@ async function init() {
     const tale = going ? `${title} ${Math.min(done, steps.length) + 1}/${steps.length + 1}, ${(steps[done] || wish).name}` : '';
     if (going && done >= steps.length) {
       const { text, wait, thanks, build, upto = Infinity } = wish;
-      const own = myWonder(build) || homes.list.find((item) => item.mine && isWonder(item) && WONDERS[item.kind].gone && WONDERS[item.kind].land === home); // 작은 나라에 명소가 둘이던 때에 지은 것도 쳐준다.
+      const own = myWonder(build);
       const ready = Boolean(own) && (isWonder(own) || own.tier >= upto);
-      return { tale, name: wish.name, build, begun: Boolean(own), ready, thanks, drawn: drawnFor(build), say: (ready && thanks) || (own ? wait : text), icon: drawnFor(build) ? RECIPES[build].icon : SIGN_ICON, words: `${RECIPES[build].name} 세우기`, go: (own && '짓는 중이에요') || (drawnFor(build) ? '터 미리 보기' : '내가 지을게요') };
+      return { tale, name: wish.name, build, begun: Boolean(own), ready, thanks, drawn: drawnFor(build), say: own ? wait : text, icon: drawnFor(build) ? RECIPES[build].icon : SIGN_ICON, words: `${RECIPES[build].name} 세우기`, go: (own && '짓는 중이에요') || (drawnFor(build) ? '터 미리 보기' : '내가 지을게요') };
     }
     const ask = { ...requestOf(id, done), tale };
     const nearby = ({ up }) => up.distanceTo(village.up) * RADIUS < TOWN.near;
@@ -919,7 +899,7 @@ async function init() {
   /* 의뢰와 재료를 얻는 곳 */
   const beenTo = () => new Set([game.home, ...game.log.filter(({ k }) => k === 'land').map(({ name }) => name)]);
   // 만들었거나 지었는지. 더 좋은 배가 있으면 앞의 배는 만든 것이고, 해체한 것도 만들어 본 것으로 친다.
-  let scrapped = new Set(); // 해체한 탈것의 이름(예전에는 도구도 해체했다)
+  let scrapped = new Set(); // 해체한 탈것의 이름
   const madeIt = (id) => scrapped.has(id) || (RIDES[id] ? Math.max(...[game[slotOf(id)]?.kind, ...scrapped].filter((kind) => RIDES[kind] && slotOf(kind) === slotOf(id)).map((kind) => RIDES[kind].rank), 0) >= RIDES[id].rank : Boolean(game.tools[id]) || homes.list.some((item) => item.mine && item.built === 1 && item.kind === id && !isOld(item)));
   // 키울 수 있는 내 건물들. kind: GROWS의 이름
   const growable = (kind) => homes.list.filter((item) => item.mine && item.built === 1 && stepsOf(item.kind) === GROWS[kind]);
@@ -1024,13 +1004,11 @@ async function init() {
   const costOf = (list) => Object.entries(list).map(needOf); // 드는 재료마다 { item, n, have }
   const helpsOf = ({ id }) => game.villages[id] || 0;
   const villagesIn = (home) => villages.list.filter((village) => village.home === home);
-  const helpsIn = (home) => villagesIn(home).reduce((sum, village) => sum + helpsOf(village), 0);
   // 나라의 명소: 그것을 바라는 마을(표지판만 읽으면 되는 것이면 없다), 내가 짓고 있거나 지은 것
   const wisherOf = (id) => villages.list.find((village) => village.id === seatFor(id));
   const myWonder = (id) => homes.list.find((item) => item.mine && item.kind === id);
   // 무엇이 설 자리인지 아는지. 마을이 바라는 명소는 이야기의 마지막 장을 맡아야, 나머지는 표지판을 읽어야 안다. 모르는 동안에는 이름을 어디에도 적지 않는다.
-  // game.saw에 명소의 이름이 그대로 있으면, 마을이 없던 때에 표지판을 읽고 벌써 안 것이다.
-  const drawnFor = (id) => Boolean(myWonder(id)) || game.saw.includes(id) || (seatFor(id) ? Boolean(villages.seatOf(seatFor(id))) || (game.heard[seatFor(id)] ?? -1) >= TRUST.after : game.saw.includes(lotOf(id)));
+  const drawnFor = (id) => Boolean(myWonder(id)) || (seatFor(id) ? Boolean(villages.seatOf(seatFor(id))) || (game.heard[seatFor(id)] ?? -1) >= TRUST.after : game.saw.includes(lotOf(id)));
   const emptyFor = (id) => (drawnFor(id) ? `${RECIPES[id].name}${subjectOf(RECIPES[id].name)} 설 자리예요. 비워둬요` : '표지판이 서 있는 빈터예요. 비워둬요');
   // 터에 다 지은 모습을 비춰본다. 지금 못 보면 까닭을 알려준다.
   function seePlan(id) {
@@ -1043,11 +1021,11 @@ async function init() {
     const lack = needs.find(({ have, n }) => have < n);
     return lack && whereIs(lack.item, lack.n - lack.have);
   }
-  // 명소를 짓는 단계마다 { name, done, needs }. upto: 거기까지만 지어도 되는 단계
+  // 명소를 짓는 단계마다 { name, done, needs, prize 다 하면 배우는 것 }. upto: 거기까지만 지어도 되는 단계
   function stagesOf(id, upto = Infinity) {
     const own = myWonder(id);
     const tier = own?.built === 1 ? own.tier || 0 : -1;
-    return [{ verb: '터 닦기', needs: RECIPES[id].needs }, ...GROWS[id]].slice(0, upto + 1).map(({ verb, needs }, i) => ({ name: verb, done: i <= tier, needs: costOf(needs) }));
+    return [{ verb: '터 닦기', needs: RECIPES[id].needs }, ...GROWS[id]].slice(0, upto + 1).map(({ verb, needs }, i) => ({ name: verb, done: i <= tier, needs: costOf(needs), prize: taughtBy(id, i) && prizeWord({ lesson: `${RECIPES[id].land} ${LESSONS[taughtBy(id, i)]}` }) }));
   }
   // 명소를 짓는 의뢰에 적을 것. 시작하지 않았으면 터를 미리 보고, 짓는 중이면 어디인지 보여준다.
   function buildQuest(id, upto) {
@@ -1064,7 +1042,7 @@ async function init() {
     const ask = askOf(village);
     const { ready, see, lead, raise, plant, many, needs, build } = ask;
     const home = { up: village.up, spot: village.name, go: '어디인지 보기' };
-    if (ready) return { ...home, needs, hint: build ? `${village.name} 사람들이 기다리고 있어요` : `${village.name}에 ${(needs && '가져다줘요') || (lead && '데려다줘요') || (see && '본 것을 들려줘요') || '알려줘요'}` };
+    if (ready) return { ...home, needs, hint: `${village.name}에 ${(needs && '가져다줘요') || (lead && '데려다줘요') || (see && '본 것을 들려줘요') || '알려줘요'}` };
     if (build) return buildQuest(build, TALES[village.id].wish.upto);
     if (see) return { up: (sights.byId[see] || mountains.peaks.find(({ id }) => id === see)).up, spot: sightName(see), go: '어디인지 보기', hint: SIGHTS[see]?.find ? '지도에 눈 모양으로 떠 있어요. 가서 표지판을 읽어봐요' : '지도에 눈 모양으로 떠 있어요' };
     if (lead) {
@@ -1088,7 +1066,7 @@ async function init() {
       const ask = askOf(village);
       const past = kept ? [...steps, wish] : steps.slice(0, at);
       const heard = game.heard[id] === done || Boolean(ask.begun); // 지금 부탁을 들었는지
-      const now = heard ? { name: ask.name, text: ask.say, ...questOf(village) } : { hint: `${place} 사람이 할 이야기가 있대요. 말을 걸어봐요`, up: village.up, spot: place, go: '어디인지 보기' };
+      const now = heard ? { name: ask.name, text: ask.say, prize: kept ? '' : prizeWord(prizeOf(village)), ...questOf(village) } : { hint: `${place} 사람이 할 이야기가 있대요. 말을 걸어봐요`, up: village.up, spot: place, go: '어디인지 보기' };
       if (!kept) return { id, title, count: `${at + 1}/${steps.length + 1}`, ready: heard && ask.ready, order: 0, past, ...now };
       return { id, title: `${place}의 부탁`, count: '', ready: heard && ask.ready, order: 2, past, ...now };
     });
@@ -1098,7 +1076,7 @@ async function init() {
       if (!village) return drawnFor(id);
       return Boolean(myWonder(id) || game.saw.includes(id)) && (Boolean(villages.seatOf(village.id)) || helpsOf(village) < TRUST.after);
     };
-    const plots = wondersNow.filter((id) => alone(id) && !(myWonder(id) && isWonder(myWonder(id))))
+    const plots = Object.keys(WONDERS).filter((id) => alone(id) && !(myWonder(id) && isWonder(myWonder(id))))
       .map((id) => ({ id, title: SIGNS[id].title || `${RECIPES[id].name}${myWonder(id) ? ' 마저 짓기' : ''}`, count: '', order: 1, name: RECIPES[id].name, text: SIGNS[id].title ? SIGNS[id].text : RECIPES[id].effect, ...buildQuest(id) }));
     return [...tales, ...plots, ...oddQuests()].sort((a, b) => a.order - b.order);
   }
@@ -1140,7 +1118,7 @@ async function init() {
   }
 
   /* 뜻밖의 일: 언제 무엇이 찾아오는지는 chance.js가, 상인의 물건과 보물은 peddlers.js가 정한다 */
-  const GUEST_VERBS = { peddler: '구경하기', moon: '말 걸기', hoard: '땅 파기', sack: '자루 열기' };
+  const GUEST_VERBS = { peddler: '구경하기', moon: '말 걸기', hoard: '땅 파기', cairn: '들여다보기', sack: '자루 열기' };
   // 곁까지 걸어가서 할 일을 한다. 상인은 좌판 앞에서 만난다.
   const goalTo = (node) => ({ up: (node.stand || node.up).clone(), node: null, stop: node.stand ? 0 : reachOf(node), then: () => meetGuest(node.guest) });
   function meetGuest(guest) {
@@ -1152,9 +1130,10 @@ async function init() {
       tell('이쪽으로는 더 갈 수 없어요');
       return;
     }
-    if (guest === 'hoard') {
+    if (guest === 'hoard' || guest === 'cairn') {
       if (me.mounted) dismount(() => meetGuest(guest));
-      else digHoard();
+      else if (guest === 'hoard') digHoard();
+      else takeMap();
     } else if (guest === 'sack') openLoot();
     else {
       reply = '';
@@ -1191,21 +1170,14 @@ async function init() {
 
   // 상인
   let reply = ''; // 방금 한 일에 대한 대답. 창을 다시 열면 비운다.
-  // 팔 지도: 아직 안 산 것 가운데 가장 가까운 보물. 산 지도를 아직 못 찾았으면 팔지 않는다.
-  const mapFor = () => (game.chance.peds && Math.random() < 0.25 ? '' : mapNear());
-  function mapNear() {
-    if (chance.hoardNow()) return '';
-    const far = (id) => direction(...HOARDS[id].at).distanceTo(me.up);
-    return Object.keys(HOARDS).filter((id) => !(id in game.chance.maps)).sort((a, b) => far(a) - far(b))[0] || '';
-  }
   // 하나와 살 수 있는 만큼 모두의 단추 둘. act(개수)가 할 일을 돌려준다.
-  const pairOf = (each, most, verb, act) => [1, Math.max(most, 1)].slice(0, most > 1 ? 2 : 1).map((n, i) => ({ word: i ? `${n}개 ${verb}` : verb, small: `${each * n}냥`, off: most < 1, run: act(n) }));
+  const pairOf = (each, most, verb, act) => [1, Math.max(most, 1)].slice(0, most > 1 ? 2 : 1).map((n, i) => ({ word: i ? `${n}개 ${verb}` : verb, small: `${each * n}${COIN}`, off: most < 1, run: act(n) }));
   function stallView() {
     const { ped } = game.chance;
     const land = peddlerIn(ped?.land || '');
     const { name, from, say } = PEDDLERS[land];
     if (!ped) return { name, tale: from, text: '이만 길을 떠날 때가 됐네요. 또 만나요' };
-    const { goods, want, map } = ped;
+    const { goods, want } = ped;
     const iconFor = (item) => svgOf(ITEMS[item].icon);
     const pay = (sum, words) => {
       sound.play('coin');
@@ -1227,16 +1199,8 @@ async function init() {
     const rows = [
       ...(want.left ? [{ icon: iconFor(want.item), name: ITEMS[want.item].name, more: '찾는 물건', buttons: pairOf(want.pay, Math.min(want.left, store.have(want.item)), '팔기', sell) }] : []),
       ...goods.map((row) => ({ icon: iconFor(row.item), name: ITEMS[row.item].name, more: !row.left ? '다 팔림' : store.free(row.item) ? `${row.left}개 있음` : '넣을 칸이 없음', buttons: pairOf(row.cost, Math.min(row.left, Math.floor(game.money / row.cost), store.free(row.item)), '사기', (n) => buy(row, n)) })),
-      ...(map ? [{ icon: svgOf(MAP_ICON), name: '낡은 지도', more: '진짜래요', buttons: [{ word: '사기', small: `${map.cost}냥`, off: game.money < map.cost, run() {
-        const { name: treasure, where } = HOARDS[map.id];
-        game.money -= pay(map.cost, `'${treasure}'${subjectOf(treasure) === '이' ? '이' : ''}라고 적혀 있네요. ${where}${subjectOf(where) === '이' ? '이' : ''}래요. 의뢰에 끼워뒀으니 천천히 보세요`);
-        sound.play('page');
-        game.chance.maps[map.id] = 0;
-        ped.map = null;
-        save();
-      } }] }] : []),
     ];
-    return { name, from: `내 돈 ${game.money}냥`, tale: from, text: reply || say, rows };
+    return { name, from: `내 돈 ${game.money}${COIN}`, tale: from, text: reply || say, rows };
   }
 
   // 백화점: 여기서만 파는 옷과, 가본 나라의 특산물. 옷은 사면 바로 입고 나온다. 갈아입는 것은 '내 모습'에서 한다.
@@ -1268,15 +1232,37 @@ async function init() {
     };
     const been = beenTo();
     const rows = [
-      ...Object.keys(WEARS).filter((id) => WEARS[id].mall && !game.closet.includes(id)).map((id) => ({ icon: coatIcon(WEARS[id].colors), name: WEARS[id].name, more: '한 벌', buttons: [{ word: '사 입기', small: `${WEARS[id].mall}냥`, off: game.money < WEARS[id].mall, run: buyWear(id) }] })),
+      ...Object.keys(WEARS).filter((id) => WEARS[id].mall && !game.closet.includes(id)).map((id) => ({ icon: coatIcon(WEARS[id].colors), name: WEARS[id].name, more: '한 벌', buttons: [{ word: '사 입기', small: `${WEARS[id].mall}${COIN}`, off: game.money < WEARS[id].mall, run: buyWear(id) }] })),
       ...Object.entries(COUNTRIES).filter(([land]) => been.has(land)).map(([land, { special, cost }]) => ({ icon: svgOf(ITEMS[special].icon), name: ITEMS[special].name, more: store.free(special) ? land : '넣을 칸이 없음', buttons: pairOf(cost * CITY.gift, Math.min(Math.floor(game.money / (cost * CITY.gift)), store.free(special), 10), '사기', buyGift(special, cost * CITY.gift)) })),
     ];
-    return { name: titleOf(mall), from: `내 돈 ${game.money}냥`, tale: aboutOf(mall), text: reply || '어서 오세요. 아래층은 옷, 위층은 온 세상에서 온 특산물이에요', rows };
+    return { name: titleOf(mall), from: `내 돈 ${game.money}${COIN}`, tale: aboutOf(mall), text: reply || '어서 오세요. 아래층은 옷, 위층은 온 세상에서 온 특산물이에요', rows };
   }
 
-  // 보물
+  // 보물 지도: 산꼭대기나 외딴 골짜기의 돌탑에서 줍는다.
+  // 산꼭대기 곁에서 돌탑을 세울 만한 자리. 깃발을 꽂을 데는 비우고, 덜 가파르고 걸리는 것이 없는 데로 한다.
+  function ledgeOn(id) {
+    const { top, sights: nooks } = mountains.peaks.find((peak) => peak.id === id);
+    const line = flatten(new THREE.Vector3(0, 1, 0.01), top.up);
+    let [best, least] = [top.up, Infinity];
+    [1.5, 1.9, 2.4, 3, 3.6].forEach((far) => {
+      for (let i = 0; i < 14; i += 1) {
+        const up = beside(new THREE.Vector3(), top.up, line, i * 0.449, far * BODY);
+        let score = mountains.steepAt(up) + far * 0.12 + (nooks.some((nook) => nook.up.distanceTo(up) * RADIUS < (nook.size + 0.8) * BODY) ? 5 : 0);
+        nature.around(up, 4 * BODY, (node) => { if (!node.gone && node.up.distanceTo(up) * RADIUS < node.wide / 2 + 0.6 * BODY) score += 3; }); // 나무와 바위, 산꼭대기의 호수
+        if (score < least) [best, least] = [up, score];
+      }
+    });
+    return best;
+  }
+  function takeMap() {
+    const id = chance.cairnId();
+    game.chance.maps[id] = 0;
+    sound.play('page');
+    tell(`돌 틈에 낡은 지도가 끼워져 있어요. '${HOARDS[id].name}'. 의뢰에 넣어뒀어요`);
+    save();
+  }
   function digHoard() {
-    const id = chance.hoardNow();
+    const id = chance.markId();
     startErrand({
       ...CHANCE.dig, pose: 'scoop', noise: 'soil', chip: 'dust',
       done() {
@@ -1294,7 +1280,8 @@ async function init() {
         earn(coins);
         note('hoard', { id }, me.up);
         sound.cheer(true);
-        shown.news = { title: name, text: found, more: [...got, `${coins}냥`].join(', ') };
+        const rumor = chance.rumorBy(me.up); // 다음 지도가 어디 있는지
+        shown.news = { title: name, text: `${found}.${rumor ? ` 궤짝 바닥에는 쪽지도 있어요. '${rumor}'` : ''}`, more: [...got, `${coins}${COIN}`].join(', ') };
         showBag();
         save();
       },
@@ -1338,7 +1325,7 @@ async function init() {
     if (!needs) return { name, from, tale, text, picks: [{ word: '함께 달을 훔치기', run: stealMoon }, { word: '달은 그냥 두자고 하기', run: keepMoon }] };
     const cost = costOf(needs);
     const pay = Object.entries(needs).reduce((sum, [item, n]) => sum + plainWorth(item) * n * MOON.pay, 0);
-    return { name, from, tale, text, needs: needsHtml(cost), pay: `${pay}냥`, picks: [
+    return { name, from, tale, text, needs: needsHtml(cost), pay: `${pay}${COIN}`, picks: [
       { word: '몰래 건네주기', main: true, off: !pack.affords(needs), run() {
         Object.entries(needs).forEach(([item, n]) => store.take(item, n));
         earn(pay);
@@ -1372,7 +1359,7 @@ async function init() {
     save();
     const done = () => {
       sound.cheer(true);
-      shown.news = { title: '달을 훔쳤어요', text: '밤하늘에 동그란 자리만 남았어요. 이웃들은 일하다 말고 자꾸 하늘을 올려다봐요', more: `${MOON.prize.toLocaleString('ko-KR')}냥, 그믐회 망토와 두건` };
+      shown.news = { title: '달을 훔쳤어요', text: '밤하늘에 동그란 자리만 남았어요. 이웃들은 일하다 말고 자꾸 하늘을 올려다봐요', more: `${MOON.prize.toLocaleString('ko-KR')}${COIN}, 그믐회 망토와 두건` };
     };
     // 화면 안쪽의 빈 하늘에서 달을 끌어 내린다.
     const stagePlace = [9, 7, 5, 3].map((far) => beside(new THREE.Vector3(), me.up, cam.north, 0, far * BODY)).find((up) => heightAt(up) && !onSlope(up));
@@ -1409,13 +1396,12 @@ async function init() {
     showBag();
     save();
   }
-  // 의뢰에 나오는 것: 산 지도와 그믐회의 이야기
+  // 의뢰에 나오는 것: 주운 지도와 그믐회의 이야기
   function oddQuests() {
-    const id = chance.hoardNow();
     const { moon } = game.chance;
     const step = MOON_TALE[moon.step];
     return [
-      ...(id ? [{ id: `map ${id}`, title: '낡은 보물 지도', count: '', order: 1, name: HOARDS[id].name, text: HOARDS[id].tale, hint: `${HOARDS[id].where}. 붉은 X를 찾아 땅을 파요`, up: direction(...HOARDS[id].at), spot: HOARDS[id].where, go: '어디인지 보기' }] : []),
+      ...chance.mapsNow().map((id) => ({ id: `map ${id}`, title: HOARDS[id].name, count: '낡은 지도', order: 1, text: HOARDS[id].tale, hint: `${HOARDS[id].where}. 붉은 X를 찾아 땅을 파요`, up: direction(...HOARDS[id].at), spot: HOARDS[id].where, go: '어디인지 보기' })),
       ...(moon.met && (!moon.end || moon.loot) ? [{
         id: 'moon', title: '그믐회의 비밀', count: moon.end ? '' : `${moon.step + 1}/${MOON_TALE.length}`, order: 1, past: MOON_TALE.slice(0, moon.step).map(({ name, yes }) => ({ name, thanks: yes })),
         ...(!moon.end && moon.told === moon.step && { name: step.name, text: step.text, ...(step.needs && { needs: costOf(step.needs) }) }),
@@ -1474,7 +1460,7 @@ async function init() {
       .map(([slot, ride]) => [slot, ride && { kind: ride.kind, up: placeOf(ride), way: ride.way.toArray(), ...(ride.aboard && !spots && { aboard: true }), ...(ride.in && { in: ride.in }), ...(ride.base && { base: ride.base }), ...(ride.trip && { trip: ride.trip }) }]));
     const beastly = ({ kind, up, way, aboard, breed, look }) => ({ ...(kind && { kind }), up: placeOf({ up, aboard }), way: way.toArray(), aboard: Boolean(aboard) && !spots, breed, look });
     const horse = game.horse && beastly(game.horse);
-    return { sites: 5, home: game.home, months: game.months, ...(game.ended && { ended: true }), bag: game.bag, tools: game.tools, hold: game.hold, trunk: game.trunk, ...(game.truck && { load: game.load }), ...rides, horse, sailing: me.sailing, flying: me.flying, mounted: me.mounted, money: game.money, villages: game.villages, plans: game.plans,
+    return { home: game.home, months: game.months, ...(game.ended && { ended: true }), bag: game.bag, tools: game.tools, hold: game.hold, trunk: game.trunk, ...(game.truck && { load: game.load }), ...rides, horse, sailing: me.sailing, flying: me.flying, mounted: me.mounted, money: game.money, villages: game.villages, plans: game.plans,
       coming: game.coming, stage: game.stage, peaks: game.peaks, met: game.met, saw: game.saw, heard: game.heard, hills: game.hills, dug: game.dug, face: game.face, feasts: game.feasts, glut: game.glut, fished: game.fished, caught: game.caught, ...(game.meal && { meal: { id: game.meal.id, left: Math.round(game.meal.left) } }), chance: game.chance, guise: game.guise, closet: game.closet, under: Boolean(me.under && !mouth), ...(me.atop && { atop: true }), herd: game.herd.map(beastly),
       roads: roads.list.map(({ no, kind, points }) => ({ no, ...(kind !== 'path' && { kind }), points: points.map(short) })),
       homes: homes.list.filter(({ mine, built }) => mine && built === 1).map(({ kind, up, way, home, no, tier, folks, stock, part, bag, herd, due, ore, lode, field, fuel, to, style, label, sends, seat, old, joy, sown, care, full, crop, reaped, served, torn, glad, shelf, off, only }) => ({
@@ -1504,86 +1490,11 @@ async function init() {
       }
     }
   }
-  // 제자리로 옮겨 온 명소나 새로 생긴 마을에 걸리는 내 건물은 비켜 세우고, 길은 걷어낸다.
-  // but: 그대로 둘 것들
-  function clearPlot({ kind, up, far = sizeOf(kind) }, but = []) {
-    homes.list.filter((item) => item.mine && item.up !== up && !but.includes(item) && !RECIPES[item.kind].bore && item.up.distanceTo(up) * RADIUS < (far + HOME_SIZE[item.kind].size) * BODY).forEach((item) => budge(item, up, far));
+  // 새로 선 관문에 걸리는 내 건물은 비켜 세우고, 길은 걷어낸다.
+  function clearPlot({ kind, up }) {
+    const far = sizeOf(kind);
+    homes.list.filter((item) => item.mine && item.up !== up && !RECIPES[item.kind].bore && item.up.distanceTo(up) * RADIUS < (far + HOME_SIZE[item.kind].size) * BODY).forEach((item) => budge(item, up, far));
     for (let met = roads.near(up, far * BODY); met; met = roads.near(up, far * BODY)) roads.cut(met.road, Math.min(met.i, met.road.points.length - 2)); // 맨 끝점에서 만나면 그 앞 토막을 걷는다.
-  }
-  // 나중에 생긴 마을(late)의 자리에 먼저 지은 내 건물과 세워둔 것은 비켜 세운다.
-  // 마을이 없던 때에 표지판을 읽고 알게 된 명소는 그대로 아는 것으로 친다.
-  function settleIn() {
-    Object.keys(WONDERS).filter((id) => VILLAGES[seatFor(id)]?.late && game.saw.includes(lotOf(id)) && !game.saw.includes(id)).forEach((id) => game.saw.push(id));
-    villages.list.filter(({ id }) => VILLAGES[id].late).forEach(({ up }) => {
-      clearPlot({ up, far: VILLAGE_ROOM });
-      const off = VILLAGE_ROOM * BODY;
-      [me, ...MOUNTS.map((id) => game[id]), ...game.herd].forEach((each) => {
-        if (!each || each.aboard || each.in || (each === me && (riding() || me.under || me.atop)) || each.up.distanceTo(up) * RADIUS > off) return;
-        const out = flatten(new THREE.Vector3().subVectors(each.up, up).addScaledVector(new THREE.Vector3(0.3, 0, 0.7), 1e-6), up);
-        for (let turn = 0; turn < 12; turn += 1) {
-          const spot = beside(new THREE.Vector3(), up, out, turn * 0.524, off * 1.1);
-          if (heightAt(spot) && !onSlope(spot)) {
-            each.up.copy(spot);
-            break;
-          }
-        }
-      });
-    });
-  }
-  // 큰 공사가 생기기 전의 저장: 새 터와 운하가 지나갈 자리, 새로 트인 좁은 바다에 걸리는 것을 비켜 세운다.
-  function makeRoom() {
-    Object.keys(GRANDS).filter((id) => !myWonder(id)).forEach((id) => clearPlot({ kind: id, up: plotAt(id).up }));
-    homes.list.filter((item) => item.mine && !isGrand(item) && !RECIPES[item.kind].bore).forEach((item) => {
-      const { size } = HOME_SIZE[item.kind];
-      const id = canals.keeps(item.up, size);
-      const cut = id ? null : dugAt(item.up, size + 0.4)?.cut;
-      const lane = id ? canals.laneBy(id) : cut?.lane;
-      if (lane) budge(item, lane.spot(new THREE.Vector3(), Math.min(Math.max(lane.local(item.up).s, 0), lane.length)), (cut?.half || CANALS[id]?.half || TUNNEL.wide) + 0.4);
-    });
-    game.trees.filter(({ node }) => canals.keeps(node.up, 0.4) || sights.plotBy(node.up, 0.4) || dugAt(node.up, 0.4)).forEach(({ node, no }) => {
-      nature.uproot(node);
-      game.log = game.log.filter((item) => item.k !== 'tree' || item.no !== no);
-      game.trees = game.trees.filter((each) => each.node !== node);
-    });
-    dryOff();
-  }
-  // 돌산이 바위 더미이던 때의 저장: 산이 들어설 자리에 있던 것을 비켜 세우고, 채석장은 산기슭에 다시 붙인다.
-  function roundCrags() {
-    const camps = homes.list.filter(({ mine, kind, field }) => mine && kind === 'quarry' && QUARRIES.some(({ name }) => name === field));
-    mountains.crags.filter(({ most }) => most).forEach(({ up, wide }) => {
-      clearPlot({ up, far: wide }, camps);
-      game.trees.filter(({ node }) => node.up.distanceTo(up) * RADIUS < (wide + 0.4) * BODY).forEach(({ node, no }) => {
-        nature.uproot(node);
-        game.log = game.log.filter((item) => item.k !== 'tree' || item.no !== no);
-        game.trees = game.trees.filter((each) => each.node !== node);
-      });
-    });
-    const settle = () => mountains.fit([...relics, ...homes.list.filter(({ mine, kind }) => mine && kind !== 'tunnel' && !camps.some((camp) => camp.kind === kind))].map(clearingOf));
-    settle();
-    camps.forEach((item) => {
-      const { up } = FIELDS.stone.spots.find(({ name }) => name === item.field);
-      const plan = { id: 'quarry', up: item.up.clone(), way: item.way.clone(), moving: item, told: '', seen: mountains.crags.find(({ crag }) => crag === item.field) };
-      hugField(plan, beside(new THREE.Vector3(), up, flatten(new THREE.Vector3().subVectors(item.up, up), up), 0, plan.seen.wide * BODY));
-      if (whyPlan(plan)) return;
-      clearSpot(plan.up, sizeOf('quarry') + 1.1);
-      homes.move(item, plan.up, flatten(plan.way, plan.up), countryAt(plan.up));
-      note('shift', { no: item.no, up: plan.up.toArray(), way: plan.way.toArray(), land: item.home, ...(item.style && { style: item.style }) }, me.up);
-    });
-    [me, ...MOUNTS.map((id) => game[id]), ...game.herd].forEach((each) => { if (each && !each.aboard && !each.in && !(each === me && (riding() || me.under || me.atop))) toFoot(each.up); });
-  }
-  // 이름난 숲을 지나다니던 때의 저장: 숲속에 지은 것과 깔아둔 길은 그대로 두고, 둘레의 나무를 치워 바깥까지 오솔길을 낸다. 나와 탈것과 동물은 숲 밖으로 나온다.
-  function openWoods() {
-    FIELDS.wood.spots.forEach(({ name, up, wide }) => {
-      const near = (spot, more) => spot.distanceTo(up) * RADIUS < (wide + more) * BODY;
-      homes.list.filter((item) => item.mine && nature.woodAt(item.up) === name).forEach((item) => {
-        const { size } = HOME_SIZE[item.kind];
-        clearSpot(item.up, size + 1.4);
-        const out = flatten(new THREE.Vector3().subVectors(item.up, up).addScaledVector(item.way, 1e-7), item.up);
-        for (let far = size; far < wide * 2 && near(beside(probe, item.up, out, 0, far * BODY), 1); far += 0.8) clearSpot(probe.clone(), 1.7);
-      });
-      roads.list.forEach(({ kind, points }) => points.forEach((spot) => { if (near(spot, 2)) clearSpot(spot, Math.max(WAYS[kind].wide / BODY + 0.9, 1.6)); }));
-    });
-    [me, ...MOUNTS.map((id) => game[id]), ...game.herd].forEach((each) => { if (each && !each.aboard && !each.in && !(each === me && (riding() || me.under || me.atop))) toFoot(each.up); });
   }
   // 새로 판 물길에 걸린 길은 걷어서 재료를 돌려받고, 물에 빠진 것은 물가로 건져낸다.
   function dryOff() {
@@ -1694,19 +1605,8 @@ async function init() {
   function growTrees() {
     game.trees.forEach(({ node, born }) => nature.grow(node, clamp01((game.months - born) / 12)));
   }
-  // 자전거가 있던 때의 저장: 타고 다닌 길은 걸은 것으로 치고, 가지고 있던 자전거는 재료값으로 돌려준다.
-  function dropBike(old) {
-    if (old.bike) old.money = (old.money || 0) + 20;
-    if (old.tally?.bike) old.tally.walk += old.tally.bike;
-    delete old.bike;
-    delete old.tally?.bike;
-    old.log = old.log?.filter(({ k, id }) => id !== 'bike' || (k !== 'tool' && k !== 'scrap'));
-    old.log?.forEach((each) => { if (each.by === 'bike') delete each.by; });
-  }
-  function begin(home, saved) {
-    // sites: 1이면 명소를 정해진 자리에만 짓게 된 다음의 저장, 2면 러시아와 미국과 호주에도 마을이 생긴 다음의 저장, 3이면 큰 공사가 생긴 다음의 저장, 4면 돌산이 바위 더미가 아니라 산이 된 다음의 저장, 5면 이름난 숲을 못 지나가게 된 다음의 저장
-    const old = saved?.homes && !saved.sites ? toSites(saved) : saved;
-    if (old) dropBike(old);
+  // old: 이어서 살 저장. 없으면 새로 태어난다.
+  function begin(home, old) {
     wrecks.length = 0;
     leaveFish();
     stopEat();
@@ -1714,29 +1614,27 @@ async function init() {
     me.plate = null;
     nature.restore();
     tunnels.shut();
-    Object.assign(game, { playing: true, home, months: old?.months || 0, ended: Boolean(old?.ended), bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, load: { ...emptyBag(), ...old?.load }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, car: null, digger: null, truck: null, paver: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])], hills: { ...old?.hills }, dug: { ...old?.dug }, face: { ...old?.face }, feasts: { ...old?.feasts }, glut: structuredClone(old?.glut || {}), fished: structuredClone(old?.fished || {}), caught: structuredClone(old?.caught || {}), meal: COOK.perks && canEat(old?.meal?.id) ? { ...old.meal } : null, chance: chanceFrom(structuredClone(old?.chance), old?.months || 0), guise: old ? { ...BARE, ...old.guise } : readFace(), closet: [...(old?.closet || [])], saw: [...(old?.saw || [])], heard: { ...old?.heard } });
+    Object.assign(game, { playing: true, home, months: old?.months || 0, ended: Boolean(old?.ended), bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, load: { ...emptyBag(), ...old?.load }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, car: null, digger: null, truck: null, paver: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])], hills: { ...old?.hills }, dug: { ...old?.dug }, face: { ...old?.face }, feasts: { ...old?.feasts }, glut: structuredClone(old?.glut || {}), fished: structuredClone(old?.fished || {}), caught: structuredClone(old?.caught || {}), meal: COOK.perks && canEat(old?.meal?.id) ? { ...old.meal } : null, chance: old ? structuredClone(old.chance) : freshChance(), guise: old ? { ...old.guise } : readFace(), closet: [...(old?.closet || [])], saw: [...(old?.saw || [])], heard: { ...old?.heard } });
     mountains.shave(game.hills); // 내가 깎은 산
     QUARRIES.forEach(({ name }) => mountains.quarry(name, lodes.wornAt('quarry', name), game.face[name])); // 내가 캔 돌산
     mountains.fit([...relics, ...(old?.homes || []).filter(({ kind }) => kind !== 'tunnel')].map(clearingOf)); // 건물에 걸리는 산은 작게 세운다. 터널은 산에 붙어 있어야 한다.
-    game.log = old ? storyOf(old, direction(...HOMES[home]).toArray()) : [];
+    game.log = old ? old.log : [];
     scrapped = new Set(game.log.filter(({ k }) => k === 'scrap').map(({ id }) => id));
-    game.tally = { fly: 0, ride: 0, car: 0, digger: 0, truck: 0, paver: 0, ...(old?.tally || tallyOf(game.log, old?.money || 0)) };
+    game.tally = old ? old.tally : { walk: 0, sail: 0, fly: 0, ride: 0, car: 0, digger: 0, truck: 0, paver: 0, earned: 0 };
     count = game.log.reduce((most, { no = 0 }) => Math.max(most, no), 0);
     clearHomes();
     weather.clear();
     feasts.clear();
     chance.clear();
     charred.up = null;
-    // folk: 한 집에 이웃이 한 명뿐이던 때의 저장. field: 나무꾼 집과 채석장이 아무 데나 서던 때의 저장이면 비어 있다. 마침 이름난 숲이나 돌산 곁이면 거기 것으로 친다.
-    old?.homes?.forEach(({ kind, up, way, home: where, no, tier = 0, folk, folks = folk ? [folk] : [], stock = 0, part = 0, bag, herd, due, ore, lode = lodes.lodeBy(new THREE.Vector3().fromArray(up)), field = RECIPES[kind].field && fieldAt(RECIPES[kind].field, new THREE.Vector3().fromArray(up))?.name, fuel, to, style, label, sends, seat, old: from, joy, sown, care, full, crop, reaped, served, torn, glad, shelf, off, only }) => homes.add({
+    old?.homes.forEach(({ kind, up, way, home: where, no, tier = 0, folks = [], stock = 0, part = 0, bag, herd, due, ore, lode, field, fuel, to, style, label, sends, seat, old: from, joy, sown, care, full, crop, reaped, served, torn, glad, shelf, off, only }) => homes.add({
       ...(torn && { torn }), ...(shelf && { shelf }), ...(off && { off }), ...(only && { only }), ...(glad && { glad }), ...(style && { style }), ...(label && { label }), ...(sends && { sends }), ...(seat && { seat }), ...(from && { old: from }), ...(joy && { joy }), ...(sown && { sown, care }), ...(full && { full, crop }), ...(reaped && { reaped }), ...(served && { served }),
       no, kind, up: new THREE.Vector3().fromArray(up), way: new THREE.Vector3().fromArray(way), home: where, mine: true, tier, folks, stock, part, ...(bag && { bag: { ...emptyBag(), ...bag } }), ...(herd && { herd, due }), ...(kind === 'pit' && { ore, lode }), ...(field && { field }), ...(fuel && { fuel }), ...(to && { to }),
     }));
     tidyVeins();
-    homes.list.filter(({ mine }) => mine).sort((a, b) => a.no - b.no).forEach(nameHub); // 이름이 없던 때의 저장
     canals.plan(); // 내가 뚫은 운하를 열고 해저터널의 문을 놓는다.
     tunnels.sync();
-    old?.roads?.forEach(({ no, kind, points }) => roads.add({ no, kind, points: points.map((at) => new THREE.Vector3().fromArray(at).normalize()) }, true));
+    old?.roads.forEach(({ no, kind, points }) => roads.add({ no, kind, points: points.map((at) => new THREE.Vector3().fromArray(at).normalize()) }, true));
     roads.settle();
     mindRelics();
     freight.clear();
@@ -1746,30 +1644,19 @@ async function init() {
     parcels.clear();
     transit.clear();
     town.start(game.months);
-    old?.trees?.forEach(({ kind, up, born, no }) => {
+    old?.trees.forEach(({ kind, up, born, no }) => {
       const node = nature.plant(kind, new THREE.Vector3().fromArray(up));
       if (node) game.trees.push({ node, born, no });
     });
     growTrees();
     sights.tidy();
-    // 마을이 나라마다 둘이던 때의 저장: 이제 없는 마을을 도운 것은 그 나라의 마을을 도운 것으로 친다. 벌써 맡은 마을은 그대로 둔다.
-    villages.all.filter(({ id, gone }) => gone && game.villages[id] && !villages.seatOf(id)).forEach(({ id, home: land }) => {
-      const stay = seatIn(land);
-      const own = game.villages[stay] || 0;
-      game.villages[stay] = Math.max(own, Math.min(own + game.villages[id], TRUST.after));
-      delete game.villages[id];
-    });
-    Object.entries(COUNTRIES).forEach(([land, { house }]) => { if (helpsIn(land) >= PLAN_AFTER) game.plans[house] = true; });
     villages.show(game.villages);
-    const known = (old?.sites || 0) < 4 ? nature.from : nature.nodes.length; // 숲을 다시 심기 전의 저장이면 숲의 나무는 번호가 다르다.
-    if (known < nature.nodes.length) game.log = game.log.filter(({ k, id }) => k !== 'cut' || id < known);
-    old?.gone.filter((id) => id < known).forEach((id) => nature.remove(nature.nodes[id]));
-    // 나중에 더한 철산의 광맥이나 숲의 나무가 먼저 지은 건물이나 길에 걸리면 치운다.
-    if (old) nature.late.filter(({ gone, up }) => !gone && (homes.list.some((item) => item.mine && item.up.distanceTo(up) * RADIUS < (HOME_SIZE[item.kind].size + 0.7) * BODY) || roads.near(up, ({ wide }) => wide + 0.7 * BODY))).forEach((node) => nature.remove(node));
+    old?.gone.forEach((id) => nature.remove(nature.nodes[id]));
+    // 이름난 숲에서 어느 나무부터 벤 것인지는 나무꾼 집의 자리를 보고 다시 정한다. 그동안 옮기거나 허물었으면 달라지니, 벤 자리에 지은 건물과 길에 걸리는 나무는 치운다.
+    if (old) nature.groves.filter(({ gone, up }) => !gone && (homes.list.some((item) => item.mine && item.up.distanceTo(up) * RADIUS < (HOME_SIZE[item.kind].size + 0.7) * BODY) || roads.near(up, ({ wide }) => wide + 0.7 * BODY))).forEach((node) => nature.remove(node));
     if (old) me.up.fromArray(old.up).normalize();
     else me.up.copy(direction(...HOMES[home]));
-    const ship = old?.boat || (old?.raft && { kind: 'raft', ...old.raft }); // raft: 배가 뗏목뿐이던 때의 저장
-    Object.entries({ boat: ship, sky: old?.sky }).forEach(([slot, ride]) => {
+    Object.entries({ boat: old?.boat, sky: old?.sky }).forEach(([slot, ride]) => {
       if (!ride) return;
       const [up, way] = [ride.up, ride.way].map((list) => new THREE.Vector3().fromArray(list));
       game[slot] = { kind: ride.kind, up: up.normalize(), way: flatten(way, up) };
@@ -1791,12 +1678,9 @@ async function init() {
       if (game[id]?.in && !garageOf(id)) delete game[id].in; // 차고가 없어졌으면 그 자리에 세워둔다.
       wheels.build(id, 1);
     });
-    game.herd = (old?.herd || []).map((saved, i) => ({ ...beastFrom(saved), stride: i * 1.7, going: 0, nod: 0, shown: 1 }));
-    const seat = old?.mounted === true ? 'horse' : old?.mounted || ''; // true: 탈 것이 말뿐이던 때의 저장
-    me.mounted = game[seat] && !riding() ? seat : '';
+    game.herd = (old?.herd || []).map((beast, i) => ({ ...beastFrom(beast), stride: i * 1.7, going: 0, nod: 0, shown: 1 }));
+    me.mounted = old && !riding() ? old.mounted : '';
     me.last = me.mounted;
-    // 산이 지금처럼 크지 않던 때의 저장이면 산속에 묻히지 않게 산기슭으로 옮긴다.
-    if (old && !old.peaks) [me, game.sky, game.horse, ...game.herd].forEach((each) => { if (each && !riding() && !each.aboard) toFoot(each.up); });
     showFlags();
     beasts.clear();
     ranch.clear();
@@ -1819,19 +1703,7 @@ async function init() {
     quests.close();
     lore.close();
     wardrobe.close();
-    // 하던 인생에서 이미 만들어 본 것은 설명하지 않는다.
-    if (old) {
-      ['walk', ...(game.boat ? ['sea', 'moored'] : [])].forEach((key) => told.add(key));
-      Object.keys(game.tools).filter((id) => game.tools[id]).forEach((id) => told.add(`made ${id}`));
-      homes.list.filter(({ mine }) => mine).forEach(({ kind, tier = 0 }) => { for (let i = 0; i <= tier; i += 1) told.add(`built ${kind} ${i}`); });
-      writeTold(told);
-    }
-    if (old !== saved) homes.list.filter(({ kind, mine }) => mine && WONDERS[kind]?.at).forEach((item) => clearPlot(item));
-    if (old && (old.sites || 0) < 2) settleIn();
-    if (old && (old.sites || 0) < 3) makeRoom();
-    if (old && (old.sites || 0) < 4) roundCrags();
     thinStands(true);
-    if (old && (old.sites || 0) < 5) openWoods();
     cam.from.copy(cam.up);
     Object.assign(cam, { start: reducedMotion ? 1 : 0, goal: LIFE.look, pitchGoal: LIFE.pitch, show: null, peek: null });
     if (reducedMotion) cam.away = LIFE.look;
@@ -2873,12 +2745,7 @@ async function init() {
       pop({ early: '아직이에요', late: '먹이만 먹고 갔어요', lost: '줄이 툭, 놓쳤어요' }[why], me.up);
     },
     onOdd(kind) {
-      const map = kind === 'bottle' && mapNear();
-      if (map) {
-        game.chance.maps[map] = 0;
-        tell('유리병 속에 낡은 지도가 들어 있어요. 의뢰에 끼워뒀어요');
-        save();
-      } else tell(ODD_WORDS[kind === 'boot' ? 'boot' : 'letter'][Math.floor(Math.random() * ODD_WORDS[kind === 'boot' ? 'boot' : 'letter'].length)]);
+      tell(ODD_WORDS[kind === 'boot' ? 'boot' : 'letter'][Math.floor(Math.random() * ODD_WORDS[kind === 'boot' ? 'boot' : 'letter'].length)]);
       sound.play(kind === 'boot' ? 'thud' : 'page');
     },
   });
@@ -3373,7 +3240,7 @@ async function init() {
   }
 
   // wish 쪽으로 천천히 돌면서 나아간다. 배라서 바로 서거나 돌지 못한다.
-  const starry = () => (town.blessed('sail') ? WONDER.sail : 1); // 첨성대를 지으면 별길을 읽어서 더 빨리 간다.
+  const starry = () => (town.blessed('sail') ? WONDER.sail : 1); // 별길을 읽는 명소를 지으면 더 빨리 간다.
   function sail(seconds) {
     const ride = rideOf();
     let lean = 0;
@@ -4248,7 +4115,7 @@ async function init() {
   const roofNear = () => (chance.torn().length ? nearestOf(chance.torn()) : null);
   [
     ['떠돌이 상인', PEDDLER_ICON, 45, () => chance.stall()],
-    ['지도의 X 표시', MAP_ICON, CHANCE.hoard, () => (chance.hoardNow() ? { up: direction(...HOARDS[chance.hoardNow()].at) } : null)],
+    ['지도의 X 표시', MAP_ICON, CHANCE.hoard, () => chance.markBy(me.up)],
     ['등불', LANTERN_ICON, 30, () => !farMarks() && guestBy('moon')],
     ['뜯긴 지붕', ROOF_ICON, CHANCE.wide, () => !farMarks() && !me.craft && roofNear()],
   ].forEach(([name, icon, live, at]) => sites.push({ name, icon, live, get up() { return at()?.up || me.up; }, on: () => Boolean(at()) }));
@@ -4268,10 +4135,9 @@ async function init() {
     talk.open(villages.list.find(({ id }) => id === node.village));
   }
   // 마을을 통째로 맡는다. 마을 집과 모닥불이 그 자리에서 내 건물이 되고, 살던 이웃들도 그대로 산다.
-  // title과 done: 방금 명소를 다 지었으면 알림 창에 같이 적을 말
-  function takeOn(village, { title = `이제 ${village.name}은 내 마을`, done = '' } = {}) {
-    const { build, ready, thanks } = askOf(village);
-    if (!build || !ready) return;
+  // title과 done: 방금 지은 명소의 이름과, 다 지었으면 무엇이 좋아졌는지
+  function takeOn(village, title, done) {
+    const { thanks } = askOf(village);
     endTalk();
     note('trust', { id: village.id }, village.folk.up);
     sound.cheer(true);
@@ -4286,7 +4152,7 @@ async function init() {
     game.heard[village.id] = helpsOf(village) - 1; // 맡은 다음의 부탁은 다시 말을 걸어야 듣는다.
     villages.show(game.villages);
     town.grow(game.months);
-    shown.news = { title, text: thanks || done, more: [thanks && done, `이제 ${village.name}을 마음대로 가꿀 수 있어요. 집을 허물고, 옮기고, 새로 지어봐요`].filter(Boolean).join('. ') };
+    shown.news = { title, text: thanks, more: [done, `이제 ${village.name}을 마음대로 가꿀 수 있어요. 집을 허물고, 옮기고, 새로 지어봐요`].filter(Boolean).join('. ') };
     showBag();
     save();
   }
@@ -4326,7 +4192,7 @@ async function init() {
     onBack(sums, born, coins) {
       const things = sums.map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ');
       const babies = `새끼 ${born.length}마리가 태어났어요`;
-      const news = [things && `${things}가 모였어요`, born.length && babies, coins && `가게에서 ${coins}냥을 벌었어요`].filter(Boolean);
+      const news = [things && `${things}가 모였어요`, born.length && babies, coins && `가게에서 ${coins}${COIN}을 벌었어요`].filter(Boolean);
       tell(`떠나 있는 동안 ${news.join('. ')}`);
     },
     // 광산이나 유전의 바닥이 보이거나 다 캤을 때
@@ -4347,7 +4213,7 @@ async function init() {
       store.took = (store.took || 0) + sum;
       if (clock - (store.rang ?? -9) < 5) return;
       if (!story.on && cam.away < LIFE.reach && farFrom(store) < 14 * BODY) {
-        pop(`+${store.took}냥`, store.up);
+        pop(`+${store.took}${COIN}`, store.up);
         sound.play('coin', { up: store.up, loud: 0.4, gap: 1 });
       }
       Object.assign(store, { took: 0, rang: clock });
@@ -4392,7 +4258,7 @@ async function init() {
       return;
     }
     const work = town.workBy(mate);
-    tell(chatOf(mate, { sky: weather.kind(), torn: Boolean(mate.house.torn), glad: mate.house.glad > game.months, moon: game.chance.moon, hushed: game.chance.moon.hush > game.months, season: feastOpen(mate.folk.from, game.months), yardless: noFeast(mate.folk.from) && !playYards().length, work, full: Boolean(work) && town.fullOf(work), stored: Boolean(work) && town.depotsBy(work).length > 0, ease: town.easeOf(mate.house), porter: Boolean(work) && town.crewOf(work) !== mate, rider: Boolean(town.rideOf(mate)), cozy: town.cozyOf(mate.house), fun: [...town.funBy(mate, 'place'), ...town.funBy(mate, 'decor')] }));
+    tell(chatOf(mate, { sky: weather.kind(), torn: Boolean(mate.house.torn), glad: mate.house.glad > game.months, moon: game.chance.moon, rumor: chance.rumorBy(me.up), hushed: game.chance.moon.hush > game.months, season: feastOpen(mate.folk.from, game.months), yardless: noFeast(mate.folk.from) && !playYards().length, work, full: Boolean(work) && town.fullOf(work), stored: Boolean(work) && town.depotsBy(work).length > 0, ease: town.easeOf(mate.house), porter: Boolean(work) && town.crewOf(work) !== mate, rider: Boolean(town.rideOf(mate)), cozy: town.cozyOf(mate.house), fun: [...town.funBy(mate, 'place'), ...town.funBy(mate, 'decor')] }));
   }
   // 그 일터에서 지금 할 수 있는 일. 없으면 ''
   // inside: 건물 창 안에서 고르는 것인지
@@ -4558,7 +4424,7 @@ async function init() {
     if (RECIPES[item.kind].rail) return freight.lineOf(item)?.stations.some((other) => other !== item && steamOf(other)) ? undefined : nextOf(item);
     if (RECIPES[item.kind].bus) return transit.lineOf(item)?.stops.some((other) => other !== item && busesIn(other)) ? undefined : nextOf(item);
     if (isOffice(item)) return chaptersIn(item.home) >= (item.tier || 0) + 2 ? nextOf(item) : undefined;
-    if (nextOf(item)?.city > town.stageAt(item.up)) return undefined; // 가게와 빌딩은 마을이 자란 만큼만 키운다.
+    if (nextOf(item)?.city > town.stageAt(item.up) || lacksNations(nextOf(item))) return undefined; // 가게와 빌딩은 마을이 자란 만큼만, 백화점과 빌딩은 의뢰를 모두 끝낸 나라의 수만큼만 키운다.
     if (!RECIPES[item.kind].pad) return nextOf(item);
     const begun = padsNow().find(({ tier }) => tier);
     return heli() || (begun && begun !== item) ? undefined : nextOf(item);
@@ -4605,11 +4471,11 @@ async function init() {
     return stoodIn.name;
   }
   // 마을이 없는 나라에서 이야기를 대신하는 명소
-  const storyIn = (home) => wondersNow.find((id) => RECIPES[id].land === home && !GRANDS[id]);
+  const storyIn = (home) => Object.keys(WONDERS).find((id) => RECIPES[id].land === home && !GRANDS[id]);
   // 그 나라의 이야기를 몇 장까지 들어줬는지(0~4). 관저를 여기까지 키울 수 있다. 저장하지 않고 그때그때 센다.
   // 마을이 여럿이면 가장 많이 들어준 마을, 마지막 장은 마을이 바라던 명소다. 마을이 없으면 명소의 표지판 읽기, 터, 뼈대, 완성이 한 장씩이다.
   function chaptersIn(home) {
-    const seats = villages.all.filter((village) => village.home === home);
+    const seats = villages.list.filter((village) => village.home === home);
     if (seats.length) return Math.max(...seats.map((village) => (villages.seatOf(village.id) ? TRUST.after + 1 : Math.min(helpsOf(village), TRUST.after))));
     const id = storyIn(home);
     const own = id && myWonder(id);
@@ -4621,15 +4487,43 @@ async function init() {
     if (!OFFICES[home]) return '나라 안에만 지을 수 있어요';
     const own = officeIn(home);
     if (own) return `${titleOf(own)}${subjectOf(titleOf(own))} 벌써 있어요`;
-    return chaptersIn(home) ? '' : strangeWhy(home);
+    if (chaptersIn(home)) return '';
+    return villagesIn(home).length ? '이 나라 마을의 부탁부터 들어줘요' : '이 나라의 표지판부터 읽어봐요';
   }
-  // 그 나라의 집과 꾸미기의 모습, 옷, 요리를 배웠는지. 백화점과 빌딩도 배운 나라에만 짓는다. 태어난 나라와 이름 없는 땅은 처음부터 안다. 저장하지 않는다.
-  const learned = (land) => !land || land === game.home || chaptersIn(land) >= (villagesIn(land).length ? LEARN.help : LEARN.site);
-  // 아직 배우지 않은 나라면 무엇부터 해야 하는지
-  function strangeWhy(home) {
-    if (villagesIn(home).length) return '이 나라 마을의 부탁부터 들어줘요';
-    return drawnFor(storyIn(home)) ? `${RECIPES[storyIn(home)].name}의 터부터 닦아요` : '이 나라의 표지판부터 읽어봐요';
+  // 그 나라의 것은 이야기 한 장에 하나씩 배운다(LEARN). what: 'wear' 옷, 'food' 요리, 'style' 집과 꾸미기의 모습. 태어난 나라와 이름 없는 땅은 처음부터 안다. 저장하지 않는다.
+  const learned = (land, what) => !land || land === game.home || chaptersIn(land) >= chapterOf(land, what);
+  const chapterOf = (land, what) => LEARN[what] + (villagesIn(land).length ? 0 : LEARN_LATE); // 몇째 장에서 배우는지
+  const lessonIn = (land, chapter) => (land === game.home ? '' : Object.keys(LEARN).find((what) => chapterOf(land, what) === chapter) || ''); // 그 장에서 배우는 것
+  // 마을의 지금 부탁을 들어주면 얻는 것 { lesson 새로 배우는 것, plan 전통집 설계도 }. 없으면 ''
+  function prizeOf(village) {
+    const { home } = village;
+    const { house } = COUNTRIES[home];
+    const next = helpsOf(village) + 1;
+    const what = next > TRUST.after ? '' : lessonIn(home, next);
+    return { lesson: what && !learned(home, what) ? `${home} ${LESSONS[what]}` : '', plan: next >= PLAN_AFTER && !game.plans[house] ? `${RECIPES[house].name} 설계도` : '' };
   }
+  // 얻는 것을 말로. done: 벌써 얻었는지
+  const prizeWord = ({ lesson, plan = '' }, done = false) => [lesson && `${lesson}을 ${plan ? '배우고' : done ? '배웠어요' : '배워요'}`, plan && `${plan}를 ${done ? '받았어요' : '받아요'}`].filter(Boolean).join(' ');
+  // 마을이 없는 나라에서는 명소를 tier단계까지 지으면 하나씩 배운다. 그런 명소가 아니면 ''
+  const taughtBy = (id, tier) => (RECIPES[id].land && storyIn(RECIPES[id].land) === id && !villagesIn(RECIPES[id].land).length ? lessonIn(RECIPES[id].land, tier + 2) : '');
+  // 집 짓는 법을 아직 못 배운 나라면 무엇을 해야 배우는지
+  function lentWhy(home) {
+    if (villagesIn(home).length) return `이 나라 마을의 부탁을 ${['한', '두', '세'][LEARN.style - 1]} 번 들어주면 배워요`;
+    const id = storyIn(home);
+    return drawnFor(id) ? `${RECIPES[id].name}${objectOf(RECIPES[id].name)} 다 지으면 배워요` : '이 나라의 표지판부터 읽어봐요';
+  }
+  // 의뢰를 모두 끝낸 나라들: 마을이 바라던 명소까지 지어준 나라, 마을이 없으면 명소를 다 지은 나라. 건물이 달라졌을 때만 다시 센다.
+  const finished = { news: -1, list: [] };
+  function finishedNow() {
+    if (finished.news !== homes.news()) Object.assign(finished, { news: homes.news(), list: Object.keys(OFFICES).filter((land) => chaptersIn(land) > TRUST.after) });
+    return finished.list;
+  }
+  const lacksNations = (step) => step?.nations > finishedNow().length;
+  // 백화점과 빌딩을 짓고 키우는 데 아직 모자란 것들. 만들기의 카드에 적는다.
+  const cityWords = (id) => [RECIPES[id], ...GROWS[id]].map((step) => {
+    const lacks = [lacksNations(step) && `의뢰 끝낸 나라 ${finishedNow().length}/${step.nations}`, step.city > biggest() && `${STAGES[step.city].name} 0/1`].filter(Boolean);
+    return lacks.length ? `${typeof step.name === 'function' ? step.name({}) : step.name}: ${lacks.join(', ')}` : '';
+  }).filter(Boolean).join('\n');
   // 만들기 화면의 카드에 적는 말
   function startWord() {
     const home = landHere();
@@ -4780,7 +4674,6 @@ async function init() {
     if (game.sky && game.sky.up.distanceTo(up) * RADIUS < (size + 1) * BODY) return `${rideInSky().name}${subjectOf(rideInSky().name)} 있는 자리예요`;
     const home = countryAt(up);
     if (RECIPES[id].group === 'office') return whyOffice(home, moving);
-    if (RECIPES[id].local && !moving && !learned(home)) return strangeWhy(home);
     return RECIPES[id].group === 'home' && moving?.home !== home && housesIn(home) >= slotsOf(home) ? `${home || '이 땅'}에는 집을 더 지을 수 없어요` : '';
   }
   // 마을이 아직 작아서 못 짓는 까닭. 다른 데에 넉넉히 큰 마을이 있으면 그리로 가라고 한다.
@@ -5106,10 +4999,10 @@ async function init() {
     push.subVectors(points[Math.min(met.i + 1, points.length - 1)], points[Math.max(met.i - 1, 0)]);
     if (!plan.turned) plan.way.copy(push).multiplyScalar(push.dot(plan.way) < 0 ? -1 : 1);
   }
-  // 고를 수 있는 나라의 모습들: 서 있는 나라, 그다음은 태어난 나라와 이야기를 들어주고 배운 나라. 서 있는 나라도 배우지 않았으면 빠진다. 어디서나 모습이 같은 건물이나 그 나라의 관저, 백화점과 빌딩이면 []
+  // 고를 수 있는 나라의 모습들: 서 있는 나라, 그다음은 태어난 나라와 집 짓는 법을 배운 나라. 서 있는 나라도 배우지 않았으면 빠진다. 어디서나 모습이 같은 건물이나 그 나라의 관저, 백화점과 빌딩이면 []
   function looksFor(kind, home) {
     if (RECIPES[kind].group === 'office' || RECIPES[kind].local || !LANDS_STYLED.some((land) => `${kind} ${land}` in HOME_MODELS)) return [];
-    return [...(learned(home) ? [home] : []), ...[game.home, ...LANDS_STYLED.filter((land) => land !== game.home)].filter((land) => land !== home && learned(land))];
+    return [...(learned(home, 'style') ? [home] : []), ...[game.home, ...LANDS_STYLED.filter((land) => land !== game.home)].filter((land) => land !== home && learned(land, 'style'))];
   }
   // 그 나라의 모습을 부르는 말
   const lookName = (kind, land) => STYLE_NAMES[kind]?.[land] || land || RECIPES[kind].name;
@@ -5132,7 +5025,7 @@ async function init() {
       // 아직 배우지 않은 나라에서는 고향의 모습을 빌려 짓는다. 배운 나라로 넘어가면 그 나라의 모습으로 돌아온다. 옮기는 건물과 이어 짓는 담장은 하던 모습 그대로다.
       if (!plan.show && !plan.moving && !plan.kept && plan.looks.length && !plan.looks.includes(plan.style || plan.home)) {
         Object.assign(plan, { style: plan.looks[0], lent: true });
-        teach('lent', `${plan.home}의 모습은 아직 못 배워서 고향 모습으로 지어요. ${strangeWhy(plan.home)}`);
+        teach('lent', `${plan.home} 집 짓는 법은 아직 몰라서 고향 모습으로 지어요. ${lentWhy(plan.home)}`);
       }
     }
     const lays = RIDES[me.mounted]?.lays && me.pave && !me.pave.lift; // 길 까는 차로 까는 중이면 길의 종류를 바꾸는 단추가 된다.
@@ -6189,7 +6082,7 @@ async function init() {
     if (item.kind === 'helipad' && item.tier) return growthOf(item).gift;
     if (isPatch(item)) return [wordPatch(item, game.months), troubleOf(item) || (worker && `${worker}${subjectOf(worker)} ${item.crop ? '거두고 있어요' : '돌보고 있어요'}`) || (item.crop && '직접 거두거나, 가까이에 이웃이 살면 거둬줘요')].filter(Boolean).join('. ').replace(/([!?])\. /g, '$1 ');
     if (isOffice(item)) return [aboutOf(item), nextWord(item)].filter(Boolean).join('. ');
-    if (group === 'city') return [aboutOf(item), troubleOf(item) || (nextOf(item) && !growthOf(item) && `이웃이 더 모여 ${STAGES[nextOf(item).city].called} 되면 더 크게 키울 수 있어요`)].filter(Boolean).join('. ').replace(/([!?])\. /g, '$1 ');
+    if (group === 'city') return [aboutOf(item), troubleOf(item) || (nextOf(item) && !growthOf(item) && `${lacksNations(nextOf(item)) ? `나라 ${nextOf(item).nations}곳의 의뢰를 모두 끝내면` : `이웃이 더 모여 ${STAGES[nextOf(item).city].called} 되면`} 더 크게 키울 수 있어요`)].filter(Boolean).join('. ').replace(/([!?])\. /g, '$1 ');
     return [!(item.off && keepsIn(item)) && aboutOf(item), troubleOf(item) || (worker && `${worker}${subjectOf(worker)} ${town.rideOf(crew) ? '버스로 출근해요' : '맡고 있어요'}`) || (hub && `${titleOf(hub)}에서 짐을 싣고 내리는 창고예요`), treatWord(item)].filter(Boolean).join('. ').replace(/([!?])\. /g, '$1 ');
   }
   // 가동을 켜고 끄는 스위치
@@ -6410,7 +6303,7 @@ async function init() {
       item.bare = !shelfOf(item).some((each) => depots.some(({ bag }) => bag?.[each] > CITY.leave));
       $('buildingText').textContent = stateOf(item);
       save();
-    }, (id) => `<small>${priceIn(id)}냥</small>`);
+    }, (id) => `<small>${priceIn(id)}${COIN}</small>`);
   }
   $('sendTo').addEventListener('change', () => {
     sendTo = Number($('sendTo').value);
@@ -6580,6 +6473,7 @@ async function init() {
     if (after && !game.tools[after]) return `먼저 ${RECIPES[after].called} 만들어요`;
     if (first && !game.tools[first]) return `먼저 ${RECIPES[first].called} 만들어요`;
     if (at && !workOf(at)) return `먼저 ${RECIPES[at].called} 지어요`;
+    if (lacksNations(RECIPES[id])) return `나라 ${RECIPES[id].nations}곳의 의뢰를 끝내요`;
     if (RECIPES[id].city > biggest()) return whyCity(RECIPES[id].city);
     if (RECIPES[id].trucks && !town.depots().length) return `먼저 ${RECIPES.depot.called} 지어요`;
     if (base && !worksNow().some(({ kind, tier = 0 }) => kind === base.kind && tier >= base.tier)) return `먼저 ${RECIPES[base.kind].called} ${titleOf(base)}까지 키워요`;
@@ -6757,13 +6651,6 @@ async function init() {
     me.fresh = 'sky';
     teach('made heli', '헬리콥터를 완성했어요! 헬기장에서 타고, 다른 헬기장까지 날아가서 내려요');
   }
-  // 강철로 만드는 큰 기계(자동차, 포크레인, 화물차, 길 까는 차, 헬리콥터)를 완성했다. 천천히 돌아가며 보여준다.
-  function unwrap(id) {
-    const { up } = game[slotOf(id)];
-    const { wide, tall = 2.4 } = RIDES[id];
-    ['spark', 'leaf', 'spark'].forEach((kind) => chips.burst({ up }, me.up, kind));
-    if (!reducedMotion && cam.away < LIFE.reach) cam.show = { peak: { up, wide: wide * 1.8, k: 1, top: { high: tall } }, time: 0, meet: LIFE.unwrap, spin: 1.9 };
-  }
   // 나라의 명소를 다 지었거나, 나눠 짓는 명소를 한 단계 더 지었다. 잠깐 물러나서 한눈에 보여준다.
   function unveil(item) {
     const { done, stages, moves } = WONDERS[item.kind];
@@ -6774,8 +6661,11 @@ async function init() {
     const village = wisherOf(item.kind);
     const { build, ready } = village ? askOf(village) : {};
     const title = whole ? `${RECIPES[item.kind].name} 완성` : stepOf(item).done;
-    if (build === item.kind && ready) takeOn(village, { title, done: whole ? done : '' }); // 바라던 명소를 다 지었으면 마을을 맡는다.
-    else if (whole) shown.news = { title, text: done };
+    if (build === item.kind && ready) takeOn(village, title, whole ? done : ''); // 바라던 명소를 다 지었으면 마을을 맡는다.
+    else if (whole) {
+      const lesson = LESSONS[taughtBy(item.kind, item.tier)];
+      shown.news = { title, text: done, more: lesson && `${item.home} ${lesson}도 배웠어요` };
+    }
     const { size, tall } = shapeOf(item);
     // 땅의 모양이 바뀌는 것은 물길 전체를 보여준다.
     const lane = CANALS[item.kind] || (GRANDS[item.kind]?.gates && whole) ? canals.laneBy(item.kind) : null;
@@ -6864,18 +6754,16 @@ async function init() {
     me.craft = null;
     walker.carry(game.tools);
     if (!RECIPES[id].chain) pop((size && `${called} 심었어요`) || (growth && (growth.done || (!growth.name && '한 층 올렸어요'))) || `${item && !size ? titleOf(item) : name} 완성`, me.up);
-    // 담장 한 칸이나 나무 한 그루는 조용히, 나머지는 그 고장의 악기로 축하한다. 강철로 만든 큰 기계는 더 크게 축하한다.
-    const flies = growth && RECIPES[id].pad && !nextOf(item); // 헬리콥터의 날개까지 달았는지
-    const machine = RIDES[id]?.path === 'land' ? id : flies && 'heli';
+    // 담장 한 칸이나 나무 한 그루는 조용히, 나머지는 그 고장의 악기로 축하한다.
     if (size || group === 'food' || RECIPES[id].chain) sound.play(RECIPES[id].chain ? 'door' : 'gain');
-    else if (!(growth && RECIPES[id].land)) sound.cheer(Boolean(machine));
+    else if (!(growth && RECIPES[id].land)) sound.cheer();
     showBag();
-    if (flies) takeOver(item);
+    if (growth && RECIPES[id].pad && !nextOf(item)) takeOver(item);
     else if (item && !size) settled(item);
     if (growth && RECIPES[id].land) unveil(item);
-    if (machine) unwrap(machine);
-    // 마을이 없는 나라는 명소의 터를 닦으면 그 나라의 것을 배운다.
-    if (!growth && RECIPES[id].land && storyIn(item.home) === id && !villagesIn(item.home).length) tell(`터 닦는 걸 구경하던 ${item.home} 사람들이 집 짓는 법과 옷, 요리를 알려줬어요`);
+    // 마을이 없는 나라는 명소를 한 단계 지을 때마다 그 나라의 것을 하나씩 배운다. 다 지었을 때는 알림 창에 적는다(unveil).
+    const taught = RECIPES[id].land && !isWonder(item) && taughtBy(id, item.tier || 0);
+    if (taught) tell(`구경하던 ${item.home} 사람들이 ${LESSONS[taught]}을 알려줬어요`);
     save();
     if (RECIPES[id].chain) extend(item, side);
   }
@@ -7290,7 +7178,7 @@ async function init() {
     }
   }
   // 하려면 타고 있던 것에서 내려야 하는 것인지
-  const getsOff = (node) => !['folk', 'mate', 'leashed', 'gate'].includes(node.kind) && (node.kind !== 'guest' || node.guest === 'hoard');
+  const getsOff = (node) => !['folk', 'mate', 'leashed', 'gate'].includes(node.kind) && (node.kind !== 'guest' || ['hoard', 'cairn'].includes(node.guest));
   $('turn').addEventListener('click', turn);
   $('cancel').addEventListener('click', stopPlan);
 
@@ -7647,7 +7535,7 @@ async function init() {
   const PEAK_ICON = '<path d="M2 24 11 7l5 8 3-4 8 13z" fill="#8f9aa8"/><path d="m11 7-4 7.500 3-1 2 2 2-2 .600.500z" fill="#fff"/>';
   const FLAG_ICON = `${PEAK_ICON}<path d="M11 8V0l9 3-8 3.500z" fill="#e2453b"/>`;
   const peakSites = mountains.peaks.map((peak) => ({ name: peak.look.name, up: peak.up, peak, icon: PEAK_ICON, on: () => peak.k > 0 }));
-  const marks = [...villages.all.map((village) => ({ village })), ...[...sites, ...peakSites].map((site) => ({ site }))].map((item) => {
+  const marks = [...villages.list.map((village) => ({ village })), ...[...sites, ...peakSites].map((site) => ({ site }))].map((item) => {
     const mark = document.createElement('p');
     mark.className = (item.site?.peak && 'mark peak') || (item.site ? 'mark site' : 'mark');
     mark.hidden = true;
@@ -7693,7 +7581,7 @@ async function init() {
         return;
       }
       if (site?.live) site.near = !far && item.on && farFrom(site) < site.live * BODY;
-      if ((site && !site.peak) || (village && !villages.list.includes(village))) return;
+      if (site && !site.peak) return;
       const { ready = false, icon } = village ? askOf(village) : {}; // 부탁을 들어줄 수 있으면 노랗게 보여준다.
       const lit = village && !noFeast(village.id) && feastOpen(village.id, game.months) ? svgOf(FEAST_ICON) : ''; // 축제가 열린 마을에는 등이 걸린다.
       const key = site ? `${far}${game.peaks.includes(site.peak.id)}${site.peak.id in asked}` : `${far}${icon}${ready}${lit.length}`;
@@ -7874,7 +7762,7 @@ async function init() {
   // 이름난 산을 처음 만났을 때 잠깐 물러나서 산 전체를 보여준다. 그동안 게임은 멈춘다.
   const [gazeUp, gazeAt, gazeFrom] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   function gaze(seconds) {
-    const { peak, spin = 0 } = cam.show; // spin: 보여주는 동안 둘레를 몇 라디안 도는지
+    const { peak } = cam.show;
     const [go, stay] = cam.show.meet || CLIMB.meet;
     cam.show.time += seconds;
     const { time } = cam.show;
@@ -7884,15 +7772,15 @@ async function init() {
     }
     const k = ease(0, 1, time / go) * (1 - ease(0, 1, (time - go - stay) / go));
     const high = peak.top.high * BODY;
-    const far = Math.max(peak.wide * peak.k * BODY, high, (spin ? 1 : 9) * BODY) * CLIMB.frame * (camera.aspect < 1 ? 1.5 : 1);
-    flatten(gazeUp.subVectors(me.up, peak.up), peak.up).applyAxisAngle(peak.up, -(spin && 0.5 + spin * (time / (go * 2 + stay)))); // 내가 앞을 가리지 않게 옆에서부터 앞쪽으로 돈다.
-    const foot = (heightAt(spin ? peak.up : me.up) || RADIUS) - (mountains.at(me.up)?.rise || 0) * BODY; // 이미 산에 올라와 있어도 산기슭부터 잰다.
+    const far = Math.max(peak.wide * peak.k * BODY, high, 9 * BODY) * CLIMB.frame * (camera.aspect < 1 ? 1.5 : 1);
+    flatten(gazeUp.subVectors(me.up, peak.up), peak.up);
+    const foot = (heightAt(me.up) || RADIUS) - (mountains.at(me.up)?.rise || 0) * BODY; // 이미 산에 올라와 있어도 산기슭부터 잰다.
     gazeAt.copy(peak.up).multiplyScalar(foot + high * 0.56);
     gazeFrom.copy(gazeAt).addScaledVector(gazeUp, Math.cos(0.24) * far).addScaledVector(peak.up, Math.sin(0.24) * far);
     camera.position.lerp(gazeFrom, k);
     // 둘레의 다른 산에 들어가지 않게 한다.
     gazeUp.copy(camera.position).normalize();
-    const low = heightAt(gazeUp) + (spin ? 0.5 : 3) * BODY * k;
+    const low = heightAt(gazeUp) + 3 * BODY * k;
     if (camera.position.length() < low) camera.position.setLength(low);
     camera.up.lerp(peak.up, k).normalize();
     camera.lookAt(gazeAt.lerp(here, 1 - k));
@@ -7918,7 +7806,7 @@ async function init() {
     camera.lookAt(gazeAt.lerp(here, 1 - k));
   }
   function moveCamera(seconds) {
-    const launching = game.playing && me.craft && RIDES[me.craft.id]; // 배를 짓는 중
+    const launching = game.playing && me.craft && RIDES[me.craft.id]; // 탈것을 만드는 중
     if (!game.playing) {
       if (!reducedMotion) cam.up.applyAxisAngle(axis.set(0, 1, 0), 0.05 * seconds);
       cam.north.set(0, 1, 0);
@@ -7969,7 +7857,7 @@ async function init() {
 
     const far = farness();
     // 절벽을 뛰어내릴 때 화면이 덜컥하지 않게 천천히 따라간다.
-    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || (me.plan?.pinned && heightAt(cam.up)) || (me.fish && mix(me.ground, seaAt(me.fish.spot, 0), 0.42)) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
+    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : launching.path === 'land' ? me.ground : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || (me.plan?.pinned && heightAt(cam.up)) || (me.fish && mix(me.ground, seaAt(me.fish.spot, 0), 0.42)) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
     cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
     const { ground } = cam;
     here.copy(cam.up).multiplyScalar(ground + BODY * mix(0.9 + 1.5 * uniforms.uAloft.value, cam.fitHigh, cam.fit));
@@ -8519,7 +8407,7 @@ async function init() {
     hidden -= 1;
     if (!hidden) $('status').classList.add('done');
   });
-  return { streets, fishing, sound, weather, feasts, chance, meet, packs, lodes, tunnels, game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, pack, homes, crops, villages, story, look, relics, store, fleet, wheels, wind, beasts, ranch, harbors, airports, hugShore, hugStrip, setOff, walker, wardrobe, town, freight, transit, roads, mountains, sights, halls, wall, canals, askOf, chaptersIn };
+  return { streets, fishing, sound, weather, feasts, chance, meet, packs, lodes, tunnels, game, me, cam, nature, heightAt, uniforms, renderer, scene, camera, begin, coastAt, act, learned, pack, homes, crops, villages, story, look, relics, store, fleet, wheels, wind, beasts, ranch, harbors, airports, hugShore, hugStrip, setOff, walker, wardrobe, town, freight, transit, roads, mountains, sights, halls, wall, canals, askOf, chaptersIn };
 }
 
 // 콘솔에서 들여다볼 때 쓴다.

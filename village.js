@@ -16,13 +16,10 @@ const COUNTRIES = {
   호주: { special: 'opal', cost: 24, house: 'dugout', slots: 40, far: true },
 };
 const OTHER_SLOTS = { 이탈리아: 12, 영국: 12, 캄보디아: 12, 아랍에미리트: 10, '': 60 }; // 마을이 없는 나라. ''는 이름 없는 땅
-// 마을의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. gone: 예전에 있던 마을. 그때 맡은 인생에서만 그대로 남고, 새로 생기지는 않는다. 이웃의 고향과 기록에 이름이 남아 있어서 지우지 않는다.
-// late: 나중에 더한 마을. 그 전의 저장을 열면 자리에 걸리는 내 건물을 비켜 세운다(life.js의 settleIn).
+// 마을의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋.
 const VILLAGE_ROOM = 9.4; // 마을이 차지하는 땅의 반지름(사람 키)
 const VILLAGES = {
   han: { name: '한강 마을', home: '대한민국', at: [37.25, 127.15] },
-  namhae: { name: '남해 마을', home: '대한민국', at: [35.2, 128.2], gone: true },
-  fuji: { name: '후지 마을', home: '일본', at: [35.7, 137.4], gone: true },
   kyushu: { name: '규슈 마을', home: '일본', at: [32.8, 131] },
   hwangha: { name: '황허 마을', home: '중국', at: [34.9, 113.1] },
   janggang: { name: '창장 마을', home: '중국', at: [31.2, 119.3] },
@@ -34,21 +31,24 @@ const VILLAGES = {
   nile: { name: '나일 마을', home: '이집트', at: [30.2, 31] },
   bordeaux: { name: '보르도 마을', home: '프랑스', at: [45, 0] },
   nazca: { name: '나스카 마을', home: '페루', at: [-15, -74.5] },
-  volga: { name: '볼가 마을', home: '러시아', at: [57.5, 41], late: true }, // 눈 아가씨의 고향이라는 코스트로마 곁
-  karelia: { name: '카렐리아 마을', home: '러시아', at: [61.8, 30.8], late: true },
-  hudson: { name: '허드슨 마을', home: '미국', at: [43.55, -74.1], late: true },
-  oregon: { name: '오리건 마을', home: '미국', at: [44.9, -122.9], late: true },
-  darling: { name: '달링 마을', home: '호주', at: [-31, 146.4], late: true },
-  murray: { name: '머레이 마을', home: '호주', at: [-35.3, 143.4], late: true },
+  volga: { name: '볼가 마을', home: '러시아', at: [57.5, 41] }, // 눈 아가씨의 고향이라는 코스트로마 곁
+  karelia: { name: '카렐리아 마을', home: '러시아', at: [61.8, 30.8] },
+  hudson: { name: '허드슨 마을', home: '미국', at: [43.55, -74.1] },
+  oregon: { name: '오리건 마을', home: '미국', at: [44.9, -122.9] },
+  darling: { name: '달링 마을', home: '호주', at: [-31, 146.4] },
+  murray: { name: '머레이 마을', home: '호주', at: [-35.3, 143.4] },
 };
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
 const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, steel: 28, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20, charred: 60, rice: 2, wheat: 2, corn: 2, potato: 2, sunflower: 3, grape: 4, mandarin: 4, olive: 4, date: 4, cotton: 4, lavender: 5, tealeaf: 5, coffee: 5, tulip: 5 } };
 // 한곳에 많이 팔면 값이 내려간다. 다른 마을에 팔거나 기다리면 된다. lot: 이만큼 팔 때마다, fall: 값이 몇 배가 되는지, least: 아무리 내려가도 제값의 몇 배인지, heal: 한 달에 몇 개를 판 만큼 되돌아오는지
 const GLUT = { lot: 30, fall: 0.85, least: 0.3, heal: 20 };
-// 그 나라의 집과 꾸미기의 모습, 옷, 요리, 백화점과 빌딩을 배우려면 이야기를 몇 장까지 들어줘야 하는지(life.js의 chaptersIn). help: 마을이 있는 나라, site: 마을이 없는 나라(명소의 터 닦기)
-const LEARN = { help: 1, site: 2 };
-const PLAN_AFTER = 2; // 부탁을 이만큼 들어주면 전통집 설계도를 준다. 그다음은 명소의 설계도다(rebuild.js의 TRUST.after).
+// 그 나라의 이야기를 몇째 장까지 들어줘야 무엇을 배우는지(life.js의 learned). 한 장에 하나씩이다. wear: 옷, food: 요리, style: 집과 꾸미기의 모습
+// 마을이 없는 나라는 표지판을 읽는 것이 첫 장이라 LEARN_LATE만큼 늦다: 터를 닦으면 옷, 뼈대를 세우면 요리, 다 지으면 집이다.
+const LEARN = { wear: 1, food: 2, style: 3 };
+const LEARN_LATE = 1;
+const LESSONS = { wear: '옷 짓는 법', food: '요리하는 법', style: '집 짓는 법' };
+const PLAN_AFTER = 3; // 부탁을 이만큼 들어주면 전통집 설계도를 준다. 그다음은 명소의 설계도다(rebuild.js의 TRUST.after).
 
 const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
 
@@ -65,7 +65,7 @@ function shipPlanOf(done) {
 // 특산물이 나는 나라. 특산물이 아니면 undefined
 const sourceOf = (item) => Object.keys(COUNTRIES).find((name) => COUNTRIES[name].special === item);
 // 그 나라의 첫 마을
-const seatIn = (home) => Object.keys(VILLAGES).find((id) => VILLAGES[id].home === home && !VILLAGES[id].gone);
+const seatIn = (home) => Object.keys(VILLAGES).find((id) => VILLAGES[id].home === home);
 // 그 나라의 첫 마을까지 몇 km인지
 const routeOf = (id, home) => direction(...VILLAGES[id].at).angleTo(direction(...VILLAGES[seatIn(home)].at)) * EARTH_KM;
 // 그 마을에 팔 때 하나 값
@@ -104,7 +104,7 @@ function buildMarket(sold, now) {
 
 /* ---------- 마을을 땅에 놓기 ---------- */
 
-// 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }] 지금 있는 마을들, all 예전에 있던 마을까지, show(부탁을 들어준 수), seatOf(마을) 맡은 마을의 모닥불, partsOf(마을) 맡으면 내 것이 되는 건물들, update }
+// 돌려주는 것: { list: [{ id, name, home, up, folk 마을 사람 }] 마을들, show(부탁을 들어준 수), seatOf(마을) 맡은 마을의 모닥불, partsOf(마을) 맡으면 내 것이 되는 건물들, update }
 // 맡은 마을(rebuild.js)의 집과 모닥불은 내 건물이라 여기서 그리지 않는다.
 function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius }) {
   const east = new THREE.Vector3();
@@ -131,16 +131,15 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const SPOTS = [[-66, 5.2], [66, 5.2], [-118, 5.4], [118, 5.4], [-36, 7.6], [36, 7.6]].map(([angle, far]) => [Math.sin((angle * Math.PI) / 180) * far, Math.cos((angle * Math.PI) / 180) * far]);
   const places = Object.values(VILLAGES).map(({ at }) => settle(at));
   mountains.spare(places, VILLAGE_ROOM * BODY); // 산은 자리를 다 정한 다음 한 번만 비켜 세운다.
-  const all = Object.entries(VILLAGES).map(([id, { name, home, gone = false }], i) => {
+  const list = Object.entries(VILLAGES).map(([id, { name, home }], i) => {
     const up = places[i];
     nature.clear(up, VILLAGE_ROOM * BODY);
     const folk = { mesh: buildFolk(mergeGeometries, paint, home), up: from(up, 1.5, -1.6) };
     scene.add(folk.mesh);
     const hall = from(up, 0, 5.4);
     const core = [{ kind: COUNTRIES[home].house, up: hall, way: facing(hall, up) }, { kind: 'fire', up: from(up, 0, 0), way: facing(up, folk.up) }]; // 전통집과 모닥불
-    return { id, name, home, up, gone, folk, core, fixed: gone ? [] : core.map((each) => homes.add({ ...each })), huts: [], node: { kind: 'folk', up: folk.up, size: BODY, village: id } };
+    return { id, name, home, up, folk, core, fixed: core.map((each) => homes.add({ ...each })), huts: [], node: { kind: 'folk', up: folk.up, size: BODY, village: id } };
   });
-  const list = all.filter(({ gone }) => !gone); // 예전에 있던 마을은 맡은 동안에만 여기에 든다.
   const hutAt = (village, i) => {
     const up = from(village.up, ...SPOTS[i]);
     return { up, way: facing(up, village.up) };
@@ -153,8 +152,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
       counted = homes.news();
       seats = new Map(homes.list.filter(({ seat }) => seat).map((item) => [item.seat, item]));
       // 마을 사람은 언제나 모닥불 앞에 선다.
-      all.forEach((village) => spotBy(village.folk.up, seats.get(village.id) || village.core[1], [0, TRUST.folk]));
-      list.splice(0, list.length, ...all.filter((village) => !village.gone || seats.has(village.id)));
+      list.forEach((village) => spotBy(village.folk.up, seats.get(village.id) || village.core[1], [0, TRUST.folk]));
     }
     return seats.get(id);
   }
@@ -163,7 +161,6 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
   const turned = new THREE.Quaternion();
   return {
     list,
-    all,
     seatOf,
     // 맡으면 내 것이 되는 건물들: 모닥불, 전통집, 작은 집 여섯 채. 자리는 그대로다.
     partsOf(village) {
@@ -172,7 +169,7 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
     },
     // 부탁을 들어줄수록 집이 늘어난다. rise가 있으면 새 집이 솟아오른다.
     show(done, rise = false) {
-      all.filter(({ gone }) => !gone).forEach((village) => {
+      list.forEach((village) => {
         const mine = seatOf(village.id);
         while (mine && village.fixed.length) homes.remove(village.fixed.pop());
         if (!mine && !village.fixed.length) village.fixed = village.core.map((each) => homes.add({ ...each }));
@@ -185,11 +182,11 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
     },
     update({ away, me, clock, seconds }) {
       seatOf('');
-      all.forEach((village, i) => {
+      list.forEach((village, i) => {
         const { huts, folk: { mesh, up } } = village;
         huts.filter(({ built }) => built < 1).forEach((hut) => homes.build(hut, Math.min(hut.built + seconds / 1.6, 1)));
         const near = up.distanceTo(me.up) * radius;
-        mesh.visible = away < 80 * BODY && near < 120 * BODY && list.includes(village);
+        mesh.visible = away < 80 * BODY && near < 120 * BODY;
         if (!mesh.visible) return;
         // 가까이 오면 캐릭터를 바라본다.
         const close = near < 7 * BODY;
@@ -207,9 +204,9 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// store: 가방과 짐칸, market: 시세(buildMarket), deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지, known(나라): 그 나라의 집과 옷, 요리를 배웠는지
+// store: 가방과 짐칸, market: 시세(buildMarket), deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, trusted(마을): 벌써 맡았는지, prize(마을): 지금 부탁을 들어주면 배우거나 받는 것
 // ask(마을): 그 마을의 지금 부탁이 어디까지 됐는지(life.js의 askOf), markup(): 값을 몇 배로 쳐주는지
-function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, take, trusted, known, closed }) {
+function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, trusted, prize, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
@@ -219,7 +216,6 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, ta
     give(now);
     refresh();
   });
-  find('talkTake').addEventListener('click', () => take(now));
   find('goods').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -247,8 +243,8 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, ta
     button.dataset.n = buys ? n : -n;
     button.dataset.sum = sum;
     button.classList.toggle('low', !buys && costs(1) < each); // 많이 팔아서 값이 내려간 것
-    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${costs(1)}냥` : `${verb} ${n}개<small>${sum}냥</small>`;
-    button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${sum}냥에 ${verb}`);
+    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${costs(1)}${COIN}` : `${verb} ${n}개<small>${sum}${COIN}</small>`;
+    button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${sum}${COIN}에 ${verb}`);
   }
   function refresh() {
     if (!now) return;
@@ -257,21 +253,18 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, ta
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
-    find('talkMoney').textContent = `내 돈 ${game.money}냥${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
+    find('talkMoney').textContent = `내 돈 ${game.money}${COIN}${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
     find('talkTale').textContent = tale;
     find('talkText').textContent = say;
     find('talkNeed').innerHTML = needs ? needsHtml(needs) : `${svgOf(icon)}<span>${words}</span>`;
     find('talkNeed').classList.toggle('short', !kept && !build && !needs);
-    find('talkPay').textContent = pay ? `${pay}냥을 드릴게요` : '';
+    find('talkPay').textContent = pay ? `${pay}${COIN}을 드릴게요` : '';
     find('talkGive').disabled = build ? begun : !kept;
-    find('talkGive').hidden = Boolean(build) && kept;
     find('talkGive').textContent = go;
-    find('talkPlan').textContent = (!known(now.home) && `이 부탁을 들어주면 ${now.home}의 집과 옷, 요리를 배워요`)
+    find('talkPlan').textContent = (prize(now) && `이 부탁을 들어주면 ${prize(now)}`)
       || (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
       || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
-      || (build && kept && '이제 허물든 새로 짓든 마음대로 하세요')
       || (drawn && !begun && '의뢰에 적어뒀어요. 터의 표지판에서도 볼 수 있어요') || '';
-    find('talkTake').hidden = !build || !kept;
     const ship = shipPlanOf(game.villages);
     find('talkShip').textContent = game.boat?.kind === 'galleon' || ship.ready || build || COUNTRIES[now.home].far ? '' : ship.text;
     const top = topOf();

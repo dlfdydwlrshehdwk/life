@@ -125,7 +125,7 @@ function dugUniforms() {
   ['uDugA', 'uDugN', 'uDugW'].forEach((name) => { DUG_UNIFORMS[name] = { value: Array.from({ length: DIG.slots }, () => new THREE.Vector4()) }; });
   return DUG_UNIFORMS;
 }
-// 실제로는 바다인 곳을 튼다. 나무를 다 심은 다음에 부른다. 먼저 트면 나무의 번호가 달라져서 예전 저장과 어긋난다.
+// 실제로는 바다인 곳을 튼다. 나무를 다 심은 다음에 부른다. 물길을 트기 전의 땅에 나무를 심어야 물가가 비지 않는다.
 function openNarrows() {
   NARROWS.forEach(({ half, a, b }) => {
     const lane = laneOf(direction(...a), direction(...b));

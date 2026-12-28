@@ -1,12 +1,12 @@
 // 의뢰: 메뉴에서 여는 목록. 제목만 보이고, 누르면 지나온 이야기와 지금 부탁, 드는 재료가 펼쳐진다.
 // 무엇을 받았는지는 life.js의 questsNow가 정하고, 여기서는 그리기만 한다. 이야기의 글은 asks.js의 TALES에 있다.
 
-// 명소를 짓는 단계마다 드는 재료. 의뢰와 표지판(signs.js)이 같이 쓴다. stages: [{ name, done, needs }]
-const stagesHtml = (stages, needsHtml) => stages.map((stage) => `<li class="${stage.done ? 'done' : ''}"><b>${stage.name}</b>${stage.done ? '<span>다 했어요</span>' : `<p class="needs">${needsHtml(stage.needs)}</p>`}</li>`).join('');
+// 명소를 짓는 단계마다 드는 재료. 의뢰와 표지판(signs.js)이 같이 쓴다. stages: [{ name, done, needs, prize 다 하면 배우는 것 }]
+const stagesHtml = (stages, needsHtml) => stages.map((stage) => `<li class="${stage.done ? 'done' : ''}"><b>${stage.name}</b>${stage.done ? '<span>다 했어요</span>' : `<p class="needs">${needsHtml(stage.needs)}</p>${stage.prize ? `<p class="prize">${stage.prize}</p>` : ''}`}</li>`).join('');
 
 // list(): 받은 의뢰들. needsHtml(재료들): 가진 개수와 드는 개수를 적은 글, show(의뢰): 어디인지 보여주기, opened(): 열릴 때, closed(): 닫힐 때
 // 의뢰 하나: { id, title 제목, count 몇째 장인지('1/4'), ready 들어줄 수 있는지, past 지나온 장들 [{ name, thanks }],
-//   name 지금 장의 제목, text 부탁하는 말, needs 드는 재료, stages 명소를 짓는 단계들 [{ name, done, needs }], hint 무엇을 하면 되는지, go 보여주는 단추의 글(없으면 단추도 없다) }
+//   name 지금 장의 제목, text 부탁하는 말, needs 드는 재료, stages 명소를 짓는 단계들 [{ name, done, needs, prize }], prize 들어주면 배우거나 받는 것, hint 무엇을 하면 되는지, go 보여주는 단추의 글(없으면 단추도 없다) }
 // 돌려주는 것: { open, close, refresh, shown() 열려 있는지 }
 function buildQuests({ list, needsHtml, show, opened, closed }) {
   const find = (id) => document.getElementById(id);
@@ -14,11 +14,11 @@ function buildQuests({ list, needsHtml, show, opened, closed }) {
   const lines = new Map(); // 의뢰마다 { line, body, key 지금 적힌 글 }
   let unfolded = ''; // 펼쳐둔 의뢰
   let now = [];
-  const wordsOf = ({ past = [], name, text, needs, stages, hint, go }) => `
+  const wordsOf = ({ past = [], name, text, needs, stages, prize, hint, go }) => `
     ${name ? `<h3>${name}</h3>` : ''}${text ? `<p>${text}</p>` : ''}
     ${needs?.length ? `<p class="needs">${needsHtml(needs)}</p>` : ''}
     ${stages ? `<ul class="steps">${stagesHtml(stages, needsHtml)}</ul>` : ''}
-    ${hint ? `<p class="hint-way">${hint}</p>` : ''}${go ? `<button type="button">${go}</button>` : ''}
+    ${prize ? `<p class="prize">들어주면 ${prize}</p>` : ''}${hint ? `<p class="hint-way">${hint}</p>` : ''}${go ? `<button type="button">${go}</button>` : ''}
     ${past.length ? `<ol>${past.map((step) => `<li><b>${step.name}</b><span>${step.thanks}</span></li>`).join('')}</ol>` : ''}`;
   function lineOf(id) {
     if (lines.has(id)) return lines.get(id);

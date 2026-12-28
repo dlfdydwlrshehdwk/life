@@ -7,9 +7,8 @@ const PEDDLE = {
   dear: 1.8, // 다른 나라 특산물을 그 나라에서 사는 값의 몇 배에 파는지
   rare: 2, // 귀한 광물을 상인에게 파는 값의 몇 배에 파는지
   want: 4, // 찾는 물건은 제값의 몇 배에 사주는지
-  purse: [110, 1.4], // 그가 가진 돈 [처음, 한 달 지날 때마다 더] 냥. 찾는 물건을 이만큼까지만 산다.
+  purse: [110, 1.4], // 그가 가진 돈 [처음, 한 달 지날 때마다 더]. 찾는 물건을 이만큼까지만 산다.
   most: 30, // 찾는 물건은 많아도 이만큼
-  map: [40, 45], // 낡은 지도의 값 [첫 장, 한 장 찾을 때마다 더] 냥
 };
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 손님은 앞쪽(+Z)에 선다 ---------- */
@@ -185,7 +184,7 @@ function frameOn(kit, wood) {
 }
 
 // 나라마다 실제로 있던 떠돌이 장수. name: 부르는 이름, from: 어떤 사람인지, say: 인사, cap(kit, 색, 띠): 머리에 쓴 것(없으면 그 나라의 모자), wear: 옷의 색, held: 손에 든 것
-// stall(kit): 좌판과 짐. 사람은 [0, -0.1]에 서고, 지도가 있으면 좌판 오른쪽 앞에 두루마리가 놓인다.
+// stall(kit): 좌판과 짐. 사람은 [0, -0.1]에 선다.
 const PEDDLERS = {
   대한민국: {
     name: '보부상', from: '지게에 온갖 것을 지고 장에서 장으로 걷는 장수', say: '장날도 아닌데 웬 장수냐고요? 제가 서는 데가 장이랍니다',
@@ -476,9 +475,9 @@ const plainWorth = (item) => {
   const from = sourceOf(item);
   return from ? COUNTRIES[from].cost * PRICES.abroad : PRICES.worth[item] || PRICES.plain;
 };
-// 이번에 가져온 것들. land: 만난 나라, have(물건): 내가 지금 쓸 수 있는 개수, map: 팔 지도(HOARDS의 이름. 없으면 ''), found: 벌써 찾은 보물의 수
-// 돌려주는 것: { goods: [{ item, left, cost }], want: { item, left, pay }, map: { id, cost } 또는 null }
-function packOf({ land, months, have, map, found }) {
+// 이번에 가져온 것들. land: 만난 나라, have(물건): 내가 지금 쓸 수 있는 개수
+// 돌려주는 것: { goods: [{ item, left, cost }], want: { item, left, pay } }
+function packOf({ land, months, have }) {
   const pick = (list) => list.splice(Math.floor(Math.random() * list.length), 1)[0];
   const afar = Object.keys(COUNTRIES).filter((name) => name !== land);
   const goods = [pick(afar), pick(afar)].map((name) => ({ item: COUNTRIES[name].special, left: 2 + Math.floor(Math.random() * 3), cost: Math.round(COUNTRIES[name].cost * PEDDLE.dear) }));
@@ -489,32 +488,32 @@ function packOf({ land, months, have, map, found }) {
   const wants = Object.keys(ITEMS).filter((id) => id !== 'charred' && id !== 'water' && id !== 'seed' && !goods.some((row) => row.item === id)).map((id) => [id, have(id)]).filter(([, n]) => n > 4).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const wish = wants.length ? pick(wants)[0] : 'wood';
   const pay = Math.max(Math.round(plainWorth(wish) * PEDDLE.want), 3);
-  return { goods, want: { item: wish, left: Math.min(Math.max(Math.round((low + more * months) / pay), 2), PEDDLE.most), pay }, map: map ? { id: map, cost: PEDDLE.map[0] + PEDDLE.map[1] * found } : null };
+  return { goods, want: { item: wish, left: Math.min(Math.max(Math.round((low + more * months) / pay), 2), PEDDLE.most), pay } };
 }
 
 const PEDDLER_ICON = '<path d="M7 10h14l2 15H5z" fill="#b8863f"/><path d="M7 10h14l.5 4h-15z" fill="#8a5c34"/><path d="M10 10c0-9 8-9 8 0" fill="none" stroke="#e6d3a4" stroke-width="2"/><circle cx="14" cy="18" r="3" fill="#f0c65c"/>';
 
 /* ---------- 낡은 보물 지도 ---------- */
 
-// 실제로 보물 이야기가 전해오는 곳. name: 지도에 적힌 이름, where: 어디인지, at: 자리, tale: 전해오는 이야기, found: 파냈을 때의 글, loot: 나온 것, money: 돈
+// 실제로 보물 이야기가 전해오는 곳. name: 지도에 적힌 이름, where: 어디인지, at: 보물이 묻힌 자리, map: 지도를 끼워둔 돌탑의 자리(산의 이름이면 그 꼭대기, 아니면 [위도, 경도]. 가기 어려운 데로 한다), clue: 지도가 어디 있는지 이웃이 전하는 소문, tale: 전해오는 이야기, found: 파냈을 때의 글, loot: 나온 것, money: 돈
 // 이름은 저장되니 바꾸지 않는다. 새로 넣을 때는 땅 위인지, 마을과 명소의 터와 이름난 산에 걸리지 않는지 본다.
 const HOARDS = {
-  akagi: { name: '도쿠가와의 황금', where: '일본 아카기산 기슭', at: [36.45, 139.1], tale: '막부가 무너지던 날, 금 상자 수백 개가 밤길로 아카기산에 들어갔대요. 나온 사람은 있는데 나온 상자는 없고요', found: '백 년 넘게 온 산을 파헤쳐도 안 나오더니, 다들 한 뼘 옆을 팠나 봐요', loot: { gold: 8, silver: 10 }, money: 260 },
-  jiangkou: { name: '장헌충의 은', where: '중국 쓰촨의 강가', at: [30.1, 103.9], tale: '쫓기던 장헌충이 은을 가득 실은 배를 강에 가라앉혔대요. 돌소와 돌북이 마주 보는 데를 찾으라는 노래가 남아 있어요', found: '돌소와 돌북이 정말로 마주 보고 있었어요. 노래는 거짓말을 안 했네요', loot: { silver: 24, jade: 4 }, money: 320 },
-  yamashita: { name: '야마시타의 금괴', where: '필리핀 바기오의 산골', at: [16.6, 120.7], tale: '전쟁 끝 무렵 산속 굴에 금괴를 숨기고 입구를 무너뜨렸대요. 그 뒤로 온 섬이 삽을 들고 다녀요', found: '금괴는 정말 있었어요. 생각보다 훨씬 무거워요', loot: { gold: 16, gem: 3 }, money: 380 },
-  khan: { name: '칭기즈 칸의 무덤', where: '몽골 헨티의 초원', at: [48.4, 109.4], tale: '무덤 위로 말 천 마리를 달리게 해서 흔적을 지웠대요. 자리를 아는 이는 아무도 남지 않았고요', found: '무덤은 그대로 덮어두고 곁에 떨어진 것만 주웠어요. 단잠을 깨우면 안 되니까요', loot: { gold: 10, jade: 6, silver: 10 }, money: 420 },
-  jaigarh: { name: '자이가르 성의 보물', where: '인도 자이푸르의 언덕', at: [26.9, 75.6], tale: '만 싱 장군이 가져온 보물이 자이가르 성의 물탱크 밑에 있대요. 나라에서 다섯 달을 팠는데 빈손이었다죠', found: '다섯 달 동안 옆을 판 거였어요. 보석이 물처럼 쏟아졌어요', loot: { gem: 8, gold: 8 }, money: 480 },
-  baikal: { name: '콜차크의 황금 열차', where: '러시아 바이칼 호숫가', at: [51.6, 103.9], tale: '황제의 금을 실은 열차가 바이칼 곁에서 사라졌대요. 호수가 삼켰다는 사람도, 땅에 묻었다는 사람도 있어요', found: '땅에 묻었다는 쪽이 맞았네요. 궤짝에 쌍머리독수리가 찍혀 있어요', loot: { gold: 20, silver: 8 }, money: 560 },
-  zerzura: { name: '사라진 오아시스 자르주라', where: '이집트 서쪽 사막', at: [23.6, 27.2], tale: '비둘기처럼 흰 도시 자르주라에는 왕과 왕비가 보물 곁에 잠들어 있대요. 문에 새겨진 새의 부리에서 열쇠를 꺼내야 하고요', found: '새의 부리에 정말 열쇠가 있었어요. 문은 모래에 덮여 이제 아무도 못 찾아요', loot: { gold: 12, gem: 6 }, money: 620 },
-  alaric: { name: '알라리크의 무덤', where: '이탈리아 코센차의 강바닥', at: [39.4, 16.4], tale: '로마를 턴 고트족의 왕 알라리크. 강물을 돌려 바닥에 무덤을 파고, 다시 물을 흘려 덮었대요', found: '로마가 잃어버린 것들이 천육백 년 만에 바람을 쐬었어요', loot: { gold: 18, silver: 12, gem: 2 }, money: 680 },
-  rennes: { name: '렌르샤토의 비밀', where: '프랑스 남쪽 끝 언덕 마을', at: [43, 2.4], tale: '가난한 신부가 어느 날부터 부자처럼 살았대요. 성당 기둥 속에서 무엇을 봤는지는 끝까지 말하지 않았고요', found: '신부님이 다 쓰지는 않으셨네요. 편지도 한 장 있는데 이건 읽지 않기로 해요', loot: { gold: 12, gem: 4 }, money: 720 },
-  wash: { name: '존 왕의 보물', where: '영국 워시만의 갯벌', at: [52.7, -0.1], tale: '지름길로 갯벌을 건너던 존 왕의 짐수레가 밀물에 통째로 잠겼대요. 왕관까지요', found: '왕관은 조금 찌그러졌지만 보석은 그대로예요. 밀물 시간표를 봤어야죠', loot: { gem: 7, silver: 14 }, money: 760 },
-  oak: { name: '오크섬의 구덩이', where: '캐나다 동쪽 바닷가', at: [44.9, -64.6], tale: '소년들이 땅이 움푹 꺼진 데를 팠더니 열 자마다 참나무 판이 나왔대요. 이백 년을 팠는데 아직도 파는 중이에요', found: '옆 언덕에 있었어요. 이백 년 판 분들께는 비밀로 해요', loot: { gold: 14, gem: 5, silver: 8 }, money: 860 },
-  dutchman: { name: '길 잃은 네덜란드인의 금광', where: '미국 애리조나의 사막', at: [33.3, -111.4], tale: '금광을 찾은 월츠는 자리를 침대 밑에 적어두고 눈을 감았대요. 해 질 녘 바늘 바위의 그림자가 가리키는 데래요', found: '바늘 바위의 그림자가 정말 여기를 가리켰어요. 누군가 파다 만 삽도 있네요', loot: { gold: 24 }, money: 900 },
-  guatavita: { name: '엘도라도의 호수', where: '콜롬비아 과타비타', at: [5.1, -73.6], tale: '온몸에 금가루를 바른 왕이 뗏목을 타고 호수에 금을 던졌대요. 그래서 엘도라도, 금칠한 사람이에요', found: '호수의 것은 호수에 두고, 물가에 밀려온 것만 주웠어요. 그것만으로도 한 자루예요', loot: { gold: 20, gem: 6 }, money: 960 },
-  paititi: { name: '잃어버린 도시 파이티티', where: '페루 동쪽 밀림', at: [-12.4, -71.4], tale: '잉카의 마지막 사람들이 금을 메고 밀림으로 들어가 도시를 세웠대요. 돌아온 탐험가는 다들 길을 잊어버렸고요', found: '덩굴을 걷으니 돌계단이 나왔어요. 지도는 여기서 태워버리기로 했어요', loot: { gold: 22, silver: 16, gem: 4 }, money: 1000 },
-  kruger: { name: '크루거의 금화', where: '남아프리카의 크고 붉은 들판', at: [-25.3, 30.3], tale: '크루거 대통령이 나라를 떠나며 금화 상자를 들판 어딘가에 묻었대요. 파수꾼은 바오바브나무뿐이고요', found: '바오바브나무 뿌리 밑이었어요. 나무는 끝까지 모르는 척하네요', loot: { gold: 26, silver: 6 }, money: 1040 },
-  lasseter: { name: '래시터의 금맥', where: '호주 한가운데 붉은 사막', at: [-24.6, 129.4], tale: '사막에서 십 리나 뻗은 금맥을 봤다는 래시터. 다시 찾으러 갔다가 일기장만 남겼어요', found: '일기장의 말이 맞았어요. 십 리는 조금 부풀렸지만요', loot: { gold: 28, gem: 4 }, money: 1100 },
+  akagi: { name: '도쿠가와의 황금', where: '일본 아카기산 기슭', at: [36.45, 139.1], map: 'halla', clue: '한라산 꼭대기에 누가 돌탑을 쌓고 종이를 끼워뒀대요. 그 바람에 안 날아간 게 신기하죠', tale: '막부가 무너지던 날, 금 상자 수백 개가 밤길로 아카기산에 들어갔대요. 나온 사람은 있는데 나온 상자는 없고요', found: '백 년 넘게 온 산을 파헤쳐도 안 나오더니, 다들 한 뼘 옆을 팠나 봐요', loot: { gold: 8, silver: 10 }, money: 260 },
+  jiangkou: { name: '장헌충의 은', where: '중국 쓰촨의 강가', at: [30.1, 103.9], map: 'zhangjiajie', clue: '장자제 돌기둥 꼭대기에서 붉은 천이 펄럭인대요. 거기까지 누가 어떻게 올라갔을까요', tale: '쫓기던 장헌충이 은을 가득 실은 배를 강에 가라앉혔대요. 돌소와 돌북이 마주 보는 데를 찾으라는 노래가 남아 있어요', found: '돌소와 돌북이 정말로 마주 보고 있었어요. 노래는 거짓말을 안 했네요', loot: { silver: 24, jade: 4 }, money: 320 },
+  yamashita: { name: '야마시타의 금괴', where: '필리핀 바기오의 산골', at: [16.6, 120.7], map: 'fuji', clue: '후지산 꼭대기에서 돌탑 하나를 봤다는 사람이 있어요. 숨이 차서 들여다보지는 못했다죠', tale: '전쟁 끝 무렵 산속 굴에 금괴를 숨기고 입구를 무너뜨렸대요. 그 뒤로 온 섬이 삽을 들고 다녀요', found: '금괴는 정말 있었어요. 생각보다 훨씬 무거워요', loot: { gold: 16, gem: 3 }, money: 380 },
+  khan: { name: '칭기즈 칸의 무덤', where: '몽골 헨티의 초원', at: [48.4, 109.4], map: [43.04, 79.85], clue: '톈산에는 말도 길을 잃는 골짜기가 있대요. 돌탑 하나가 거기를 지키고 있다던데요', tale: '무덤 위로 말 천 마리를 달리게 해서 흔적을 지웠대요. 자리를 아는 이는 아무도 남지 않았고요', found: '무덤은 그대로 덮어두고 곁에 떨어진 것만 주웠어요. 단잠을 깨우면 안 되니까요', loot: { gold: 10, jade: 6, silver: 10 }, money: 420 },
+  jaigarh: { name: '자이가르 성의 보물', where: '인도 자이푸르의 언덕', at: [26.9, 75.6], map: [33.34, 77.81], clue: '히말라야 너머 라다크에는 산이 빙 둘러서서 감춰둔 골짜기가 있대요. 뭘 감춘 걸까요', tale: '만 싱 장군이 가져온 보물이 자이가르 성의 물탱크 밑에 있대요. 나라에서 다섯 달을 팠는데 빈손이었다죠', found: '다섯 달 동안 옆을 판 거였어요. 보석이 물처럼 쏟아졌어요', loot: { gem: 8, gold: 8 }, money: 480 },
+  baikal: { name: '콜차크의 황금 열차', where: '러시아 바이칼 호숫가', at: [51.6, 103.9], map: [65.21, 138.57], clue: '시베리아 베르호얀스크에는 입김도 얼어서 떨어지는 골짜기가 있대요. 돌탑도 꽁꽁 얼었겠죠', tale: '황제의 금을 실은 열차가 바이칼 곁에서 사라졌대요. 호수가 삼켰다는 사람도, 땅에 묻었다는 사람도 있어요', found: '땅에 묻었다는 쪽이 맞았네요. 궤짝에 쌍머리독수리가 찍혀 있어요', loot: { gold: 20, silver: 8 }, money: 560 },
+  zerzura: { name: '사라진 오아시스 자르주라', where: '이집트 서쪽 사막', at: [23.6, 27.2], map: 'sinai', clue: '시나이산 꼭대기에서 해돋이를 기다리다가 이상한 돌탑을 봤다는 사람이 있어요', tale: '비둘기처럼 흰 도시 자르주라에는 왕과 왕비가 보물 곁에 잠들어 있대요. 문에 새겨진 새의 부리에서 열쇠를 꺼내야 하고요', found: '새의 부리에 정말 열쇠가 있었어요. 문은 모래에 덮여 이제 아무도 못 찾아요', loot: { gold: 12, gem: 6 }, money: 620 },
+  alaric: { name: '알라리크의 무덤', where: '이탈리아 코센차의 강바닥', at: [39.4, 16.4], map: 'montblanc', clue: '몽블랑 꼭대기 눈 속에서 붉은 천이 펄럭인대요. 누가 빨래를 널었을 리는 없고요', tale: '로마를 턴 고트족의 왕 알라리크. 강물을 돌려 바닥에 무덤을 파고, 다시 물을 흘려 덮었대요', found: '로마가 잃어버린 것들이 천육백 년 만에 바람을 쐬었어요', loot: { gold: 18, silver: 12, gem: 2 }, money: 680 },
+  rennes: { name: '렌르샤토의 비밀', where: '프랑스 남쪽 끝 언덕 마을', at: [43, 2.4], map: [32.71, -4.2], clue: '모로코의 아틀라스산맥을 넘던 상인이 산에 가린 골짜기에서 돌탑을 봤대요. 당나귀가 놀라서 그냥 왔다네요', tale: '가난한 신부가 어느 날부터 부자처럼 살았대요. 성당 기둥 속에서 무엇을 봤는지는 끝까지 말하지 않았고요', found: '신부님이 다 쓰지는 않으셨네요. 편지도 한 장 있는데 이건 읽지 않기로 해요', loot: { gold: 12, gem: 4 }, money: 720 },
+  wash: { name: '존 왕의 보물', where: '영국 워시만의 갯벌', at: [52.7, -0.1], map: [78.5, 16], clue: '북쪽 끝 스발바르섬에 누가 다녀갔대요. 곰밖에 없는 데에 돌탑이 서 있다던데요', tale: '지름길로 갯벌을 건너던 존 왕의 짐수레가 밀물에 통째로 잠겼대요. 왕관까지요', found: '왕관은 조금 찌그러졌지만 보석은 그대로예요. 밀물 시간표를 봤어야죠', loot: { gem: 7, silver: 14 }, money: 760 },
+  oak: { name: '오크섬의 구덩이', where: '캐나다 동쪽 바닷가', at: [44.9, -64.6], map: 'denali', clue: '알래스카의 데날리 꼭대기에 돌탑이 있대요. 구름이 걷히는 날에만 보인다고 해요', tale: '소년들이 땅이 움푹 꺼진 데를 팠더니 열 자마다 참나무 판이 나왔대요. 이백 년을 팠는데 아직도 파는 중이에요', found: '옆 언덕에 있었어요. 이백 년 판 분들께는 비밀로 해요', loot: { gold: 14, gem: 5, silver: 8 }, money: 860 },
+  dutchman: { name: '길 잃은 네덜란드인의 금광', where: '미국 애리조나의 사막', at: [33.3, -111.4], map: [44.53, -112.13], clue: '로키산맥 깊은 골짜기에서 길을 잃으면 돌탑이 나온대요. 찾으려고 하면 또 안 나온다네요', tale: '금광을 찾은 월츠는 자리를 침대 밑에 적어두고 눈을 감았대요. 해 질 녘 바늘 바위의 그림자가 가리키는 데래요', found: '바늘 바위의 그림자가 정말 여기를 가리켰어요. 누군가 파다 만 삽도 있네요', loot: { gold: 24 }, money: 900 },
+  guatavita: { name: '엘도라도의 호수', where: '콜롬비아 과타비타', at: [5.1, -73.6], map: [-9.86, -75.2], clue: '페루의 안데스에는 라마도 모르는 골짜기가 있대요. 돌탑을 봤다는 목동이 딱 한 명 있어요', tale: '온몸에 금가루를 바른 왕이 뗏목을 타고 호수에 금을 던졌대요. 그래서 엘도라도, 금칠한 사람이에요', found: '호수의 것은 호수에 두고, 물가에 밀려온 것만 주웠어요. 그것만으로도 한 자루예요', loot: { gold: 20, gem: 6 }, money: 960 },
+  paititi: { name: '잃어버린 도시 파이티티', where: '페루 동쪽 밀림', at: [-12.4, -71.4], map: [-47.22, -70.93], clue: '파타고니아 끝자락, 바람이 시작되는 골짜기에 돌탑이 서 있대요', tale: '잉카의 마지막 사람들이 금을 메고 밀림으로 들어가 도시를 세웠대요. 돌아온 탐험가는 다들 길을 잊어버렸고요', found: '덩굴을 걷으니 돌계단이 나왔어요. 지도는 여기서 태워버리기로 했어요', loot: { gold: 22, silver: 16, gem: 4 }, money: 1000 },
+  kruger: { name: '크루거의 금화', where: '남아프리카의 크고 붉은 들판', at: [-25.3, 30.3], map: 'kilimanjaro', clue: '킬리만자로 꼭대기 눈밭에 누가 돌탑을 쌓아뒀대요. 적도에 눈이 있는 것만 해도 신기한데 말이에요', tale: '크루거 대통령이 나라를 떠나며 금화 상자를 들판 어딘가에 묻었대요. 파수꾼은 바오바브나무뿐이고요', found: '바오바브나무 뿌리 밑이었어요. 나무는 끝까지 모르는 척하네요', loot: { gold: 26, silver: 6 }, money: 1040 },
+  lasseter: { name: '래시터의 금맥', where: '호주 한가운데 붉은 사막', at: [-24.6, 129.4], map: 'everest', clue: '에베레스트 꼭대기에 종이 한 장이 끼워져 있대요. 제일 큰 비밀이라 제일 높은 데에 뒀다죠', tale: '사막에서 십 리나 뻗은 금맥을 봤다는 래시터. 다시 찾으러 갔다가 일기장만 남겼어요', found: '일기장의 말이 맞았어요. 십 리는 조금 부풀렸지만요', loot: { gold: 40, gem: 8 }, money: 1800 },
 };
 Object.entries(HOARDS).forEach(([id, hoard]) => Object.assign(hoard, { id }));
 const MAP_ICON = '<path d="M3 5l7-2 8 2 7-2v20l-7 2-8-2-7 2z" fill="#e6d3a4"/><path d="M10 3v20M18 5v20" stroke="#b89a62" stroke-width="1.200"/><path d="M6 18c3-6 6 0 9-5" fill="none" stroke="#8a5c34" stroke-width="1.600" stroke-dasharray="2 2"/><path d="m17 8 5 5m0-5-5 5" stroke="#c8323c" stroke-width="2.400"/>';

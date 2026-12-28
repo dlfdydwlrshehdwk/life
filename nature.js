@@ -25,7 +25,6 @@ const NATURE_LOOK = {
 
 // 철광석이 나는 곳. 실제로 이름난 철산 자리이고, 이 밖의 땅에서는 한 덩이도 나지 않는다. many: 광맥 수. 캐면 다시 생기지 않는다.
 // 가까운 재령에서 대장간을 짓고 쇠도구를 갖추고, 더 넉넉히 캐려면 멀리 가야 한다.
-// late: 나중에 더한 철산. 예전 저장의 번호가 밀리지 않게 모든 것을 놓은 다음 맨 뒤에 놓는다. 앞으로 더하는 철산에도 꼭 적는다.
 const IRON = [
   { name: '랴오둥 철산', at: [41, 123], many: 6 },
   { name: '싱부름 철산', at: [22.3, 85.6], many: 10 }, // 인도
@@ -34,7 +33,7 @@ const IRON = [
   { name: '키루나 철산', at: [67.8, 20.3], many: 12 }, // 스웨덴
   { name: '메사비 철산', at: [47.4, -92.6], many: 12 }, // 미국
   { name: '이타비라 철산', at: [-19.8, -43.5], many: 14 }, // 브라질
-  { name: '재령 철산', at: [38.4, 125.65], many: 10, late: true }, // 황해도. 한국에서 태어나면 가장 가깝다.
+  { name: '재령 철산', at: [38.4, 125.65], many: 10 }, // 황해도. 한국에서 태어나면 가장 가깝다.
 ];
 
 // 모으는 것마다: 무엇이 나오는지, 몇 번 휘둘러야 하는지, 몇 개가 나오는지. tool이 있으면 quick번만 휘두르고 하나 더 나온다.
@@ -263,9 +262,9 @@ function plantStands({ nodes, buckets, put, spare, room, radius, heightAt }) {
       const size = mix(big[0], big[1], edge * edge) * (0.84 + 0.32 * scatter(seed + 0.9)) * tall;
       put(kind, up, NATURE_LOOK.tree * size, near * BODY * Math.sqrt(tall));
     }
-    const fresh = nodes.slice(first);
-    [...stay, ...fresh].forEach((node) => { node.wood = name; });
-    stands.set(name, { at, tall, nodes: [...stay, ...fresh], fresh, last: 0 });
+    const all = [...stay, ...nodes.slice(first)];
+    all.forEach((node) => { node.wood = name; });
+    stands.set(name, { at, tall, nodes: all, last: 0 });
   });
   return stands;
 }
@@ -324,9 +323,8 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
       if (scatter(node.id + 0.63) > share) spare.add(node);
     });
   });
-  // 철광맥은 맨 뒤에 놓는다. 그래야 앞의 나무와 바위 번호가 그대로라서 예전 저장이 이어진다.
-  const veinsOf = (late) => IRON.forEach(({ at, many, late: added = false }, site) => {
-    if (added !== late) return;
+  // 철광맥은 나무와 바위를 다 놓은 다음에 놓는다.
+  IRON.forEach(({ at, many }, site) => {
     const start = direction(...at);
     side.set(0, 1, 0).cross(start).normalize();
     other.crossVectors(start, side);
@@ -340,7 +338,6 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
       if (nodes.length > before) nodes[before].site = site;
     }
   });
-  veinsOf(false);
   // 산에 심는 나무와 분화구의 호수. 자리가 안 맞는 것도 번호는 차지하게 해서 언제나 같은 번호가 되게 한다.
   buckets.giants.clear();
   mountains.groves().forEach(({ kind, up, size, pond, lake, ok }) => {
@@ -364,16 +361,13 @@ function plantNodes({ land, points }, radius, heightAt, mountains) {
     node.never = true;
     buckets.remove(node);
   });
-  veinsOf(true);
-  // 앞으로 새로 더하는 자연물은 이 숲과 돌산보다 뒤에 놓는다. 숲을 더할 때도 목록의 맨 끝이 아니면 뒤의 번호가 밀린다.
-  const from = nodes.length;
   const stands = plantStands({ nodes, buckets, put, spare, room, radius, heightAt });
   // 솎는 것도 자리와 번호는 그대로 두고 맨 나중에 뺀다. 먼저 빼면 다른 것이 그 자리에 들어서서 번호가 모두 달라진다.
   spare.forEach((node) => {
     node.never = true;
     buckets.remove(node);
   });
-  return { nodes, buckets, stands, from };
+  return { nodes, buckets, stands };
 }
 
 /* ---------- 그리기 ---------- */
@@ -385,7 +379,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
   const dots = dotModels(mergeGeometries);
   const paints = Object.fromEntries(['leafy', 'green', 'stone'].map((kind) => [kind, shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), uniforms, kind)]));
   const paintOf = { round: paints.leafy, pine: paints.green, snowy: paints.green, palm: paints.green, rock: paints.stone, iron: paints.stone, spring: paints.stone };
-  const { nodes, buckets, stands, from } = plantNodes(map, radius, heightAt, mountains);
+  const { nodes, buckets, stands } = plantNodes(map, radius, heightAt, mountains);
   const skyward = new THREE.Vector3(0, 1, 0);
   const pose = new THREE.Object3D();
   const nothing = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -515,8 +509,7 @@ function buildNature({ scene, mergeGeometries, radius, uniforms, map, heightAt, 
       const [x, z] = [wood.side, wood.fore].map((way) => Math.round((up.dot(way) * SPAN) / cell) + wood.half);
       return wood.cells[z * wood.wide + x] ? wood.name : '';
     },
-    late: [...veins.filter(({ site }) => IRON[site].late), ...[...stands.values()].flatMap(({ fresh }) => fresh)], // 나중에 더한 철산의 광맥과 이름난 숲의 나무
-    from, // 이름난 숲의 나무는 이 번호부터다. 숲을 고치면 여기부터 번호가 달라진다.
+    groves: [...stands.values()].flatMap(({ nodes: list }) => list), // 이름난 숲의 나무들
     // 이름난 숲을 벤 만큼(share 0~1) 비운다. camps: 나무꾼 집의 자리들. 거기서 가까운 나무부터, 없으면 숲의 가장자리부터 없앤다.
     // 벤 양은 mines.js가 센다. 달라졌을 때만 고치고, 한번 없앤 나무는 restore를 부를 때까지 그대로 둔다.
     thin(name, share, camps = []) {

@@ -7,7 +7,7 @@
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const CITY = {
-  spend: [3, 5.5], // 이웃 한 명이 한 달에 가게 한 곳에서 쓰는 돈(냥). [처음, 크게 키운 다음]
+  spend: [3, 5.5], // 이웃 한 명이 한 달에 가게 한 곳에서 쓰는 돈. [처음, 크게 키운 다음]
   mall: [5, 9], // 백화점에서는 이만큼에
   range: 1, // 진열한 물건의 가짓수마다 이만큼 더 쓴다.
   ranges: 12, // 가짓수는 이만큼까지만 센다.
@@ -48,23 +48,24 @@ Object.entries(STORES).forEach(([kind, { name, called, effect, needs, sells, ope
   }];
   GROWN[kind] = [kind, `${kind} 1`];
 });
+// nations: 의뢰를 모두 끝낸 나라가 이만큼은 있어야 짓거나 키운다(life.js의 finishedNow). 어느 나라에서 끝냈는지는 상관없다.
 // local: 어느 나라 모습인지 고르지 않는다. 그 나라의 백화점과 마천루는 그 나라에 가서 지어야 볼 수 있다.
 RECIPES.mall = {
-  group: 'city', city: CITY_TOWN, local: true, name: '백화점', called: '백화점을', effect: '무엇이든 다 있어요. 잠깐만 구경하자던 이웃이 해 질 녘에 나와요', needs: { brick: 120, cement: 80, iron: 8, money: 500 }, months: 9, takes: '아홉 달', seconds: 7, clears: true, sells: true, fun: 3,
+  group: 'city', city: CITY_TOWN, nations: 3, local: true, name: '백화점', called: '백화점을', effect: '무엇이든 다 있어요. 잠깐만 구경하자던 이웃이 해 질 녘에 나와요', needs: { brick: 120, cement: 80, iron: 8, money: 500 }, months: 9, takes: '아홉 달', seconds: 7, clears: true, sells: true, fun: 3,
   icon: '<path d="M2 9h24v17H2z" fill="#ece2cc"/><path d="M1 6h26v3.500H1z" fill="#8a3f4a"/><path d="M4 11.500h4v4H4zM10 11.500h8v4h-8zM20 11.500h4v4h-4z" fill="#ffd968"/><path d="M4 18h5v5H4zM19 18h5v5h-5z" fill="#7fb6cc"/><path d="M11 17.500h6V26h-6z" fill="#5f4129"/><path d="M12 19h1.700v6H12zM14.400 19H16v6h-1.600z" fill="#ffd968"/><path d="M3 17h7v1.300H3zM18 17h7v1.300h-7z" fill="#c8443a"/><path d="M14 1v5" stroke="#8a8f96" stroke-width="1.200"/><path d="M14 1c2 .500 3 1 5 .500v3c-2 .500-3 0-5-.500z" fill="#c8323c"/>',
 };
 GROWS.mall = [{
-  city: CITY_METRO, name: ({ home }) => MALL_NAMES[home] || '대형백화점', gift: '이 나라에서 가장 이름난 백화점이 돼요. 문 열기 전부터 줄을 서요', needs: { brick: 200, cement: 160, stone: 120, iron: 16, money: 1400 }, months: 11, takes: '열한 달', seconds: 8, fun: 6,
+  city: CITY_METRO, nations: 4, name: ({ home }) => MALL_NAMES[home] || '대형백화점', gift: '이 나라에서 가장 이름난 백화점이 돼요. 문 열기 전부터 줄을 서요', needs: { brick: 200, cement: 160, stone: 120, iron: 16, money: 1400 }, months: 11, takes: '열한 달', seconds: 8, fun: 6,
   icon: '<path d="M1 11h26v15H1z" fill="#ece2cc"/><path d="M0 9h28v2.500H0z" fill="#8a3f4a"/><path d="M8 9c0-4 2.500-6 6-6s6 2 6 6z" fill="#3f8f8a"/><path d="M13.500 0h1v3.500h-1z" fill="#e8b94a"/><path d="M3 13h3.500v3.500H3zM8 13h3.500v3.500H8zM16.500 13H20v3.500h-3.500zM21.500 13H25v3.500h-3.500zM3 18.500h3.500V24H3zM8 18.500h3v5.500H8zM17 18.500h3V24h-3zM21.500 18.500H25V24h-3.500z" fill="#ffd968"/><path d="M12 13h4v13h-4z" fill="#8a3f4a"/><path d="M12.700 18h1v7h-1zM14.300 18h1v7h-1z" fill="#ffd968"/><circle cx="14" cy="7" r="1.700" fill="#fbf8f0" stroke="#8a5c34" stroke-width=".700"/>',
 }];
 RECIPES.hirise = {
-  group: 'city', city: CITY_TOWN, local: true, firm: true, name: '사무 빌딩', called: '사무 빌딩을', effect: '넥타이를 맨 이웃들이 가까운 일터의 일을 척척 거들어요', needs: { brick: 90, cement: 80, iron: 8, money: 300 }, months: 8, takes: '여덟 달', seconds: 6.6, clears: true,
+  group: 'city', city: CITY_TOWN, nations: 2, local: true, firm: true, name: '사무 빌딩', called: '사무 빌딩을', effect: '넥타이를 맨 이웃들이 가까운 일터의 일을 척척 거들어요', needs: { brick: 90, cement: 80, iron: 8, money: 300 }, months: 8, takes: '여덟 달', seconds: 6.6, clears: true,
   icon: '<path d="M5 6h18v20H5z" fill="#d9d3c3"/><path d="M4 4h20v2.500H4z" fill="#8a8f96"/><path d="M7 9h14v2.500H7zM7 13h14v2.500H7zM7 17h14v2.500H7z" fill="#7fb6cc"/><path d="M7 9h3v2.500H7zM14 13h3v2.500h-3zM18 17h3v2.500h-3zM10 17h2v2.500h-2z" fill="#ffd968"/><path d="M11.500 21h5v5h-5z" fill="#4a5360"/>',
 };
 GROWS.hirise = [
-  { city: CITY_METRO, name: () => '고층 빌딩', gift: '유리창에 구름이 비쳐요. 승강기를 타면 귀가 먹먹해요', needs: { cement: 160, brick: 60, steel: 16, money: 800 }, months: 10, takes: '열 달', seconds: 7.4,
+  { city: CITY_METRO, nations: 3, name: () => '고층 빌딩', gift: '유리창에 구름이 비쳐요. 승강기를 타면 귀가 먹먹해요', needs: { cement: 160, brick: 60, steel: 16, money: 800 }, months: 10, takes: '열 달', seconds: 7.4,
     icon: '<path d="M8 2h12v24H8z" fill="#7fa6bf"/><path d="M8 2h12v1.500H8zM8 6.500h12V8H8zM8 11h12v1.500H8zM8 15.500h12V17H8zM8 20h12v1.500H8z" fill="#e6edf0"/><path d="M9 4h3v2H9zM16 8.500h3v2h-3zM12 13h3v2h-3zM9 17.500h3v2H9z" fill="#ffd968"/><path d="M4 22h20v4H4z" fill="#c9c5ba"/><path d="M11 22h6v4h-6z" fill="#4a5360"/>' },
-  { city: CITY_WORLD, name: ({ home }) => TOWER_NAMES[home] || '마천루', gift: '이 나라에서 가장 이름난 마천루가 돼요. 꼭대기에는 전망대가 있어요', needs: { cement: 300, stone: 160, steel: 36, money: 2400 }, months: 12, takes: '한 해', seconds: 9,
+  { city: CITY_WORLD, nations: 5, name: ({ home }) => TOWER_NAMES[home] || '마천루', gift: '이 나라에서 가장 이름난 마천루가 돼요. 꼭대기에는 전망대가 있어요', needs: { cement: 300, stone: 160, steel: 36, money: 2400 }, months: 12, takes: '한 해', seconds: 9,
     icon: '<path d="M14 0v5" stroke="#8a8f96" stroke-width="1.200"/><path d="m10 8 4-5 4 5v18h-8z" fill="#5f8fb5"/><path d="M6 13h5v13H6zM17 11h5v15h-5z" fill="#7fa6bf"/><path d="M11.500 9h1.500v2h-1.500zM15 13h1.500v2H15zM11.500 17H13v2h-1.500zM15 21h1.500v2H15zM7.500 15H9v2H7.500zM8 20h1.500v2H8zM18.500 14H20v2h-1.500zM19 19h1.500v2H19z" fill="#ffd968"/><path d="M2 25h24v2H2z" fill="#c9c5ba"/><circle cx="14" cy="1" r="1" fill="#ff5a4a"/>' },
 ];
 Object.assign(GROWN, { mall: ['mall', 'mall 1'], hirise: ['hirise', 'hirise 1', 'hirise 2'] });

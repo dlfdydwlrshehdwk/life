@@ -28,7 +28,7 @@ const RANGES = [
 ];
 const insideOval = (lat, lon, [a, b, tall, wide]) => ((lat - a) / tall) ** 2 + ((lon - b) / wide) ** 2 < 1;
 
-// 그 자리의 땅 색, 나무 종류, 나무가 빽빽한 정도(many), 놓은 나무 가운데 남기는 몫(keep, 없으면 모두). many를 바꾸면 나무의 번호가 밀려 예전 저장이 어긋나니, 나무의 양은 keep으로 고친다.
+// 그 자리의 땅 색, 나무 종류, 나무가 빽빽한 정도(many), 놓은 나무 가운데 남기는 몫(keep, 없으면 모두). many를 바꾸면 나무의 번호가 밀려 하던 인생이 이어지지 않으니, 나무의 양은 keep으로 고친다.
 function biomeAt(lat, lon) {
   // 경계가 자로 그은 듯하지 않게 조금 흔든다.
   const a = lat + 1.6 * Math.sin(lon * 0.31) + 1.1 * Math.sin(lon * 0.83 + lat * 0.4);
@@ -360,7 +360,7 @@ function readLand(direction, spotOf) {
 
 // 명소가 설 터에 걸리는 땅의 꼭짓점들. 큰 건물이 기울거나 파묻히지 않게 여기는 평평하게 둔다.
 function levelAt(points, land) {
-  const plots = wondersNow.flatMap((id) => plotsOf(id).map(({ up }) => ({ up, far: (HOME_SIZE[id].size * BODY) / RADIUS })));
+  const plots = Object.keys(WONDERS).flatMap((id) => plotsOf(id).map(({ up }) => ({ up, far: (HOME_SIZE[id].size * BODY) / RADIUS })));
   const found = new Set();
   const [side, out, spot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   land.forEach(({ corners }) => {

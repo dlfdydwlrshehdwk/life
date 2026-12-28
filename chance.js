@@ -5,11 +5,11 @@
 // 여기 숫자를 바꾸면 느낌이 달라진다. 거리는 사람 키의 몇 배, 때는 달이다.
 const CHANCE = {
   first: [4, 7], // 태어나서 첫 상인이 오기까지
-  soon: [1, 2.5], // 이 기능이 없던 때의 저장을 열면 이만큼 뒤에
   next: [7, 12], // 상인이 떠난 다음 또 오기까지
   stay: 3, // 상인이 머무는 때
   far: [8, 14], // 나에게서 이만큼 떨어진 데에 좌판을 편다.
   hoard: 90, // 이만큼 가까이 가야 지도의 X 표시가 보인다.
+  cairn: 50, // 이만큼 가까이 가야 지도를 끼워둔 돌탑이 보인다.
   dig: { seconds: 3.6, months: 0.4 }, // 땅을 파는 데 드는 시간(초와 달)
   wide: 60, // 폭풍이 칠 때 나에게서 이만큼 안의 집이 뜯긴다.
   gust: 5, // 폭풍이 이만큼(초) 이어지면 지붕이 뜯긴다.
@@ -47,24 +47,19 @@ const MOON_TALE = [
   { name: '검은 두건', needs: { cloth: 15 }, text: '쉿, 놀라지 마세요. 우리는 달 없는 밤에만 모이는 그믐회예요. 까만 두건을 지을 옷감이 모자라요. 값은 네 배로 치를게요. 대신 아무것도 묻지 말기', yes: '사람 볼 줄 안다니까요. 오늘 우리는 만난 적이 없는 거예요', no: '알겠어요. 창고 문은 잘 잠그고 주무세요. 농담이에요. 아마도요' },
   { name: '아주 긴 사다리', needs: { wood: 120 }, text: '사다리를 만들고 있어요. 지붕에 올라가냐고요? 조금 더 높아요. 구름보다 조금 더요', yes: '이걸 다 이으면 산꼭대기에 세워도 한참 남아요. 어디에 거는지는 비밀이에요', no: '나무야 어디든 있죠. 어디든요. 이를테면 창고라든가' },
   { name: '은실 그물', needs: { silver: 12 }, text: '그물을 짤 은이 필요해요. 물고기요? 아니요. 훨씬 크고 둥글고, 빛나는 거예요', yes: '코가 촘촘해야 빛이 안 새거든요. 이제 다 됐어요. 다음 그믐에 전부 말해줄게요', no: '하는 수 없죠. 그물코가 성글면 빛이 새는데, 그건 우리 사정이고요' },
-  { name: '그믐밤', text: '이제 말할 때가 됐네요. 우리는 달을 훔칠 거예요. 저렇게 큰 게 밤마다 혼자 있는데 아무도 안 지키잖아요. 함께할래요? 3,000냥은 먼저 드리죠', yes: '좋아요. 숨 참으세요. 달은 겁이 많거든요', no: '한참 말이 없더니 두건을 벗고 웃네요. 하긴, 같이 보는 게 더 낫겠어요. 사다리는 별 볼 때 쓰죠, 뭐' },
+  { name: '그믐밤', text: `이제 말할 때가 됐네요. 우리는 달을 훔칠 거예요. 저렇게 큰 게 밤마다 혼자 있는데 아무도 안 지키잖아요. 함께할래요? 3,000${COIN}은 먼저 드리죠`, yes: '좋아요. 숨 참으세요. 달은 겁이 많거든요', no: '한참 말이 없더니 두건을 벗고 웃네요. 하긴, 같이 보는 게 더 낫겠어요. 사다리는 별 볼 때 쓰죠, 뭐' },
 ];
 const LANTERN_ICON = '<path d="M9 8h10l2 12-3 4h-8l-3-4z" fill="#33354a"/><path d="M11 10h6l1 9h-8z" fill="#ffc23a"/><path d="M10 8c0-6 8-6 8 0" fill="none" stroke="#c9ccd6" stroke-width="2"/>';
 const ROOF_ICON = '<path d="M3 15 14 5l11 10-2 2-9-8-9 8z" fill="#b8623a"/><path d="M7 15v9h14v-9l-7-6z" fill="#e6d3a4"/><path d="m15 5 2 5-3 1 3 5" fill="none" stroke="#2a211b" stroke-width="2"/>';
 
 const between = ([low, high]) => low + (high - low) * Math.random();
 // ped: 지금 와 있는 상인 { until 떠날 때, up, way, land 나라, goods, want, map 파는 것(packOf) }, next: 다음 상인이 올 때, peds: 이제까지 만난 상인의 수
-// maps: 산 지도 { 보물의 이름: 0 아직, 1 찾음 }, blown: 마지막으로 지붕이 뜯긴 때
+// maps: 주운 지도 { 보물의 이름: 0 아직, 1 찾음 }, blown: 마지막으로 지붕이 뜯긴 때
 // moon: 그믐회 { at 다음에 올 때, step 몇째 장인지, no 거절한 횟수, met 만난 적이 있는지, told 등불이 왔다고 알려준 장, hush와 dim 일이 더딘 마지막 달, theft 창고를 털 때(0이면 안 턴다), loot 떨어뜨린 자루 { item, n, up, from 털린 창고의 자리, until }, end 어떻게 끝났는지(''이면 아직, 'steal' 훔침, 'keep' 지킴, 'left' 떠남), back 달이 돌아올 때 }
-const freshChance = (months) => ({
-  ped: null, next: months + between(months ? CHANCE.soon : CHANCE.first), peds: 0, maps: {}, blown: -99,
-  moon: { at: Math.max(months + 2, MOON.first), step: 0, no: 0, met: false, told: -1, hush: 0, dim: 0, theft: 0, loot: null, end: '', back: 0 },
+const freshChance = () => ({
+  ped: null, next: between(CHANCE.first), peds: 0, maps: {}, blown: -99,
+  moon: { at: MOON.first, step: 0, no: 0, met: false, told: -1, hush: 0, dim: 0, theft: 0, loot: null, end: '', back: 0 },
 });
-// 저장을 열 때. 없던 칸은 처음 값으로 채운다.
-const chanceFrom = (saved, months) => {
-  const fresh = freshChance(months);
-  return { ...fresh, ...saved, maps: { ...saved?.maps }, moon: { ...fresh.moon, ...saved?.moon } };
-};
 // 그믐회 때문에 이웃들이 모으는 양이 몇 배인지. town.js의 rateOf가 곱한다.
 const hushOf = ({ moon }, months) => (moon.hush > months ? MOON.hush[1] : 1) * (moon.dim > months ? MOON.dim[1] : 1);
 // 태풍에 지붕이 뜯길 만한 집. 돌과 타일로 지은 집, 땅속의 집, 아파트는 끄떡없다.
@@ -72,6 +67,15 @@ const isFrail = ({ kind, tier = 0 }) => RECIPES[kind]?.group === 'home' && !['st
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점 ---------- */
 
+// 낡은 지도를 끼워둔 돌탑. 비탈에 서도 밑이 뜨지 않게 땅속까지 묻는다.
+HOME_MODELS.cairn = (kit) => {
+  kit.tube(0.42, 0.5, 1.4, 0, -1.4, 0, '#8d8f8f', 6);
+  cairnOf(kit, 1);
+  kit.beam([-0.16, 0.5, -0.06], [-0.3, 1.5, -0.1], 0.034, '#8a6a4c');
+  // 막대에 묶은 붉은 천
+  [[0, '#c8323c'], [1, '#e04a4a'], [2, '#c8323c']].forEach(([i, color]) => kit.within([-0.28 + i * 0.13, 1.34 - i * 0.05, -0.1 - 0.05 * (i % 2)], 0.35 * (i % 2 ? 1 : -1), 1, () => kit.box(0.15, 0.2 - i * 0.045, 0.02, 0.07, 0, 0, color)));
+  kit.within([0.02, 0.5, 0.2], -0.2, 1.7, () => WARES.scroll(kit));
+};
 // 낡은 지도가 가리키는 자리: 붉은 X와 파헤치기 좋은 흙더미
 HOME_MODELS.xmark = (kit) => {
   kit.add(new THREE.SphereGeometry(0.62, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.2, 1), (x, y, z) => ((Math.floor(x * 7) + Math.floor(z * 7)) % 2 ? '#8a6a48' : '#7c5d3e'), 0, 0, 0);
@@ -97,6 +101,7 @@ HOME_MODELS.sack = (kit) => {
   for (let i = 0; i < 6; i += 1) kit.tube(0.04, 0.04, 0.014, -0.2 - 0.09 * (i % 3), 0.004, 0.24 + 0.1 * Math.floor(i / 3), '#e6ebee', 8);
 };
 Object.assign(HOME_SIZE, {
+  cairn: { size: 0.5, tall: 1.5, rank: 5, still: true, block: 0 },
   xmark: { size: 0.8, tall: 0.3, rank: 5, still: true, block: 0 },
   hoard: { size: 0.8, tall: 0.6, rank: 5, still: true, slim: 0.6 },
   sack: { size: 0.5, tall: 0.6, rank: 5, still: true, slim: 0.6 },
@@ -214,9 +219,9 @@ function ripParts(geometry) {
 
 /* ---------- 찾아오는 일 ---------- */
 
-// fits(자리, 반지름): 비어 있는 평평한 땅인지, landAt(자리): 어느 나라인지, depots(): 내 창고들 [{ up, things }], folks(): 이웃의 수, moon: 하늘의 달(daylight.js), pack(나라, 지도): 상인이 가져온 것(packOf)
+// fits(자리, 반지름): 비어 있는 평평한 땅인지, landAt(자리): 어느 나라인지, depots(): 내 창고들 [{ up, things }], folks(): 이웃의 수, moon: 하늘의 달(daylight.js), pack(나라): 상인이 가져온 것(packOf), ledge(산의 이름): 그 산 꼭대기 곁의 돌탑 세울 자리
 // 부르는 때: onCome(상인), onLight(처음 온 장인지) 등불이 나타났을 때, onBlow(집들) 지붕이 뜯겼을 때, onTheft(자루) 창고를 털렸을 때, onBack() 달이 돌아왔을 때
-function buildChance({ scene, mergeGeometries, homes, heightAt, game, fits, landAt, depots, folks, moon, pack, still, onCome, onLight, onBlow, onTheft, onBack }) {
+function buildChance({ scene, mergeGeometries, homes, heightAt, game, fits, landAt, ledge, depots, folks, moon, pack, still, onCome, onLight, onBlow, onTheft, onBack }) {
   const gap = (a, b) => (a.distanceTo(b) * RADIUS) / BODY;
   const vecOf = (list) => new THREE.Vector3().fromArray(list);
   const kept = new Map(); // 한 번 만든 사람과 물건의 모양
@@ -264,7 +269,7 @@ function buildChance({ scene, mergeGeometries, homes, heightAt, game, fits, land
     return null;
   }
 
-  /* 세워두는 것: 좌판, X 표시, 궤짝, 자루. 내 것이 아니라서 저장되지 않는다. */
+  /* 세워두는 것: 좌판, 돌탑, X 표시, 궤짝, 자루. 내 것이 아니라서 저장되지 않는다. */
   const props = {}; // 이름마다 { item, key, show 솟아오른 정도(0~1), leaving }
   // want: { key 달라지면 새로 세운다, kind, up, way, home }, 없으면 치운다.
   function prop(name, want) {
@@ -320,24 +325,32 @@ function buildChance({ scene, mergeGeometries, homes, heightAt, game, fits, land
   }
 
   /* 보물 지도 */
-  const hoardNow = () => Object.keys(game.chance.maps).find((id) => game.chance.maps[id] === 0 && HOARDS[id]) || ''; // 아직 못 찾은 지도
-  const buried = {}; // 이름마다 정말로 묻힌 자리 { up, way }
+  const mapsNow = () => Object.keys(game.chance.maps).filter((id) => game.chance.maps[id] === 0); // 주웠지만 아직 못 찾은 지도들
+  const lostNow = () => Object.keys(HOARDS).filter((id) => !(id in game.chance.maps)); // 아직 못 주운 지도들
+  const places = {}; // 보물마다 { chest 정말로 묻힌 자리, cairn 지도를 끼워둔 자리 } 저마다 { up, way }
   // 적힌 자리가 비탈이거나 무엇이 서 있으면 바로 곁의 빈 땅이다.
-  function hoardAt(id) {
-    if (!buried[id]) {
-      const middle = direction(...HOARDS[id].at);
+  function placeBy(id, name) {
+    places[id] ||= {};
+    if (!places[id][name]) {
+      const at = name === 'chest' ? HOARDS[id].at : HOARDS[id].map;
+      let up = typeof at === 'string' ? ledge(at) : direction(...at);
+      const middle = up;
       const north = new THREE.Vector3(0, 1, 0.01).addScaledVector(middle, -middle.y).normalize();
-      let up = middle;
-      for (let i = 0; i < 160 && !fits(up, 1); i += 1) up = middle.clone().addScaledVector(side.copy(north).applyAxisAngle(middle, i * 2.4), (0.75 * Math.sqrt(i) * BODY) / RADIUS).normalize();
-      buried[id] = { up, way: north.clone().negate().addScaledVector(up, north.dot(up)).normalize() };
+      if (typeof at !== 'string') for (let i = 0; i < 160 && !fits(up, 1); i += 1) up = middle.clone().addScaledVector(side.copy(north).applyAxisAngle(middle, i * 2.4), (0.75 * Math.sqrt(i) * BODY) / RADIUS).normalize();
+      places[id][name] = { up, way: north.clone().negate().addScaledVector(up, north.dot(up)).normalize() };
     }
-    return buried[id];
+    return places[id][name];
   }
+  const hoardAt = (id) => placeBy(id, 'chest');
+  const cairnAt = (id) => placeBy(id, 'cairn');
+  // ids 가운데 up에서 가장 가까운 것. 하나도 없으면 ''
+  const nearestOf = (ids, placeOf, up) => ids.map((id) => [id, gap(placeOf(id).up, up)]).sort((a, b) => a[1] - b[1])[0]?.[0] || '';
   let chest = null; // 방금 파낸 궤짝의 자리. 멀어지면 사라진다.
   function mindHoard({ up }) {
-    const id = hoardNow();
-    const near = id && gap(direction(...HOARDS[id].at), up) < CHANCE.hoard;
-    prop('mark', near ? { key: id, kind: 'xmark', ...hoardAt(id) } : null);
+    [['mark', 'xmark', mapsNow(), hoardAt, CHANCE.hoard], ['cairn', 'cairn', lostNow(), cairnAt, CHANCE.cairn]].forEach(([name, kind, ids, placeOf, far]) => {
+      const id = nearestOf(ids, placeOf, up);
+      prop(name, id && gap(placeOf(id).up, up) < far ? { key: id, kind, ...placeOf(id) } : null);
+    });
     if (chest && gap(chest.up, up) > 40) chest = null;
     prop('chest', chest && { key: chest.id, kind: 'hoard', ...chest });
   }
@@ -565,23 +578,34 @@ function buildChance({ scene, mergeGeometries, homes, heightAt, game, fits, land
         out('stall') && stall && nodeOf('peddler', stall.up, 1.3, 1.4, 2.2, stall.stand),
         here && !here.leaving && nodeOf('moon', here.up, 0.5, 1.2, 0.7),
         out('mark') && nodeOf('hoard', props.mark.item.up, 0.8, 0.6, 1.4),
+        out('cairn') && nodeOf('cairn', props.cairn.item.up, 0.5, 1.5, 0.9),
         out('sack') && nodeOf('sack', props.sack.item.up, 0.5, 0.6, 1),
       ].filter(Boolean);
     },
     stall: () => stall,
     torn: () => torn,
-    // 누른 모형이 좌판, X 표시, 자루 가운데 무엇인지. 아니면 없음
+    // 누른 모형이 좌판, 돌탑, X 표시, 자루 가운데 무엇인지. 아니면 없음
     guestOn(item) {
-      const guest = { stall: 'peddler', mark: 'hoard', sack: 'sack' }[Object.keys(props).find((name) => props[name].item === item)];
+      const guest = { stall: 'peddler', mark: 'hoard', cairn: 'cairn', sack: 'sack' }[Object.keys(props).find((name) => props[name].item === item)];
       return this.guests().find((node) => node.guest === guest);
     },
     // up에서 far(키) 안에 좌판이나 X 표시가 있어서 아직 지을 수 없으면 그 까닭
     keeps(up, far) {
       const near = (each) => each && gap(each.up, up) < far + 1.2;
-      return (near(stall) && '상인이 좌판을 편 자리예요. 조금 있으면 떠나요') || (near(props.mark?.item) && '붉은 X가 그려진 자리예요. 먼저 파봐요') || '';
+      return (near(stall) && '상인이 좌판을 편 자리예요. 조금 있으면 떠나요') || (near(props.mark?.item) && '붉은 X가 그려진 자리예요. 먼저 파봐요') || (near(props.cairn?.item) && '누가 정성껏 쌓은 돌탑이 있어요. 먼저 들여다봐요') || '';
     },
-    hoardNow,
+    mapsNow,
     hoardAt,
+    cairnAt,
+    markId: () => props.mark?.key || '', // 지금 곁에 보이는 X의 보물
+    cairnId: () => props.cairn?.key || '', // 지금 곁에 보이는 돌탑의 지도
+    // 가장 가까운 X의 자리. 가진 지도가 없으면 없음
+    markBy(up) {
+      const id = nearestOf(mapsNow(), hoardAt, up);
+      return id ? hoardAt(id) : null;
+    },
+    // 아직 못 주운 지도 가운데 가장 가까운 것의 소문. 다 주웠으면 ''
+    rumorBy: (up) => HOARDS[nearestOf(lostNow(), cairnAt, up)]?.clue || '',
     dugUp(id) { chest = { id, ...hoardAt(id) }; },
     robbing: () => Boolean(heist),
     clear() {

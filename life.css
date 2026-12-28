@@ -116,6 +116,7 @@ canvas:focus-visible { outline: none; }
 .steps b { font-size: 15px; }
 .steps .needs { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 1px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .steps .needs svg { width: 21px; height: 21px; }
+.prize { margin-top: 4px; color: var(--sun); font-size: 14px; }
 .steps .done { display: flex; gap: 8px; color: var(--sub); font-size: 14px; }
 
 /* 정보: 재료마다 한마디와 소문. 탭은 그대로 있고 목록만 움직인다. */
@@ -224,7 +225,7 @@ canvas:focus-visible { outline: none; }
 .recipes li > button:disabled, .recipes li > button + button:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
 .recipes li > button + button { margin-top: 6px; background: rgb(255 255 255 / .16); color: var(--ink); }
 @media (hover: hover) { .recipes li > button + button:not(:disabled):hover { background: rgb(255 255 255 / .28); } }
-.recipes .steps { margin-top: 2px; color: var(--sub); font-size: 13px; }
+.recipes .steps { margin-top: 2px; white-space: pre-line; color: var(--sub); font-size: 13px; }
 .steps:empty, #talkPlan:empty, #talkShip:empty { display: none; }
 #talkPlan:has(+ #talkShip:not(:empty)) { margin-bottom: 0; }
 #talkShip { margin-top: 0; }
@@ -316,7 +317,6 @@ canvas:focus-visible { outline: none; }
 .need.short { color: #ffab91; }
 .talk #talkGive { width: 100%; }
 .talk #talkGive:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
-.talk #talkTake { width: 100%; margin: -6px 0 18px; }
 .goods { display: grid; gap: 6px; margin-top: 10px; }
 .goods li { display: grid; grid-template-columns: 28px 1fr 92px 92px; align-items: center; gap: 6px; }
 .goods li.one { grid-template-columns: 28px 1fr 190px; }

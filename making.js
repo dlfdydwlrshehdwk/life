@@ -48,7 +48,7 @@ const ITEMS = {
   lavender: { name: '라벤더', icon: '<path d="M8 26c1-6 2-9 4-13M14 26V12M20 26c-1-6-2-9-4-13" fill="none" stroke="#7f9a6c" stroke-width="1.500"/><path d="M8 13c-2-3-2-7 0-10 2 3 3 7 3 10zM14 12c-2-3-2-8 0-11 2 3 2 8 0 11zM20 13c2-3 2-7 0-10-2 3-3 7-3 10z" fill="#8a6cc4"/><path d="M8 4v7M14 2v9M20 4v7" stroke="#b9a0ea" stroke-width="1.300" stroke-dasharray="1.500 1.500"/><path d="M9 20h10v2.500H9z" fill="#c8a0c8"/>' },
   date: { name: '대추야자', icon: '<path d="M14 2v7M14 5 8 11M14 5l6 6" stroke="#c9a45c" stroke-width="1.700" fill="none"/><ellipse cx="7.500" cy="16" rx="3.500" ry="5.500" fill="#8a4a1e"/><ellipse cx="14" cy="15" rx="3.500" ry="5.500" fill="#a5521e"/><ellipse cx="20.500" cy="16" rx="3.500" ry="5.500" fill="#8a4a1e"/><ellipse cx="11" cy="21" rx="3.500" ry="5" fill="#b9682a"/><ellipse cx="17" cy="21" rx="3.500" ry="5" fill="#a5521e"/><path d="M10 18.500c0-1 .5-1.500 1-1.500M13 12.500c0-1 .5-1.500 1-1.500" stroke="#e8a86a" stroke-width="1.200" fill="none"/>' },
 };
-const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="14" cy="14" r="8" fill="#f0c65c"/><path d="M11 11h6v6h-6z" fill="#8a6420"/>';
+const MONEY_ICON = '<circle cx="14" cy="14" r="10" fill="#d9a53a"/><circle cx="14" cy="14" r="8" fill="#f0c65c"/><path d="m14 8 1.800 3.900 4.200.500-3.100 2.900.800 4.200-3.700-2.100-3.700 2.100.800-4.200L8 12.400l4.200-.500z" fill="#a8761f"/>';
 const nameOf = (id) => ITEMS[id]?.name || '돈';
 const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 
@@ -65,7 +65,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // shore: 물가에만 짓는지, ships: 항구에 있는 배의 수(harbor.js), planes: 공항에 있는 비행기의 수(airport.js)
 // bus: 버스 정류장인지(bus.js), loud: 가까이 살면 시끄러운 일터인지(town.js의 cozyOf)
 // soil: 밭인지. 무엇이 나는지는 심은 것에 따라 다르다(crops.js), treat: 창고에 있으면 조금씩 꺼내 쓰고 더 잘 돌아가는 것 { items 그 가운데 아무거나, month 한 달에 몇 개, boost 몇 배로 모으는지(편의시설은 두 가지로 친다), on과 off 있을 때와 없을 때 건물 창에 적는 말 }
-// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js), fun: 편의시설 몇 가지로 치는지(없으면 하나)
+// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), nations: 의뢰를 모두 끝낸 나라가 몇이어야 하는지, sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js), fun: 편의시설 몇 가지로 치는지(없으면 하나)
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '돌을 묶었을 뿐인데 제법 잘 베여요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -707,19 +707,20 @@ const BOXES = {
 // 칸마다 무엇이 몇 개 있는지 [[물건, 개수], …]
 const cellsIn = (things) => Object.entries(things).flatMap(([id, n]) => Array.from({ length: Math.ceil(n / STACK) }, (_, i) => [id, Math.min(n - i * STACK, STACK)]));
 
-// 만들기 화면에서 위에 놓을수록 쉬운 것이다. 드는 재료의 값(냥)과 걸리는 달에, 먼저 있어야 하는 것들의 몫까지 더해서 잰다.
+// 만들기 화면에서 위에 놓을수록 쉬운 것이다. 드는 재료의 값과 걸리는 달에, 먼저 있어야 하는 것들의 몫까지 더해서 잰다.
 // HARD_PLAN: 설계도를 받으러 마을을 도와야 하는 수고. 먼 나라면 far
 const HARD_PLAN = { near: 60, far: 300 };
+const HARD_NATION = 400; // 한 나라의 의뢰를 모두 끝내는 수고
 const HARD_CITY = [0, 0, 60, 300, 600, 900]; // 마을을 그만큼 키우는 수고(STAGES의 차례)
 function hardOf(id) {
-  const { needs, months, base, first, at, on, after, trucks, plan, city = 0 } = RECIPES[id];
+  const { needs, months, base, first, at, on, after, trucks, plan, city = 0, nations = 0 } = RECIPES[id];
   const cost = (stuff) => Object.entries(stuff).reduce((sum, [item, n]) => sum + n * (item === 'money' ? 1 : COUNTRIES[sourceOf(item)]?.cost || PRICES.worth[item] || PRICES.plain), 0);
   const steps = base ? GROWS[base.kind].slice(0, base.tier) : [];
   const ride = RIDES[id];
   const lower = ride && Object.keys(RIDES).find((other) => RIDES[other].path === ride.path && RIDES[other].rank === ride.rank - 1); // 바로 앞의 배
   const before = [base?.kind, first, at, on, after, lower, trucks && 'depot'].filter(Boolean);
   const learn = plan ? HARD_PLAN[COUNTRIES[plan].far ? 'far' : 'near'] : 0;
-  return cost(needs) + months + learn + HARD_CITY[city] + steps.reduce((sum, step) => sum + cost(step.needs) + step.months, 0) + before.reduce((sum, other) => sum + hardOf(other), 0);
+  return cost(needs) + months + learn + HARD_CITY[city] + HARD_NATION * nations + steps.reduce((sum, step) => sum + cost(step.needs) + step.months, 0) + before.reduce((sum, other) => sum + hardOf(other), 0);
 }
 
 // 허물거나 해체하면 돌려받는 재료. 절반이고 돈은 빠진다.
@@ -937,7 +938,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     meal.hidden = !eaten;
     if (eaten && meal.dataset.item !== eaten) Object.assign(meal, { innerHTML: svgOf(ITEMS[eaten].icon), title: `${ITEMS[eaten].name} 먹고 기운 나는 중`, ariaLabel: `${ITEMS[eaten].name} 먹고 기운 나는 중` });
     meal.dataset.item = eaten;
-    find('room').textContent = [`가방 ${total}/${size}칸`, `돈 ${game.money}냥`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
+    find('room').textContent = [`가방 ${total}/${size}칸`, `돈 ${game.money}${COIN}`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
     find('room').classList.toggle('full', full);
     find('sackRoom').textContent = `${total}/${size}`;
     find('sackGo').classList.toggle('full', full);

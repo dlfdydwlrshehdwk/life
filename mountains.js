@@ -55,7 +55,7 @@ const RANGE_LOOKS = {
 // RANGES와 같은 순서
 const RANGE_STYLES = ['himal', 'kunlun', 'tian', 'taiga', 'andes', 'rocky', 'sierra', 'green', 'alps', 'alps', 'green', 'alps', 'old', 'atlas', 'zagros', 'fjord', 'amba', 'berg', 'korea', 'gum', 'alps', 'taiga', 'japan', 'volcano'];
 
-// 산줄기의 산이 서는 자리. 나무의 번호가 여기에 맞춰져 있어서 순서와 크기를 바꾸면 예전 저장이 어긋난다.
+// 산줄기의 산이 서는 자리. 나무의 번호가 여기에 맞춰져 있어서 순서와 크기를 바꾸면 하던 인생이 이어지지 않는다(life.js의 SAVE_KEY를 올려야 한다).
 function rangeSpots() {
   const spots = [];
   RANGES.forEach(([size, ...line], r) => line.forEach((to, i) => {

@@ -43,8 +43,8 @@ const [WHITE, PURE] = ['#f3efe6', '#fbf9f3'];
 
 /* ---------- 모형. 사람 키가 1, 바닥이 원점, 앞이 +Z ---------- */
 
-// land: 어느 나라에 짓는지, work: 큰 공사인지(grand.js), gone: 작은 나라에 명소가 둘이던 때의 것. 새로 짓지는 못하고, 그때 짓던 것은 이어 짓고 덕도 그대로 본다. gain: 다 지으면 좋아지는 것(물건의 이름이거나 'gift', 'price', 'fun', 'folks', 'fuel', 'haste', 'sail', 'quiet', 'haul', 'keep', 'breed', 'deep', 'ride')
-// at: 지을 자리 [위도, 경도](gone은 없다), climb: 걸어서 오를 수 있는 높이(없으면 7), big: 모형을 몇 배로 키우는지(없으면 1), turn: 앞이 보는 쪽(남쪽에서 동쪽으로 도는 각도. 없으면 남쪽)
+// land: 어느 나라에 짓는지, work: 큰 공사인지(grand.js), gain: 다 지으면 좋아지는 것(물건의 이름이거나 'gift', 'price', 'fun', 'folks', 'fuel', 'haste', 'sail', 'quiet', 'haul', 'keep', 'breed', 'deep', 'ride')
+// at: 지을 자리 [위도, 경도], climb: 걸어서 오를 수 있는 높이(없으면 7), big: 모형을 몇 배로 키우는지(없으면 1), turn: 앞이 보는 쪽(남쪽에서 동쪽으로 도는 각도. 없으면 남쪽)
 // effect: 소개와 좋아지는 점, done: 다 지었을 때 하는 말, needs: 세 번에 나눠 드는 재료, size: 차지하는 반지름, tall: 높이, cut: 뼈대만 섰을 때의 높이(셋 다 big을 곱하기 전)
 // buds: 한 단계마다 새로 생기는 것만 땅에서 솟는지(피라미드. build(kit, 단계, true)가 그것만 만든다)
 // moves: 한 단계마다 다음 자리로 옮겨가는지(만리장성. 자리는 greatwall.js의 WALL.gates)
@@ -120,62 +120,6 @@ const WONDERS = {
       });
     },
   },
-  cheomseong: {
-    land: '대한민국', gone: true, name: '첨성대', called: '첨성대를', gain: ['sail'], size: 1.9, tall: 3.6, cut: 1.9,
-    effect: '밤마다 별을 세던 돌탑이에요. 별길을 읽게 되어 배도 하늘길도 더 빨라요', done: '별들이 하나둘 이름을 말해줘요. 이제 바다에서도 하늘에서도 더 빨리 가요',
-    needs: [{ stone: 60, wood: 20 }, { stone: 90, wood: 20 }, { stone: 30, tile: 8, money: 150 }],
-    icon: '<path d="M4 26h20v-2.500H4z" fill="#9c9684"/><path d="M8 23.500c.3-6 2.500-8 2.700-15.500h6.600c.2 7.500 2.400 9.500 2.700 15.500z" fill="#c9c1ab"/><path d="M9 20.500h10M9.600 17.500h8.800M10.300 14.500h7.400M10.600 11.500h6.800" stroke="#a39b85"/><path d="M12.500 12.700h3v3h-3z" fill="#4a4038"/><path d="M8.500 5.500h11V8h-11z" fill="#b5ad97"/><path d="m22.500 2 .8 1.900 2 .2-1.500 1.300.5 2-1.800-1.100-1.800 1.100.5-2-1.500-1.300 2-.2z" fill="#f0c65c"/>',
-    build(kit) {
-      const [stone, dark] = ['#c9c1ab', '#8f8874'];
-      slab(kit, 3.3, 0.05, 3.3, 0, 0, 0, '#a9b878');
-      kit.box(0.7, 0.012, 1.1, 0, 0.05, 1.1, '#c6b894');
-      slab(kit, 2.15, 0.15, 2.15, 0, 0.05, -0.1, toneOf(stone, -0.05));
-      slab(kit, 1.95, 0.15, 1.95, 0, 0.2, -0.1, toneOf(stone, 0.02));
-      // 스물일곱 단으로 쌓은 몸통. 아래는 볼록하고 위로 갈수록 곧아진다.
-      const [rows, high] = [27, 0.1];
-      const wide = (k) => mix(0.92, 0.52, ease(0, 0.88, k));
-      kit.within([0, 0.35, -0.1], 0, 1, () => {
-        kit.spun([[0.9, 0], [wide(0.25) - 0.02, rows * high * 0.25], [wide(0.5) - 0.02, rows * high * 0.5], [wide(0.75) - 0.02, rows * high * 0.75], [0.5, rows * high]], 0, 0, 0, dark, 24, 14);
-        for (let i = 0; i < rows; i += 1) {
-          const tone = (x, y, z) => toneOf(stone, (scatter(Math.floor((Math.atan2(z, x) / (PI * 2)) * 12 + 12.01 + (i % 2) * 0.5) + i * 17) - 0.55) * 0.1);
-          kit.tube(wide((i + 1) / rows), wide(i / rows) + 0.004, high * 0.9, 0, i * high, 0, tone, 24, (i % 2) * 0.13);
-        }
-        // 가운데의 네모난 창과 사다리
-        const [y, z] = [rows * high * 0.46, wide(0.46)];
-        kit.box(0.46, 0.44, 0.2, 0, y - 0.06, z - 0.12, toneOf(stone, 0.05));
-        kit.box(0.31, 0.31, 0.03, 0, y, z - 0.02, '#3b342c');
-        kit.box(0.2, 0.2, 0.02, 0, y + 0.03, z, LAMP);
-        [-0.13, 0.13].forEach((x) => kit.beam([x, -0.3, z + 0.62], [x, y + 0.06, z + 0.03], 0.045, '#a9763f'));
-        for (let i = 1; i < 8; i += 1) kit.box(0.26, 0.035, 0.035, 0, mix(-0.3, y, i / 8), mix(z + 0.62, z + 0.04, i / 8), '#c08a52');
-        // 꼭대기의 우물 정 자 돌
-        [0, 1].forEach((i) => [-1, 1].forEach((s) => {
-          kit.box(1.26, 0.13, 0.17, 0, rows * high + i * 0.26, s * 0.42, toneOf(stone, 0.03 - i * 0.03));
-          kit.box(0.17, 0.13, 1.26, s * 0.42, rows * high + 0.13 + i * 0.26, 0, toneOf(stone, i * 0.03 - 0.02));
-        }));
-      });
-      // 별의 자리를 재는 혼천의
-      kit.within([1.15, 0.05, 1.05], 0.5, 1, () => {
-        kit.box(0.42, 0.28, 0.42, 0, 0, 0, toneOf(stone, -0.08));
-        [0, PI / 2, PI].forEach((a) => kit.beam([cos(a) * 0.16, 0.28, sin(a) * 0.16], [cos(a) * 0.2, 0.52, sin(a) * 0.2], 0.03, '#a8742f'));
-        kit.add(new THREE.TorusGeometry(0.24, 0.022, 6, 22).rotateX(PI / 2), GOLD, 0, 0.62, 0);
-        kit.add(new THREE.TorusGeometry(0.24, 0.022, 6, 22), GOLD, 0, 0.62, 0);
-        kit.add(new THREE.TorusGeometry(0.2, 0.018, 6, 22).rotateY(PI / 2).rotateZ(0.4), '#c98a3a', 0, 0.62, 0);
-        kit.ball(0.07, 0, 0.62, 0, '#3f7fa8', 8);
-      });
-      // 둘레의 유채꽃밭과 청사초롱
-      [[-1.2, 0.95], [-1.3, -0.9], [1.3, -0.85]].forEach(([x, z], i) => {
-        kit.box(0.62, 0.05, 0.9, x, 0.04, z, '#6f9a4a');
-        for (let j = 0; j < 14; j += 1) kit.ball(0.055 + 0.02 * scatter(j + i), x + (scatter(j * 3 + i) - 0.5) * 0.55, 0.14 + 0.06 * scatter(j + 0.4), z + (scatter(j * 7 + i) - 0.5) * 0.8, j % 5 ? '#f2cf4a' : '#f7e27e', 5);
-      });
-      [-0.62, 0.62].forEach((x) => {
-        kit.box(0.05, 0.85, 0.05, x, 0.05, 1.42, '#6b4c34');
-        kit.box(0.05, 0.04, 0.24, x, 0.86, 1.5, '#6b4c34');
-        kit.box(0.13, 0.1, 0.13, x, 0.7, 1.58, '#2f5fa8');
-        kit.box(0.13, 0.1, 0.13, x, 0.6, 1.58, '#c8443a');
-        kit.box(0.1, 0.05, 0.1, x, 0.55, 1.58, LAMP);
-      });
-    },
-  },
   himeji: {
     land: '일본', name: '히메지성', called: '히메지성을', gain: ['iron'], at: [34.87, 134.67], big: 2.2, size: 3.2, tall: 6.6, cut: 3.1,
     effect: '백로가 날개를 편 듯 하얀 성이에요. 철광산마다 철이 더 나와요', done: '하얀 성벽이 눈부셔요. 온 세상 철광산이 신나게 캐요',
@@ -230,83 +174,6 @@ const WONDERS = {
         kit.tube(0.04, 0.07, 0.5, x, 0.05, z, '#6b4c3f', 6);
         kit.ball(0.32, x, 0.72, z, '#f3b8cc', 8);
         kit.ball(0.22, x + 0.18, 0.62, z + 0.12, i % 2 ? '#f8d0dd' : '#eda5bf', 7);
-      });
-    },
-  },
-  daibutsu: {
-    land: '일본', gone: true, name: '가마쿠라 대불', called: '가마쿠라 대불을', gain: ['quiet'], size: 2.6, tall: 4.7, cut: 2,
-    effect: '비가 와도 눈이 와도 웃고 있는 청동 부처님이에요. 시끄러운 일터 곁에서도 이웃이 푹 자요', done: '부처님이 눈을 감으니 온 세상이 고요해졌어요. 이제 일터 곁에서도 이웃이 푹 자요',
-    needs: [{ stone: 90, wood: 40 }, { copper: 30, coal: 30 }, { copper: 20, gold: 4, money: 300 }],
-    icon: '<path d="M3 26h22v-3H3z" fill="#a9a598"/><path d="M4 23c-.5-4 4-5 10-5s10.500 1 10 5z" fill="#5f8f7c"/><path d="M8 19c-.5-5 2-8 6-8s6.500 3 6 8z" fill="#6fa08c"/><circle cx="14" cy="7.500" r="4.300" fill="#6fa08c"/><path d="M9.700 6.500C9.900 3.500 12 2.500 14 1.500c2 1 4.100 2 4.300 5-2.500-1.200-6.100-1.200-8.600 0z" fill="#3f6a5a"/><path d="M11.500 8h1.800M14.700 8h1.800M13 10.200h2" stroke="#2f4f44"/><path d="M11 19.500h6" stroke="#4a7565" stroke-width="1.500"/>',
-    build(kit) {
-      const [bronze, dark, pale, stone] = ['#6a9a86', '#446f5f', '#83b39e', '#aaa79b'];
-      const aged = (x, y) => toneOf(bronze, 0.05 * Math.sin(y * 5 + x * 3) + 0.025);
-      const lump = (a, b, c, x, y, z, color = aged, turn = 0) => kit.add(new THREE.SphereGeometry(1, 20, 14).scale(a, b, c), color, x, y, z, turn);
-      slab(kit, 4.5, 0.05, 4.5, 0, 0, 0, '#b7b09c');
-      slab(kit, 3.6, 0.32, 3.1, 0, 0.05, -0.35, stone);
-      slab(kit, 3.3, 0.28, 2.8, 0, 0.37, -0.35, toneOf(stone, 0.05));
-      rowOf(7, -1.5, 1.5, (x) => kit.box(0.03, 0.28, 0.02, x, 0.05, 1.21, toneOf(stone, -0.12)));
-      [0, 1, 2].forEach((i) => kit.box(0.9, 0.1 * (3 - i), 0.14, 0, 0.05, 1.28 + i * 0.14, toneOf(stone, i % 2 ? 0.05 : -0.03)));
-      kit.within([0, 0.65, -0.35], 0, 1, () => {
-        // 가부좌한 다리와 옷자락
-        lump(1.42, 0.42, 0.95, 0, 0.32, 0.12);
-        [-1, 1].forEach((s) => {
-          lump(0.56, 0.36, 0.52, s * 0.95, 0.3, 0.36);
-          kit.beam([s * 1.2, 0.36, 0.62], [-s * 0.25, 0.3, 1], 0.3, aged);
-          [0, 1, 2].forEach((i) => kit.beam([s * (1.28 - i * 0.2), 0.52 - i * 0.02, 0.5 + i * 0.1], [s * (0.4 - i * 0.05), 0.46 - i * 0.06, 0.86 + i * 0.08], 0.05, dark));
-        });
-        // 몸통과 어깨, 팔
-        kit.add(new THREE.CylinderGeometry(0.72, 0.98, 1.5, 22).scale(1, 1, 0.72).translate(0, 0.75, 0), aged, 0, 0.4, -0.06);
-        lump(0.98, 0.42, 0.62, 0, 1.8, -0.06);
-        [-1, 1].forEach((s) => {
-          kit.add(new THREE.CylinderGeometry(0.27, 0.36, 1.2, 12), aged, s * 0.93, 1.25, 0.02);
-          lump(0.33, 0.3, 0.33, s * 0.95, 0.68, 0.1);
-          kit.beam([s * 0.95, 0.68, 0.16], [s * 0.2, 0.66, 0.78], 0.36, aged);
-          // 소매의 주름
-          [0.95, 1.2, 1.45].forEach((y, i) => kit.beam([s * 1.2, y, 0.12], [s * 0.86, y - 0.16, 0.34], 0.045, i % 2 ? pale : dark));
-          kit.beam([s * 0.52, 2.02, 0.42], [s * 0.1, 1.12, 0.62], 0.09, dark);
-          kit.beam([s * 0.66, 1.98, 0.38], [s * 0.2, 0.98, 0.64], 0.06, pale);
-        });
-        lump(0.4, 0.5, 0.2, 0, 1.62, 0.42, pale);
-        // 무릎 위에 포갠 두 손
-        lump(0.34, 0.12, 0.22, 0, 0.66, 0.84, pale);
-        [-1, 1].forEach((s) => lump(0.09, 0.13, 0.08, s * 0.07, 0.8, 0.86, pale));
-        // 살짝 숙인 머리
-        kit.tube(0.27, 0.34, 0.3, 0, 2.08, 0.04, aged, 14);
-        kit.within([0, 2.78, 0.12], 0, 1, () => {
-          lump(0.47, 0.56, 0.47, 0, 0, 0, bronze);
-          lump(0.505, 0.44, 0.49, 0, 0.21, -0.06, dark);
-          lump(0.24, 0.2, 0.24, 0, 0.62, -0.08, dark);
-          // 소라처럼 말린 머리카락
-          [[0.1, 0.5, 18], [0.24, 0.47, 17], [0.38, 0.41, 15], [0.5, 0.31, 12]].forEach(([y, r, n], k) => around(n, (a) => {
-            if (sin(a) > 0.55 && k === 0) return;
-            kit.ball(0.062, cos(a) * r, y, sin(a) * r * 0.97 - 0.06, k % 2 ? '#3b6353' : dark, 5);
-          }, k * 0.17));
-          around(7, (a) => kit.ball(0.055, cos(a) * 0.19, 0.68, sin(a) * 0.19 - 0.08, '#3b6353', 5));
-          kit.ball(0.035, 0, 0.2, 0.44, '#e9f1ea', 6);
-          [-1, 1].forEach((s) => {
-            lump(0.07, 0.27, 0.1, s * 0.49, -0.09, 0, pale);
-            kit.beam([s * 0.07, 0.03, 0.465], [s * 0.27, 0.05, 0.4], 0.034, '#2f4f44');
-            kit.beam([s * 0.06, 0.13, 0.46], [s * 0.29, 0.14, 0.38], 0.028, dark);
-          });
-          kit.box(0.09, 0.22, 0.1, 0, -0.12, 0.44, pale);
-          kit.box(0.19, 0.035, 0.05, 0, -0.26, 0.43, '#3f6a5a');
-          kit.box(0.12, 0.03, 0.05, 0, -0.31, 0.42, pale);
-        });
-      });
-      // 돌등과 청동 연꽃, 소나무
-      [-1, 1].forEach((s) => {
-        kit.within([s * 1.55, 0.05, 1.75], 0, 1, () => {
-          kit.box(0.34, 0.1, 0.34, 0, 0, 0, stone);
-          kit.tube(0.07, 0.09, 0.44, 0, 0.1, 0, stone, 8);
-          kit.box(0.3, 0.06, 0.3, 0, 0.54, 0, toneOf(stone, 0.05));
-          kit.box(0.2, 0.17, 0.2, 0, 0.6, 0, LAMP);
-          block(kit, 0.46, 0.1, 0.16, 0, 0.77, 0, toneOf(stone, -0.06));
-        });
-        kit.tube(0.13, 0.09, 0.3, s * 0.78, 0.05, 1.86, dark, 10);
-        around(6, (a) => kit.beam([s * 0.78, 0.34, 1.86], [s * 0.78 + cos(a) * 0.2, 0.62, 1.86 + sin(a) * 0.2], 0.08, pale));
-        kit.beam([s * 1.95, 0, -1.6], [s * 1.85, 1, -1.65], 0.13, '#6b4c3a');
-        [[0.95, 0.5], [1.25, 0.38], [1.5, 0.24]].forEach(([y, r]) => kit.tube(0.02, r, 0.4, s * 1.85, y - 0.12, -1.65, '#4a7a4a', 8));
       });
     },
   },
@@ -1709,11 +1576,10 @@ function plotOf(kit, size) {
     kit.box(1.74, 0.09, 0.3, 0, 1.28, 0.04, '#7f5630');
   });
 }
-// 명소가 설 자리 { up, way 앞이 보는 쪽 }. 아무 데나 짓던 때의 명소면 null. tier: 몇 번 키운 것인지(만리장성만 자리가 달라진다)
+// 명소가 설 자리 { up, way 앞이 보는 쪽 }. tier: 몇 번 키운 것인지(만리장성만 자리가 달라진다)
 const plotSeats = {};
 function plotAt(id, tier = 0) {
   const { at, turn = 0, moves } = WONDERS[id];
-  if (!at) return null;
   if (moves) return gateOfWall(tier);
   if (!plotSeats[id]) {
     const up = direction(...at);
@@ -1729,27 +1595,25 @@ const plotsOf = (id) => (WONDERS[id].moves ? WALL.gates : [0]).map((_, step) => 
 
 const [MONTHS, SPANS] = [WONDER.months, ['여섯 달', '열 달', '한 해']];
 Object.assign(WONDERS, GRANDS); // 큰 공사(grand.js)도 명소와 같은 길을 지난다.
-const wondersNow = Object.keys(WONDERS).filter((id) => !WONDERS[id].gone); // 새로 지을 수 있는 명소들
-Object.entries(WONDERS).forEach(([id, { land, gone, name, called, needs, effect, icon, size, tall, cut, big = 1, climb, stages, moves, buds, work, build }]) => {
+Object.entries(WONDERS).forEach(([id, { land, name, called, needs, effect, icon, size, tall, cut, big = 1, climb, stages, moves, buds, work, build }]) => {
   const whole = (step, only) => (kit) => kit.within([0, LIFT * big, 0], 0, big, () => build(kit, step, only));
-  RECIPES[id] = { group: 'wonder', land, ...(gone && { gone }), name, called, effect, needs: stages ? needs : needs[0], months: MONTHS[0], takes: SPANS[0], seconds: 6, icon };
+  RECIPES[id] = { group: 'wonder', land, name, called, effect, needs: stages ? needs : needs[0], months: MONTHS[0], takes: SPANS[0], seconds: 6, icon };
   GROWS[id] = stages || [
     { verb: '뼈대 세우기', go: '세우기', name: () => `${name} 뼈대`, gift: '비계를 두르고 기중기를 돌려요. 반은 온 거예요', needs: needs[1], months: MONTHS[1], takes: SPANS[1], seconds: 7, story: `${name}의 뼈대를 세웠어요` },
     { verb: '마지막 손질하기', go: '완성하기', name: () => name, gift: effect, needs: needs[2], months: MONTHS[2], takes: SPANS[2], seconds: 8, story: `${land}의 명소, ${called} 완성했어요` },
   ];
   GROWN[id] = [id, ...GROWS[id].map((_, i) => `${id} ${i + 1}`)];
   HOME_MODELS[id] = moves || work ? whole(0) : (kit) => groundOf(kit, id);
-  // big: 멀리서 덜 키워 그리는 정도, slim: 가운데의 둥근 벽 대신 halls.js가 벽을 막는다. 예전의 두 곳은 다른 건물과 같다.
+  // big: 멀리서 덜 키워 그리는 정도, slim: 가운데의 둥근 벽 대신 halls.js가 벽을 막는다.
   const wide = size * big;
   // 만리장성은 관문의 문으로 지나다니니 막는 자리를 greatwall.js가 따로 둔다.
-  HOME_SIZE[id] = { size: wide, tall: 1.9 * sqrt(big), rank: -1, ...(!gone && (moves ? { big: 4, block: 0, moves, tall } : { big: wide / 3.2, hall: climb || 7, slim: 0, buds })) };
+  HOME_SIZE[id] = { size: wide, tall: 1.9 * sqrt(big), rank: -1, ...(moves ? { big: 4, block: 0, moves, tall } : { big: wide / 3.2, hall: climb || 7, slim: 0, buds }) };
   GROWS[id].forEach((stage, i) => {
     const last = i === GROWS[id].length - 1;
     if (buds) HOME_MODELS[`${id} new ${i + 1}`] = whole(i + 1, true);
     HOME_MODELS[`${id} ${i + 1}`] = stages || last ? whole(i + 1) : (kit) => frameOf(kit, id);
     HOME_SIZE[`${id} ${i + 1}`] = { tall: ((last || moves || work) && tall * big) || stage.tall || cut * big + 1.6 };
   });
-  if (gone) return;
   // 비워둔 터. 마을 집처럼 세워두기만 하고 걸을 때 막지 않는다.
   HOME_MODELS[`plot ${id}`] = (kit) => plotOf(kit, wide);
   HOME_SIZE[`plot ${id}`] = { size: wide, tall: 1.4, rank: 4, block: 0, big: wide / 3.2 };

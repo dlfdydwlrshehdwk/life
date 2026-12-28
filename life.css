@@ -139,8 +139,8 @@ canvas:focus-visible { outline: none; }
 .sack { width: 200px; max-height: calc(100dvh - 190px); padding: 10px 14px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; animation: unfold .18s ease-out; }
 @keyframes unfold { from { opacity: 0; transform: translateX(24px); } }
 .sack ul { padding: 0; list-style: none; }
-.sack p { margin-bottom: 4px; color: var(--sub); font-size: 13px; line-height: 1.45; }
-.sack p.full { color: var(--sun); font-weight: 700; }
+.sack p { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; color: var(--sub); font-size: 13px; line-height: 1.45; }
+.sack p.full > :first-child { color: var(--sun); font-weight: 700; }
 .sack #items li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 9px; min-height: 30px; font-size: 14px; }
 .sack li[hidden] { display: none !important; }
 .sack li.none { opacity: .45; }
@@ -255,6 +255,7 @@ canvas:focus-visible { outline: none; }
 #pops { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #pops span { position: absolute; top: 0; left: 0; }
 #pops b { display: block; padding: 3px 10px; border-radius: 6px; background: rgb(0 0 0 / .62); font-size: 16px; white-space: nowrap; animation: rise 1.3s ease-out forwards; }
+#pops svg { width: 18px; height: 18px; margin-right: 4px; vertical-align: -3px; }
 @keyframes rise {
   0% { opacity: 0; transform: translate(-50%, 0) scale(.7); }
   15% { opacity: 1; transform: translate(-50%, -14px) scale(1.08); }
@@ -329,6 +330,8 @@ canvas:focus-visible { outline: none; }
 .goods button.low { border-style: dashed; color: #f0b98a; } /* 많이 팔아서 값이 내려간 것 */
 .goods button:disabled { opacity: .4; cursor: default; }
 .goods:empty, .choices:empty { display: none; }
+.coin { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; vertical-align: bottom; }
+:is(#hud, #building) .coin svg { flex: none; width: 1.1em; height: 1.1em; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
 .choices button { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; font-weight: 600; }
 .choices button:not(.main) { border: 1px solid var(--line); background: none; }

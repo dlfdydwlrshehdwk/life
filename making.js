@@ -590,6 +590,8 @@ const wordOf = (say, item) => (typeof say === 'function' ? say(item) : say); // 
 const aboutOf = (item) => wordOf(stepOf(item)?.gift || RECIPES[item.kind].about || RECIPES[item.kind].effect, item); // 지은 건물을 소개하는 한마디
 const tabOf = (id) => RECIPES[id].tab || RECIPES[id].group; // 만들기 화면의 어느 묶음에 있는지
 const svgOf = (icon) => `<svg viewBox="0 0 28 28" aria-hidden="true">${icon}</svg>`;
+// 돈을 동전 그림과 숫자로. 그림을 넣을 수 없는 글 속에서는 COIN을 붙여 적는다.
+const moneyTag = (n) => `<span class="coin"><svg viewBox="3 3 22 22" role="img" aria-label="돈">${MONEY_ICON}</svg>${n}</span>`;
 
 const STACK = 30; // 한 칸에 같은 물건을 이만큼까지 쌓는다.
 
@@ -938,7 +940,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     meal.hidden = !eaten;
     if (eaten && meal.dataset.item !== eaten) Object.assign(meal, { innerHTML: svgOf(ITEMS[eaten].icon), title: `${ITEMS[eaten].name} 먹고 기운 나는 중`, ariaLabel: `${ITEMS[eaten].name} 먹고 기운 나는 중` });
     meal.dataset.item = eaten;
-    find('room').textContent = [`가방 ${total}/${size}칸`, `돈 ${game.money}${COIN}`].map((part) => part.replaceAll(' ', '\u00a0')).join(', '); // 줄이 넘어가도 이름과 숫자는 떨어지지 않는다.
+    find('room').innerHTML = `<span>가방 ${total}/${size}칸</span> ${moneyTag(game.money)}`;
     find('room').classList.toggle('full', full);
     find('sackRoom').textContent = `${total}/${size}`;
     find('sackGo').classList.toggle('full', full);

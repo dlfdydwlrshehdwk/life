@@ -368,13 +368,14 @@ async function init() {
     if (text && first(key)) tell(text);
   }
   const spare = new THREE.Vector3();
-  function pop(text, up) {
+  function pop(text, up, icon = '') {
     spare.copy(up).multiplyScalar(heightAt(up) + BODY * 1.5).project(camera);
     const spot = document.createElement('span');
     const side = Math.min(text.length * 7 + 16, width / 2); // 글이 화면 밖으로 나가지 않게
     spot.style.transform = `translate(${Math.min(Math.max((spare.x / 2 + 0.5) * width, side), width - side)}px, ${(0.5 - spare.y / 2) * height}px)`;
     const word = document.createElement('b');
     word.textContent = text;
+    if (icon) word.insertAdjacentHTML('afterbegin', svgOf(icon));
     word.addEventListener('animationend', () => spot.remove());
     spot.append(word);
     $('pops').append(spot);
@@ -1171,7 +1172,7 @@ async function init() {
   // 상인
   let reply = ''; // 방금 한 일에 대한 대답. 창을 다시 열면 비운다.
   // 하나와 살 수 있는 만큼 모두의 단추 둘. act(개수)가 할 일을 돌려준다.
-  const pairOf = (each, most, verb, act) => [1, Math.max(most, 1)].slice(0, most > 1 ? 2 : 1).map((n, i) => ({ word: i ? `${n}개 ${verb}` : verb, small: `${each * n}${COIN}`, off: most < 1, run: act(n) }));
+  const pairOf = (each, most, verb, act) => [1, Math.max(most, 1)].slice(0, most > 1 ? 2 : 1).map((n, i) => ({ word: i ? `${n}개 ${verb}` : verb, small: moneyTag(each * n), off: most < 1, run: act(n) }));
   function stallView() {
     const { ped } = game.chance;
     const land = peddlerIn(ped?.land || '');
@@ -1200,7 +1201,7 @@ async function init() {
       ...(want.left ? [{ icon: iconFor(want.item), name: ITEMS[want.item].name, more: '찾는 물건', buttons: pairOf(want.pay, Math.min(want.left, store.have(want.item)), '팔기', sell) }] : []),
       ...goods.map((row) => ({ icon: iconFor(row.item), name: ITEMS[row.item].name, more: !row.left ? '다 팔림' : store.free(row.item) ? `${row.left}개 있음` : '넣을 칸이 없음', buttons: pairOf(row.cost, Math.min(row.left, Math.floor(game.money / row.cost), store.free(row.item)), '사기', (n) => buy(row, n)) })),
     ];
-    return { name, from: `내 돈 ${game.money}${COIN}`, tale: from, text: reply || say, rows };
+    return { name, from: `내 돈 ${moneyTag(game.money)}`, tale: from, text: reply || say, rows };
   }
 
   // 백화점: 여기서만 파는 옷과, 가본 나라의 특산물. 옷은 사면 바로 입고 나온다. 갈아입는 것은 '내 모습'에서 한다.
@@ -1232,10 +1233,10 @@ async function init() {
     };
     const been = beenTo();
     const rows = [
-      ...Object.keys(WEARS).filter((id) => WEARS[id].mall && !game.closet.includes(id)).map((id) => ({ icon: coatIcon(WEARS[id].colors), name: WEARS[id].name, more: '한 벌', buttons: [{ word: '사 입기', small: `${WEARS[id].mall}${COIN}`, off: game.money < WEARS[id].mall, run: buyWear(id) }] })),
+      ...Object.keys(WEARS).filter((id) => WEARS[id].mall && !game.closet.includes(id)).map((id) => ({ icon: coatIcon(WEARS[id].colors), name: WEARS[id].name, more: '한 벌', buttons: [{ word: '사 입기', small: moneyTag(WEARS[id].mall), off: game.money < WEARS[id].mall, run: buyWear(id) }] })),
       ...Object.entries(COUNTRIES).filter(([land]) => been.has(land)).map(([land, { special, cost }]) => ({ icon: svgOf(ITEMS[special].icon), name: ITEMS[special].name, more: store.free(special) ? land : '넣을 칸이 없음', buttons: pairOf(cost * CITY.gift, Math.min(Math.floor(game.money / (cost * CITY.gift)), store.free(special), 10), '사기', buyGift(special, cost * CITY.gift)) })),
     ];
-    return { name: titleOf(mall), from: `내 돈 ${game.money}${COIN}`, tale: aboutOf(mall), text: reply || '어서 오세요. 아래층은 옷, 위층은 온 세상에서 온 특산물이에요', rows };
+    return { name: titleOf(mall), from: `내 돈 ${moneyTag(game.money)}`, tale: aboutOf(mall), text: reply || '어서 오세요. 아래층은 옷, 위층은 온 세상에서 온 특산물이에요', rows };
   }
 
   // 보물 지도: 산꼭대기나 외딴 골짜기의 돌탑에서 줍는다.
@@ -1325,7 +1326,7 @@ async function init() {
     if (!needs) return { name, from, tale, text, picks: [{ word: '함께 달을 훔치기', run: stealMoon }, { word: '달은 그냥 두자고 하기', run: keepMoon }] };
     const cost = costOf(needs);
     const pay = Object.entries(needs).reduce((sum, [item, n]) => sum + plainWorth(item) * n * MOON.pay, 0);
-    return { name, from, tale, text, needs: needsHtml(cost), pay: `${pay}${COIN}`, picks: [
+    return { name, from, tale, text, needs: needsHtml(cost), pay: moneyTag(pay), picks: [
       { word: '몰래 건네주기', main: true, off: !pack.affords(needs), run() {
         Object.entries(needs).forEach(([item, n]) => store.take(item, n));
         earn(pay);
@@ -4213,7 +4214,7 @@ async function init() {
       store.took = (store.took || 0) + sum;
       if (clock - (store.rang ?? -9) < 5) return;
       if (!story.on && cam.away < LIFE.reach && farFrom(store) < 14 * BODY) {
-        pop(`+${store.took}${COIN}`, store.up);
+        pop(`+${store.took}`, store.up, MONEY_ICON);
         sound.play('coin', { up: store.up, loud: 0.4, gap: 1 });
       }
       Object.assign(store, { took: 0, rang: clock });
@@ -6303,7 +6304,7 @@ async function init() {
       item.bare = !shelfOf(item).some((each) => depots.some(({ bag }) => bag?.[each] > CITY.leave));
       $('buildingText').textContent = stateOf(item);
       save();
-    }, (id) => `<small>${priceIn(id)}${COIN}</small>`);
+    }, (id) => `<small>${moneyTag(priceIn(id))}</small>`);
   }
   $('sendTo').addEventListener('change', () => {
     sendTo = Number($('sendTo').value);

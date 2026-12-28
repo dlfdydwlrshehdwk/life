@@ -5,7 +5,7 @@ let THREE;
 // 사람 키. 땅은 실제 크기 그대로라, 이 숫자를 줄이면 나무·바위·걸음·카메라가 함께 작아져서 땅이 넓어진다. (지구 반지름이 약 0.46)
 const BODY = 0.0005;
 const bodies = (n) => (n * BODY).toFixed(7); // 셰이더에 적는, 사람 키의 몇 배
-const COIN = '코인'; // 돈의 단위. 여기만 바꾸면 화면의 글이 모두 바뀐다. 뒤에 '을'과 '은'이 붙으니 받침으로 끝나는 말로 한다.
+const COIN = '원'; // 글 속에 적는 돈의 단위. 받침으로 끝나는 말이어야 뒤에 '을'과 '은'이 붙는다. 값만 보여주는 데서는 글자 대신 동전 그림을 쓴다(making.js의 moneyTag).
 const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
 const mix = (a, b, k) => a + (b - a) * k;
 // from에서 to까지 0→1로 부드럽게

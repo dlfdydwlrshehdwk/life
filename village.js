@@ -243,7 +243,7 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, tr
     button.dataset.n = buys ? n : -n;
     button.dataset.sum = sum;
     button.classList.toggle('low', !buys && costs(1) < each); // 많이 팔아서 값이 내려간 것
-    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${costs(1)}${COIN}` : `${verb} ${n}개<small>${sum}${COIN}</small>`;
+    button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${moneyTag(costs(1))}` : `${verb} ${n}개<small>${moneyTag(sum)}</small>`;
     button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${sum}${COIN}에 ${verb}`);
   }
   function refresh() {
@@ -253,7 +253,7 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, tr
     const { house } = COUNTRIES[now.home];
     find('talkName').textContent = now.name;
     find('talkHome').textContent = now.home;
-    find('talkMoney').textContent = `내 돈 ${game.money}${COIN}${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
+    find('talkMoney').innerHTML = `내 돈 ${moneyTag(game.money)}${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
     find('talkTale').textContent = tale;
     find('talkText').textContent = say;
     find('talkNeed').innerHTML = needs ? needsHtml(needs) : `${svgOf(icon)}<span>${words}</span>`;

@@ -95,7 +95,7 @@ const capeOn = (kit, color, inside) => {
 const checkOf = (one, two, many = 14, tall = 0.035) => (x, y, z) => ((Math.floor((Math.atan2(x, z) / (Math.PI * 2) + 1) * many) + Math.floor(y / tall)) % 2 ? one : two);
 
 // 옷 한 벌. land: 어느 나라 옷인지(그 나라의 부탁을 들어준 다음 옷감으로 짓는다. 없으면 처음부터 입을 수 있다), colors: [윗옷, 아래옷, 띠]의 본래 색, hat: 같이 생기는 모자의 이름, hatColor: 그 색
-// sleeve: 소매('cap' 짧은, 'long' 긴, 'wide' 넓은), leg: 바지('bare' 맨다리, 'slim', 'wide', 'short'), full: 치마의 아래폭, gown: 바지를 입어도 내려오는 옷자락의 길이(1이면 발목), shoe: 신의 색, secret: 비밀을 푼 다음에만 생기는 옷인지, mall: 백화점에서만 파는 옷이면 그 값(냥)
+// sleeve: 소매('cap' 짧은, 'long' 긴, 'wide' 넓은), leg: 바지('bare' 맨다리, 'slim', 'wide', 'short'), full: 치마의 아래폭, gown: 바지를 입어도 내려오는 옷자락의 길이(1이면 발목), shoe: 신의 색, secret: 비밀을 푼 다음에만 생기는 옷인지, mall: 백화점에서만 파는 옷이면 그 값
 // more(kit, { coat, skirt, trim }, 치마인지): 몸통에 더하는 것
 const WEARS = {
   hide: { name: '가죽옷', colors: ['#b9824a', '#8a5c34', '#e6d3a4'], sleeve: 'cap', leg: 'bare', full: 0.22, shoe: '#8a5c34', more(kit, { coat, skirt, trim }) {

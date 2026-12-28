@@ -635,11 +635,11 @@ function buildMeet({ opened, closed }) {
     const { name, from = '', tale = '', text, needs = '', pay = '', rows = [], picks = [] } = now.view();
     runs = [];
     find('meetName').textContent = name;
-    find('meetFrom').textContent = from;
+    find('meetFrom').innerHTML = from;
     find('meetTale').textContent = tale;
     find('meetText').textContent = text;
     find('meetNeed').innerHTML = needs;
-    find('meetPay').textContent = pay;
+    find('meetPay').innerHTML = pay;
     find('meetOffer').hidden = !needs && !pay;
     find('meetRows').innerHTML = rows.map(({ icon, name: thing, more = '', buttons }) => `<li${buttons.length < 2 ? ' class="one"' : ''}>${icon}<span>${thing} <small>${more}</small></span>${buttons.map(button).join('')}</li>`).join('');
     find('meetPicks').innerHTML = picks.map(button).join('');

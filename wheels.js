@@ -1,14 +1,11 @@
-// 땅에서 타는 바퀴: 자전거와 자동차, 포크레인, 화물차, 길 까는 차의 모형, 바퀴 굴리기, 비탈에 맞춰 기울이기
+// 땅에서 타는 바퀴: 자동차, 포크레인, 화물차, 길 까는 차의 모형, 바퀴 굴리기, 비탈에 맞춰 기울이기
 //
 // 빠르기와 앉는 자리는 rides.js의 RIDES(path: 'land'), 모는 느낌은 life.js의 drive에 있다.
-// 배나 하늘 탈것과 달리 저마다 한 대씩 따로 가진다(game.bike, game.car, game.digger, game.truck, game.paver).
+// 배나 하늘 탈것과 달리 저마다 한 대씩 따로 가진다(game.car, game.digger, game.truck, game.paver).
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const WHEELS = {
-  gear: 3.4, // 자전거 바퀴가 이만큼 돌 때 페달이 한 번 돈다.
   steer: 0.5, // 앞바퀴가 꺾이는 정도(라디안)
-  lean: 0.24, // 자전거가 도는 쪽으로 눕는 정도(라디안)
-  rest: 0.13, // 세워둔 자전거가 받침대 쪽으로 기운 정도(라디안)
   beam: 0.3, // 밤에 전조등이 땅을 비추는 밝기
 };
 
@@ -17,77 +14,11 @@ const WHEELS = {
 const [TIRE, STEEL, LEATHER] = ['#33302e', '#cfd6da', '#a8642f'];
 // 옆으로 누운 원판. 바퀴처럼 X축을 따라 돈다.
 const disc = (kit, r, wide, color, x = 0, y = 0, z = 0, around = 18) => kit.add(new THREE.CylinderGeometry(r, r, wide, around).rotateZ(Math.PI / 2), color, x, y, z);
-const hoop = (kit, r, thick, color, x = 0) => kit.add(new THREE.TorusGeometry(r, thick, 6, 22).rotateY(Math.PI / 2), color, x, 0, 0);
 // 옆모습 [z, y] 점들을 옆으로 두껍게 뽑은 것
 function sideCut(kit, points, wide, x, color, bevel = 0.03) {
   const shape = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y)));
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: wide - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 10 });
   kit.add(geometry.translate(0, 0, bevel - wide / 2).rotateY(-Math.PI / 2), color, x);
-}
-
-const BIKE = { r: 0.27, back: -0.42, front: 0.44, head: [0, 0.62, 0.3], wood: '#b9793f', deep: '#8a5a30', mint: '#5fae9c' };
-function bikeFrame(kit) {
-  const { r, back, wood, deep, mint } = BIKE;
-  const [crank, post, neck] = [[0, 0.29, 0], [0, 0.56, -0.14], [0, 0.6, 0.29]];
-  kit.beam(post, neck, 0.042, wood);
-  kit.beam(crank, [0, 0.5, 0.31], 0.046, wood);
-  kit.beam(crank, [0, 0.62, -0.16], 0.04, wood);
-  [-0.045, 0.045].forEach((x) => {
-    kit.beam([x, r, back], [x * 0.6, 0.29, 0], 0.026, deep);
-    kit.beam([x, r, back], [x * 0.6, 0.53, -0.13], 0.026, deep);
-  });
-  // 안장
-  kit.add(new THREE.SphereGeometry(0.1, 10, 7).scale(0.85, 0.42, 1.15), LEATHER, 0, 0.635, -0.17);
-  kit.add(new THREE.SphereGeometry(0.06, 8, 6).scale(0.7, 0.5, 1.5), LEATHER, 0, 0.632, -0.07);
-  // 흙받이와 짐받이, 그 위의 담요
-  for (let i = 0; i < 7; i += 1) {
-    const [a, b] = [i, i + 1].map((n) => 0.5 + n * 0.32);
-    kit.beam([0, r + Math.sin(a) * 0.32, back - Math.cos(a) * 0.32], [0, r + Math.sin(b) * 0.32, back - Math.cos(b) * 0.32], 0.05, mint);
-  }
-  kit.box(0.17, 0.025, 0.28, 0, 0.6, -0.45, wood);
-  kit.beam([0.07, 0.6, -0.5], [0.05, r, back], 0.02, deep);
-  kit.beam([-0.07, 0.6, -0.5], [-0.05, r, back], 0.02, deep);
-  kit.add(new THREE.CylinderGeometry(0.07, 0.07, 0.24, 10).rotateZ(Math.PI / 2), (x) => (Math.abs(x) > 0.075 ? '#f1e4cb' : '#c8553d'), 0, 0.685, -0.45);
-}
-// 손잡이, 앞 포크, 꽃 바구니. 목(head)을 축으로 함께 돈다.
-function bikeFront(kit) {
-  const { r, front, head, wood, deep } = BIKE;
-  const [y, z] = [-head[1], -head[2]];
-  [-0.045, 0.045].forEach((x) => kit.beam([x, y + r, z + front], [x, 0.02, 0.01], 0.028, deep));
-  kit.beam([0, -0.14, 0.03], [0, 0.17, -0.03], 0.045, wood);
-  // 뒤로 굽은 손잡이
-  [-1, 1].forEach((side) => {
-    kit.beam([0, 0.165, -0.03], [side * 0.15, 0.19, -0.02], 0.03, STEEL);
-    kit.beam([side * 0.15, 0.19, -0.02], [side * 0.165, 0.185, -0.13], 0.03, STEEL);
-    kit.beam([side * 0.165, 0.187, -0.09], [side * 0.168, 0.184, -0.18], 0.044, LEATHER);
-  });
-  kit.ball(0.032, 0.07, 0.215, -0.02, '#f0c65c', 8); // 종
-  // 바구니
-  const [by, bz] = [0.0, 0.19];
-  kit.add(new THREE.CylinderGeometry(0.15, 0.115, 0.17, 10, 3, true).scale(1, 1, 0.8), (x, h) => (Math.abs(h) < 0.03 ? '#c1914f' : '#dcb878'), 0, by + 0.085, bz);
-  kit.add(new THREE.CylinderGeometry(0.148, 0.115, 0.165, 10, 1, true).scale(-1, 1, 0.8), '#b08347', 0, by + 0.085, bz);
-  kit.add(new THREE.CylinderGeometry(0.135, 0.115, 0.1, 10).scale(1, 1, 0.8), '#6f9a4f', 0, by + 0.06, bz);
-  kit.add(new THREE.TorusGeometry(0.15, 0.014, 5, 14).rotateX(Math.PI / 2).scale(1, 1, 0.8), '#a9763f', 0, by + 0.17, bz);
-  [[0, 0, '#f2c33d'], [0.075, 0.03, '#f4f0e6'], [-0.07, 0.035, '#e2574c'], [0.03, -0.055, '#e98fb0'], [-0.05, -0.04, '#f4f0e6'], [0.09, -0.035, '#f2c33d'], [-0.005, 0.07, '#e98fb0']].forEach(([x, d, color], i) => {
-    kit.ball(0.034, x, by + 0.185 + (i % 3) * 0.014, bz + d, color, 7);
-  });
-}
-function bikeWheel(kit) {
-  const { r, wood } = BIKE;
-  hoop(kit, r - 0.018, 0.02, TIRE);
-  hoop(kit, r - 0.045, 0.014, wood);
-  for (let i = 0; i < 5; i += 1) {
-    const [y, z] = [Math.sin(i * 0.628) * (r - 0.045), Math.cos(i * 0.628) * (r - 0.045)];
-    kit.beam([0, -y, -z], [0, y, z], 0.011, '#e4e2da');
-  }
-  disc(kit, 0.032, 0.1, STEEL, 0, 0, 0, 9);
-}
-function bikeCrank(kit) {
-  disc(kit, 0.062, 0.02, STEEL, 0.036, 0, 0, 12);
-  [-1, 1].forEach((side) => {
-    kit.beam([side * 0.05, 0, 0], [side * 0.06, side * 0.085, 0], 0.022, '#8d959b');
-    kit.box(0.075, 0.022, 0.07, side * 0.095, side * 0.085 - 0.011, 0, TIRE);
-  });
 }
 
 const CAR = { r: 0.25, axle: 0.74, wide: 0.5, mint: '#7fc4b2', deep: '#5fa594', cream: '#f5ecd6', dark: '#3a3f45' };
@@ -406,21 +337,8 @@ function steeringWheel(kit) {
   kit.add(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6).rotateX(Math.PI / 2), TIRE, 0, 0, 0.08);
 }
 
-// piece(모형, { cargo 짐이 이보다 많으면 보이는 짐(0~1), turret 몸통이 도는 자리인지, arm 팔의 마디('boom', 'stick', 'bucket'), at 자리, on 붙을 곳, part 재질, steers 앞바퀴처럼 꺾이는지, rolls 구르는 바퀴의 반지름, pedal 페달인지, helm 운전대인지, leg 세워둘 때만 보이는 받침대인지 })
+// piece(모형, { cargo 짐이 이보다 많으면 보이는 짐(0~1), turret 몸통이 도는 자리인지, arm 팔의 마디('boom', 'stick', 'bucket'), at 자리, on 붙을 곳, part 재질, steers 앞바퀴처럼 꺾이는지, rolls 구르는 바퀴의 반지름, helm 운전대인지 })
 const WHEEL_MODELS = {
-  bike(piece) {
-    const { r, back, front, head } = BIKE;
-    piece(bikeFrame);
-    piece((kit) => kit.beam([0.05, 0.25, -0.1], [0.15, 0.02, -0.16], 0.022, STEEL), { leg: true }); // 받침대
-    piece(bikeWheel, { at: [0, r, back], rolls: r });
-    piece(bikeCrank, { at: [0, 0.29, 0], pedal: true });
-    const neck = piece(bikeFront, { at: head, steers: 1 });
-    piece(bikeWheel, { at: [0, r - head[1], front - head[2]], on: neck, rolls: r });
-    piece((kit) => {
-      kit.add(new THREE.SphereGeometry(0.045, 9, 7), '#ffffff', 0, -0.055, 0.115);
-    }, { on: neck, part: 'lamp' });
-    piece((kit) => kit.add(lightOn(0.1, 0.55, 2.4), '#ffffff', 0, 0.05, 0.6), { part: 'beam' });
-  },
   car(piece) {
     const { r, axle, wide } = CAR;
     piece(carBody);
@@ -484,8 +402,8 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
     const object = new THREE.Group();
     object.visible = false;
     scene.add(object);
-    const model = { object, pieces: [], steers: [], rolls: [], pedal: null, helm: null, leg: null, beam: null, turret: null, arm: {}, cargo: [], built: 1, turned: 0, pitch: 0, roll: 0 };
-    make((shape, { at = [0, 0, 0], on = object, part, steers, rolls, pedal, helm, leg, tilt, turret, arm, cargo } = {}) => {
+    const model = { object, pieces: [], steers: [], rolls: [], helm: null, beam: null, turret: null, arm: {}, cargo: [], built: 1, pitch: 0, roll: 0 };
+    make((shape, { at = [0, 0, 0], on = object, part, steers, rolls, helm, tilt, turret, arm, cargo } = {}) => {
       const kit = landmarkKit(THREE);
       shape(kit);
       const mesh = new THREE.Mesh(mergeGeometries(kit.parts), { lamp: lamps, glass, beam }[part] || paint);
@@ -512,9 +430,7 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
       }
       if (steers) model.steers.push({ joint, k: steers });
       if (rolls) model.rolls.push({ mesh, r: rolls });
-      if (pedal) model.pedal = mesh;
       if (helm) model.helm = mesh;
-      if (leg) model.leg = mesh;
       if (turret) {
         model.turret = joint;
         model.perch = new THREE.Object3D();
@@ -538,7 +454,6 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
   return {
     objectOf: (kind) => models[kind].object,
     seatOf: (kind) => models[kind].perch || models[kind].object, // 사람이 앉은 부분. 포크레인은 몸통이 따로 돈다. 원점은 둘 다 땅이다.
-    pedal: () => models.bike.turned / WHEELS.gear, // 페달이 돈 각도
     show(kind, visible) { models[kind].object.visible = visible; },
     // 0이면 아무것도 없고 1이면 다 만든 것
     build(kind, k) {
@@ -565,12 +480,12 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
       }
       model.pitch += (pitch - model.pitch) * follow(12, seconds);
       model.roll += (roll - model.roll) * follow(12, seconds);
-      const lean = kind === 'bike' ? (rest && !hung && WHEELS.rest) || -steer * pace * WHEELS.lean : steer * pace * 0.05;
+      const lean = steer * pace * 0.05;
       object.position.copy(up).multiplyScalar(ground);
       object.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, way));
       object.quaternion.multiply(lay.setFromEuler(tilt.set(model.pitch, 0, model.roll + lean)));
       object.scale.setScalar(scale);
-      model.steers.forEach(({ joint, k }) => { joint.rotation.y = rest && kind === 'bike' ? 0.35 : steer * k * WHEELS.steer; });
+      model.steers.forEach(({ joint, k }) => { joint.rotation.y = steer * k * WHEELS.steer; });
       model.cargo.forEach(({ mesh, least }) => { mesh.visible = load > least; });
       model.rolls.forEach(({ mesh, r }) => { mesh.rotation.x += moved / r; });
       if (model.helm) model.helm.rotation.z = steer * 1.5;
@@ -583,11 +498,6 @@ function buildWheels({ scene, mergeGeometries, paint, glass, heightAt }) {
         boom.rotation.x = 0.3 * model.low - 0.04;
         stick.rotation.x = -0.24 * model.low + 0.05;
         bucket.rotation.x = 0.35 * (dig ? Math.sin(dig * 40) * 0.35 : 0) - 0.1;
-      }
-      if (model.leg) model.leg.visible = Boolean(rest) && !hung;
-      if (model.pedal) {
-        model.turned += moved / BIKE.r;
-        model.pedal.rotation.x = model.turned / WHEELS.gear;
       }
       lamps.color.copy(DULL).lerp(LIT, night);
       beam.opacity = WHEELS.beam * night;

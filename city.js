@@ -62,9 +62,9 @@ RECIPES.hirise = {
   icon: '<path d="M5 6h18v20H5z" fill="#d9d3c3"/><path d="M4 4h20v2.500H4z" fill="#8a8f96"/><path d="M7 9h14v2.500H7zM7 13h14v2.500H7zM7 17h14v2.500H7z" fill="#7fb6cc"/><path d="M7 9h3v2.500H7zM14 13h3v2.500h-3zM18 17h3v2.500h-3zM10 17h2v2.500h-2z" fill="#ffd968"/><path d="M11.500 21h5v5h-5z" fill="#4a5360"/>',
 };
 GROWS.hirise = [
-  { city: CITY_METRO, name: () => '고층 빌딩', gift: '유리창에 구름이 비쳐요. 승강기를 타면 귀가 먹먹해요', needs: { cement: 160, brick: 60, iron: 16, money: 800 }, months: 10, takes: '열 달', seconds: 7.4,
+  { city: CITY_METRO, name: () => '고층 빌딩', gift: '유리창에 구름이 비쳐요. 승강기를 타면 귀가 먹먹해요', needs: { cement: 160, brick: 60, steel: 16, money: 800 }, months: 10, takes: '열 달', seconds: 7.4,
     icon: '<path d="M8 2h12v24H8z" fill="#7fa6bf"/><path d="M8 2h12v1.500H8zM8 6.500h12V8H8zM8 11h12v1.500H8zM8 15.500h12V17H8zM8 20h12v1.500H8z" fill="#e6edf0"/><path d="M9 4h3v2H9zM16 8.500h3v2h-3zM12 13h3v2h-3zM9 17.500h3v2H9z" fill="#ffd968"/><path d="M4 22h20v4H4z" fill="#c9c5ba"/><path d="M11 22h6v4h-6z" fill="#4a5360"/>' },
-  { city: CITY_WORLD, name: ({ home }) => TOWER_NAMES[home] || '마천루', gift: '이 나라에서 가장 이름난 마천루가 돼요. 꼭대기에는 전망대가 있어요', needs: { cement: 300, stone: 160, iron: 36, money: 2400 }, months: 12, takes: '한 해', seconds: 9,
+  { city: CITY_WORLD, name: ({ home }) => TOWER_NAMES[home] || '마천루', gift: '이 나라에서 가장 이름난 마천루가 돼요. 꼭대기에는 전망대가 있어요', needs: { cement: 300, stone: 160, steel: 36, money: 2400 }, months: 12, takes: '한 해', seconds: 9,
     icon: '<path d="M14 0v5" stroke="#8a8f96" stroke-width="1.200"/><path d="m10 8 4-5 4 5v18h-8z" fill="#5f8fb5"/><path d="M6 13h5v13H6zM17 11h5v15h-5z" fill="#7fa6bf"/><path d="M11.500 9h1.500v2h-1.500zM15 13h1.500v2H15zM11.500 17H13v2h-1.500zM15 21h1.500v2H15zM7.500 15H9v2H7.500zM8 20h1.500v2H8zM18.500 14H20v2h-1.500zM19 19h1.500v2H19z" fill="#ffd968"/><path d="M2 25h24v2H2z" fill="#c9c5ba"/><circle cx="14" cy="1" r="1" fill="#ff5a4a"/>' },
 ];
 Object.assign(GROWN, { mall: ['mall', 'mall 1'], hirise: ['hirise', 'hirise 1', 'hirise 2'] });

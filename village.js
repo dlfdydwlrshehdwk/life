@@ -43,9 +43,11 @@ const VILLAGES = {
 };
 // abroad, distant: 다른 나라 특산물은 산 값의 몇 배에 파는지. 나는 곳에서 route(km)보다 멀면 distant배를 받는다. athome: 나는 나라에 되팔 때
 // plain: 그 밖의 재료 팔기, supply: 나무와 돌 사기, worth: 따로 값을 정한 재료 팔기
-const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20, charred: 60, rice: 2, wheat: 2, corn: 2, potato: 2, sunflower: 3, grape: 4, mandarin: 4, olive: 4, date: 4, cotton: 4, lavender: 5, tealeaf: 5, coffee: 5, tulip: 5 } };
+const PRICES = { abroad: 2.2, distant: 3.6, route: 3000, athome: 0.6, plain: 1, supply: 3, worth: { iron: 9, steel: 28, hide: 7, cloth: 6, brick: 2, coal: 3, cement: 5, oil: 10, salt: 4, copper: 5, silver: 9, jade: 14, gold: 15, gem: 20, charred: 60, rice: 2, wheat: 2, corn: 2, potato: 2, sunflower: 3, grape: 4, mandarin: 4, olive: 4, date: 4, cotton: 4, lavender: 5, tealeaf: 5, coffee: 5, tulip: 5 } };
 // 한곳에 많이 팔면 값이 내려간다. 다른 마을에 팔거나 기다리면 된다. lot: 이만큼 팔 때마다, fall: 값이 몇 배가 되는지, least: 아무리 내려가도 제값의 몇 배인지, heal: 한 달에 몇 개를 판 만큼 되돌아오는지
 const GLUT = { lot: 30, fall: 0.85, least: 0.3, heal: 20 };
+// 그 나라의 집과 꾸미기의 모습, 옷, 요리, 백화점과 빌딩을 배우려면 이야기를 몇 장까지 들어줘야 하는지(life.js의 chaptersIn). help: 마을이 있는 나라, site: 마을이 없는 나라(명소의 터 닦기)
+const LEARN = { help: 1, site: 2 };
 const PLAN_AFTER = 2; // 부탁을 이만큼 들어주면 전통집 설계도를 준다. 그다음은 명소의 설계도다(rebuild.js의 TRUST.after).
 
 const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
@@ -205,9 +207,9 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// store: 가방과 짐칸, market: 시세(buildMarket), deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지
+// store: 가방과 짐칸, market: 시세(buildMarket), deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, take(마을): 마을 맡기, trusted(마을): 벌써 맡았는지, known(나라): 그 나라의 집과 옷, 요리를 배웠는지
 // ask(마을): 그 마을의 지금 부탁이 어디까지 됐는지(life.js의 askOf), markup(): 값을 몇 배로 쳐주는지
-function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, take, trusted, closed }) {
+function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, take, trusted, known, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
   let now = null;
@@ -264,7 +266,8 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, ta
     find('talkGive').disabled = build ? begun : !kept;
     find('talkGive').hidden = Boolean(build) && kept;
     find('talkGive').textContent = go;
-    find('talkPlan').textContent = (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
+    find('talkPlan').textContent = (!known(now.home) && `이 부탁을 들어주면 ${now.home}의 집과 옷, 요리를 배워요`)
+      || (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
       || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
       || (build && kept && '이제 허물든 새로 짓든 마음대로 하세요')
       || (drawn && !begun && '의뢰에 적어뒀어요. 터의 표지판에서도 볼 수 있어요') || '';

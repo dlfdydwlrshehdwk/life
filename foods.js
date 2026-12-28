@@ -23,7 +23,7 @@ const PERKS = {
 // 그대로 먹을 수 있는 과일
 const SNACKS = { mandarin: 'swift', grape: 'gather', date: 'climb' };
 
-// 나라의 요리. 가본 나라의 것만 만들 수 있고, from이 ''이면 어디서나 만든다. 실제로 그 나라에서 먹는 것만 넣는다. 이름(열쇠)은 저장되니 바꾸지 않는다.
+// 나라의 요리. 배운 나라(life.js의 learned)의 것만 만들 수 있고, from이 ''이면 어디서나 만든다. 실제로 그 나라에서 먹는 것만 넣는다. 이름(열쇠)은 저장되니 바꾸지 않는다.
 // ware: 담는 그릇 [모양, 색]. 모양은 'bowl' 대접, 'plate' 접시, 'board' 나무 판, 'stick' 꼬치(그릇이 없다)
 // fill: 그릇에 담긴 것의 색(없으면 비어 있다), bits: 위에 얹는 것 [모양, 색, 옆, 앞뒤, 크기, 돌린 각도]. 자리는 -1~1, 모양은 'dot' 동그란 것, 'slab' 네모난 것, 'strip' 가늘고 긴 것, 'half' 반달, 'ring' 고리, 'leaf' 잎
 const DISHES = {

@@ -296,11 +296,12 @@ function buildChance({ scene, mergeGeometries, homes, heightAt, game, fits, land
   let stall = null; // { up, way } 지금 좌판의 자리
   function mindPeddler({ up, months, free }) {
     const state = game.chance;
+    if (!PEDDLE.on) state.ped = null;
     if (state.ped && months > state.ped.until && !(stall && gap(stall.up, up) < 4)) {
       state.ped = null;
       state.next = months + between(CHANCE.next);
     }
-    if (!state.ped && months > state.next && free) {
+    if (PEDDLE.on && !state.ped && months > state.next && free) {
       const at = roomBy(up, CHANCE.far, 2);
       if (at) {
         const land = landAt(at) || '';

@@ -17,7 +17,7 @@ const WONDER = {
   keep: 1.5, // 만리장성: 창고의 칸 수. 이은 만큼 나눠서 좋아진다.
   breed: 2, // 미낙시 사원: 새끼가 태어나는 빠르기
   deep: 1.3, // 스페이스 니들: 광산, 철광산, 시추탑에서 캘 수 있는 양
-  ride: 1.2, // 플린더스 스트리트 역: 말, 자전거, 자동차, 포크레인의 빠르기
+  ride: 1.2, // 플린더스 스트리트 역: 말, 자동차, 포크레인의 빠르기
   months: [6, 10, 12], // 터, 뼈대, 완성에 걸리는 시간(달)
   low: 0.3, // 터를 닦았을 때의 높이
 };
@@ -1370,7 +1370,7 @@ const WONDERS = {
   },
   flinders: {
     land: '호주', name: '플린더스 스트리트 역', called: '플린더스 스트리트 역을', gain: ['ride'], at: [-37.75, 145.05], big: 2.2, size: 3.4, tall: 4.7, cut: 1.8,
-    effect: '시계 밑에서 만나자는 약속이 백 년째예요. 말도 자전거도 자동차도 더 빨리 달려요', done: '첫 전차가 땡땡 들어와요. 이제 온 세상 땅길이 한결 빨라요',
+    effect: '시계 밑에서 만나자는 약속이 백 년째예요. 말도 자동차도 더 빨리 달려요', done: '첫 전차가 땡땡 들어와요. 이제 온 세상 땅길이 한결 빨라요',
     needs: [{ stone: 90, wood: 40 }, { brick: 140, iron: 18, cement: 30 }, { copper: 30, glass: 10, money: 400 }],
     icon: '<path d="M0 25h28v2H0z" fill="#a39c90"/><path d="M1 14h26v11H1z" fill="#e3b45a"/><path d="M1 20h26v1H1zM1 14h26v1.500H1z" fill="#a9553c"/><path d="M9 11h10v14H9z" fill="#ecc474"/><path d="M10 25v-5c0-5 8-5 8 0v5z" fill="#5a3a2a"/><path d="M11 18.500c1-2.500 5-2.500 6 0z" fill="#ffd98a"/><path d="M10 11V9h8v2z" fill="#a9553c"/><path d="M10.500 9c0-6 7-6 7 0z" fill="#5fa08a"/><path d="M13.300 1h1.400v3.500h-1.400z" fill="#5fa08a"/><path d="M3 16.500h1.500V19H3zM6 16.500h1.500V19H6zM20.500 16.500H22V19h-1.500zM23.500 16.500H25V19h-1.500zM3 22h1.500v3H3zM6 22h1.500v3H6zM20.500 22H22v3h-1.500zM23.500 22H25v3h-1.500z" fill="#fff3cf"/>',
     build(kit) {

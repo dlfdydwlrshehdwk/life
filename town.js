@@ -322,10 +322,10 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
     return left <= 0;
   }
   // 재료를 써서 만드는 일터(uses)가 지금 몇 개까지 만들 수 있는지. 모자란 재료는 work.short에 적는다(저장하지 않는다).
-  function makeable(work, uses) {
+  function makeable(work, { uses, leave = TOWN.leave }) {
     work.short = '';
     return Math.min(...Object.entries(uses).map(([item, n]) => {
-      const many = Math.floor(sourcesOf(work, item, TOWN.leave).reduce((sum, each) => sum + each.many, 0) / n);
+      const many = Math.floor(sourcesOf(work, item, leave).reduce((sum, each) => sum + each.many, 0) / n);
       if (!many) work.short ||= item;
       return many;
     }));
@@ -551,7 +551,7 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
         if (!close) trip.born.push(baby);
         onBorn(work, baby, close);
       });
-      const { item, keep, alone, piped, uses, most = Infinity } = yieldsOf(work);
+      const { item, keep, alone, piped, uses, most = Infinity, leave = TOWN.leave } = yieldsOf(work);
       const before = work.stock || 0;
       const kept = uses ? before + depotsBy(work).reduce((sum, depot) => sum + boxOf(depot).things[item], 0) : 0; // 재료를 써서 만드는 것은 모두 합쳐 most개까지만 만들어둔다. 끝이 있는 돌을 말없이 다 쓰지 않게 한다.
       const boxes = alone && !piped ? [] : depotsBy(work).filter((depot) => takesIn(depot, item)).map((depot) => ({ ...boxOf(depot), share: Math.min(shareOf(depot), most) }));
@@ -565,9 +565,9 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
         // 둘 자리가 없는데 재료만 쓰지 않게 한다.
         const free = spare();
         work.ample = kept >= most; // 저장하지 않는다.
-        made = Math.min(made, free, makeable(work, uses), Math.max(most - kept, 0));
+        made = Math.min(made, free, makeable(work, yieldsOf(work)), Math.max(most - kept, 0));
         if (work.short || work.ample) work.part = 0;
-        if (made) Object.entries(uses).forEach(([need, n]) => draw(work, need, n * made, TOWN.leave));
+        if (made) Object.entries(uses).forEach(([need, n]) => draw(work, need, n * made, leave));
       }
       // 땅속에 남은 만큼만 나온다. 나라의 명소가 도우면 같은 땅에서 더 많이 캔다.
       made = Math.min(made, Math.floor(lodes.leftOf(work) * blessOf(item)));
@@ -632,7 +632,7 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   const [goal, look, side, push, spot, aim] = Array.from({ length: 6 }, () => new THREE.Vector3());
   const [matrix, lean, held] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
   // 들고 있는 모양: 통나무는 어깨에 가로로 멘다. [옆으로 돌린 각도, 위, 앞, 크기]
-  const HOLD = { wood: [1.57, 0.9, 0.12, 0.9], stone: [0, 0.42, 0.34, 0.85], cement: [0, 0.5, 0.34, 1], oil: [0, 0.42, 0.36, 0.9], iron: [0, 0.5, 0.36, 0.9], cloth: [0, 0.6, 0.34, 1], brick: [0, 0.44, 0.32, 0.9], hide: [0, 0.56, 0.32, 0.9], ...Object.fromEntries([...Object.keys(ORES), ...Object.keys(CROPS)].map((name) => [name, [0, 0.46, 0.34, 0.8]])) };
+  const HOLD = { wood: [1.57, 0.9, 0.12, 0.9], stone: [0, 0.42, 0.34, 0.85], cement: [0, 0.5, 0.34, 1], oil: [0, 0.42, 0.36, 0.9], iron: [0, 0.5, 0.36, 0.9], steel: [1.57, 0.9, 0.12, 0.9], cloth: [0, 0.6, 0.34, 1], brick: [0, 0.44, 0.32, 0.9], hide: [0, 0.56, 0.32, 0.9], ...Object.fromEntries([...Object.keys(ORES), ...Object.keys(CROPS)].map((name) => [name, [0, 0.46, 0.34, 0.8]])) };
   const flat = (way, up) => way.addScaledVector(up, -way.dot(up)).normalize();
 
   // 집 앞에서 서성일 빈자리. 같은 집에 사는 이웃끼리는 저마다 다른 자리부터 찾는다.
@@ -941,6 +941,7 @@ function chatOf({ folk, no, floor, walk }, { sky, torn, glad, moon = {}, hushed,
       ranch: ['여물을 잘 먹으니 털에 윤이 나요', '같은 동물이 둘이면 새끼를 낳아요. 자리만 비워두세요'],
       pit: [`갱도 안은 여름에도 서늘해요. ${thing}${objectOf(thing)} 잔뜩 캐둘게요`, '산을 두드려 보면 어디를 파야 할지 소리로 알아요'],
       cement: ['돌을 굽고 빻아서 물에 개면 돌보다 단단해져요', '시멘트만 있으면 하늘까지도 지을 수 있어요'],
+      smelter: ['용광로 앞은 한겨울에도 땀이 나요. 대신 손은 시릴 틈이 없어요', '빨간 쇳물이 흐를 때는 다들 말없이 구경해요. 저도 아직 그래요'],
       ironmine: ['여기 땅은 파면 팔수록 붉은 철광석이 나와요', '이제 철 때문에 먼 길을 다니지 않아도 돼요'],
       patch: work.crop
         ? [`올해 ${thing} 좀 보세요. 이런 풍년은 저도 처음이에요`, '거둘 때는 허리가 아픈데 이상하게 콧노래가 나와요']

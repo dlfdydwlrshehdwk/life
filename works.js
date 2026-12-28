@@ -647,6 +647,89 @@ Object.assign(HOME_MODELS, {
     conveyorOf(kit, [0.5, 0.2, 0.42], [1.3, 1.5, 0.02], 0.26, ['#c9c3b4', '#d8d2c4', '#b5b4af']);
     [[0.2, 0.36, 0.2], [0.4, 0.62, 0.17], [0.08, 0.6, 0.15]].forEach(([x, z, r], i) => kit.add(new THREE.OctahedronGeometry(r, 0), ['#d8d2c4', '#c9c3b4', '#e3ded2'][i], x, 0.1, z, i));
   },
+  /* 제련소: 벽돌 용광로에서 철광석을 녹인다. 앞마당에서는 쇳물을 틀에 붓는다. */
+  smelter(kit) {
+    const [wood, dark, wall, hot] = ['#8a5c34', '#5f4129', '#e2d3b4', '#ff8a2e'];
+    kit.box(3.6, 0.5, 2.9, 0, -0.44, -0.2, '#8d8577');
+    // 용광로
+    const wide = (y) => mix(0.93, 0.54, Math.max(y - 0.4, 0) / 2.2);
+    for (let i = 0; i < 13; i += 1) kit.tube(wide(i * 0.2 + 0.2), wide(i * 0.2), 0.2, 0.78, i * 0.2, -0.72, i % 2 ? '#b0644c' : '#a3573f', 16);
+    kit.tube(0.66, 0.54, 0.12, 0.78, 2.6, -0.72, '#8c4433', 16);
+    kit.tube(0.66, 0.66, 0.2, 0.78, 2.72, -0.72, '#a3573f', 16);
+    [0.42, 1.1, 1.9].forEach((y) => kit.tube(wide(y + 0.1) + 0.03, wide(y) + 0.03, 0.1, 0.78, y, -0.72, GIRDER, 16));
+    kit.tube(0.52, 0.52, 0.02, 0.78, 2.915, -0.72, hot, 16);
+    // 쇳물이 나오는 구멍과 도랑
+    kit.box(0.72, 0.78, 0.26, 0.78, 0, 0.14, '#8d8577');
+    kit.box(0.4, 0.46, 0.28, 0.78, 0.05, 0.15, hot);
+    kit.box(0.34, 0.1, 0.42, 0.78, 0.04, 0.46, CASTING);
+    kit.box(0.18, 0.1, 0.44, 0.78, 0.055, 0.46, hot);
+    kit.box(1.02, 0.12, 0.3, 0.78, 0.04, 0.72, CASTING);
+    [-0.33, 0, 0.33].forEach((x) => kit.box(0.22, 0.13, 0.17, 0.78 + x, 0.045, 0.72, hot));
+    // 광석을 꼭대기까지 끌어 올리는 비탈길
+    conveyorOf(kit, [1.72, 0.18, 0.62], [1.18, 2.96, -0.62], 0.26, [REDROCK[1], '#2c2d33', REDROCK[3], REDROCK[0], '#2c2d33']);
+    // 풀무질하는 집
+    kit.box(1.6, 1.25, 1.45, -0.92, 0, -0.82, wall);
+    [-1.7, -0.92, -0.14].forEach((x) => [-0.1, -1.54].forEach((z) => kit.box(0.11, 1.27, 0.11, x, 0, z, wood)));
+    windowAt(kit, -1.32, 0.52, -0.09, 0.42, 0.42, wood);
+    kit.box(0.5, 0.95, 0.07, -0.52, 0, -0.09, dark);
+    windowAt(kit, -1.73, 0.52, -0.82, 0.5, 0.42, wood, -Math.PI / 2);
+    [-1.32, -0.52].forEach((x) => windowAt(kit, x, 0.52, -1.55, 0.42, 0.42, wood, Math.PI));
+    kit.within([-0.92, 0, -0.82], 0, 1, () => gable(kit, 1.95, 1.85, 0.66, 1.28, '#5d6876', wood, [1.6, 1.25, 1.26]));
+    pipeOf(kit, [[-0.12, 0.72, -1.05], [0.1, 0.72, -1.05]], 0.07, CASTING);
+    // 쇳덩이를 두드려 펴는 받침
+    kit.box(0.92, 0.22, 0.46, -0.85, 0, 1.05, dark);
+    kit.box(0.84, 0.05, 0.38, -0.85, 0.2, 1.05, CASTING);
+    kit.box(0.5, 0.09, 0.13, -0.8, 0.25, 1.05, hot);
+    kit.box(0.16, 0.08, 0.13, -1.13, 0.25, 1.05, '#8fa3b5');
+    // 광석과 석탄 무더기
+    [[-1.62, 0.32, 0.2], [-1.4, 0.46, 0.17], [-1.66, 0.56, 0.14], [-1.5, 0.34, 0.16, 0.2]].forEach(([x, z, r, y = 0], i) => kit.add(new THREE.OctahedronGeometry(r, 0), REDROCK[i], x, 0.09 + y, z, i));
+    [[-0.26, 0.34, 0.18], [-0.06, 0.48, 0.15], [-0.3, 0.56, 0.13], [-0.18, 0.42, 0.13, 0.17]].forEach(([x, z, r, y = 0], i) => kit.add(new THREE.OctahedronGeometry(r, 0), ['#2c2d33', '#3d3f47', '#55575f', '#33343b'][i], x, 0.09 + y, z, i));
+  },
+  /* 제철소: 쇠로 된 용광로와 열풍로 셋, 강철을 밀어 펴는 공장 */
+  'smelter 1'(kit) {
+    const [pale, red, amber, hot] = ['#c3ccd6', '#c8443a', '#e0a83a', '#ff8a2e'];
+    kit.box(3.7, 0.5, 3.2, 0, -0.44, -0.15, '#a5a6a5');
+    // 용광로와 둘레의 발판
+    const [x, z] = [0.62, -0.78];
+    kit.add(new THREE.LatheGeometry([[0.6, 0], [0.6, 0.72], [0.74, 0.96], [0.74, 1.24], [0.48, 2.7], [0.34, 3.1], [0.34, 3.5], [0.2, 3.62]].map(([r, h]) => new THREE.Vector2(r, h)), 18), GIRDER, x, 0, z);
+    [[1.02, 0.9], [1.95, 0.8], [2.9, 0.62]].forEach(([y, r]) => {
+      kit.tube(r, r, 0.06, x, y, z, amber, 18);
+      for (let i = 0; i < 10; i += 1) kit.box(0.03, 0.24, 0.03, x + Math.sin(i * 0.628) * (r - 0.03), y + 0.05, z + Math.cos(i * 0.628) * (r - 0.03), amber);
+      kit.add(new THREE.TorusGeometry(r - 0.03, 0.018, 5, 20).rotateX(Math.PI / 2), amber, x, y + 0.29, z);
+    });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => kit.beam([x + a * 0.62, 0, z + b * 0.62], [x + a * 0.34, 2.9, z + b * 0.34], 0.09, CASTING));
+    // 쇳물이 나오는 구멍과 도랑
+    kit.box(0.5, 0.52, 0.2, x, 0, z + 0.62, CASTING);
+    kit.box(0.3, 0.32, 0.22, x, 0.04, z + 0.63, hot);
+    kit.box(0.34, 0.1, 0.66, x, 0.04, z + 1.02, CASTING);
+    kit.box(0.17, 0.1, 0.68, x, 0.055, z + 1.02, hot);
+    kit.tube(0.27, 0.22, 0.3, x, 0.02, z + 1.44, GIRDER, 14);
+    kit.tube(0.21, 0.21, 0.02, x, 0.31, z + 1.44, hot, 14);
+    // 꼭대기에서 내려오는 굵은 관과 먼지 거르는 통
+    pipeOf(kit, [[x, 3.55, z], [x, 4.05, z], [-0.32, 3.05, -1.2], [-0.32, 1.7, -1.2]], 0.1, CASTING);
+    kit.tube(0.3, 0.12, 0.4, -0.32, 0.72, -1.2, CASTING, 12);
+    kit.tube(0.3, 0.3, 0.62, -0.32, 1.12, -1.2, CASTING, 12);
+    [-1, 1].forEach((side) => kit.beam([-0.32 + side * 0.28, 0, -1.2], [-0.32 + side * 0.24, 1.2, -1.2], 0.06, GIRDER));
+    // 바람을 데우는 둥근 탑 셋
+    [-0.82, -1.24, -1.62].forEach((at, i) => {
+      const [r, h] = [0.2, 2.3 - i * 0.18];
+      kit.tube(r, r, h, at, 0, -1.42, pale, 14);
+      kit.ball(r, at, h, -1.42, pale, 12);
+      [0.5, h - 0.3].forEach((y) => kit.tube(r + 0.02, r + 0.02, 0.07, at, y, -1.42, red, 14));
+    });
+    pipeOf(kit, [[-1.62, 0.36, -1.16], [-0.3, 0.36, -1.16], [0.02, 0.5, -0.8]], 0.06, amber);
+    // 강철을 밀어 펴는 공장
+    hallOf(kit, { w: 1.7, d: 0.98, h: 0.98, x: -0.92, z: -0.42, wall: '#a8573f', line: '#d9c9a8', front: [-0.56, 0, 0.56], side: [0], tall: 0.36, wide: 0.34, sill: 0.42 });
+    sawRoof(kit, 1.72, 1, -0.92, 0.98, -0.42, 3, 0.34, '#5d6876', '#a8573f');
+    // 굴림대 위로 밀려 나오는 달군 강철
+    kit.box(1.36, 0.16, 0.42, -0.85, 0, 1.05, GIRDER);
+    [-0.54, -0.27, 0, 0.27, 0.54].forEach((d) => kit.add(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 10).rotateX(Math.PI / 2), pale, -0.85 + d, 0.19, 1.05));
+    kit.box(0.82, 0.07, 0.24, -1.02, 0.25, 1.05, hot);
+    kit.box(0.3, 0.07, 0.24, -0.44, 0.25, 1.05, '#8fa3b5');
+    // 광석을 꼭대기까지 싣고 오르는 비탈길과 굴뚝
+    conveyorOf(kit, [1.74, 0.18, 0.66], [0.96, 3.44, -0.6], 0.26, [REDROCK[1], '#2c2d33', REDROCK[3], REDROCK[0], '#2c2d33', REDROCK[1]]);
+    chimneyOf(kit, 1.56, -1.5, 0, 4.5, 0.17, '#e9e6dc', red);
+  },
   /* 철광산: 붉은 땅을 계단으로 파 내려간다. */
   ironmine(kit) {
     openPit(kit);
@@ -719,8 +802,9 @@ Object.assign(HOME_MODELS, {
 });
 
 const STONE_YARD = { craft: [-0.85, 1.05], post: [-0.85, 1.65] };
-const [CEMENT_PILE, OIL_PILE] = [
+const [CEMENT_PILE, STEEL_PILE, OIL_PILE] = [
   [[0.72, 0, 0.82], [1.18, 0, 0.8], [1.6, 0, 0.7], [0.72, 0, 1.18], [1.18, 0, 1.16], [0.95, 0.19, 1], [1.4, 0.19, 0.92], [1.18, 0.38, 0.98]],
+  [[0.2, 0, 1.12], [0.72, 0, 1.12], [1.24, 0, 1.12], [0.2, 0, 1.46], [0.72, 0, 1.46], [1.24, 0, 1.46], [0.46, 0.25, 1.28], [0.98, 0.25, 1.28], [0.72, 0.5, 1.28]],
   [[0.5, 0, 1.1], [0.86, 0, 1.02], [1.22, 0, 0.94], [1.56, 0, 0.78], [0.62, 0, 1.46], [0.98, 0, 1.38], [1.34, 0, 1.28], [0.72, 0.42, 1.16], [1.08, 0.42, 1.08]],
 ];
 // 키운 시설은 원래 건물의 크기와 자리를 그대로 쓴다(homes.js의 shapeOf). 여기에는 달라진 것만 적는다.
@@ -736,6 +820,8 @@ Object.assign(HOME_SIZE, {
   'dynamo 1': { tall: 5.4, smoke: [-0.35, 5.5, -1.3] },
   cement: { size: 2, tall: 3.4, rank: 1, craft: [-0.85, 1.05], post: [-0.85, 1.76], pile: CEMENT_PILE, smoke: [0.92, 3.4, -0.78] },
   'cement 1': { tall: 4.6, craft: [-0.85, 0.92], post: [-0.85, 1.62], smoke: [1.5, 4.6, -1.62] },
+  smelter: { size: 2, tall: 3.2, rank: 1, craft: [-0.85, 1.05], post: [-0.85, 1.76], pile: STEEL_PILE, smoke: [0.78, 3.1, -0.72] },
+  'smelter 1': { tall: 4.6, smoke: [1.56, 4.6, -1.5] },
   ironmine: { size: 1.98, tall: 2.1, rank: 1, craft: [-1, 0.75], post: [-0.95, 1.4], pile: PIT_PILE },
   'ironmine 1': { tall: 3.5 },
   'ironmine 2': { tall: 4.1, smoke: [-0.95, 3.5, -1.5] },
@@ -744,7 +830,7 @@ Object.assign(HOME_SIZE, {
 });
 Object.assign(GROWN, {
   lumber: ['lumber', 'lumber 1', 'lumber 2'], quarry: ['quarry', 'quarry 1', 'quarry 2'], loom: ['loom', 'loom 1', 'loom 2'], well: ['well', 'well 1', 'well 2'], depot: ['depot', 'depot 1', 'depot 2'],
-  dynamo: ['dynamo', 'dynamo 1'], cement: ['cement', 'cement 1'], ironmine: ['ironmine', 'ironmine 1', 'ironmine 2'], derrick: ['derrick', 'derrick 1'],
+  dynamo: ['dynamo', 'dynamo 1'], cement: ['cement', 'cement 1'], smelter: ['smelter', 'smelter 1'], ironmine: ['ironmine', 'ironmine 1', 'ironmine 2'], derrick: ['derrick', 'derrick 1'],
 });
 // 문 앞에 쌓이는 것
 const WORK_PILES = {
@@ -753,6 +839,13 @@ const WORK_PILES = {
     kit.add(new THREE.SphereGeometry(0.2, 9, 6).scale(1.05, 0.5, 0.8), '#d9d6cc', 0, 0.1, 0);
     kit.box(0.2, 0.03, 0.24, 0, 0.185, 0, '#3f7fc0');
     [-0.2, 0.2].forEach((x) => kit.box(0.05, 0.06, 0.16, x, 0.07, 0, '#b0a998'));
+  },
+  // 단면이 I자인 강철 기둥
+  steel(kit) {
+    [[-0.08, 0], [0.08, 0], [0, 0.115]].forEach(([z, y], i) => {
+      [0, 0.085].forEach((d) => kit.box(0.46, 0.022, 0.13, 0, y + d, z, ['#a9bccb', '#9db1c2', '#b9cad7'][i]));
+      kit.box(0.46, 0.066, 0.03, 0, y + 0.02, z, '#7d91a3');
+    });
   },
   // 기름통
   oil(kit) {

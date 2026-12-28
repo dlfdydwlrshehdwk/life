@@ -55,6 +55,7 @@ function veinOf({ id, crag, range, up }) {
 const LODE = {
   // 키운 횟수마다 얼마나 깊이 닿는지: 이웃 한 명이 처음 모습의 광산에서 몇 달을 캘 만큼인지. 더 깊이 파면 그만큼 더 나온다.
   reach: { pit: [25, 60, 140], ironmine: [50, 120, 280], derrick: [50, 130] },
+  vein: { ironmine: 2, derrick: 3 }, // 철산과 유전에 묻힌 양을 셈할 때의 한 달 치. 캐는 빠르기(making.js의 yields)를 바꿔도 묻힌 양은 그대로다. 광산은 ORES의 month
   wide: 18.4, // 산줄기 산의 보통 너비. 이보다 큰 산에는 그만큼 많이 묻혀 있다.
   size: [0.7, 1.5], // 그래도 작은 산과 큰 산의 차이는 이 안에서
   low: 0.25, // 지금 깊이에서 이만큼 남으면 바닥이 보인다고 말해준다.
@@ -75,7 +76,7 @@ function buildLodes({ mountains, game, deep }) {
   const bases = new Map(); // 묻힌 곳 → 한 달 치 개수. 자리가 바뀌지 않으니 한 번만 센다.
   function baseOf(kind, place) {
     const key = `${kind} ${place}`;
-    if (!bases.has(key)) bases.set(key, kind === 'pit' ? ORES[veinOf(ranges[place]).ore].month * Math.min(Math.max(ranges[place].wide / LODE.wide, LODE.size[0]), LODE.size[1]) : RECIPES[kind].yields.month * richOf({ kind, field: place }));
+    if (!bases.has(key)) bases.set(key, kind === 'pit' ? ORES[veinOf(ranges[place]).ore].month * Math.min(Math.max(ranges[place].wide / LODE.wide, LODE.size[0]), LODE.size[1]) : LODE.vein[kind] * richOf({ kind, field: place }));
     return bases.get(key);
   }
   const counted = (kind) => Boolean(RECIPES[kind].field) && !LODE.reach[kind];

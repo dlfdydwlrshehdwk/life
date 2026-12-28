@@ -1,4 +1,4 @@
-// 탈것: 종류마다의 성능과 모형, 물결을 타고 흔들리기, 뒤에 남는 물거품. 자전거와 자동차의 모형은 wheels.js, 헬리콥터의 모형은 heli.js에 있다.
+// 탈것: 종류마다의 성능과 모형, 물결을 타고 흔들리기, 뒤에 남는 물거품. 자동차 같은 바퀴 달린 것의 모형은 wheels.js, 헬리콥터의 모형은 heli.js에 있다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 거리는 사람 키의 몇 배
 // path: 'sea'면 바다로만 간다. rank: 같은 길에서 몇 번째로 좋은지. 한 단계 아래 것이 있어야 만들 수 있다.
@@ -11,9 +11,6 @@
 // sway: 파도에 흔들리는 정도(1이 보통), far: 지도에서 볼 때 덜 커지는 정도(1이 보통)
 // hold 짐칸 수(한 칸에 STACK개), view 탔을 때 카메라 거리, pose 타고 있을 때의 동작, trail 물거품이 생기는 자리 [옆, 뒤, 크기]
 const RIDES = {
-  bike: {
-    path: 'land', rank: 1, name: '자전거', called: '자전거를', by: '자전거로', speed: 6.4, start: 4, stop: 4.5, turn: 8, wide: 0.5, tall: 1, paved: 1.6, hill: 0.75, room: 0.18, seat: 0.33, stand: -0.15, side: 0, off: 0.9, view: 14,
-  },
   car: {
     path: 'land', rank: 1, name: '자동차', called: '자동차를', by: '자동차로', speed: 14, start: 1.5, stop: 2.8, turn: 4.4, wide: 1.1, tall: 0.95, heavy: true, paved: 1.3, hill: 0.6, room: 0.3, seat: 0.09, stand: -0.2, side: 0.19, off: 1.35, view: 22,
   },

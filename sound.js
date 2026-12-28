@@ -54,7 +54,7 @@ const HITS = {
   tick: { long: 0.07, modes: [[1450, 0.4, 0.008], [900, 0.4, 0.012]], hiss: [[0.2, 0.004, 2000, 7000]], loud: 0.17 },
   page: { long: 0.35, hiss: [[0.5, 0.05, 1500, 6000], [0.5, 0.07, 1200, 5000, 0.1]], loud: 0.11 },
   door: { long: 0.35, modes: [[120, 0.8, 0.05], [260, 0.3, 0.03]], hiss: [[0.4, 0.02, 300, 2500]], loud: 0.47 },
-  bell: { long: 1, modes: [[2350, 0.5, 0.2], [4700, 0.2, 0.12], [2350, 0.5, 0.22, 0.16], [4700, 0.2, 0.12, 0.16]], loud: 0.092 }, // 자전거 종
+  bell: { long: 1, modes: [[2350, 0.5, 0.2], [4700, 0.2, 0.12], [2350, 0.5, 0.22, 0.16], [4700, 0.2, 0.12, 0.16]], loud: 0.092 }, // 작은 종
   chain: { long: 0.05, modes: [[3100, 0.4, 0.005]], hiss: [[0.2, 0.004, 2000, 7000]], loud: 0.13 },
   chuff: { long: 0.45, hiss: [[0.9, 0.07, 200, 2600], [0.25, 0.1, 800, 5000]], loud: 0.17 },
   flap: { long: 0.8, hiss: [[0.5, 0.03, 200, 2200], [0.5, 0.03, 200, 2200, 0.13], [0.4, 0.03, 200, 2200, 0.27], [0.3, 0.03, 200, 2200, 0.42]], loud: 0.21 },
@@ -761,7 +761,7 @@ function buildSound({ place }) {
   const last = new Map(); // 소리마다 마지막으로 난 때
   const now = { place: '길', on: false, near: 1, night: 0, month: 6, trees: 0, coast: -9, high: 0, ground: 'grass', warm: 1, cave: false, ride: 'walk', speed: 0, burn: 0, spin: 0, fire: null, passing: null, village: false };
   const song = { piece: null, from: 0, next: 0, out: null, place: null, turn: {}, wait: 0.6, stay: 0, want: null };
-  const pace = { walk: 0, gallop: 0, chain: 0, oar: 0, chuff: 0, bird: 3, creak: 5, make: 0.5, bright: null };
+  const pace = { walk: 0, gallop: 0, oar: 0, chuff: 0, bird: 3, creak: 5, make: 0.5, bright: null };
 
   function readSound() {
     try {
@@ -963,7 +963,6 @@ function buildSound({ place }) {
     };
     if (ride === 'walk') every('walk', SOUND.step, () => play(STEPS[now.foot || ground], { loud: near * (cave ? 1.6 : 1) }));
     if (ride === 'horse') every('gallop', SOUND.gallop, () => [0, 0.09, 0.19].forEach((late, i) => play('hoof', { late, loud: near * [0.7, 0.8, 1][i], pitch: [1.1, 1.18, 0.95][i] })));
-    if (ride === 'bike') every('chain', 0.8, () => play('chain', { loud: near }));
     if (ride === 'boat' && now.row) every('oar', 4.2, () => play('oar', { loud: near }));
     if (ride === 'boat' && !now.row) {
       pace.creak -= seconds;

@@ -150,7 +150,7 @@ const HAUL_MODELS = {
   }),
 };
 // 물건마다 싣는 모양. 적지 않은 것은 상자에 담는다.
-const loadOf = (item) => (item === 'wood' && ['logs', '#ffffff']) || (item === 'stone' && ['heap', '#a5a6a5']) || (item === 'iron' && ['heap', '#8a4f3a']) || (item === 'cement' && ['heap', '#d9d6cc']) || (ORES[item] && ['heap', ORES[item].colors[1]]) || ['crates', '#ffffff'];
+const loadOf = (item) => (item === 'wood' && ['logs', '#ffffff']) || (item === 'stone' && ['heap', '#a5a6a5']) || (item === 'iron' && ['heap', '#8a4f3a']) || (item === 'cement' && ['heap', '#d9d6cc']) || (item === 'steel' && ['crates', '#b9c8d6']) || (ORES[item] && ['heap', ORES[item].colors[1]]) || ['crates', '#ffffff'];
 
 /* ---------- 건물: 차고와 나라마다 다른 기차역 ---------- */
 

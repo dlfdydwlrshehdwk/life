@@ -271,8 +271,8 @@ function buildWalker(mergeGeometries, paint) {
       fur.forEach((part) => { part.visible = on; });
       dress(guise, on);
     },
-    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'stir' 솥 젓기, 'eat' 앉아서 먹기, 'fish' 낚시(rod: fishing.js의 poseOf가 주는 팔의 각도), 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'dance' 손을 들고 춤추기, 'join' 손잡고 춤추기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'bike', 'car', 걸으면 ''), pedal: 자전거 페달이 돈 각도, steer: 자전거나 자동차를 꺾는 정도(-1~1)
-    animate({ moved, pose, beat, clock, seconds, holding, seated, pedal = 0, steer = 0, rod }) {
+    // moved: 이번에 걸은 거리(키의 몇 배), pose: 하고 있는 일('chop' 베기, 'dig' 캐기, 'scoop' 뜨기, 'stab' 찌르기, 'tame' 쓰다듬기, 'lasso' 밧줄 던지기, 'craft' 만들기, 'stir' 솥 젓기, 'eat' 앉아서 먹기, 'fish' 낚시(rod: fishing.js의 poseOf가 주는 팔의 각도), 'row' 노 젓기, 'steer' 키 잡기, 'helm' 키 바퀴 잡기, 'fly' 불 줄 당기기, 'dance' 손을 들고 춤추기, 'join' 손잡고 춤추기, 'show' 다 만든 도구 들어 보이기, 'climb' 비탈에 붙어 오르기), holding: 들어 보일 도구나 오르면서 쥘 도구, beat: 한 번 휘두르는 동안 0~1, clock: 지난 시간, seated: 타고 앉은 것('horse', 'car', 걸으면 ''), steer: 자동차를 꺾는 정도(-1~1)
+    animate({ moved, pose, beat, clock, seconds, holding, seated, steer = 0, rod }) {
       const sits = RIDES[seated]?.sits || seated; // 화물차는 자동차처럼, 길 까는 차는 포크레인처럼 앉는다.
       const row = pose === 'row';
       const show = pose === 'show';
@@ -384,19 +384,19 @@ function buildWalker(mergeGeometries, paint) {
         body.position.y = 0.32 + Math.abs(reach) * 0.03;
       }
       if (pose === 'tame' || pose === 'lasso') arms[0].rotation.set(0.15, 0, -0.2); // 한 손으로만 쓰다듬는다.
-      // 말 등에 걸터앉아 고삐를 쥔다. 자전거는 페달을 밟고, 자동차는 다리를 뻗고 앉는다.
+      // 말 등에 걸터앉아 고삐를 쥔다. 차에서는 다리를 뻗고 앉는다.
       legs.forEach((leg, i) => {
         const side = i ? 1 : -1;
-        leg.rotation.z = { horse: side * 0.62, bike: side * 0.08 }[seated] || 0;
-        if (seated) leg.rotation.x = { horse: -0.55, bike: -0.42 - side * 0.34 * Math.sin(pedal), car: -1.42, digger: -1.42 }[sits];
+        leg.rotation.z = seated === 'horse' ? side * 0.62 : 0;
+        if (seated) leg.rotation.x = { horse: -0.55, car: -1.42, digger: -1.42 }[sits];
         if (pose === 'pilot' || sitting) leg.rotation.x = -1.42;
         if (climb) leg.rotation.x = -0.5 - (i ? 1 : -1) * Math.sin(stride * 0.75) * 0.45;
       });
       if (seated) {
         body.position.y = 0.32;
         if (!pose) {
-          body.rotation.set({ horse: 0.1, bike: 0.24, car: -0.06, digger: 0 }[sits], 0, 0);
-          const [reach, near, turned] = { horse: [-0.95 + breath, 0.16, 0], bike: [-1.38, -0.1, 0.16], car: [-1.32, 0.12, 0.3], digger: [-1.05 + breath, -0.12, 0.2] }[sits];
+          body.rotation.set({ horse: 0.1, car: -0.06, digger: 0 }[sits], 0, 0);
+          const [reach, near, turned] = { horse: [-0.95 + breath, 0.16, 0], car: [-1.32, 0.12, 0.3], digger: [-1.05 + breath, -0.12, 0.2] }[sits];
           arms.forEach((arm, i) => arm.rotation.set(reach + (i ? 1 : -1) * steer * turned, 0, i ? -near : near));
         }
       }

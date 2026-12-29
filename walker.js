@@ -170,7 +170,7 @@ function buildWalker(mergeGeometries, paint) {
   };
   const object = new THREE.Group();
   // 머리와 옷은 고르는 대로 바뀐다(guise.js). 관절은 그대로 두고 조각만 갈아 끼운다.
-  let [guise, warm, flared] = [BARE, false, false]; // 고른 모습, 털옷을 껴입었는지, 치마나 긴 옷자락이 있는지
+  let [guise, warm, flared, topped] = [BARE, false, false, '']; // 고른 모습, 털옷을 껴입었는지, 치마나 긴 옷자락이 있는지, 지금 머리를 만든 값
   const plain = figureOf({ ...BARE, low: 'skirt' }, false);
   const body = limb(object, [0, 0.32, 0], (kit) => FIGURE.body(kit, plain));
   const head = limb(body, [0, 0.33, 0], (kit) => FIGURE.head(kit, plain));
@@ -185,7 +185,11 @@ function buildWalker(mergeGeometries, paint) {
       mesh.geometry = shapeBy(make);
     };
     swap(body, (kit) => FIGURE.body(kit, figure));
-    swap(head, (kit) => FIGURE.head(kit, figure));
+    // 머리는 만드는 데 오래 걸리니, 옷만 바뀌었으면 그대로 둔다.
+    const { skin, hair, tint, mood, paint: made, hat, trim } = figure;
+    const top = [skin, hair, tint, mood, made, warm, !warm && hat, hat && trim].join();
+    if (top !== topped) swap(head, (kit) => FIGURE.head(kit, figure));
+    topped = top;
     legs.forEach((leg) => swap(leg, (kit) => FIGURE.leg(kit, figure)));
     arms.forEach((arm, i) => swap(arm, (kit) => FIGURE.arm(kit, figure, i ? 1 : -1)));
     flared = Boolean(figure.flap);

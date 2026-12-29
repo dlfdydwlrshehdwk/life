@@ -275,24 +275,31 @@ canvas:focus-visible { outline: none; }
 .guise, .lore { display: flex; flex-direction: column; }
 :is(.guise, .lore)[hidden] { display: none; }
 :is(.guise, .lore) > * { flex: none; }
-.guise .tabs { grid-template-columns: repeat(4, 1fr); }
-.guise .wardrobe { flex: 0 1 auto; min-height: 0; margin-right: -8px; padding: 2px 8px 2px 0; overflow-y: auto; overscroll-behavior: contain; }
+.guise .tabs { grid-template-columns: repeat(6, 1fr); }
+.guise .wardrobe { position: relative; flex: 0 1 auto; min-height: 0; margin-right: -8px; padding: 2px 8px 2px 0; overflow-y: auto; overscroll-behavior: contain; }
 .guise h3 { margin: 14px 0 7px; color: var(--sub); font-size: 14px; font-weight: 600; }
 .chips, .dyes { display: flex; flex-wrap: wrap; gap: 7px; }
-.chips { margin-top: 12px; }
+.chips, .pics { margin-top: 12px; }
 .guise h3 + div { margin-top: 0; }
-.wardrobe button:not(.dye) { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 5px 13px; border: 1px solid transparent; border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 15px; font-weight: 600; }
-.wardrobe small { color: var(--sun); font-size: 13px; }
+.wardrobe .chip { min-height: 40px; padding: 5px 13px; border: 1px solid transparent; border-radius: 9px; background: rgb(255 255 255 / .1); font-size: 15px; font-weight: 600; }
+/* 고를 것마다 붙은 작은 그림. 그림은 mirror.js가 보이는 것부터 그려 넣는다. */
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px 6px; }
+.pic { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 5px; border: 0; border-radius: 10px; background: none; font-size: 13px; font-weight: 600; line-height: 1.25; word-break: keep-all; }
+.shot { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; background: linear-gradient(#b4c6cd, #8ea6ae); overflow: hidden; }
+.shot.tall { aspect-ratio: 3 / 4; }
+.shot canvas { display: block; width: 100%; height: 100%; }
+.pic[aria-pressed="true"] { color: var(--sun); }
+.pic[aria-pressed="true"] .shot { outline: 3px solid var(--sun); outline-offset: -3px; }
+.pic small { position: absolute; top: 5px; right: 5px; padding: 2px 6px; border-radius: 6px; background: var(--sun); color: #2b2107; font-size: 12px; }
 .dyes { gap: 6px; align-items: center; }
 .dye { position: relative; width: 34px; height: 34px; min-height: 0; padding: 0; border: 2px solid rgb(255 255 255 / .28); border-radius: 50%; background: var(--dye); cursor: pointer; }
 .dye[aria-pressed="true"], .dye[data-on="true"] { outline: 3px solid var(--sun); outline-offset: 1px; }
 .dye.own { overflow: hidden; background: conic-gradient(#e2453b, #f0b93a, #5f8f4a, #2f8f8a, #33508f, #e87fa8, #e2453b); }
 .dye.own input { position: absolute; inset: -8px; width: 60px; height: 60px; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .dye.own:focus-within { border-color: #fff; }
-.wardrobe button[aria-pressed="true"]:not(.dye) { background: var(--sun); color: #2b2107; }
-.wardrobe button[aria-pressed="true"] small { color: inherit; }
+.wardrobe .chip[aria-pressed="true"] { background: var(--sun); color: #2b2107; }
 @media (hover: none) { .dyes { gap: 7px; } .dye { width: 36px; height: 36px; } }
-@media (hover: hover) { .wardrobe button:hover, .dye:hover { border-color: #fff; } }
+@media (hover: hover) { .wardrobe .chip:hover, .dye:hover { border-color: #fff; } .pic:hover .shot { filter: brightness(1.1); } }
 .sewing { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sewing[hidden] { display: none; }
 .sewing .needs { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }

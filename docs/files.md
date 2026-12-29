@@ -16,7 +16,7 @@
 | `crags.js` | 돌산: 이름난 돌산을 바위 한 덩어리로 세우는 모양과 돌 색, 캔 만큼 계단처럼 파이는 모습(`cragOf`). 땅에 세우는 것은 `mountains.js`가 한다 | `CRAG`, `CRAG_STONES` |
 | `nature.js` | 나무·바위·철광맥·산꼭대기 호수, 이름난 숲을 빽빽하게 심고 벤 만큼 비우기(`plantStands`, `thin`), 숲을 지나가지 못하게 막기(`woodAt`), 채집 규칙, 심은 나무, 부딪힘 칸 | `NATURE_LOOK`, `GATHER`, `IRON` |
 | `paths.js` | 걸어갈 길 찾기: 건물, 가파른 산, 바다를 돌아가는 길 | `PATHS` |
-| `walker.js` | 캐릭터 모형과 동작, 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
+| `walker.js` | 캐릭터의 관절과 동작, 갈아입히기(`dress`), 손에 드는 도구 | `TOOL_MODELS`, `TOOL_REST` |
 | `lands.js` | 어느 고장에 어떤 동물이 사는지, 야생마 초원과 고장마다 사는 말 | `LANDS`, `SACRED`, `PLAINS`, `STEEDS`, `wildAt` |
 | `beasts.js` | 동물 모형과 움직임, 사람을 대하는 태도, 내 말 | `HERD_LOOK`, `BEASTS`, `BEAST_MODELS`, `HORSE` |
 | `homes.js` | 집, 일터, 꾸밀 거리 모형, 놓기, 층 쌓기, 멀리서 크게 그리기, 굴뚝 연기(`buildSmoke`), 마을 사람의 모형(`folkParts`), 유적 | `HOME_MODELS`, `HOME_SIZE`, `STOREY` |
@@ -33,7 +33,7 @@
 | `mines.js` | 광산: 산맥마다 나는 것, 한 달에 캐는 양, 땅에 묻힌 양과 캔 만큼(`buildLodes`, 숲과 돌산도 여기서 센다), 광산·발전소·종탑·옥 사자상 모형, 광물 더미 | `ORES`, `VEINS`, `LODE`, `HOME_MODELS`에 더하는 것 |
 | `works.js` | 모으는 시설: 유전 9곳(`OIL`), 이름난 숲 17곳(`WOODS`)과 돌산 14곳(`QUARRIES`), 정해진 곳에만 서는 시설의 자리(`FIELDS`, `fieldAt`), 키운 나무꾼 집·채석장·베 짜는 집·우물·창고·발전소와 시멘트 공장, 제련소, 철광산, 시추탑의 모형, 끄덕이는 펌프 | `OIL`, `NODS`, `HOME_MODELS`에 더하는 것 |
 | `rebuild.js` | 마을 맡기: 맡는 조건과 숫자, 모닥불에 모이는 특산물(`giftOf`), 모닥불과 돌 광장, 분수 광장 모형, 특산물 더미 | `TRUST`, `GIFT_PILES`, `HOME_MODELS`에 더하는 것 |
-| `paving.js` | 길의 모양: 끊겼다 다시 이은 끝을 매끄럽게 잇기, 갈림길과 네거리의 둥근 모서리, 횡단보도와 건널목, 차로와 중앙분리대, 도시의 보도 | `PAVING`, `TAR_LOOKS`, `LAYER`, `NEAT` |
+| `paving.js` | 길의 모양: 끊겼다 다시 이은 끝을 매끄럽게 잇기, 갈림길과 네거리의 둥근 모서리, 횡단보도와 건널목, 차로와 중앙분리대, 도시의 보도 | `PAVING`, `TAR_LOOKS`, `LAYER` |
 | `roads.js` | 내가 깐 길 다섯 가지(도보길, 차도 셋, 기찻길): 길끼리 이어졌는지, 따라가는 차례, 넓히기, 길가의 등불 | `WAYS`, `NETS`, `ROAD` |
 | `laying.js` | 땅을 눌렀을 때 어디서 어디까지 어떤 모양으로 깔지 정하기: 어디서 이어 깔지, 다른 길에 붙이기, 모서리 둥글리기, 막힌 데 돌아가기 | `LAYING` |
 | `tunnels.js` | 터널: 나라마다 다른 문, 뚫을 자리 살피기, 통로의 자리 셈(`laneOf`), 속 모습, 산을 열고 덮기, 깎을 산을 두른 점, 바다 밑 터널의 속(물벽, 물고기) | `TUNNEL`, `GATES`, `GATE_LOOKS`, `gateOf` |
@@ -63,7 +63,10 @@
 | `quests.js` | 의뢰 화면: 메뉴에서 여는 목록을 그리기만 한다 | `buildQuests` |
 | `lore.js` | 재료 이야기: 메뉴의 '정보' 창. 재료마다 어느 탭인지, 한마디, 어디서 구하는지 소문 | `LORE`, `LORE_TABS` |
 | `signs.js` | 명소의 터에 선 표지판의 글과 읽는 창, 큰일을 해냈을 때 뜨는 알림 창(`signs.tell({ title, text, more, ok })`. 나쁜 소식이면 `ok`에 단추의 글을 적는다) | `SIGNS` |
-| `guise.js` | 내 모습: 머리, 나라마다의 옷, 백화점 옷, 모자, 색. 몸의 조각(`FIGURE`)과 고르는 창(`buildGuise`). 캐릭터에 입히는 것은 `walker.js`의 `dress`다 | `GUISE`, `HAIRS`, `WEARS`, `PLAIN_HATS`, `MORE_HATS`, `DYES`, `BARE` |
+| `hairs.js` | 머리 모양 24가지와 머리카락의 결을 만드는 법(`shellOn`, `flowOn`, `veilOn`) | `HAIRS`, `HAIR_KINDS` |
+| `faces.js` | 표정과 화장, 얼굴에 납작하게 그리는 법(`flatOn`) | `MOODS`, `MAKEUPS`, `PAINT_KINDS` |
+| `guise.js` | 내 모습: 처음 모습, 색, 나라마다의 옷, 백화점 옷, 모자. 고른 것을 몸의 조각으로 만드는 `FIGURE`. 캐릭터에 입히는 것은 `walker.js`의 `dress`다 | `GUISE`, `BARE`, `WEARS`, `PLAIN_HATS`, `MORE_HATS`, `SKINS`, `HAIR_DYES`, `DYES` |
+| `mirror.js` | 내 모습을 고르는 창: 탭과 고를 것마다 그린 작은 그림(`buildPainter`) | `GUISE_TABS`, `WEAR_KINDS`, `PICS` |
 | `story.js` | 살아온 기록, 되감기, 칭호, 결과 화면 | `FILM`, `lifeOf` |
 | `fishing.js` | 낚시: 물고기 갈래(`CATCHES`, 가방에 담기는 것)와 종류(`BREEDS`, 부르는 이름과 모습), 이름난 어장과 갯벌 42곳(`GROUNDS`), 던지고 물고 채는 순서, 물고기 떼와 갈매기, 물고기 모형(`buildFishing`) | `FISHING`, `CATCHES`, `BREEDS`, `GROUNDS`, `PLAIN_SEAS` |
 | `foods.js` | 음식: 나라의 요리 41가지(`DISHES`), 먹으면 한동안 좋아지는 것(`PERKS`), 그대로 먹는 과일(`SNACKS`), 나라마다 다른 부엌의 모형(`'kitchen 나라'`, `HEARTHS`), 그릇에 담긴 모형(`buildDishes`). `ITEMS`와 `RECIPES`(`group: 'food'`)에 저절로 들어간다 | `COOK`, `PERKS`, `DISHES`, `SNACKS` |

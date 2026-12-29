@@ -1,10 +1,10 @@
-// 내 모습: 머리와 옷과 모자. 고를 수 있는 것들, 몸의 조각, 고르는 창. 캐릭터에 입히는 것은 walker.js의 dress가, 무엇을 가졌는지는 life.js가 맡는다.
+// 내 모습: 살색과 옷과 모자, 몸의 조각. 머리는 hairs.js, 표정과 화장은 faces.js, 고르는 창은 mirror.js. 캐릭터에 입히는 것은 walker.js의 dress가, 무엇을 가졌는지는 life.js가 맡는다.
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const GUISE = {
   cloth: 3, // 나라 옷 한 벌을 짓는 데 드는 옷감
   pitch: 9, // 거울 보듯 볼 때 내려다보는 각도
-  frame: { face: [1.75, 0.84], hat: [1.95, 0.88], wear: [3, 0.56], dye: [2.7, 0.52] }, // 탭마다 카메라의 거리와 바라보는 높이(키)
+  frame: { hair: [1.75, 0.84], face: [1.35, 0.82], paint: [1.15, 0.81], hat: [1.95, 0.88], wear: [3, 0.56], dye: [2.7, 0.52] }, // 탭마다 카메라의 거리와 바라보는 높이(키)
 };
 
 /* ---------- 고를 수 있는 것 ---------- */
@@ -13,60 +13,11 @@ const SKINS = [['#f6d3b3', '밝은 살색'], ['#e9b98f', '살색'], ['#d39d6f', 
 const HAIR_DYES = [['#2b211c', '검은색'], ['#4a3226', '짙은 갈색'], ['#7a4a2a', '갈색'], ['#b5703a', '밝은 갈색'], ['#e0b84e', '금색'], ['#b8433a', '붉은색'], ['#8f949c', '은색'], ['#f3f0e8', '흰색'], ['#3f6fb5', '파란색'], ['#e87fa8', '분홍색']];
 const DYES = [['#f7f1e3', '흰색'], ['#2f3440', '먹색'], ['#8a5c34', '갈색'], ['#c8323c', '붉은색'], ['#e8862e', '주황색'], ['#f0b93a', '노란색'], ['#5f8f4a', '풀색'], ['#2f8f8a', '청록색'], ['#4f8fc4', '하늘색'], ['#33508f', '남색'], ['#7a4f9a', '보라색'], ['#e87fa8', '분홍색']];
 
-// 태어날 때의 모습. coat 윗옷, skirt 아래옷, trim 띠의 색은 비어 있으면 그 옷의 본래 색이다. low: 바지인지 치마인지, hat: 비어 있으면 맨머리
-const BARE = { skin: '#e9b98f', hair: 'bun', tint: '#4a3226', wear: 'hide', low: 'pants', coat: '', skirt: '', trim: '', hat: '' };
+// 태어날 때의 모습. coat 윗옷, skirt 아래옷, trim 띠의 색은 비어 있으면 그 옷의 본래 색이다. low: 바지인지 치마인지, hat: 비어 있으면 맨머리, mood: 표정(faces.js의 MOODS), paint: 화장을 띄어 적은 것(MAKEUPS)
+const BARE = { skin: '#e9b98f', hair: 'bun', tint: '#4a3226', wear: 'hide', low: 'pants', coat: '', skirt: '', trim: '', hat: '', mood: '', paint: '' };
 
-// 머리 모양. 머리의 가운데가 [0, 0.15, 0], 반지름 0.165. hatted: 모자를 썼으면 솟은 머리는 뺀다.
+// 옛날 머리의 바탕. 머리의 가운데가 [0, 0.15, 0], 반지름 0.165
 const capOf = (kit, tint) => kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), tint, 0, 0.165, -0.012);
-// 얼굴만 남기고 머리를 둘러 low까지 내려온 머리카락
-const sidesOf = (kit, tint, low) => kit.add(new THREE.CylinderGeometry(0.18, 0.19, 0.2 - low, 14, 1, true, 1, Math.PI * 2 - 2).translate(0, (0.2 + low) / 2, -0.01), tint);
-const HAIRS = {
-  bun: { name: '상투', make(kit, tint, hatted) {
-    capOf(kit, tint);
-    if (!hatted) kit.ball(0.07, 0, 0.33, -0.06, tint, 7);
-  } },
-  short: { name: '짧은 머리', make(kit, tint, hatted) {
-    capOf(kit, tint);
-    [-1, 1].forEach((side) => kit.box(0.03, 0.09, 0.1, side * 0.168, 0.1, -0.02, tint));
-    if (!hatted) [[-0.085, 0.275, 0.1], [0, 0.295, 0.115], [0.085, 0.28, 0.095]].forEach(([x, y, z], i) => kit.ball(0.05, x, y, z, tint, 6 + (i % 2)));
-  } },
-  bob: { name: '단발', make(kit, tint, hatted) {
-    capOf(kit, tint);
-    sidesOf(kit, tint, 0.03);
-    if (!hatted) kit.box(0.25, 0.055, 0.05, 0, 0.225, 0.13, tint);
-  } },
-  long: { name: '긴 머리', make(kit, tint, hatted) {
-    capOf(kit, tint);
-    sidesOf(kit, tint, 0.02);
-    kit.box(0.27, 0.25, 0.06, 0, -0.2, -0.15, tint);
-    kit.box(0.2, 0.09, 0.05, 0, -0.27, -0.15, tint);
-    if (!hatted) kit.box(0.2, 0.05, 0.05, 0.03, 0.235, 0.13, tint);
-  } },
-  braid: { name: '땋은 머리', make(kit, tint) {
-    capOf(kit, tint);
-    [0.09, 0.02, -0.05, -0.12, -0.18].forEach((y, i) => kit.ball(0.055 - i * 0.005, 0, y, -0.18 - i * 0.01, tint, 6));
-    kit.box(0.09, 0.05, 0.03, 0, -0.25, -0.22, '#c8323c');
-    kit.box(0.035, 0.09, 0.022, 0, -0.32, -0.22, '#c8323c');
-  } },
-  tails: { name: '양갈래', make(kit, tint) {
-    capOf(kit, tint);
-    [-1, 1].forEach((side) => {
-      kit.ball(0.035, side * 0.175, 0.2, -0.05, '#f0b93a', 6);
-      kit.beam([side * 0.19, 0.2, -0.05], [side * 0.25, 0.02, -0.03], 0.075, tint);
-      kit.ball(0.045, side * 0.25, 0.01, -0.03, tint, 6);
-    });
-  } },
-  curly: { name: '곱슬머리', make(kit, tint, hatted) {
-    capOf(kit, tint);
-    for (let i = 0; i < 9; i += 1) if (Math.cos(i * 0.698) < 0.6) kit.ball(0.062, Math.sin(i * 0.698) * 0.165, 0.17, Math.cos(i * 0.698) * 0.165 - 0.02, tint, 6);
-    if (!hatted) for (let i = 0; i < 11; i += 1) kit.ball(0.07, Math.sin(i * 2.4) * 0.11 * Math.sqrt(i / 4), 0.31 - i * 0.008, Math.cos(i * 2.4) * 0.1 * Math.sqrt(i / 4) - 0.015, tint, 6);
-  } },
-  crest: { name: '닭벼슬 머리', make(kit, tint, hatted) {
-    if (!hatted) for (let i = 0; i < 6; i += 1) kit.within([0, 0.15, 0], 0, 1, () => kit.beam([0, Math.cos(i * 0.42 - 0.75) * 0.15, -Math.sin(i * 0.42 - 0.75) * 0.15], [0, Math.cos(i * 0.42 - 0.75) * (0.27 - i * 0.008), -Math.sin(i * 0.42 - 0.75) * (0.27 - i * 0.008)], 0.062, tint));
-  } },
-  bald: { name: '민머리', make() {} },
-};
-
 /* ---------- 옷 ---------- */
 
 // 몸통의 y 높이에서의 반지름. 몸은 허리가 원점이고 목이 0.31이다.
@@ -420,14 +371,19 @@ const FIGURE = {
     kit.ball(0.105, 0, 0.17, -0.17, '#a58a5c', 8);
     kit.tube(0.03, 0.05, 0.05, 0, 0.26, -0.17, '#e6d3a4', 7);
   },
-  head(kit, { skin, hair, tint, trim, cap, warm }) {
+  head(kit, { skin, hair, tint, mood, paint, trim, cap, warm }) {
+    const [style, { shut = [], draw }] = [HAIRS[hair] || HAIRS.bun, MOODS[mood] || MOODS['']];
     kit.ball(0.165, 0, 0.15, 0, skin, 12);
     [-1, 1].forEach((side) => {
-      kit.ball(0.02, side * 0.06, 0.15, 0.152, '#2b211c', 6);
-      kit.ball(0.03, side * 0.165, 0.14, 0, skin, 6);
+      if (!shut.includes(side)) kit.ball(0.02, side * 0.06, 0.15, 0.152, FACE_INK, 6);
+      if (style.ears !== false) kit.ball(0.03, side * 0.165, 0.14, 0, skin, 6);
     });
     kit.ball(0.02, 0, 0.115, 0.165, new THREE.Color(skin).multiplyScalar(0.86).getStyle(), 6);
-    (HAIRS[hair] || HAIRS.bun).make(kit, tint, Boolean(cap) || warm);
+    const face = [...kit.parts];
+    Object.assign(hairNow, { skin, hatted: Boolean(cap) || warm });
+    style.make(kit, tint, hairNow.hatted);
+    draw?.(kit);
+    paint.split(' ').forEach((id) => MAKEUPS[id]?.draw(kit, face, skin));
     if (cap) kit.within([0, 0.15 - 0.82, 0], 0, 1, () => cap.make(kit, cap.color, trim));
   },
   arm(kit, { wear, coat, trim, skin, warm }, side) {
@@ -461,102 +417,3 @@ const FIGURE = {
     kit.tube(mix(wide, 0.135, 0.026 / high) + 0.004, wide + 0.004, 0.026, 0, -high, 0, hem, around); // 옷단
   },
 };
-
-/* ---------- 고르는 창 ---------- */
-
-const GUISE_TABS = { face: '머리', wear: '옷', hat: '모자', dye: '옷 색' };
-// now(): 지금 모습, wears(): 고를 수 있는 옷들 [{ id, made 지었는지 }], hats(): 고를 수 있는 모자들의 이름, costHtml(): 짓는 데 드는 옷감, enough(): 지을 만큼 있는지
-// wear(모습): 갈아입기, tryOn(모습): 입어만 보기, sew(옷): 짓기(지었으면 참), focus(탭): 어디를 가까이 볼지, opened(): 열릴 때(못 열면 거짓), closed(): 닫힐 때
-// 돌려주는 것: { open, close, shown() 열려 있는지 }
-function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focus, opened, closed }) {
-  const find = (id) => document.getElementById(id);
-  const [panel, body, bar] = ['guise', 'guiseBody', 'guiseSew'].map(find);
-  let tab = 'wear';
-  let trying = ''; // 아직 짓지 않고 입어보는 옷
-  const chip = (part, to, name, on, tag = '') => `<button type="button" data-part="${part}" data-to="${to}" aria-pressed="${on}">${name}${tag}</button>`;
-  const dyes = (part, list, picked) => list.map(([color, name]) => `<button type="button" class="dye" data-part="${part}" data-to="${color}" aria-pressed="${color === picked}" aria-label="${name}" title="${name}" style="--dye: ${color}"></button>`).join('');
-  // 여기에 없는 색은 직접 고른다.
-  const own = (part, list, picked) => `<label class="dye own" data-on="${Boolean(picked) && list.every(([color]) => color !== picked)}" title="직접 고르기"><input type="color" data-part="${part}" value="${picked || '#ffffff'}" aria-label="직접 고르기"></label>`;
-  const PAGES = {
-    face: ({ skin, hair, tint }) => `<h3>머리 모양</h3><div class="chips">${Object.entries(HAIRS).map(([id, { name }]) => chip('hair', id, name, id === hair)).join('')}</div>
-      <h3>머리색</h3><div class="dyes">${dyes('tint', HAIR_DYES, tint)}${own('tint', HAIR_DYES, tint)}</div>
-      <h3>살색</h3><div class="dyes">${dyes('skin', SKINS, skin)}</div>`,
-    wear: ({ wear: on, low }) => `<div class="chips two">${chip('low', 'pants', '바지', low === 'pants')}${chip('low', 'skirt', '치마', low === 'skirt')}</div>
-      <div class="chips">${wears().map(({ id, made }) => chip('wear', id, wearOf(id).name, id === (trying || on), made ? '' : '<small>짓기</small>')).join('')}</div>`,
-    hat: ({ hat }) => `<div class="chips">${chip('hat', '', '맨머리', !hat)}${hats().map((id) => chip('hat', id, hatBy(id).name, id === hat)).join('')}</div>`,
-    dye: (guise) => [['coat', '윗옷'], ['skirt', '아래옷'], ['trim', '띠와 깃']].map(([part, name]) => `<h3>${name}</h3><div class="dyes">${chip(part, '', '본래 색', !guise[part])}${dyes(part, DYES, guise[part])}${own(part, DYES, guise[part])}</div>`).join(''),
-  };
-  function show() {
-    const held = document.activeElement?.closest?.('#guiseBody') && document.activeElement.dataset;
-    body.innerHTML = PAGES[tab]({ ...now(), ...(trying && { wear: trying }) });
-    [...find('guiseTabs').children].forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
-    bar.hidden = !trying;
-    if (trying) {
-      find('guiseCost').innerHTML = costHtml();
-      find('guiseMake').disabled = !enough();
-    }
-    // 다시 그려도 자판으로 고르던 자리를 잃지 않게 한다.
-    if (held) [...body.querySelectorAll('button')].find(({ dataset }) => dataset.part === held.part && dataset.to === held.to)?.focus({ preventScroll: true });
-  }
-  function drop() {
-    if (trying) tryOn(now());
-    trying = '';
-  }
-  function turnTo(name) {
-    drop();
-    tab = name;
-    body.scrollTop = 0;
-    focus(tab);
-    show();
-  }
-  find('guiseTabs').innerHTML = Object.entries(GUISE_TABS).map(([id, name]) => `<button type="button" data-tab="${id}">${name}</button>`).join('');
-  find('guiseTabs').addEventListener('click', ({ target }) => { if (target.dataset.tab) turnTo(target.dataset.tab); });
-  body.addEventListener('click', ({ target }) => {
-    const button = target.closest('button');
-    if (!button) return;
-    const { part, to } = button.dataset;
-    if (part === 'wear') {
-      const { made } = wears().find(({ id }) => id === to);
-      // 옷을 바꾸면 그 옷의 본래 색으로 돌아간다.
-      const next = { ...now(), wear: to, coat: '', skirt: '', trim: '' };
-      drop();
-      if (made) wear(next);
-      else {
-        trying = to;
-        tryOn(next);
-      }
-    } else {
-      if (part !== 'low') drop();
-      wear({ ...now(), [part]: to });
-      if (trying) tryOn({ ...now(), wear: trying, coat: '', skirt: '', trim: '' });
-    }
-    show();
-  });
-  // 막대나 판을 끄는 동안에는 보여주기만 하고, 손을 떼면 정한다. 창을 다시 그리면 색을 고르던 판이 닫힌다.
-  body.addEventListener('input', ({ target }) => tryOn({ ...now(), [target.dataset.part]: target.value }));
-  body.addEventListener('change', ({ target }) => {
-    wear({ ...now(), [target.dataset.part]: target.value });
-    show();
-  });
-  find('guiseMake').addEventListener('click', () => {
-    const id = trying;
-    if (!sew(id)) return;
-    trying = '';
-    wear({ ...now(), wear: id, coat: '', skirt: '', trim: '' });
-    show();
-  });
-  function open() {
-    if (opened() === false) return;
-    panel.hidden = false;
-    turnTo(tab);
-    find('guiseTitle').focus({ preventScroll: true });
-  }
-  function close() {
-    if (panel.hidden) return;
-    drop();
-    panel.hidden = true;
-    closed();
-  }
-  find('guiseClose').addEventListener('click', close);
-  return { open, close, shown: () => !panel.hidden };
-}

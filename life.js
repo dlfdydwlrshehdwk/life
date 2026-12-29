@@ -57,7 +57,8 @@ const TOOL_WORDS = {
 const SAVE_KEY = 'life-globe-4';
 const RELIC_KEY = 'life-globe-relics-4'; // 지난 생에서 하나씩 남긴 건물
 const SACK_KEY = 'life-globe-sack'; // 재료창을 펼쳐뒀는지
-const FACE_KEY = 'life-globe-face'; // 마지막에 고른 얼굴과 머리. 다시 태어나도 그 얼굴이다. 옷은 새로 마련한다.
+const FACE_KEY = 'life-globe-face'; // 마지막에 고른 얼굴과 머리와 화장. 다시 태어나도 그 얼굴이다. 옷은 새로 마련한다.
+const FACE_PARTS = ['skin', 'hair', 'tint', 'mood', 'paint', 'low']; // 그때 남기는 것(guise.js의 BARE 가운데)
 const TOLD_KEY = 'life-globe-told'; // 한 번 보여준 설명들. 다시 태어나도 남는다.
 const RELICS = 12; // 유적은 이만큼까지. 넘으면 오래된 것부터 사라진다.
 const $ = (id) => document.getElementById(id);
@@ -92,15 +93,15 @@ function readRelics() {
 }
 function readFace() {
   try {
-    const { skin, hair, tint, low } = JSON.parse(localStorage.getItem(FACE_KEY)) || {};
-    return { ...BARE, ...(skin && { skin, tint }), ...(hair in HAIRS && { hair }), ...(low === 'skirt' && { low }) };
+    const face = JSON.parse(localStorage.getItem(FACE_KEY)) || {};
+    return { ...BARE, ...Object.fromEntries(FACE_PARTS.filter((part) => typeof face[part] === 'string').map((part) => [part, face[part]])) };
   } catch {
     return { ...BARE };
   }
 }
-function writeFace({ skin, hair, tint, low }) {
+function writeFace(guise) {
   try {
-    localStorage.setItem(FACE_KEY, JSON.stringify({ skin, hair, tint, low }));
+    localStorage.setItem(FACE_KEY, JSON.stringify(guise, FACE_PARTS));
   } catch { /* 이번 생에만 이 얼굴이다. */ }
 }
 function readTold() {
@@ -580,6 +581,7 @@ async function init() {
     return { way: back.applyAxisAngle(me.up, turn), turn };
   }
   const wardrobe = buildGuise({
+    mergeGeometries,
     now: () => game.guise,
     wears: wearsNow,
     hats: () => [...Object.keys(PLAIN_HATS), ...wearsNow().filter(({ id, made }) => made && !PLAIN_HATS[id] && hatBy(id)).map(({ id }) => id)],
@@ -1615,7 +1617,7 @@ async function init() {
     me.plate = null;
     nature.restore();
     tunnels.shut();
-    Object.assign(game, { playing: true, home, months: old?.months || 0, ended: Boolean(old?.ended), bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, load: { ...emptyBag(), ...old?.load }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, car: null, digger: null, truck: null, paver: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])], hills: { ...old?.hills }, dug: { ...old?.dug }, face: { ...old?.face }, feasts: { ...old?.feasts }, glut: structuredClone(old?.glut || {}), fished: structuredClone(old?.fished || {}), caught: structuredClone(old?.caught || {}), meal: COOK.perks && canEat(old?.meal?.id) ? { ...old.meal } : null, chance: old ? structuredClone(old.chance) : freshChance(), guise: old ? { ...old.guise } : readFace(), closet: [...(old?.closet || [])], saw: [...(old?.saw || [])], heard: { ...old?.heard } });
+    Object.assign(game, { playing: true, home, months: old?.months || 0, ended: Boolean(old?.ended), bag: { ...emptyBag(), ...old?.bag }, hold: { ...emptyBag(), ...old?.hold }, trunk: { ...emptyBag(), ...old?.trunk }, load: { ...emptyBag(), ...old?.load }, tools: { ...old?.tools }, boat: null, sky: null, horse: null, car: null, digger: null, truck: null, paver: null, herd: [], money: old?.money || 0, villages: { ...old?.villages }, plans: { ...old?.plans }, trees: [], coming: old?.coming || 0, stage: old?.stage || 0, peaks: [...(old?.peaks || [])], met: [...(old?.met || [])], hills: { ...old?.hills }, dug: { ...old?.dug }, face: { ...old?.face }, feasts: { ...old?.feasts }, glut: structuredClone(old?.glut || {}), fished: structuredClone(old?.fished || {}), caught: structuredClone(old?.caught || {}), meal: COOK.perks && canEat(old?.meal?.id) ? { ...old.meal } : null, chance: old ? structuredClone(old.chance) : freshChance(), guise: { ...BARE, ...(old ? old.guise : readFace()) }, closet: [...(old?.closet || [])], saw: [...(old?.saw || [])], heard: { ...old?.heard } });
     mountains.shave(game.hills); // 내가 깎은 산
     QUARRIES.forEach(({ name }) => mountains.quarry(name, lodes.wornAt('quarry', name), game.face[name])); // 내가 캔 돌산
     mountains.fit([...relics, ...(old?.homes || []).filter(({ kind }) => kind !== 'tunnel')].map(clearingOf)); // 건물에 걸리는 산은 작게 세운다. 터널은 산에 붙어 있어야 한다.
@@ -8246,6 +8248,7 @@ async function init() {
     clock += seconds;
     let moved = 0;
     if (soon.length && !game.playing && !story.on) preview(0.003);
+    if (me.fit) wardrobe.paint();
     if (story.on) {
       tunnels.sync();
       moved = story.update(seconds);

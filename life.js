@@ -54,8 +54,8 @@ const TOOL_WORDS = {
 };
 
 // 저장의 모양이나 나무와 돌의 번호(NATURE_LOOK의 개수, 놓는 순서)가 바뀌면 두 이름의 번호를 같이 올려서 새로 시작한다. 예전 저장을 맞춰주는 코드는 쓰지 않는다.
-const SAVE_KEY = 'life-globe-3';
-const RELIC_KEY = 'life-globe-relics-3'; // 지난 생에서 하나씩 남긴 건물
+const SAVE_KEY = 'life-globe-4';
+const RELIC_KEY = 'life-globe-relics-4'; // 지난 생에서 하나씩 남긴 건물
 const SACK_KEY = 'life-globe-sack'; // 재료창을 펼쳐뒀는지
 const FACE_KEY = 'life-globe-face'; // 마지막에 고른 얼굴과 머리. 다시 태어나도 그 얼굴이다. 옷은 새로 마련한다.
 const TOLD_KEY = 'life-globe-told'; // 한 번 보여준 설명들. 다시 태어나도 남는다.
@@ -1471,7 +1471,7 @@ async function init() {
       })),
       trees: game.trees.map(({ node, born, no }) => ({ kind: node.kind, up: node.up.toArray(), born, no })),
       log: game.log, tally: game.tally,
-      up: (spots?.[0] || mouth || me.up).toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone }) => gone).map(({ id }) => id) };
+      up: (spots?.[0] || mouth || me.up).toArray(), way: me.forward.toArray(), gone: nature.nodes.filter(({ gone, wood }) => gone && !wood).map(({ id }) => id) }; // 이름난 숲의 나무는 열 때마다 다시 정하니(begin) 적지 않는다. 그래서 숲의 크기를 바꿔도 저장이 이어진다.
   }
   function clearHomes() {
     roads.clear();

@@ -5,16 +5,16 @@
 
 // 여기 숫자를 바꾸면 느낌이 달라진다. 길이는 사람 키의 몇 배
 const CRAG = {
-  wide: [5.6, 0.15], // 산의 반지름: [처음, 묻힌 개수의 제곱근 하나마다 더]. 돌이 많이 묻힌 산일수록 크다.
-  high: [5.4, 0.17], // 산의 높이
+  wide: [1.95, 0.013], // 산의 반지름: [처음, 묻힌 개수의 제곱근 하나마다 더]. 돌이 많이 묻힌 산일수록 크지만, 가장 큰 것도 한라산(peaks.js, 높이 3.6)보다 작게 둔다.
+  high: [1.8, 0.0135], // 산의 높이
   room: 5, // 산기슭에서 이만큼 떨어진 데까지 채석장을 짓는다.
   steps: 14, // 다 캘 때까지 몇 번에 나눠 파이는지
-  bench: 1.5, // 캔 자리의 계단 하나의 높이
-  run: 1.25, // 계단 하나의 깊이
+  bench: 0.4, // 캔 자리의 계단 하나의 높이
+  run: 0.33, // 계단 하나의 깊이
   bow: 0.42, // 캔 자리가 안쪽으로 둥글게 휜 정도
   from: 0.62, // 처음 모습에서 벌써 파여 있는 데(반지름의 몇 배). 산 앞쪽이 1이다.
   bite: [0.34, 2.4], // 계단이 산 높이의 어디까지 올라가 있는지: [처음, 파일수록 더]. 그 위는 아직 캐지 않은 바위다.
-  floor: 0.16, // 캔 자리의 바닥 높이
+  floor: 0.05, // 캔 자리의 바닥 높이. 0.03보다 높아야 산으로 친다(life.js의 hilly).
   hand: 1.25, // 바위가 이만큼 앞에 있으면 손으로 캘 수 있다.
 };
 // 돌마다의 색. skin: 비바람을 맞은 겉, cut: 캐낸 자리의 [바닥, 벽, 벽의 다른 줄], foot: 산기슭의 돌부스러기
@@ -55,7 +55,7 @@ function cragOf({ name, many, stone = 'granite' }, seed) {
     const left = 1 - Math.hypot(x, z) / wide;
     return left <= 0 ? 0 : Math.max(high * 0.16 * left, Math.min(Math.max(...rocks.map((rock) => rock(x, z))), high * 3 * left));
   };
-  const crag = { crag: name, wide, high, seed, carved: 0, dug: 0, turn: 0, way: [0, 1], rings: 26, spokes: 60 };
+  const crag = { crag: name, wide, high, seed, carved: 0, dug: 0, turn: 0, way: [0, 1], rings: 16, spokes: 36 };
   // 캔 자리의 높이. 앞쪽은 바닥이고 안으로 들어갈수록 한 계단씩 높아진다.
   const cutAt = (x, z, dug = crag.dug) => {
     const [ahead, aside] = [x * crag.way[0] + z * crag.way[1], z * crag.way[0] - x * crag.way[1]];

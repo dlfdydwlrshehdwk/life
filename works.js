@@ -43,7 +43,7 @@ const QUARRIES = [
   { name: '머루야', full: '머루야 화강암산', at: [-35.9, 149.8], many: 3000, tale: '시드니 하버브리지의 기둥을 쌓은 돌이 여기서 나왔어요' },
 ];
 // 큰 숲일수록 넓게 뭉쳐 있다(사람 키의 몇 배).
-const wideOf = ({ many }) => 5.6 + Math.sqrt(many) * 0.09;
+const wideOf = ({ many }) => 2.3 + Math.sqrt(many) * 0.031;
 
 // 이름난 유전. at: [위도, 경도], rich: 몇 배로 나오는지, tale: 시추탑 자리를 고를 때 하는 말. 실제로 석유로 이름난 곳만 넣는다.
 const OIL = [

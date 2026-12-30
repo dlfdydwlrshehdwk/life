@@ -318,21 +318,21 @@ canvas:focus-visible { outline: none; }
 .talk .tale { color: var(--sun); font-size: 14px; font-weight: 600; }
 .tale:empty { display: none; }
 .talk #meetText { margin: 5px 0 10px; font-size: 16px; }
-/* 그 사람이 하는 말. 아래의 단추와 물건들과 달리 말풍선에 담는다. */
-.said { position: relative; margin: 6px 0 14px; padding: 12px 14px; border-radius: 12px; background: #f6f1e4; color: #2a2620; font-size: 16px; line-height: 1.55; word-break: keep-all; }
-.said::before { content: ""; position: absolute; top: -7px; left: 20px; border: 8px solid transparent; border-top: 0; border-bottom-color: #f6f1e4; }
-.got { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
-.got:empty { display: none; }
-.got span:not(.coin) { padding: 4px 11px; border-radius: 8px; background: rgb(255 212 94 / .16); color: var(--sun); font-size: 14px; font-weight: 600; }
-.choices.pages { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
-.pages button { display: flex; align-items: center; justify-content: center; gap: 5px; }
-.pages svg { width: 22px; height: 22px; margin-left: -6px; }
-.choices.pages button[aria-pressed="true"] { border-color: transparent; background: rgb(255 255 255 / .2); }
-.page { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
-.page h3 { font-size: 17px; font-weight: 700; }
-.memo { margin: 4px 0 0; color: var(--sub); font-size: 14px; word-break: keep-all; }
-.memo:empty, .page h3:empty { display: none; }
-.page .offer { margin: 11px 0 0; }
+/* 이야기 창과 퀘스트 목록은 화면 한가운데에 띄운다. 위쪽을 붙박아서, 아래가 펼쳐져도 단추가 움직이지 않는다. */
+.pack:is(.talk, .quests) { --top: max(76px, 50% - 200px); top: var(--top); right: auto; bottom: auto; left: 50%; width: min(480px, 100% - 24px); max-height: calc(100% - var(--top) - 24px); padding: 16px 20px 20px; transform: translateX(-50%); }
+.choices.pages { grid-template-columns: 1fr 1fr; margin-top: 4px; }
+.pages button[data-page="quest"] { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px 0 12px; font-size: 17px; text-align: left; }
+.pages b { flex: 1; font-weight: 700; }
+.pages span { color: var(--sun); font-variant-numeric: tabular-nums; }
+.pages svg { flex: none; width: 26px; height: 26px; }
+.choices.pages button[aria-pressed="true"] { border-color: rgb(255 255 255 / .45); background: rgb(255 255 255 / .14); }
+.page { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.page h3 { color: var(--sun); font-size: 15px; font-weight: 700; }
+.page h3:empty, .got:empty { display: none; }
+.page .words { margin: 4px 0 0; font-size: 17px; line-height: 1.65; word-break: keep-all; }
+.got { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.got span:not(.coin) { padding: 4px 11px; border-radius: 8px; background: rgb(255 212 94 / .16); color: var(--sun); font-size: 15px; font-weight: 600; }
+.page .offer { margin: 14px 0 0; }
 .page .help { margin: 0 0 8px; font-size: 14px; }
 .offer[hidden] { display: none; }
 .offer:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
@@ -573,19 +573,19 @@ dialog button:disabled { opacity: .45; }
   .ways { grid-template-columns: 1fr 1fr; }
   .picks :is(#hush, #again) { grid-column: span 3; }
   .pack { top: 12px; right: 84px; max-height: calc(100% - 24px); }
-  /* 이야기 창은 수락과 거절까지 한눈에 들어오게 조금 넓고 납작하게 한다. */
-  .talk { width: min(430px, 100% - 96px); padding: 8px 16px 10px; }
-  .said { margin: 4px 0 9px; padding: 8px 13px; font-size: 15px; line-height: 1.45; }
-  .talk .choices button { min-height: 40px; }
+  /* 이야기 창은 수락과 거절까지 한눈에 들어오게 넓고 납작하게 한다. */
+  .pack:is(.talk, .quests) { --top: 12px; width: min(580px, 100% - 184px); max-height: calc(100% - 24px); padding: 8px 18px 12px; }
+  .choices.pages { grid-template-columns: 2fr 1fr 1fr; }
+  .pages button[data-page="quest"] { grid-column: auto; min-height: 44px; }
   .page { margin-top: 10px; padding-top: 9px; }
-  .page :is(.tale, h3) { display: inline; margin: 0 6px 0 0; }
-  .page .offer { margin: 6px 0 0; }
+  .page .words { margin-top: 1px; font-size: 16px; line-height: 1.55; }
+  .page .offer { margin: 8px 0 0; }
   /* 눕힌 화면은 낮아서 재료창을 단추 왼쪽에 펼친다. */
   .stuff { grid-auto-flow: column; align-items: end; }
   .sack { max-height: calc(100dvh - 24px); }
   #hud:has(.sack:not([hidden])) .bag { right: 298px; }
   #hud:has(.pack:not([hidden])) ~ .hint { right: 460px; max-width: calc(100% - 472px); }
-  #hud:has(.talk:not([hidden])) ~ .hint { right: 526px; max-width: calc(100% - 538px); }
+  #hud:has(:is(.talk, .quests):not([hidden])) ~ .hint { right: 12px; max-width: calc(100% - 184px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

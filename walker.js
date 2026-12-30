@@ -179,7 +179,7 @@ function buildWalker(mergeGeometries, paint) {
     const kit = landmarkKit(THREE);
     make(kit);
     kit.parts.forEach((part) => {
-      const [, gloss, glow] = SHEENS[part.flesh ? sheen : ''];
+      const [, gloss, glow] = part.shine ? ['', part.shine, 0] : SHEENS[part.flesh ? sheen : '']; // shine: 가죽이나 새틴의 윤기(0~1)
       part.setAttribute('aSheen', new THREE.BufferAttribute(new Float32Array(part.attributes.position.count * 2).map((_, i) => (i % 2 ? glow : gloss)), 2));
     });
     return mergeGeometries(kit.parts);
@@ -200,7 +200,7 @@ function buildWalker(mergeGeometries, paint) {
   const plain = figureOf({ ...BARE, low: 'skirt' }, false);
   const body = limb(object, [0, 0.32, 0], (kit) => FIGURE.body(kit, plain));
   const head = limb(body, [0, 0.33, 0], (kit) => FIGURE.head(kit, plain));
-  const legs = [-1, 1].map((side) => limb(object, [side * 0.07, 0.3, 0], (kit) => FIGURE.leg(kit, plain)));
+  const legs = [-1, 1].map((side) => limb(object, [side * 0.07, 0.3, 0], (kit) => FIGURE.leg(kit, plain, side)));
   const arms = [-1, 1].map((side) => limb(body, [side * 0.135, 0.27, 0], (kit) => FIGURE.arm(kit, plain, side)));
   const flap = limb(object, [0, 0.32, 0], (kit) => FIGURE.flap(kit, plain)); // 치마나 옷자락
   function dress(next, cold = warm) {
@@ -216,7 +216,7 @@ function buildWalker(mergeGeometries, paint) {
     const top = [skin, sheen, hair, tint, mood, made, warm, !warm && hat, hat && trim].join();
     if (top !== topped) swap(head, (kit) => FIGURE.head(kit, figure));
     topped = top;
-    legs.forEach((leg) => swap(leg, (kit) => FIGURE.leg(kit, figure)));
+    legs.forEach((leg, i) => swap(leg, (kit) => FIGURE.leg(kit, figure, i ? 1 : -1)));
     arms.forEach((arm, i) => swap(arm, (kit) => FIGURE.arm(kit, figure, i ? 1 : -1)));
     flared = Boolean(figure.flap);
     flap.visible = flared;

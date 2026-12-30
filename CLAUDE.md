@@ -43,7 +43,7 @@
 | [haul.md](docs/haul.md) | 짐말, 짐차와 기차, 항구, 공항 | `haul.js`, `packs.js`, `harbor.js`, `airport.js` |
 | [food.md](docs/food.md) | 농사, 낚시, 음식 | `crops.js`, `fishing.js`, `foods.js` |
 | [events.md](docs/events.md) | 날씨, 축제, 뜻밖의 일(상인, 보물, 지붕, 그믐회) | `weather.js`, `feasts.js`, `chance.js`, `peddlers.js` |
-| [guise.md](docs/guise.md) | 내 모습: 머리, 표정과 화장, 옷, 모자, 고르는 창 | `guise.js`, `hairs.js`, `faces.js`, `mirror.js`, `walker.js` |
+| [guise.md](docs/guise.md) | 내 모습: 머리, 표정과 화장, 옷, 모자, 고르는 창 | `guise.js`, `clothes.js`, `hairs.js`, `faces.js`, `mirror.js`, `walker.js` |
 | [sound.md](docs/sound.md) | 소리와 음악 | `sound.js`, `tunes.js`, `sounds.html`, `sounds.js`, `sounds.css` |
 | [save.md](docs/save.md) | 시간과 잠자기, 저장하는 칸, 기록, 되감기와 엔딩 | `life.js`, `story.js` |
 | [speed.md](docs/speed.md) | 그리기, 끊김, 매 장면 하는 일, 오류가 났을 때 | `life.js`, `homes.js`, `earth.js`, `clouds.js`, `daylight.js`, `tools.js` |

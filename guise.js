@@ -87,6 +87,7 @@ const WEARS = {
       kit.ball(0.017, Math.sin(a) * girthOf(y), y, Math.cos(a) * girthOf(y), trim, 5);
     }
   } },
+  ...CLOTHES, // 재단해서 지은 옷들(clothes.js)
   // 백화점에서 사는 옷
   track: { mall: 60, name: '운동복', colors: ['#c8323c', '#2f3440', '#fbf8f0'], hat: '야구 모자', hatColor: '#33508f', sleeve: 'long', leg: 'slim', full: 0.21, shoe: '#fbf8f0', more(kit, { skirt, trim }) {
     kit.beam([0, 0.3, 0.11], [0, -0.02, 0.166], 0.014, trim);
@@ -118,14 +119,6 @@ const WEARS = {
     });
     ringOn(kit, -0.012, 0.036, trim, 0.011);
     kit.box(0.046, 0.044, 0.02, 0, -0.016, 0.178, '#e8c86a');
-  } },
-  suit: { mall: 200, name: '정장', colors: ['#2f3a52', '#2f3a52', '#c8323c'], hat: '중절모', hatColor: '#2f3440', sleeve: 'long', leg: 'slim', full: 0.19, shoe: '#1f2229', more(kit, { coat, trim }) {
-    kit.box(0.08, 0.17, 0.03, 0, 0.135, 0.12, '#fbf8f0');
-    kit.beam([0, 0.275, 0.122], [0, 0.12, 0.146], 0.03, trim);
-    kit.ball(0.02, 0, 0.275, 0.12, trim, 6);
-    [-1, 1].forEach((side) => kit.beam([side * 0.075, 0.3, 0.062], [side * 0.022, 0.1, 0.154], 0.046, toneOf(coat, 0.06)));
-    buttonsOn(kit, '#e8c86a', 0, [0.07, 0.02]);
-    kit.box(0.04, 0.022, 0.02, 0.09, 0.185, 0.106, '#fbf8f0');
   } },
   party: { mall: 260, name: '반짝이 옷', colors: ['#7a2f7a', '#7a2f7a', '#f0d98a'], hat: '깃털 머리띠', hatColor: '#f0d98a', sleeve: 'cap', leg: 'slim', full: 0.33, shoe: '#e8c86a', more(kit, { trim }) {
     for (let i = 0; i < 26; i += 1) {
@@ -281,6 +274,7 @@ const MORE_HATS = {
     kit.box(0.05, 0.02, 0.24, 0, 1.066, 0, toneOf(hat, -0.05));
     kit.tube(0.166, 0.169, 0.034, 0, 0.955, 0, trim, 12);
   },
+  ghillie: weedHood,
   party(kit, hat) {
     kit.add(new THREE.TorusGeometry(0.184, 0.015, 5, 22).rotateX(Math.PI / 2 - 0.1), hat, 0, 0.9, -0.012);
     [-0.5, 0, 0.5].forEach((lean, i) => kit.within([0.12, 0.9, 0.1], 0.6, 1, () => kit.beam([0, 0, 0], [lean * 0.12, 0.26 - 0.04 * Math.abs(i - 1), -0.05], 0.035, i === 1 ? '#fbf8f0' : hat)));
@@ -362,8 +356,9 @@ function figureOf(guise, warm) {
   const wear = wearOf(guise.wear);
   const [coat, skirt, trim] = wear.colors.map((color, i) => guise[['coat', 'skirt', 'trim'][i]] || color);
   const skirted = guise.low === 'skirt';
-  const flap = (!warm && ((skirted && { wide: wear.full, long: 0.92, color: skirt, hem: trim }) || (wear.gown && { wide: 0.17 + 0.07 * wear.gown, long: wear.gown, color: coat, hem: trim }))) || null; // 허리 아래로 내려오는 자락
-  return { ...guise, wear, coat, skirt, trim, skirted, warm, flap, cap: warm ? null : hatBy(guise.hat) };
+  const cloak = wear.top && ((skirted && wear.skirt) || wear.tail) ? {} : null; // 재단해서 지은 옷은 자락도 스스로 만든다.
+  const flap = warm ? null : wear.top ? cloak : (((skirted && { wide: wear.full, long: 0.92, color: skirt, hem: trim }) || (wear.gown && { wide: 0.17 + 0.07 * wear.gown, long: wear.gown, color: coat, hem: trim })) || null); // 허리 아래로 내려오는 자락
+  return { ...guise, wear, coat, skirt, trim, skirted, warm, flap, shoe: wear.shoe, cap: warm ? null : hatBy(guise.hat) };
 }
 // 안에서 만든 조각이 살이라고 적는다. 살결은 이 조각에만 입힌다.
 function fleshOn(kit, make) {
@@ -371,14 +366,18 @@ function fleshOn(kit, make) {
   make();
   kit.parts.slice(from).forEach((part) => { part.flesh = true; });
 }
-// 캐릭터의 관절마다 조각을 만든다. walker.js가 부른다. side: 왼쪽 -1, 오른쪽 1
+// 캐릭터의 관절마다 조각을 만든다. walker.js가 부른다. side: 왼쪽 -1, 오른쪽 1. 재단해서 지은 옷(wear.top이 있는 옷)은 제 조각을 스스로 만들고, 털옷을 껴입었을 때만 다른 옷처럼 간단히 그린다.
 const FIGURE = {
-  body(kit, { wear, coat, skirt, trim, skirted, warm }) {
-    kit.tube(0.115, 0.17, 0.34, 0, -0.03, 0, wear.stripes ? checkOf(coat, skirt, 9, 9) : coat, wear.stripes ? 18 : 9);
-    if (!warm) wear.more(kit, { coat, skirt, trim }, skirted);
+  body(kit, figure) {
+    const { wear, coat, skirt, trim, skirted, warm } = figure;
+    const tailored = wear.top && !warm;
+    if (tailored) wear.top(kit, figure);
+    else kit.tube(0.115, 0.17, 0.34, 0, -0.03, 0, wear.stripes ? checkOf(coat, skirt, 9, 9) : coat, wear.stripes ? 18 : 9);
+    if (!warm) wear.more?.(kit, { coat, skirt, trim }, skirted);
     // 등에 멘 자루
-    kit.ball(0.105, 0, 0.17, -0.17, '#a58a5c', 8);
-    kit.tube(0.03, 0.05, 0.05, 0, 0.26, -0.17, '#e6d3a4', 7);
+    const back = tailored ? -0.19 : -0.17;
+    kit.ball(0.105, 0, 0.17, back, '#a58a5c', 8);
+    kit.tube(0.03, 0.05, 0.05, 0, 0.26, back, '#e6d3a4', 7);
   },
   head(kit, { skin, hair, tint, mood, paint, trim, cap, warm }) {
     const [style, { shut = [], draw }] = [HAIRS[hair] || HAIRS.bun, MOODS[mood] || MOODS['']];
@@ -395,7 +394,15 @@ const FIGURE = {
     paint.split(' ').forEach((id) => MAKEUPS[id]?.draw(kit, face, skin));
     if (cap) kit.within([0, 0.15 - 0.82, 0], 0, 1, () => cap.make(kit, cap.color, trim));
   },
-  arm(kit, { wear, coat, trim, skin, warm }, side) {
+  arm(kit, figure, side) {
+    const { wear, coat, trim, skin, warm } = figure;
+    if (wear.top && !warm) {
+      kit.within([side * (wear.apart || 0), 0, 0], 0, 1, () => {
+        skinArm(kit, side, skin, wear.bare);
+        wear.sleeve(kit, figure, side);
+      });
+      return;
+    }
     const sleeve = warm ? 'cap' : wear.sleeve;
     const x = side * 0.01;
     if (sleeve === 'cap') kit.box(0.07, 0.11, 0.08, x, -0.1, 0, coat);
@@ -413,15 +420,28 @@ const FIGURE = {
       kit.ball(0.038, x, -0.26, 0, skin, 6);
     });
   },
-  leg(kit, { wear, skirt, skin }) {
+  leg(kit, figure, side) {
+    const { wear, skirt, skin, warm } = figure;
+    if (wear.top && !warm) {
+      wear.leg(kit, figure, side);
+      wear.foot(kit, figure, side);
+      return;
+    }
+    const cut = wear.top ? 'slim' : wear.leg;
     fleshOn(kit, () => kit.box(0.075, 0.24, 0.08, 0, -0.26, 0, skin));
-    if (wear.leg === 'slim') kit.box(0.088, 0.23, 0.094, 0, -0.235, 0, skirt);
-    if (wear.leg === 'wide') kit.tube(0.058, 0.08, 0.22, 0, -0.235, 0, skirt, 8);
-    if (wear.leg === 'short') kit.box(0.094, 0.14, 0.1, 0, -0.14, 0, skirt);
+    if (cut === 'slim') kit.box(0.088, 0.23, 0.094, 0, -0.235, 0, skirt);
+    if (cut === 'wide') kit.tube(0.058, 0.08, 0.22, 0, -0.235, 0, skirt, 8);
+    if (cut === 'short') kit.box(0.094, 0.14, 0.1, 0, -0.14, 0, skirt);
     kit.box(0.09, 0.07, 0.14, 0, -0.3, 0.02, wear.shoe);
   },
   // 치마나 옷자락. 허리가 원점이다.
-  flap(kit, { flap: { wide, long, color, hem }, wear, skirted, coat, skirt }) {
+  flap(kit, figure) {
+    const { flap: { wide, long, color, hem }, wear, skirted, coat, skirt } = figure;
+    if (wear.top) {
+      if (skirted) wear.skirt?.(kit, figure);
+      wear.tail?.(kit, figure);
+      return;
+    }
     const high = 0.3 * long;
     const around = wear.stripes ? 18 : 13;
     kit.tube(0.135, wide, high, 0, -high, 0, wear.stripes && !skirted ? checkOf(coat, skirt, 9, 9) : color, around);

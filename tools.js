@@ -89,8 +89,8 @@ function landmarkKit(THREE) {
       if (!isMix) paint.set(color);
       for (let i = 0; i < position.count; i += 3) {
         if (isMix) {
-          const middle = ['getX', 'getY', 'getZ'].map((get) => (position[get](i) + position[get](i + 1) + position[get](i + 2)) / 3);
-          paint.set(color(...middle));
+          const middle = (get) => (position[get](i) + position[get](i + 1) + position[get](i + 2)) / 3;
+          paint.set(color(middle('getX'), middle('getY'), middle('getZ')));
         }
         for (let j = 0; j < 3; j += 1) paint.toArray(colors, (i + j) * 3);
       }

@@ -1225,7 +1225,7 @@ async function init() {
     const buyWear = (id) => () => {
       const { name, mall: cost } = WEARS[id];
       game.closet = [...game.closet, id];
-      game.guise = { ...game.guise, wear: id, hat: id, coat: '', skirt: '', trim: '' };
+      game.guise = { ...game.guise, wear: id, hat: hatBy(id) ? id : '', coat: '', skirt: '', trim: '' };
       walker.dress(game.guise);
       noteGuise(true);
       pay(cost, `${name}${objectOf(name)} 입고 가신다고요? 헌 옷은 '내 모습'에 걸어둘게요`);

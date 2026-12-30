@@ -48,7 +48,7 @@ Object.entries(STORES).forEach(([kind, { name, called, effect, needs, sells, ope
   }];
   GROWN[kind] = [kind, `${kind} 1`];
 });
-// nations: 의뢰를 모두 끝낸 나라가 이만큼은 있어야 짓거나 키운다(life.js의 finishedNow). 어느 나라에서 끝냈는지는 상관없다.
+// nations: 퀘스트를 모두 끝낸 나라가 이만큼은 있어야 짓거나 키운다(life.js의 finishedNow). 어느 나라에서 끝냈는지는 상관없다.
 // local: 어느 나라 모습인지 고르지 않는다. 그 나라의 백화점과 마천루는 그 나라에 가서 지어야 볼 수 있다.
 RECIPES.mall = {
   group: 'city', city: CITY_TOWN, nations: 3, local: true, name: '백화점', called: '백화점을', effect: '무엇이든 다 있어요. 잠깐만 구경하자던 이웃이 해 질 녘에 나와요', needs: { brick: 120, cement: 80, iron: 8, money: 500 }, months: 9, takes: '아홉 달', seconds: 7, clears: true, sells: true, fun: 3,

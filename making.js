@@ -65,7 +65,7 @@ const iconOf = (id) => ITEMS[id]?.icon || MONEY_ICON;
 // shore: 물가에만 짓는지, ships: 항구에 있는 배의 수(harbor.js), planes: 공항에 있는 비행기의 수(airport.js)
 // bus: 버스 정류장인지(bus.js), loud: 가까이 살면 시끄러운 일터인지(town.js의 cozyOf)
 // soil: 밭인지. 무엇이 나는지는 심은 것에 따라 다르다(crops.js), treat: 창고에 있으면 조금씩 꺼내 쓰고 더 잘 돌아가는 것 { items 그 가운데 아무거나, month 한 달에 몇 개, boost 몇 배로 모으는지(편의시설은 두 가지로 친다), on과 off 있을 때와 없을 때 건물 창에 적는 말 }
-// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), nations: 의뢰를 모두 끝낸 나라가 몇이어야 하는지, sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js), fun: 편의시설 몇 가지로 치는지(없으면 하나)
+// city: 마을이 이만큼 커야 짓거나 키운다(town.js의 STAGES에서 몇 번째인지), nations: 퀘스트를 모두 끝낸 나라가 몇이어야 하는지, sells: 이웃에게 파는 것들(true면 무엇이든), open: 처음부터 모두 내놓는지, firm: 가까운 일터를 거드는 빌딩인지, local: 나라의 모습을 고를 수 없는지(city.js), fun: 편의시설 몇 가지로 치는지(없으면 하나)
 const RECIPES = {
   axe: {
     group: 'tool', name: '돌도끼', called: '돌도끼를', effect: '돌을 묶었을 뿐인데 제법 잘 베여요', needs: { wood: 3, stone: 2 }, months: 0.5, takes: '보름', seconds: 2.6,
@@ -566,7 +566,7 @@ function verbOfGrow(item) {
   return verb || `${name(item)}${intoOf(name(item))} 키우기`;
 }
 
-// 나라의 명소는 여기 없다. 터의 표지판과 의뢰에서 짓는다.
+// 나라의 명소는 여기 없다. 터의 표지판과 퀘스트에서 짓는다.
 const GROUPS = { tool: '도구', ride: '탈것', work: '일터', home: '집', place: '편의시설', city: '도시', road: '길', decor: '꾸미기', bag: '가방' };
 // 묶음마다 맨 위에 적는 한마디. 화면 글자는 이렇게 고정된 말로 하고, 계속 바뀌는 값은 재료 개수만 보여준다.
 const TAB_WORDS = {
@@ -700,7 +700,7 @@ const cellsIn = (things) => Object.entries(things).flatMap(([id, n]) => Array.fr
 // 만들기 화면에서 위에 놓을수록 쉬운 것이다. 드는 재료의 값과 걸리는 달에, 먼저 있어야 하는 것들의 몫까지 더해서 잰다.
 // HARD_PLAN: 설계도를 받으러 마을을 도와야 하는 수고. 먼 나라면 far
 const HARD_PLAN = { near: 60, far: 300 };
-const HARD_NATION = 400; // 한 나라의 의뢰를 모두 끝내는 수고
+const HARD_NATION = 400; // 한 나라의 퀘스트를 모두 끝내는 수고
 const HARD_CITY = [0, 0, 60, 300, 600, 900]; // 마을을 그만큼 키우는 수고(STAGES의 차례)
 function hardOf(id) {
   const { needs, months, base, first, at, on, after, trucks, plan, city = 0, nations = 0 } = RECIPES[id];

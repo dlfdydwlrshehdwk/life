@@ -87,7 +87,7 @@ canvas:focus-visible { outline: none; }
 .hushed .loud input { opacity: .45; }
 .picks kbd { padding: 0 7px; border: 1px solid currentColor; border-radius: 5px; font: 500 12px/1.5 inherit; opacity: .7; }
 
-/* 의뢰: 제목만 보이고 누르면 펼쳐진다. */
+/* 퀘스트: 제목만 보이고 누르면 펼쳐진다. */
 .quests li { margin-top: 8px; }
 .quests details { border: 1px solid var(--line); border-radius: 10px; }
 .quests details[open] { border-color: rgb(255 255 255 / .45); background: rgb(255 255 255 / .05); }
@@ -110,7 +110,7 @@ canvas:focus-visible { outline: none; }
 .quests ol li { margin: 0; }
 .quests ol b { display: block; color: var(--sub); font-size: 14px; }
 .quests ol span { display: block; color: var(--sub); font-size: 14px; }
-/* 명소를 짓는 단계마다 드는 재료. 의뢰와 표지판에 나온다. */
+/* 명소를 짓는 단계마다 드는 재료. 퀘스트와 표지판에 나온다. */
 .steps { margin-top: 10px; padding: 0; list-style: none; }
 .steps li { margin-top: 8px; }
 .steps b { font-size: 15px; }
@@ -226,9 +226,7 @@ canvas:focus-visible { outline: none; }
 .recipes li > button + button { margin-top: 6px; background: rgb(255 255 255 / .16); color: var(--ink); }
 @media (hover: hover) { .recipes li > button + button:not(:disabled):hover { background: rgb(255 255 255 / .28); } }
 .recipes .steps { margin-top: 2px; white-space: pre-line; color: var(--sub); font-size: 13px; }
-.steps:empty, #talkPlan:empty, #talkShip:empty { display: none; }
-#talkPlan:has(+ #talkShip:not(:empty)) { margin-bottom: 0; }
-#talkShip { margin-top: 0; }
+.steps:empty { display: none; }
 /* 재료가 모자란 명소: 짓지는 못해도 터는 볼 수 있다 */
 .recipes button.peek { background: none; border: 1px solid var(--line); color: var(--ink); }
 .recipes button.peek:hover { border-color: #fff; }
@@ -246,6 +244,9 @@ canvas:focus-visible { outline: none; }
 .act.side:hover { color: #191c22; }
 .act.side kbd { border-color: currentColor; color: inherit; opacity: .7; }
 .act:disabled { background: rgb(255 255 255 / .35); color: rgb(20 24 32 / .75); cursor: default; }
+/* 사람 곁에서는 이름과 말풍선이 나온다. */
+.act .bubble { display: none; width: 19px; margin-right: -3px; }
+.act.chat .bubble { display: block; }
 .why { padding: 6px 14px; border-radius: 8px; background: #7c2f26; font-size: 15px; font-weight: 600; }
 .why.soft { border: 1px solid var(--line); background: var(--panel); }
 .act kbd { padding: 1px 7px; border: 1px solid #b9bdc5; border-radius: 5px; font: 500 12px/1.5 inherit; color: #555b66; }
@@ -316,7 +317,23 @@ canvas:focus-visible { outline: none; }
 .talk h2 b { font-weight: 700; }
 .talk .tale { color: var(--sun); font-size: 14px; font-weight: 600; }
 .tale:empty { display: none; }
-.talk :is(#talkText, #meetText) { margin: 5px 0 10px; font-size: 16px; }
+.talk #meetText { margin: 5px 0 10px; font-size: 16px; }
+/* 그 사람이 하는 말. 아래의 단추와 물건들과 달리 말풍선에 담는다. */
+.said { position: relative; margin: 6px 0 14px; padding: 12px 14px; border-radius: 12px; background: #f6f1e4; color: #2a2620; font-size: 16px; line-height: 1.55; word-break: keep-all; }
+.said::before { content: ""; position: absolute; top: -7px; left: 20px; border: 8px solid transparent; border-top: 0; border-bottom-color: #f6f1e4; }
+.got { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+.got:empty { display: none; }
+.got span:not(.coin) { padding: 4px 11px; border-radius: 8px; background: rgb(255 212 94 / .16); color: var(--sun); font-size: 14px; font-weight: 600; }
+.choices.pages { grid-template-columns: repeat(3, 1fr); margin-top: 0; }
+.pages button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pages svg { width: 22px; height: 22px; margin-left: -6px; }
+.choices.pages button[aria-pressed="true"] { border-color: transparent; background: rgb(255 255 255 / .2); }
+.page { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.page h3 { font-size: 17px; font-weight: 700; }
+.memo { margin: 4px 0 0; color: var(--sub); font-size: 14px; word-break: keep-all; }
+.memo:empty, .page h3:empty { display: none; }
+.page .offer { margin: 11px 0 0; }
+.page .help { margin: 0 0 8px; font-size: 14px; }
 .offer[hidden] { display: none; }
 .offer:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 600; }
 .need { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; }
@@ -324,9 +341,6 @@ canvas:focus-visible { outline: none; }
 .need > span { display: inline-flex; align-items: center; gap: 5px; }
 .need { flex-wrap: wrap; }
 .need .short { color: #ffab91; }
-.need.short { color: #ffab91; }
-.talk #talkGive { width: 100%; }
-.talk #talkGive:disabled { background: rgb(255 255 255 / .08); color: var(--sub); cursor: default; }
 .goods { display: grid; gap: 6px; margin-top: 10px; }
 .goods li { display: grid; grid-template-columns: 28px 1fr 92px 92px; align-items: center; gap: 6px; }
 .goods li.one { grid-template-columns: 28px 1fr 190px; }
@@ -357,6 +371,9 @@ canvas:focus-visible { outline: none; }
 .mark.peak { background: rgb(38 50 68 / .9); }
 .mark.peak small { color: #b9c6d8; font-size: 12px; font-weight: 500; }
 .mark.ready { background: var(--sun); color: #2b2107; }
+/* 마을 사람 머리 위의 느낌표와 물음표 */
+.mark.cue { padding: 0; background: none; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+.mark.cue svg { width: 38px; height: 38px; }
 /* 멈춰버린 일터: 없는 것의 그림에 느낌표. 다 캔 곳은 빗금 */
 .mark.halt { padding: 0; background: none; }
 .stuck { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid #f0604d; border-radius: 50%; background: #5a6b82; }
@@ -556,11 +573,19 @@ dialog button:disabled { opacity: .45; }
   .ways { grid-template-columns: 1fr 1fr; }
   .picks :is(#hush, #again) { grid-column: span 3; }
   .pack { top: 12px; right: 84px; max-height: calc(100% - 24px); }
+  /* 이야기 창은 수락과 거절까지 한눈에 들어오게 조금 넓고 납작하게 한다. */
+  .talk { width: min(430px, 100% - 96px); padding: 8px 16px 10px; }
+  .said { margin: 4px 0 9px; padding: 8px 13px; font-size: 15px; line-height: 1.45; }
+  .talk .choices button { min-height: 40px; }
+  .page { margin-top: 10px; padding-top: 9px; }
+  .page :is(.tale, h3) { display: inline; margin: 0 6px 0 0; }
+  .page .offer { margin: 6px 0 0; }
   /* 눕힌 화면은 낮아서 재료창을 단추 왼쪽에 펼친다. */
   .stuff { grid-auto-flow: column; align-items: end; }
   .sack { max-height: calc(100dvh - 24px); }
   #hud:has(.sack:not([hidden])) .bag { right: 298px; }
   #hud:has(.pack:not([hidden])) ~ .hint { right: 460px; max-width: calc(100% - 472px); }
+  #hud:has(.talk:not([hidden])) ~ .hint { right: 526px; max-width: calc(100% - 538px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

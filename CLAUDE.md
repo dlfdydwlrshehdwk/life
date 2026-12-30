@@ -37,7 +37,7 @@
 | [works.md](docs/works.md) | 재료가 쌓이는 일터, 캐는 빠르기, 광산, 이름난 숲과 돌산 | `works.js`, `mines.js`, `town.js`, `crags.js`, `nature.js` |
 | [build.md](docs/build.md) | 지을 자리, 키우기, 옮기기, 허물기, 나라마다 다른 모습, 꾸미기와 편의시설 | `homes.js`, `flats.js`, `styles.js`, `decors.js`, `places.js`, `making.js` |
 | [town.md](docs/town.md) | 이웃, 마을 단계, 가게와 백화점과 빌딩, 도시의 거리 | `town.js`, `city.js`, `shops.js`, `towers.js`, `streets.js` |
-| [villages.md](docs/villages.md) | 마을의 이야기와 부탁, 의뢰, 나라의 것 배우기, 마을 맡기, 시세 | `village.js`, `asks.js`, `quests.js`, `rebuild.js` |
+| [villages.md](docs/villages.md) | 마을 사람과 이야기하는 창, 마을의 이야기와 부탁, 퀘스트, 나라의 것 배우기, 마을 맡기, 시세 | `village.js`, `hosts.js`, `asks.js`, `quests.js`, `rebuild.js` |
 | [wonders.md](docs/wonders.md) | 명소와 표지판, 만리장성, 관저, 운하와 해저터널과 댐 | `wonders.js`, `signs.js`, `greatwall.js`, `offices.js`, `halls.js`, `grand.js`, `canals.js` |
 | [roads.md](docs/roads.md) | 길 깔기와 넓히기, 차도의 모양, 버스와 출퇴근 | `roads.js`, `laying.js`, `paving.js`, `bus.js` |
 | [haul.md](docs/haul.md) | 짐말, 짐차와 기차, 항구, 공항 | `haul.js`, `packs.js`, `harbor.js`, `airport.js` |

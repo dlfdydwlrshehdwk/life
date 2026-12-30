@@ -204,38 +204,40 @@ function buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes,
 
 /* ---------- 이야기 화면 ---------- */
 
-// store: 가방과 짐칸, market: 시세(buildMarket), deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다. give(마을): 부탁 들어주기, trusted(마을): 벌써 맡았는지, prize(마을): 지금 부탁을 들어주면 배우거나 받는 것
-// ask(마을): 그 마을의 지금 부탁이 어디까지 됐는지(life.js의 askOf), markup(): 값을 몇 배로 쳐주는지
-function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, trusted, prize, closed }) {
+// 마을 사람 머리 위와 퀘스트 단추에 붙는 것. new: 새 퀘스트가 있다(느낌표), done: 조건을 채워서 말을 걸면 끝난다(물음표). 하는 중에는 아무것도 띄우지 않는다.
+const cueOn = (path, dot) => `<path d="${path}" fill="none" stroke="#2b2107" stroke-width="8.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${dot}" cy="24" r="4.300" fill="#2b2107"/><path d="${path}" fill="none" stroke="#ffd02e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${dot}" cy="24" r="2.700" fill="#ffd02e"/>`;
+const CUES = { new: cueOn('M14 5v10.500', 14), done: cueOn('M8.500 8.500c.300-2.800 2.500-4.300 5.500-4.300 3.200 0 5.600 1.800 5.600 4.800 0 3.600-5.500 3.700-5.500 7.300', 14.100) };
+
+// 이야기 창. 인사를 건네고, 퀘스트와 사기와 팔기 가운데 고른 것만 펼친다. 설명은 따로 적지 않고 모두 그 사람의 말(hosts.js)로 한다.
+// store: 가방과 짐칸, market: 시세(buildMarket), markup(): 값을 몇 배로 쳐주는지, deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다.
+// quest(마을): 지금 퀘스트(life.js의 questWith), accept(마을): 수락하기, give(마을): 들어주기. { thanks 고맙다는 말, got 받은 것들의 글 }을 돌려준다, plan(마을): 명소의 터 비춰보기
+function buildTalk({ game, store, market, needsHtml, markup, deal, quest, accept, give, plan, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
+  const tabs = [...find('talkTabs').children];
   let now = null;
+  let page = ''; // 펼친 것: 'quest' 퀘스트, 'buy' 사기, 'sell' 팔기. 인사만 나눴으면 ''
+  let said = ''; // 지금 하는 말
+  let got = []; // 방금 받은 것들
+  let visits = 0; // 말을 건 횟수. 그때마다 인사가 바뀐다.
   let rows = [];
   let bulk = 1; // 한 번에 사고파는 개수
-  find('talkGive').addEventListener('click', () => {
-    give(now);
-    refresh();
-  });
-  find('goods').addEventListener('click', (event) => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.sum));
-    refresh();
-  });
+  const turn = (list) => list[visits % list.length];
+  function greeting() {
+    const { cue, wait, kept } = quest(now);
+    const { hello, mine, glad, wait: waits } = HOSTS[now.id];
+    return (cue === 'done' && glad) || (cue === 'going' && (wait || turn(waits))) || turn(kept ? [...hello, mine] : hello);
+  }
   const showAmount = buildAmount({ range: find('dealMany'), less: find('dealLess'), more: find('dealMore'), text: find('dealText') }, (many) => {
     bulk = many;
     refresh();
   });
-  // 막대는 가진 만큼까지 간다. 그래야 끝까지 끌거나 '모두'를 눌러서 한 번에 다 판다. 사는 것은 한 칸(STACK)까지다.
-  const topOf = () => Math.max(STACK, ...rows.map(({ id }) => store.have(id)));
-  find('dealEvery').addEventListener('click', () => {
-    bulk = topOf();
-    refresh();
-  });
+  // 파는 막대는 가진 만큼까지 간다. 그래야 끝까지 끌거나 '모두'를 눌러서 한 번에 다 판다. 사는 것은 한 칸(STACK)까지다.
+  const topOf = () => Math.max(page === 'sell' ? 1 : STACK, ...rows.map(({ id }) => (page === 'sell' ? store.have(id) : 0)));
   // 살 수 있는 만큼, 팔 수 있는 만큼으로 줄인다.
-  function price(button, id, verb, most) {
-    if (!button) return;
-    const [each, buys] = [Number(button.dataset.price), verb === '사기'];
+  function price(button, id, most) {
+    const [each, buys] = [Number(button.dataset.price), page === 'buy'];
+    const verb = buys ? '사기' : '팔기';
     const n = Math.min(bulk, most);
     const costs = (many) => (buys ? many * each : market.sum(now.id, id, each, many));
     const sum = costs(Math.max(n, 1));
@@ -246,54 +248,102 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, tr
     button.innerHTML = bulk === 1 || n < 1 ? `${verb} ${moneyTag(costs(1))}` : `${verb} ${n}개<small>${moneyTag(sum)}</small>`;
     button.setAttribute('aria-label', `${ITEMS[id].name} ${Math.max(n, 1)}개 ${sum}${COIN}에 ${verb}`);
   }
-  function refresh() {
-    if (!now) return;
-    const done = game.villages[now.id] || 0;
-    const { tale, say, pay, ready: kept, needs, icon, words, go, build, begun, drawn } = ask(now);
-    const { house } = COUNTRIES[now.home];
-    find('talkName').textContent = now.name;
-    find('talkHome').textContent = now.home;
+  // 사기에는 그 고장의 것과 나무와 돌이, 팔기에는 내가 가진 것이 나온다.
+  function layOut() {
+    const { special, cost } = COUNTRIES[now.home];
+    const costs = { [special]: cost, wood: PRICES.supply, stone: PRICES.supply };
+    const ids = page === 'buy' ? Object.keys(costs) : Object.keys(ITEMS).filter((id) => store.have(id) > 0);
+    rows = ids.map((id) => {
+      const line = document.createElement('li');
+      line.className = 'one';
+      line.innerHTML = `${svgOf(ITEMS[id].icon)}<span>${ITEMS[id].name}<small class="own"></small></span><button type="button" data-item="${id}" data-price="${page === 'buy' ? costs[id] : Math.round(worthOf(id, now.id) * markup())}"></button>`;
+      return { id, line, button: line.querySelector('button') };
+    });
+    find('goods').replaceChildren(...rows.map(({ line }) => line));
+  }
+  function showTrade() {
     find('talkMoney').innerHTML = `내 돈 ${moneyTag(game.money)}${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}`;
-    find('talkTale').textContent = tale;
-    find('talkText').textContent = say;
-    find('talkNeed').innerHTML = needs ? needsHtml(needs) : `${svgOf(icon)}<span>${words}</span>`;
-    find('talkNeed').classList.toggle('short', !kept && !build && !needs);
-    find('talkPay').textContent = pay ? `${pay}${COIN}을 드릴게요` : '';
-    find('talkGive').disabled = build ? begun : !kept;
-    find('talkGive').textContent = go;
-    find('talkPlan').textContent = (prize(now) && `이 부탁을 들어주면 ${prize(now)}`)
-      || (!game.plans[house] && `${Math.max(PLAN_AFTER - done, 1)}번 더 도와주면 ${RECIPES[house].name} 설계도를 드려요`)
-      || (trusted(now) && '당신에게 맡기길 잘했어요. 마을을 마음껏 고쳐주세요')
-      || (drawn && !begun && '의뢰에 적어뒀어요. 터의 표지판에서도 볼 수 있어요') || '';
-    const ship = shipPlanOf(game.villages);
-    find('talkShip').textContent = game.boat?.kind === 'galleon' || ship.ready || build || COUNTRIES[now.home].far ? '' : ship.text;
     const top = topOf();
     bulk = Math.min(bulk, top);
     showAmount(bulk, top);
     find('dealEvery').disabled = bulk === top;
-    rows.forEach(({ id, line, buy, sell }) => {
+    rows.forEach(({ id, line, button }) => {
       line.querySelector('.own').textContent = `${store.have(id)}개`;
-      price(buy, id, '사기', buy && Math.min(STACK, Math.floor(game.money / Number(buy.dataset.price)), store.free(id)));
-      price(sell, id, '팔기', store.have(id));
+      price(button, id, page === 'buy' ? Math.min(STACK, Math.floor(game.money / Number(button.dataset.price)), store.free(id)) : store.have(id));
     });
   }
-  function open(village) {
-    now = village;
-    const { special } = COUNTRIES[village.home];
-    const known = Object.values(COUNTRIES).filter(({ far }) => !far).map((country) => country.special); // 없어도 값을 보여주는 것
-    rows = Object.keys(ITEMS).filter((id) => id === special || id === 'wood' || id === 'stone' || store.have(id) > 0 || known.includes(id)).sort((a, b) => (b === special) - (a === special)).map((id) => {
-      const cost = (id === special && COUNTRIES[village.home].cost) || (['wood', 'stone'].includes(id) && PRICES.supply) || 0;
-      const worth = Math.round(worthOf(id, village.id) * markup());
-      const line = document.createElement('li');
-      line.innerHTML = `${svgOf(ITEMS[id].icon)}<span>${ITEMS[id].name}<small class="own"></small></span>
-        ${cost ? `<button type="button" class="buy" data-item="${id}" data-price="${cost}"></button>` : '<i></i>'}
-        <button type="button" class="sell" data-item="${id}" data-price="${worth}"></button>`;
-      return { id, line, buy: line.querySelector('.buy'), sell: line.querySelector('.sell') };
-    });
-    find('goods').replaceChildren(...rows.map(({ line }) => line));
-    talk.hidden = false;
+  function showQuest({ cue, tale, name, say, yes, wait, pay, needs, icon, words, go, build }) {
+    find('talkTale').textContent = tale;
+    find('talkChapter').textContent = name || '';
+    find('talkMemo').textContent = cue === 'new' || wait || said === yes ? '' : say; // 수락하고 다시 왔을 때는 무슨 부탁이었는지 작게 남겨둔다.
+    find('talkNeed').innerHTML = needs ? needsHtml(needs) : `${svgOf(icon)}<span>${words}</span>`;
+    find('talkPay').innerHTML = pay ? `보답 ${moneyTag(pay)}` : '';
+    const picks = {
+      new: [['yes', '수락'], ['no', '거절']],
+      done: [['give', go]],
+      going: [build && !wait && ['plan', '터 미리 보기'], ['leave', '다녀올게요']].filter(Boolean),
+    }[cue];
+    find('talkPicks').innerHTML = picks.map(([what, word], i) => `<button type="button" data-do="${what}"${i || what === 'leave' ? '' : ' class="main"'}>${word}</button>`).join('');
+  }
+  function refresh() {
+    if (!now) return;
+    const ask = quest(now);
+    find('talkName').textContent = HOSTS[now.id].name;
+    find('talkHome').textContent = now.name;
+    find('talkText').textContent = said || [ask.say, ask.promise].filter(Boolean).join(' ');
+    find('talkGot').innerHTML = got.map((each) => `<span>${each}</span>`).join('');
+    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.page === page)));
+    tabs[0].innerHTML = `${CUES[ask.cue] ? svgOf(CUES[ask.cue]) : ''}퀘스트`;
+    find('talkQuest').hidden = page !== 'quest';
+    find('talkTrade').hidden = !['buy', 'sell'].includes(page) || !rows.length;
+    if (page === 'quest') showQuest(ask);
+    else if (page) showTrade();
+  }
+  // 펼친 것과 하는 말을 바꾼다. 새 퀘스트를 펼칠 때는 말을 비워서 부탁하는 말이 나오게 한다.
+  function turnTo(next, words, gifts = []) {
+    [page, said, got, rows] = [next, words, gifts, []];
+    if (page === 'buy' || page === 'sell') layOut();
+    if (page === 'sell' && !rows.length) said = EMPTY_HANDED;
     refresh();
     talk.scrollTop = 0;
+  }
+  find('talkTabs').addEventListener('click', (event) => {
+    const next = event.target.closest('button')?.dataset.page;
+    if (!next) return;
+    if (next === 'quest') turnTo(next, quest(now).cue === 'new' ? '' : greeting());
+    else turnTo(next, HOSTS[now.id][next]);
+  });
+  find('talkPicks').addEventListener('click', (event) => {
+    const what = event.target.closest('button')?.dataset.do;
+    if (!what) return;
+    const { yes, no } = quest(now);
+    if (what === 'leave') close();
+    else if (what === 'plan') plan(now);
+    else if (what === 'no') turnTo('', no);
+    else if (what === 'yes') {
+      accept(now);
+      if (now) turnTo('quest', yes); // 명소를 짓겠다고 하면 창이 닫히고 터를 비춰준다.
+    } else {
+      const { thanks, got: gifts } = give(now);
+      turnTo('', thanks, gifts);
+    }
+    if (now) (page ? find('talkPicks').firstElementChild : tabs[0]).focus({ preventScroll: true });
+  });
+  find('goods').addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.sum));
+    refresh();
+  });
+  find('dealEvery').addEventListener('click', () => {
+    bulk = topOf();
+    refresh();
+  });
+  function open(village) {
+    now = village;
+    visits += 1;
+    talk.hidden = false;
+    turnTo('', greeting());
     find('talkTitle').focus({ preventScroll: true });
   }
   function close() {
@@ -303,5 +353,5 @@ function buildTalk({ game, store, market, ask, needsHtml, markup, deal, give, tr
     closed();
   }
   find('talkClose').addEventListener('click', close);
-  return { open, close, refresh, at: () => now };
+  return { open, close, at: () => now };
 }

@@ -1,7 +1,7 @@
-// 머리 모양: 가르마에서 끝까지 흐르는 결로 만든 요즘 머리와, 처음부터 있던 옛날 머리. 붙이는 것은 guise.js의 FIGURE.head가 한다.
+// 머리 모양: 가르마에서 끝까지 흐르는 결로 만든 요즘 머리와 처음부터 있던 옛날 머리, 아프로 같은 특이한 머리. 붙이는 것은 guise.js의 FIGURE.head가 한다.
 
 const [HR, HY] = [0.165, 0.15]; // 머리통의 반지름과 가운데 높이
-const HAIR_KINDS = { short: '짧은 머리', long: '긴 머리', tied: '묶은 머리', old: '옛날 머리' };
+const HAIR_KINDS = { man: '남자 머리', woman: '여자 머리', odd: '특이한 머리' }; // 고르는 창의 묶음
 // 지금 만드는 사람의 살색(앞머리 사이로 비친다)과, 모자나 털옷을 써서 머리를 눌러야 하는지
 const hairNow = { skin: '#e9b98f', hatted: false };
 
@@ -32,11 +32,11 @@ function placed([x, y, z, lift]) {
   return new THREE.Vector3((x / r) * (HR + lift), y, (z / r) * (HR + lift));
 }
 const outOf = (p) => new THREE.Vector3(p.x, Math.max(p.y - HY, 0), p.z).normalize(); // 그 자리에서 바깥쪽
-// 모자나 털옷을 쓰면 위쪽 머리카락을 눌러 삐져나오지 않게 한다.
-function pressed(p) {
+// 모자나 털옷을 쓰면 위쪽 머리카락을 눌러 삐져나오지 않게 한다. room 정수리 쪽에서 가장 많이 뜰 수 있는 정도
+function pressed(p, room = 0.012) {
   if (!hairNow.hatted || p.y < 0.13) return p;
   const off = new THREE.Vector3(p.x, p.y - HY, p.z);
-  const most = mix(HR + 0.05, HR + 0.012, ease(0.13, 0.215, p.y));
+  const most = mix(HR + 0.05, HR + room, ease(0.13, 0.215, p.y));
   if (off.length() > most) p.copy(off.setLength(most)).setY(p.y + HY);
   return p;
 }
@@ -291,12 +291,105 @@ const sideFall = (kit, tint, seed) => both((way, m) => flowOn(kit, tint, m([
   [crownAt(0, -0.03, 0.016), sideAt(98, 0.266, 0.032), sideAt(98, 0.21, 0.038), sideAt(99, 0.144, 0.035), sideAt(100, 0.076, 0.024), sideAt(101, 0, 0.018), sideAt(101, -0.09, 0.028), sideAt(101, -0.185, 0.03)],
 ]), { count: 16, rows: 16, open: 0.93, tip: 0.5, jag: 0.06, clump: 0.2, cover: 1.45, seed: seed + (way < 0 ? 0 : 2) }));
 
+/* ---------- 곱슬, 꼰 줄, 솟은 뭉치 ---------- */
+
+// 고리들을 이어 도톰한 가닥의 겉면을 만든다. line 가운데 줄, rings 자리마다의 둘레, colorAt(몇 번째 마디, 둘레의 몇 번째)
+function skinOn(kit, line, rings, colorAt) {
+  const [tris, colors] = [[], []];
+  const many = rings[0].length;
+  for (let i = 0; i < rings.length - 1; i += 1) {
+    const core = line[i].clone().add(line[i + 1]).multiplyScalar(0.5);
+    for (let j = 0; j < many; j += 1) {
+      const n = (j + 1) % many;
+      const color = colorAt(i, j);
+      [[rings[i][j], rings[i][n], rings[i + 1][n]], [rings[i][j], rings[i + 1][n], rings[i + 1][j]]].forEach(([a, b, c]) => {
+        // 늘 바깥을 보게 뒤집는다.
+        const normal = b.clone().sub(a).cross(c.clone().sub(a));
+        const [p, q] = normal.dot(a.clone().add(b).add(c).divideScalar(3).sub(core)) < 0 ? [c, b] : [b, c];
+        [a, p, q].forEach((v) => tris.push(v.x, v.y, v.z));
+        colors.push(color);
+      });
+    }
+  }
+  solid(kit, tris, paintInTurn(colors));
+}
+const wayAt = (line, i) => line[Math.min(i + 1, line.length - 1)].clone().sub(line[Math.max(i - 1, 0)]).normalize(); // 줄이 그 자리에서 가는 쪽
+// 뽀글뽀글한 곱슬: 납작한 공을 겉면에 촘촘히 올린다. spots [{ p 자리, n 바깥쪽 }], size 컬의 크기
+function curlsOn(kit, tint, spots, { size = 0.036, seed = 1 } = {}) {
+  spots.forEach(({ p, n }, i) => {
+    const [a, b, c] = [1.3, 2.7, 4.9].map((k) => dice(seed * 7 + i * k));
+    const r = size * (0.82 + 0.4 * a);
+    const lean = n.clone().add(new THREE.Vector3(b - 0.5, c - 0.5, a - 0.5).multiplyScalar(0.6)).normalize();
+    const ball = new THREE.SphereGeometry(r, 7, 5).scale(1, 1, 0.8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), lean));
+    const at = p.clone().addScaledVector(n, -r * 0.35);
+    // 모자 밑에서는 컬의 두께까지 셈해서 더 깊이 누른다.
+    if (hairNow.hatted && at.y > HY) at.setY(at.y - HY).clampLength(0, HR - 0.006).setY(at.y + HY);
+    const tone = 0.86 + 0.2 * b;
+    kit.add(ball, (x, y, z) => toned(tint, tone * (0.78 + (0.2 * Math.max(x * n.x + y * n.y + z * n.z, 0) + 0.12 * y) / r)), at.x, at.y, at.z);
+  });
+}
+// 꼬아 만든 굵은 줄 하나. path 자리들, thick 굵기, bead 끝에 끼운 구슬의 색
+function ropeOn(kit, tint, path, thick, { tone = 1, seed = 1, bead = '' } = {}) {
+  const line = path.map((p) => pressed(placed(p), -0.004)); // 줄의 굵기만큼 더 누른다.
+  const rows = line.length - 1;
+  const rings = line.map((p, i) => {
+    const way = wayAt(line, i);
+    const side = new THREE.Vector3(0.31, 0.2, 0.93).cross(way).normalize();
+    const up = side.clone().cross(way);
+    const r = thick * (i % 2 ? 0.78 : 1.08) * (i / rows > 0.9 ? 0.7 : 1) * (0.9 + 0.2 * dice(seed * 3 + i * 1.7));
+    return Array.from({ length: 6 }, (_, j) => { const a = (j / 6) * Math.PI * 2 + i * 0.5; return p.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r); });
+  });
+  skinOn(kit, line, rings, (i, j) => toned(tint, tone * (i % 2 ? 0.86 : 1.02) * (0.94 + 0.12 * dice(seed * 5 + i * 2.1 + j))));
+  const [end, near] = [line[rows], line[rows - 2]];
+  kit.ball(thick * 0.75, end.x, end.y, end.z, toned(tint, tone * 0.9), 5);
+  if (bead) kit.ball(thick * 1.45, near.x, near.y, near.z, bead, 6);
+}
+// 끝이 가늘어지는 도톰한 깃. path [x, y, z] 길, wide 너비, out 납작한 쪽이 보는 방향, full 어디까지 통통한지(0~1)
+function bladeOn(kit, tint, path, wide, out, { thick = 0.35, tone = 1, rows = 10, full = 0.35, taper = 1.7 } = {}) {
+  const line = curveOf(path, rows).map((p) => new THREE.Vector3(...p));
+  const face = new THREE.Vector3(...out).normalize();
+  const rings = line.map((p, i) => {
+    const t = i / rows;
+    const way = wayAt(line, i);
+    const across = way.clone().cross(face).normalize();
+    const up = across.clone().cross(way).normalize();
+    const half = wide * 0.5 * (t < full ? mix(0.7, 1, t / full) : Math.max(1 - ((t - full) / (1 - full)) ** taper, 0.02));
+    return [[-1, 0], [-0.35, 0.8], [0.25, 1], [1, 0], [0, -0.7]].map(([v, h]) => p.clone().addScaledVector(across, v * half).addScaledVector(up, h * half * thick));
+  });
+  skinOn(kit, line, rings, (i, j) => toned(tint, tone * (0.9 + 0.08 * (j % 3)) * mix(0.94, 1.08, i / rows)));
+}
+// 하늘로 치솟는 뭉치들. 가운데에 모가 서서 양쪽의 밝기가 갈린다.
+// list [뿌리의 옆 각도, 뿌리의 눕는 각도(0이 정수리), 뻗는 옆 각도, 뻗는 눕는 각도, 길이, 너비, 끝이 위로 휘는 정도]
+const pointOf = (deg, tilt) => new THREE.Vector3(Math.sin(degOf(deg)) * Math.sin(degOf(tilt)), Math.cos(degOf(tilt)), Math.cos(degOf(deg)) * Math.sin(degOf(tilt)));
+function flamesOn(kit, tint, list, tone = 1) {
+  const [rows, full, thick] = [7, 0.3, 0.8];
+  list.forEach(([deg, tilt, side, lean, long, wide, bend = 0], i) => {
+    const [out, way] = [pointOf(deg, tilt), pointOf(side, lean)];
+    const root = out.clone().multiplyScalar(HR - 0.035).setY(out.y * (HR - 0.035) + HY);
+    const at = (t, puff, k) => root.clone().addScaledVector(way, long * t).addScaledVector(out, puff).add(new THREE.Vector3(-way.x * k, k * 0.6, -way.z * k)).toArray();
+    const line = curveOf([at(0, 0, 0), at(0.35, 0.018, -bend * 0.25), at(0.7, 0.014, bend * 0.1), at(1, 0, bend)], rows).map((p) => new THREE.Vector3(...p));
+    const face = out.clone().addScaledVector(way, -out.dot(way));
+    if (face.length() < 0.15) face.set(0, 0, 1).addScaledVector(way, -way.z);
+    const rings = line.map((p, k) => {
+      const t = k / rows;
+      const on = wayAt(line, k);
+      const across = on.clone().cross(face).normalize();
+      const up = across.clone().cross(on).normalize();
+      const half = wide * 0.5 * (t < full ? mix(0.82, 1, t / full) : Math.max(1 - ((t - full) / (1 - full)) ** 1.25, 0.015));
+      return [[-1, 0], [-0.5, 0.72], [0.12, 1], [1, 0], [0, -1]].map(([v, h]) => p.clone().addScaledVector(across, v * half).addScaledVector(up, h * half * thick));
+    });
+    const own = tone * (0.96 + 0.08 * dice(i * 3.1 + 2));
+    skinOn(kit, line, rings, (k, j) => toned(tint, own * [1.06, 1.1, 0.93, 0.8, 0.8][j]));
+  });
+}
+
 /* ---------- 머리들 ----------
-   make(kit, tint, hatted): hatted면 모자나 털옷을 쓴 것. ears: false면 귀가 머리카락에 가려 그리지 않는다. kind: 고르는 창에서 묶이는 곳 */
+   make(kit, tint, hatted): hatted면 모자나 털옷을 쓴 것. ears: false면 귀가 머리카락에 가려 그리지 않는다. tall: 정수리보다 얼마나 솟는지(창에서 그만큼 물러나 본다). kind: 고르는 창에서 묶이는 곳(HAIR_KINDS)
+   name: 창에는 보이지 않고 화면을 읽어 주는 프로그램만 읽는다. */
 
 const HAIRS = {
   // 짧은 머리
-  comma: { name: '쉼표 머리', kind: 'short', make(kit, tint) {
+  comma: { name: '쉼표 머리', kind: 'man', make(kit, tint) {
     tightOn(kit, tint);
     shellOn(kit, tint, { hem: [[-180, 0.15], [-110, 0.18], [-80, 0.19], [-60, 0.2], [-35, 0.25], [-16, 0.3], [20, 0.302], [32, 0.285], [45, 0.25], [62, 0.2], [80, 0.19], [110, 0.18], [180, 0.15]], from: [0.012, 0], lift: [[0.1, 0.008], [0.3, 0.012]] });
     flowOn(kit, tint, fallsOf([[86, 0.166, 0.01], [108, 0.142, 0.008], [140, 0.095, 0], [180, 0.082, -0.004], [220, 0.095, 0], [252, 0.142, 0.008], [274, 0.166, 0.01]], { from: [0.012, -0.035], mid: 0.022 }), { count: 31, tip: 0.16, jag: 0.14, tone: 0.95, seed: 3 });
@@ -316,7 +409,7 @@ const HAIRS = {
       [crownAt(0.012, -0.03, 0.014), crownAt(0.074, -0.02, 0.034), sideAt(90, 0.222, 0.034), sideAt(90, 0.196, 0.027), sideAt(90, 0.176, 0.018), sideAt(88, 0.162, 0.01)],
     ], 1, { count: 15, locks: 11, from: 0.66, curl: 0.02, jag: 0.1, seed: 9 });
   } },
-  dandy: { name: '시스루 댄디컷', kind: 'short', make(kit, tint) {
+  dandy: { name: '시스루 댄디컷', kind: 'man', make(kit, tint) {
     tightOn(kit, tint);
     shellOn(kit, tint, { hem: mirrored([[0, 0.25], [40, 0.225], [60, 0.19], [110, 0.18], [180, 0.15]]), lift: [[0.1, 0.008], [0.3, 0.012]] });
     // 가르마 없이 정수리에서 갈라져, 왼쪽은 왼쪽으로 오른쪽은 오른쪽으로 넘어간다.
@@ -327,7 +420,7 @@ const HAIRS = {
     }), { count: 38, tone: 0.97, seed: 13 });
     veilOn(kit, tint, [[-62, 0.134], [-46, 0.148], [-28, 0.16], [-10, 0.165], [10, 0.165], [28, 0.16], [46, 0.148], [62, 0.134]].map(([a, y]) => [crownAt(0, -0.012, 0.014), sideAt(a * 0.74, 0.288, 0.03), sideAt(a * 0.82, 0.254, 0.036), sideAt(a * 0.9, 0.216, 0.031), sideAt(a * 0.97, mix(0.216, y, 0.6), 0.018), sideAt(a * 1.05, y, 0.008)]), { locks: 16, seed: 17 });
   } },
-  leaf: { name: '리프펌', kind: 'short', make(kit, tint) {
+  leaf: { name: '리프펌', kind: 'man', make(kit, tint) {
     tightOn(kit, tint, 0);
     shellOn(kit, tint, { hem: [[-180, 0.13], [-110, 0.18], [-78, 0.19], [-56, 0.21], [-32, 0.262], [-14, 0.284], [8, 0.286], [22, 0.274], [40, 0.24], [56, 0.21], [78, 0.19], [110, 0.18], [180, 0.13]], from: [0.012, -0.005], lift: [[0.1, 0.008], [0.3, 0.013]] });
     // 뒷목: 목선을 따라 붙으며 좁아지고 끝만 살짝 뜬다.
@@ -356,7 +449,7 @@ const HAIRS = {
       [crownAt(0.012, 0.085, 0.024), browAt(0.001, 0.288, 0.06), browAt(-0.02, 0.265, 0.066), browAt(-0.048, 0.229, 0.055), browAt(-0.07, 0.191, 0.036), browAt(-0.084, 0.158, 0.017), browAt(-0.098, 0.134, 0.01)],
     ], -1, { count: 16, locks: 11, from: 0.56, jag: 0.1, curl: 0.06, rows: 16, seed: 53 });
   } },
-  as: { name: '애즈펌', kind: 'short', make(kit, tint) {
+  as: { name: '애즈펌', kind: 'man', make(kit, tint) {
     tightOn(kit, tint);
     shellOn(kit, tint, { hem: [[-180, 0.15], [-110, 0.18], [-60, 0.19], [-38, 0.24], [-20, 0.28], [-8, 0.288], [6, 0.276], [30, 0.24], [60, 0.19], [110, 0.18], [180, 0.15]], from: [-0.012, -0.01], lift: [[0.1, 0.008], [0.3, 0.014]], tone: 0.7 });
     flowOn(kit, tint, fallsOf(fullRound([[80, 0.16, 0.016], [108, 0.138, 0.012], [140, 0.096, 0.002], [180, 0.084, 0]]), { from: [-0.008, -0.035], puff: 0.038, mid: 0.034 }), { count: 24, rows: 15, open: 0.68, tip: 0.18, tail: 1.6, jag: 0.17, clump: 0.65, cover: 1.4, tone: 0.94, wave: 0.0065, turns: 1.6, deep: 0.008, seed: 23 });
@@ -375,7 +468,7 @@ const HAIRS = {
       [crownAt(-0.012, 0.1, 0.018), browAt(-0.022, 0.287, 0.044), browAt(-0.044, 0.26, 0.055), browAt(-0.066, 0.224, 0.05), browAt(-0.068, 0.19, 0.034), browAt(-0.042, 0.166, 0.016)],
     ], 1, { count: 15, locks: 9, from: 0.6, thin: 0.42, jag: 0.12, uneven: 1.3, curl: 0.035, seed: 33 });
   } },
-  guile: { name: '가일컷', kind: 'short', make(kit, tint) {
+  guile: { name: '가일컷', kind: 'man', make(kit, tint) {
     tightOn(kit, tint);
     shellOn(kit, tint, { hem: [[-180, 0.15], [-110, 0.18], [-80, 0.19], [-60, 0.215], [-44, 0.25], [-28, 0.272], [-14, 0.28], [4, 0.28], [30, 0.24], [60, 0.2], [80, 0.19], [110, 0.18], [180, 0.15]], from: [-0.045, -0.02], lift: [[0.1, 0.008], [0.3, 0.012]] });
     flowOn(kit, tint, fallsOf([[86, 0.166, 0.01], [108, 0.142, 0.008], [140, 0.095, 0], [180, 0.082, -0.004], [220, 0.095, 0], [252, 0.142, 0.008], [274, 0.166, 0.01]], { from: [-0.03, -0.04], mid: 0.022 }), { count: 31, tip: 0.16, jag: 0.14, tone: 0.95, seed: 303 });
@@ -394,7 +487,7 @@ const HAIRS = {
       [crownAt(-0.045, 0.09, 0.014), browAt(-0.058, 0.276, 0.04), browAt(-0.08, 0.256, 0.042), browAt(-0.106, 0.228, 0.032), browAt(-0.127, 0.196, 0.017), browAt(-0.138, 0.166, 0.007)],
     ], { count: 14, rows: 12, open: 0.8, tip: 0.22, jag: 0.12, seed: 309 });
   } },
-  short: { name: '아이비리그컷', kind: 'short', make(kit, tint) {
+  short: { name: '아이비리그컷', kind: 'man', make(kit, tint) {
     tightOn(kit, tint, 0.044);
     shellOn(kit, tint, { hem: mirrored([[0, 0.272], [24, 0.268], [40, 0.246], [54, 0.2], [66, 0.18], [110, 0.18], [180, 0.15]]), lift: [[0.1, 0.007], [0.3, 0.012]], tone: 0.76 });
     // 옆과 뒤는 짧게 붙인다.
@@ -405,7 +498,7 @@ const HAIRS = {
       return [browAt(x * wide, y + back, 0.004), browAt(x * wide * 0.99 + 0.004, Math.min(y + back + 0.026, 0.31), 0.012 + puff), crownAt(x * wide * 0.88 + 0.014, 0.056 - back, 0.014 + puff), crownAt(x * wide * 0.74 + 0.026, 0.004 - back, 0.012 + puff * 0.5), crownAt(x * wide * 0.6 + 0.03, -0.05 - back, 0.012)];
     }), { count: 17, rows: 11, open: 0.66, tip: 0.24, tail: 1.6, jag: 0.24, clump: 0.55, cover: 1.4, deep: 0.007, tone, seed }));
   } },
-  curly: { name: '빈티지펌', kind: 'short', make(kit, tint) {
+  curly: { name: '빈티지펌', kind: 'man', make(kit, tint) {
     tightOn(kit, tint, 0);
     shellOn(kit, tint, { hem: mirrored([[0, 0.25], [40, 0.22], [58, 0.16], [76, 0.14], [104, 0.13], [140, 0.06], [180, 0.04]]), lift: [[0.04, 0.004], [0.1, 0.01], [0.3, 0.018]], tone: 0.66 });
     // 굵게 말린 컬이 층층이 쌓인다: 아래에서 위로
@@ -415,7 +508,22 @@ const HAIRS = {
     // 눈썹을 덮는 앞머리도 굵게 말린다.
     flowOn(kit, tint, [[-0.13, 0.126], [-0.098, 0.146], [-0.056, 0.154], [-0.014, 0.162], [0.03, 0.156], [0.07, 0.15], [0.106, 0.142], [0.134, 0.124]].map(([x, y]) => [crownAt(x * 0.3, -0.005, 0.02), crownAt(x * 0.6, 0.08, 0.046), browAt(x * 0.8, 0.258, 0.052), browAt(x * 0.92, 0.216, 0.044), browAt(x * 0.98, mix(0.216, y, 0.6), 0.028), browAt(x, y, 0.014)]), { count: 15, rows: 18, open: 0.56, tip: 0.18, tail: 1.5, jag: 0.2, clump: 0.85, cover: 1.5, wave: 0.0115, turns: 2, phase: 0.2, deep: 0.01, seed: 337 });
   } },
-  pixie: { name: '픽시컷', kind: 'short', make(kit, tint) {
+  dread: { name: '드레드', kind: 'man', make(kit, tint) {
+    shellOn(kit, tint, { hem: mirrored([[0, 0.262], [30, 0.25], [48, 0.21], [62, 0.15], [78, 0.14], [100, 0.13], [130, 0.06], [180, 0.04]]), from: [0.01, 0], lift: [[0.04, 0.004], [0.3, 0.012]], tone: 0.6 });
+    // 이마 위에서 넘어가 옆과 뒤로 떨어지는 줄들. 층마다 길이가 다르다.
+    [[0.012, 0.05, 0], [0.034, 0.018, 1]].forEach(([lift, drop, layer]) => {
+      const list = layer ? [[58, 0.075], [76, 0.05], [96, 0.01], [118, -0.04], [142, -0.07], [166, -0.09], [180, -0.09]] : [[88, 0.02], [106, -0.05], [128, -0.1], [150, -0.125], [172, -0.135]];
+      fullRound(list).forEach(([a, y], i) => {
+        const w = a > 180 ? a - 360 : a;
+        const low = y + (dice(i * 3.3 + layer * 9) - 0.5) * 0.05;
+        const guide = [crownAt(0.01 + Math.sin(degOf(w)) * 0.03, 0.03 - layer * 0.02 + Math.cos(degOf(w)) * 0.03, 0.02 + lift * 0.4), sideAt(w, 0.275, 0.02 + lift), sideAt(w, 0.215, 0.024 + lift), sideAt(w + 2, mix(0.2, low, 0.45), 0.02 + lift), sideAt(w + 3 * wayOf(a), mix(0.2, low, 0.78), 0.014 + lift), sideAt(w + 5 * wayOf(a), low, 0.02 + lift)];
+        ropeOn(kit, tint, curveOf(guide, 15), 0.0215, { tone: layer ? 1.02 : 0.84, seed: 7 + i * 3 + layer * 41, bead: layer && i % 4 === 1 ? '#e8b84a' : '' });
+      });
+    });
+    // 이마 위로 비스듬히 넘어온 몇 가닥
+    [[-0.098, 0.168], [-0.062, 0.196], [0.052, 0.2], [0.09, 0.172], [0.118, 0.13], [-0.124, 0.12]].forEach(([x, y], i) => ropeOn(kit, tint, curveOf([crownAt(0.01, 0.02, 0.03), crownAt(x * 0.55, 0.075, 0.046), browAt(x * 0.85, 0.262, 0.05), browAt(x * 1.02, mix(0.262, y, 0.55), 0.04), browAt(x * 1.06, y, 0.024)], 10), 0.02, { tone: 1.05, seed: 91 + i * 5 }));
+  } },
+  pixie: { name: '픽시컷', kind: 'woman', make(kit, tint) {
     tightOn(kit, tint);
     shellOn(kit, tint, { hem: mirrored([[0, 0.25], [40, 0.22], [60, 0.18], [110, 0.17], [180, 0.12]]), lift: [[0.1, 0.008], [0.3, 0.014]] });
     // 뒤통수는 둥글게 부풀었다가 목덜미에서 착 붙는다.
@@ -434,14 +542,14 @@ const HAIRS = {
   } },
 
   // 긴 머리
-  wolf: { name: '울프컷', kind: 'long', ears: false, make(kit, tint) {
+  wolf: { name: '울프컷', kind: 'man', ears: false, make(kit, tint) {
     shellOn(kit, tint, { hem: mirrored([[0, 0.25], [40, 0.22], [56, 0.16], [72, 0.12], [96, 0.08], [130, 0.03], [180, 0.01]]), lift: NECK, rows: 11 });
     flowOn(kit, tint, napeOf([[92, 0.024], [116, -0.03], [148, -0.07], [180, -0.082]], 0.036), { count: 26, rows: 12, tip: 0.32, jag: 0.12, cover: 1.5, tone: 0.86, seed: 61 });
     // 볼륨 있는 짧은 윗층: 귀를 덮고 끝이 밖으로 뻗는다.
     flowOn(kit, tint, fullRound([[56, 0.122, 0.01], [74, 0.106, 0.016], [96, 0.098, 0.018], [124, 0.084, 0.012], [152, 0.072, 0.004], [180, 0.068, 0.002]]).map(([a, y, lift]) => [crownAt(0, -0.03, 0.016), sideAt(a, 0.272, 0.036), sideAt(a, 0.225, 0.04), sideAt(a, mix(0.225, y, 0.45), 0.033), sideAt(a + wayOf(a), mix(0.225, y, 0.8), 0.014), sideAt(a + wayOf(a) * 7, y, lift)]), { count: 36, jag: 0.13, seed: 67 });
     veilOn(kit, tint, [[-64, 0.106], [-48, 0.13], [-30, 0.158], [-10, 0.168], [10, 0.17], [30, 0.158], [48, 0.13], [64, 0.106]].map(([a, y]) => [crownAt(0, -0.02, 0.014), sideAt(a * 0.78, 0.286, 0.033), sideAt(a * 0.86, 0.25, 0.039), sideAt(a * 0.92, 0.21, 0.032), sideAt(a * 0.98, mix(0.21, y, 0.6), 0.018), sideAt(a * 1.05, y, 0.009)]), { seed: 73 });
   } },
-  hush: { name: '숏 허쉬컷', kind: 'long', ears: false, make(kit, tint) {
+  hush: { name: '숏 허쉬컷', kind: 'woman', ears: false, make(kit, tint) {
     shellOn(kit, tint, { hem: mirrored([[0, 0.262], [34, 0.24], [48, 0.17], [60, 0.1], [76, 0.06], [100, 0.045], [130, 0.02], [180, 0.005]]), from: [0, 0], lift: NECK, rows: 11 });
     flowOn(kit, tint, napeOf([[74, 0.004], [104, -0.034], [142, -0.056], [180, -0.062]], 0.036), { count: 24, rows: 12, open: 0.86, tip: 0.36, clump: 0.25, cover: 1.5, tone: 0.88, seed: 121 });
     // 둥근 볼륨 아래로 볼을 감싸며 안으로 모이는 층
@@ -455,7 +563,7 @@ const HAIRS = {
     sheerOn(kit, tint, 127, { narrow: 0.98, puff: 0.032 });
     templeOn(kit, tint, { low: 0.106, lift: 0.034, seed: 147 });
   } },
-  bob: { name: 'C컬 단발', kind: 'long', ears: false, make(kit, tint) {
+  bob: { name: 'C컬 단발', kind: 'woman', ears: false, make(kit, tint) {
     shellOn(kit, tint, { hem: mirrored([[0, 0.262], [34, 0.24], [48, 0.14], [58, 0.05], [80, 0.03], [180, 0.02]]), lift: [[0, -0.004], [0.08, 0.012], [0.2, 0.012], [0.3, 0.017]], rows: 10, tone: 0.7, thick: 0.006 });
     // 볼 옆이 가장 넓고 끝이 턱선에서 안으로 말린다.
     both((way, m) => flowOn(kit, tint, m([
@@ -468,7 +576,7 @@ const HAIRS = {
     sheerOn(kit, tint, 95);
     templeOn(kit, tint, { low: 0.112, seed: 145 });
   } },
-  layered: { name: '레이어드컷', kind: 'long', ears: false, make(kit, tint) {
+  layered: { name: '레이어드컷', kind: 'woman', ears: false, make(kit, tint) {
     shellOn(kit, tint, { hem: mirrored([[0, 0.262], [34, 0.24], [48, 0.16], [60, 0.06], [74, -0.03], [100, -0.05], [180, -0.06]]), from: [0, 0], lift: [[-0.08, -0.004], [0, -0.008], [0.08, 0.004], [0.2, 0.012], [0.3, 0.017]], rows: 11, tone: 0.7, thick: 0.006 });
     // 아래층: 목에서 좁아졌다가 어깨 위에서 바깥으로 빠진다.
     flowOn(kit, tint, fullRound([[54, -0.082, 0.028], [76, -0.076, 0.044], [104, -0.08, 0.046], [142, -0.098, 0.036], [180, -0.106, 0.034]]).map(([a, y, lift]) => [sideAt(a, 0.17, 0.014), sideAt(a, 0.1, 0.006), sideAt(a, 0.042, -0.01), sideAt(a + wayOf(a) * 2, mix(0.042, y, 0.55), 0.012), sideAt(a + wayOf(a) * 8, y, lift)]), { count: 30, rows: 13, open: 0.86, tip: 0.34, clump: 0.25, cover: 1.5, tone: 0.86, seed: 21 });
@@ -490,7 +598,7 @@ const HAIRS = {
       [crownAt(0, -0.03, 0.018), sideAt(96, 0.24, 0.042), sideAt(97, 0.186, 0.043), sideAt(98, 0.114, 0.036), sideAt(99, 0.064, 0.027), sideAt(104, 0.026, 0.038)],
     ]), { count: 13, rows: 13, open: 0.84, tip: 0.24, jag: 0.12, clump: 0.4, seed: way < 0 ? 153 : 155 }));
   } },
-  build: { name: '빌드펌', kind: 'long', ears: false, make(kit, tint) {
+  build: { name: '빌드펌', kind: 'woman', ears: false, make(kit, tint) {
     shellOn(kit, tint, { hem: mirrored([[0, 0.302], [18, 0.296], [34, 0.262], [50, 0.16], [66, 0.02], [80, -0.05], [110, -0.13], [180, -0.16]]), from: [0, 0], lift: [[-0.16, 0.014], [-0.08, 0.006], [0, -0.004], [0.08, 0.004], [0.2, 0.012], [0.3, 0.017]], rows: 12, tone: 0.7, thick: 0.006 });
     // 등으로 내려오는 긴 물결
     flowOn(kit, tint, underOf(fullRound([[96, -0.19, 0.036], [124, -0.215, 0.038], [180, -0.235, 0.04]])), { count: 20, rows: 17, open: 0.7, jag: 0.12, tone: 0.86, cover: 1.7, wave: 0.014, turns: 1.5, deep: 0.013, seed: 81 });
@@ -507,13 +615,13 @@ const HAIRS = {
       ]), { count: 22, rows: 14, jag: 0.1, wave: 0.004, seed: way < 0 ? 87 : 89 });
     });
   } },
-  long: { name: '긴 생머리', kind: 'long', ears: false, make(kit, tint) {
+  long: { name: '긴 생머리', kind: 'woman', ears: false, make(kit, tint) {
     longBack(kit, tint, 341);
     sideFall(kit, tint, 345);
     sheerOn(kit, tint, 349);
     templeOn(kit, tint, { low: 0.09, seed: 351 });
   } },
-  hime: { name: '히메컷', kind: 'long', ears: false, make(kit, tint) {
+  hime: { name: '히메컷', kind: 'woman', ears: false, make(kit, tint) {
     longBack(kit, tint, 361);
     // 귀 앞에서 광대 길이로 뚝 자른 옆머리
     both((way, m) => flowOn(kit, tint, m([
@@ -524,7 +632,7 @@ const HAIRS = {
     // 눈썹 아래에서 일자로 자른 앞머리
     flowOn(kit, tint, mirrored([[0.02, 0.17], [0.062, 0.168], [0.1, 0.163], [0.128, 0.156]]).map(([x, y]) => [crownAt(x * 0.25, 0, 0.016), crownAt(x * 0.55, 0.082, 0.034), browAt(x * 0.78, 0.262, 0.037), browAt(x * 0.92, 0.224, 0.032), browAt(x * 0.98, mix(0.224, y, 0.6), 0.02), browAt(x, y, 0.012)]), { count: 24, rows: 10, open: 0.95, tip: 0.8, jag: 0.03, clump: 0.2, cover: 1.4, deep: 0.005, seed: 371 });
   } },
-  hippie: { name: '히피펌', kind: 'long', ears: false, make(kit, tint) {
+  hippie: { name: '히피펌', kind: 'woman', ears: false, make(kit, tint) {
     shellOn(kit, tint, { hem: mirrored([[0, 0.262], [34, 0.24], [48, 0.16], [62, 0.02], [80, -0.06], [110, -0.12], [180, -0.14]]), from: [0, 0], lift: [[-0.14, 0.02], [-0.06, 0.014], [0.04, 0.012], [0.12, 0.016], [0.3, 0.019]], rows: 12, tone: 0.64, thick: 0.006 });
     // 아래로 갈수록 넓게 부푸는 잔물결
     flowOn(kit, tint, underOf(fullRound([[84, -0.16, 0.06], [118, -0.185, 0.054], [180, -0.195, 0.05]]), 3), { count: 25, rows: 24, open: 0.72, tip: 0.3, tail: 1.8, jag: 0.1, clump: 0.5, cover: 1.9, wave: 0.011, turns: 3, deep: 0.011, tone: 0.86, seed: 381 });
@@ -546,7 +654,7 @@ const HAIRS = {
   } },
 
   // 묶은 머리
-  pony: { name: '포니테일', kind: 'tied', make(kit, tint, hatted) {
+  pony: { name: '포니테일', kind: 'woman', make(kit, tint, hatted) {
     const knot = hatted ? [0, 0.12, -0.17] : [0.012, 0.318, -0.08];
     shellOn(kit, tint, { ...COMBED, from: [0.012, -0.08] });
     combOn(kit, tint, mirrored(HAIRLINE).map(edgeAt), knot, { seed: 111 });
@@ -558,7 +666,7 @@ const HAIRS = {
       : [[0, -0.004, 0.004, 0.013, 0.013], [0.024, 0.046, -0.02, 0.03, 0.026], [0.078, 0.052, -0.056, 0.042, 0.036], [0.136, -0.012, -0.082, 0.05, 0.042], [0.164, -0.11, -0.084, 0.052, 0.042], [0.168, -0.225, -0.074, 0.047, 0.036], [0.19, -0.345, -0.07, 0.03, 0.022]], { seed: 117 });
     tieOn(kit, knot, hatted ? 0 : 0.95);
   } },
-  tails: { name: '양갈래', kind: 'tied', make(kit, tint, hatted) {
+  tails: { name: '양갈래', kind: 'woman', make(kit, tint, hatted) {
     shellOn(kit, tint, { ...COMBED, from: [0, -0.02] });
     both((way, m) => {
       const knot = hatted ? [0.168 * way, 0.09, -0.075] : [0.132 * way, 0.268, -0.045];
@@ -573,7 +681,7 @@ const HAIRS = {
     sheerOn(kit, tint, 411, { narrow: 0.94, puff: 0.022 });
     wispOn(kit, tint, 413);
   } },
-  half: { name: '반묶음', kind: 'tied', ears: false, make(kit, tint, hatted) {
+  half: { name: '반묶음', kind: 'woman', ears: false, make(kit, tint, hatted) {
     const knot = [0, 0.332, -0.075];
     longBack(kit, tint, 421);
     sideFall(kit, tint, 425);
@@ -585,7 +693,7 @@ const HAIRS = {
     tailOn(kit, tint, knot, [[0, 0.02, 0, 0.014, 0.014], [0.004, 0.066, -0.022, 0.032, 0.026], [0.014, 0.072, -0.07, 0.046, 0.034], [0.024, 0.006, -0.112, 0.052, 0.036], [0.03, -0.09, -0.12, 0.048, 0.032], [0.036, -0.18, -0.112, 0.026, 0.02]], { count: 17, rows: 15, seed: 437 });
     tieOn(kit, [0, 0.352, -0.077], 1.35, 0, '#e8dccb');
   } },
-  topknot: { name: '당고머리', kind: 'tied', make(kit, tint, hatted) {
+  topknot: { name: '당고머리', kind: 'woman', make(kit, tint, hatted) {
     const knot = hatted ? [0, 0.1, -0.175] : [0, 0.33, -0.03];
     shellOn(kit, tint, { ...COMBED, from: [0, -0.03] });
     combOn(kit, tint, mirrored(HAIRLINE).map(edgeAt), knot, { seed: 441 });
@@ -603,20 +711,185 @@ const HAIRS = {
     sheerOn(kit, tint, 451, { narrow: 0.94, puff: 0.022 });
     wispOn(kit, tint, 453);
   } },
+  buns: { name: '양쪽 당고', kind: 'woman', make(kit, tint, hatted) {
+    shellOn(kit, tint, { ...COMBED, from: [0, -0.02] });
+    both((way) => {
+      const knot = hatted ? [0.15 * way, 0.085, -0.1] : [0.108 * way, 0.29, -0.035];
+      const half = [...HAIRLINE.map(edgeAt), ...[0.11, 0.17, 0.23].map((y) => sideAt(179.6, y, 0.006)), crownAt(0.001, -0.1, 0.006), crownAt(0.001, -0.03, 0.006), crownAt(0.001, 0.05, 0.006), browAt(0.001, 0.268, 0.006)];
+      combOn(kit, tint, way < 0 ? flip(half) : half, knot, { count: 34, seed: way < 0 ? 551 : 553 });
+      const out = new THREE.Vector3(knot[0], knot[1] - HY, knot[2]).normalize();
+      const heart = new THREE.Vector3(...knot).addScaledVector(out, hatted ? 0.02 : 0.034);
+      kit.add(new THREE.SphereGeometry(0.05, 12, 9), toned(tint, 0.72), ...heart.toArray());
+      const lay = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out);
+      [[0.1, 0, 0], [1.1, 0.5, 0.003], [-0.9, -0.6, 0.005]].forEach(([roll, pitch, more], i) => flowOn(kit, tint, [-0.62, -0.32, 0, 0.32, 0.62].map((a) => Array.from({ length: 11 }, (_, k) => {
+        const turn = ((k / 10) * Math.PI * 2.2 + i * 1.9) * way;
+        const p = new THREE.Vector3(Math.cos(turn) * Math.cos(a), Math.sin(a), Math.sin(turn) * Math.cos(a)).multiplyScalar(0.051 + more).applyEuler(new THREE.Euler(pitch, 0, roll * way)).applyQuaternion(lay).add(heart);
+        return [p.x, p.y, p.z, 0];
+      })), { count: 5, rows: 14, open: 0.85, tip: 0.3, jag: 0.14, cover: 1.3, clump: 0.2, deep: 0.006, tone: 0.92 + i * 0.05, heart, seed: 561 + i * 2 + (way < 0 ? 7 : 0) }));
+    });
+    sheerOn(kit, tint, 571, { narrow: 0.94, puff: 0.022 });
+    wispOn(kit, tint, 573);
+  } },
 
   // 옛날 머리
-  bun: { name: '상투', kind: 'old', make(kit, tint, hatted) {
+  bun: { name: '상투', kind: 'man', make(kit, tint, hatted) {
     capOf(kit, tint);
     if (!hatted) kit.ball(0.07, 0, 0.33, -0.06, tint, 7);
   } },
-  braid: { name: '땋은 머리', kind: 'old', make(kit, tint) {
+  braid: { name: '땋은 머리', kind: 'woman', make(kit, tint) {
     capOf(kit, tint);
     [0.09, 0.02, -0.05, -0.12, -0.18].forEach((y, i) => kit.ball(0.055 - i * 0.005, 0, y, -0.18 - i * 0.01, tint, 6));
     kit.box(0.09, 0.05, 0.03, 0, -0.25, -0.22, '#c8323c');
     kit.box(0.035, 0.09, 0.022, 0, -0.32, -0.22, '#c8323c');
   } },
-  crest: { name: '닭벼슬 머리', kind: 'old', make(kit, tint, hatted) {
+
+  // 특이한 머리
+  afro: { name: '아프로', kind: 'odd', ears: false, tall: 0.14, make(kit, tint, hatted) {
+    const hem = mirrored([[0, 0.232], [30, 0.224], [48, 0.19], [60, 0.13], [74, 0.09], [92, 0.07], [125, 0.03], [180, 0]]);
+    const big = hatted ? 0.02 : 0.112;
+    // 얼굴 둘레에서는 얇게 시작해서 금세 부푼다. 그래야 얼굴 옆에 빈 굴이 안 생긴다.
+    const reach = (n) => {
+      const y = HY + n.y * HR;
+      const rise = y - pickAt(hem, (Math.atan2(n.x, n.z) * 180) / Math.PI);
+      return rise < 0 ? HR - 0.012 : HR + 0.006 + big * (1 + 0.28 * Math.max(n.y, 0) ** 1.5) * Math.sin((Math.min(rise / 0.085, 1) * Math.PI) / 2) * mix(0.8, 1, Math.min(Math.max((y - 0.04) / 0.12, 0), 1));
+    };
+    const base = new THREE.IcosahedronGeometry(1, 6);
+    const at = base.attributes.position;
+    for (let i = 0; i < at.count; i += 1) {
+      const n = new THREE.Vector3().fromBufferAttribute(at, i).normalize();
+      n.multiplyScalar(reach(n) - 0.004);
+      at.setXYZ(i, n.x, n.y, n.z);
+    }
+    base.computeVertexNormals();
+    kit.add(base, toned(tint, 0.6), 0, HY, 0);
+    // 겉면에 고르게 흩은 자리(해바라기 씨처럼 돌려 놓는다)
+    const many = hatted ? 300 : 400;
+    const spots = Array.from({ length: many }, (_, i) => {
+      const y = 1 - (2 * (i + 0.5)) / many;
+      const n = new THREE.Vector3(Math.sin(i * 2.39996) * Math.sqrt(1 - y * y), y, Math.cos(i * 2.39996) * Math.sqrt(1 - y * y));
+      return { n, p: n.clone().multiplyScalar(reach(n)).setY(n.y * reach(n) + HY) };
+    }).filter(({ n }) => reach(n) > HR);
+    curlsOn(kit, tint, spots, { size: hatted ? 0.024 : 0.031, seed: 3 });
+  } },
+  tower: { name: '탑 뽀글머리', kind: 'odd', tall: 0.58, make(kit, tint, hatted) {
+    // 기둥의 [높이, 반지름]. 모자를 쓰면 밑동만 남긴다.
+    const post = hatted ? [[0.17, 0.186], [0.24, 0.186], [0.31, 0.12]] : [[0.17, 0.18], [0.25, 0.2], [0.36, 0.196], [0.5, 0.186], [0.64, 0.178], [0.76, 0.166], [0.845, 0.132], [0.885, 0.07]];
+    const [top] = post[post.length - 1];
+    shellOn(kit, tint, { hem: mirrored([[0, 0.236], [36, 0.226], [54, 0.19], [66, 0.165], [84, 0.175], [104, 0.16], [130, 0.09], [180, 0.06]]), lift: [[0.06, 0.006], [0.18, 0.016], [0.3, 0.02]], tone: 0.6 });
+    kit.spun([...post.map(([y, r]) => [r * 0.9, y]), [0.001, top]], 0, 0, -0.018, toned(tint, 0.55), 16, 14);
+    const spots = [];
+    // 벽돌처럼 줄마다 반 칸씩 어긋나게 쌓는다.
+    for (let y = 0.205, row = 0; y < Math.min(top, hatted ? 0.24 : 1); y += 0.057, row += 1) {
+      const r = pickAt(post, y);
+      const slope = (pickAt(post, y + 0.02) - pickAt(post, y - 0.02)) / 0.04;
+      const many = Math.max(Math.round((r * Math.PI * 2) / 0.064), 5);
+      for (let i = 0; i < many; i += 1) {
+        const a = ((i + (row % 2) * 0.5) / many) * Math.PI * 2;
+        const p = new THREE.Vector3(Math.sin(a) * r, y + 0.01 * Math.sin(a * 3 + row), Math.cos(a) * r - 0.018);
+        const brow = p.z > 0.05 && p.y < (Math.abs(p.x) > 0.1 ? 0.196 : 0.246); // 이마는 비운다.
+        if (!brow) spots.push({ p, n: new THREE.Vector3(Math.sin(a), -slope * 0.8, Math.cos(a)).normalize() });
+      }
+    }
+    // 꼭대기
+    if (!hatted) [[0, 1], [0.05, 6], [0.1, 11]].forEach(([r, many]) => {
+      for (let i = 0; i < many; i += 1) {
+        const a = ((i + r * 5) / many) * Math.PI * 2;
+        spots.push({ p: new THREE.Vector3(Math.sin(a) * r, 0.888 - r * r * 3.6, Math.cos(a) * r - 0.018), n: new THREE.Vector3(Math.sin(a) * r * 6, 1, Math.cos(a) * r * 6).normalize() });
+      }
+    });
+    // 관자놀이와 목덜미
+    [[60, 0.2], [74, 0.17], [92, 0.185], [100, 0.2], [110, 0.15], [120, 0.17], [128, 0.115], [140, 0.15], [146, 0.1], [160, 0.14], [164, 0.09], [180, 0.14], [180, 0.088]].forEach(([a, y]) => (a === 180 ? [a] : [a, -a]).forEach((deg) => {
+      const p = placed(sideAt(deg, y, 0.012));
+      spots.push({ p, n: outOf(p) });
+    }));
+    curlsOn(kit, tint, spots, { size: hatted ? 0.036 : 0.044, seed: 11 });
+  } },
+  kappa: { name: '갓파머리', kind: 'odd', ears: false, make(kit, tint) {
+    // 정수리는 접시처럼 비우고, 그 둘레에서 사방으로 흘러내린다.
+    const ends = [[0, 0.176], [22, 0.172], [40, 0.15], [54, 0.098], [70, 0.06], [92, 0.036], [120, 0.018], [150, 0.008], [180, 0.004]];
+    const layer = (rim, list, puff, flick) => fullRound(list).map(([a, y]) => {
+      const w = degOf(a);
+      return [crownAt(Math.sin(w) * rim, Math.cos(w) * rim, 0.002), crownAt(Math.sin(w) * (rim + 0.012), Math.cos(w) * (rim + 0.012), 0.01), sideAt(a, 0.246, puff * 0.8), sideAt(a, 0.22, puff + 0.004), sideAt(a, mix(0.22, y, 0.55), puff - 0.002), sideAt(a, y, flick)];
+    });
+    flowOn(kit, tint, layer(0.118, ends.map(([a, y]) => [a, y + 0.012]), 0.014, 0.008), { count: 56, rows: 10, open: 0.94, tip: 0.6, jag: 0.02, cover: 1.6, tone: 0.72, seed: 501 });
+    flowOn(kit, tint, layer(0.114, ends, 0.028, 0.03), { count: 44, rows: 12, open: 0.7, tip: 0.12, tail: 1.5, jag: 0.12, clump: 0.6, cover: 1.4, deep: 0.009, seed: 503 });
+    // 접시 둘레의 깃
+    flowOn(kit, tint, fullRound([[0, 0.24], [60, 0.232], [120, 0.225], [180, 0.222]]).map(([a, y]) => { const w = degOf(a); return [crownAt(Math.sin(w) * 0.108, Math.cos(w) * 0.108, 0.002), crownAt(Math.sin(w) * 0.122, Math.cos(w) * 0.122, 0.016), sideAt(a, mix(0.262, y, 0.5), 0.034), sideAt(a, y - 0.012, 0.046)]; }), { count: 30, rows: 7, open: 0.4, tip: 0.1, tail: 1.3, jag: 0.25, clump: 0.5, cover: 1.4, deep: 0.009, tone: 1.06, seed: 507 });
+  } },
+  wing: { name: '날개머리', kind: 'odd', tall: 0.12, make(kit, tint, hatted) {
+    // 머리카락은 날개뿐이다. 귀 위에서 새 날개처럼 펼쳐진다. 모자를 쓰면 챙 밑으로 눕힌다.
+    const low = hatted ? 0.35 : 1;
+    [-1, 1].forEach((way) => [[72, 0.215, 0.05], [54, 0.205, 0.05], [36, 0.18, 0.047], [18, 0.152, 0.043], [0, 0.12, 0.039], [-18, 0.09, 0.034]].forEach(([deg, long, wide], i) => {
+      const a = degOf(deg * low);
+      const root = [way * 0.138, 0.226 - i * 0.0095 - (hatted ? 0.03 : 0), -0.012 - i * 0.004];
+      const at = (t, bend) => [root[0] + way * Math.cos(a - bend) * long * t, root[1] + Math.sin(a - bend) * long * t, root[2] - 0.04 * t - 0.01 * i * t];
+      bladeOn(kit, tint, [root, at(0.35, 0.34), at(0.7, 0.12), at(1, -0.2)], wide, [0, 0, 1], { tone: 1.08 - i * 0.03, thick: 0.42, full: 0.4 });
+    }));
+  } },
+  spike: { name: '뾰족머리', kind: 'odd', tall: 0.3, make(kit, tint, hatted) {
+    tightOn(kit, tint);
+    shellOn(kit, tint, { hem: mirrored([[0, 0.262], [30, 0.25], [46, 0.22], [58, 0.18], [76, 0.17], [104, 0.16], [140, 0.09], [180, 0.06]]), lift: [[0.06, 0.006], [0.3, 0.016]], tone: 0.7 });
+    if (hatted) {
+      flowOn(kit, tint, fallsOf(fullRound([[50, 0.18, 0.02], [90, 0.17, 0.02], [140, 0.1, 0.012], [180, 0.08, 0.01]])), { count: 30, seed: 531 });
+      return;
+    }
+    flowOn(kit, tint, fallsOf(fullRound([[92, 0.15, 0.01], [120, 0.095, 0.002], [150, 0.066, -0.006], [180, 0.056, -0.012]]), { puff: 0.016, mid: 0.014 }), { count: 30, jag: 0.14, tone: 0.82, seed: 533 });
+    // [옆 각도, 눕는 각도(0이 위), 길이, 너비]. 앞은 위로, 뒤로 갈수록 눕는다.
+    const half = [[24, 30, 0.19, 0.1], [52, 40, 0.18, 0.1], [80, 48, 0.19, 0.1], [108, 44, 0.22, 0.11], [140, 48, 0.23, 0.12], [98, 68, 0.17, 0.1], [122, 66, 0.19, 0.12], [154, 64, 0.2, 0.13], [110, 86, 0.13, 0.1], [140, 84, 0.15, 0.12], [166, 88, 0.15, 0.12]];
+    const list = [[0, 24, 0.21, 0.11], [90, 14, 0.25, 0.12], [-90, 14, 0.25, 0.12], [180, 16, 0.27, 0.13], [180, 42, 0.25, 0.13], ...half, ...half.map(([a, ...rest]) => [-a - 4, ...rest])];
+    list.forEach(([deg, tilt, long, wide], i) => {
+      const n = pointOf(deg, tilt);
+      const root = n.clone().multiplyScalar(HR - 0.02).add(new THREE.Vector3(0, HY, 0));
+      const lift = new THREE.Vector3(0, 0.045 + 0.05 * Math.sin(degOf(tilt)), -0.02);
+      const own = long * (0.9 + 0.2 * dice(i * 5.3));
+      const at = (t, k) => root.clone().addScaledVector(n, own * t).addScaledVector(lift, k).toArray();
+      // 너비의 방향은 뻗는 쪽과 늘 직각이 되게 잡는다. 나란하면 면이 깨진다.
+      const flat = Math.abs(n.y) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+      flat.addScaledVector(n, -flat.dot(n));
+      bladeOn(kit, tint, [root.toArray(), at(0.35, 0.1), at(0.7, 0.5), at(1, 1.2)], wide, flat.toArray(), { tone: 0.94 + 0.12 * dice(i * 3.1), thick: 0.7, full: 0.1, rows: 9 });
+    });
+  } },
+  // 굵은 뭉치가 부채처럼 위로 벌어지고, 앞머리 세 뭉치가 이마로 내려온다.
+  saiyan: { name: '초사이언 머리', kind: 'odd', tall: 0.38, make(kit, tint, hatted) {
+    shellOn(kit, tint, { hem: mirrored([[0, 0.262], [24, 0.262], [40, 0.236], [54, 0.19], [62, 0.15], [76, 0.165], [100, 0.16], [128, 0.09], [180, 0.055]]), from: [0, -0.02], lift: [[0.05, 0.005], [0.3, 0.012]], tone: 0.8, rows: 12 });
+    flowOn(kit, tint, fallsOf(fullRound([[92, 0.15, 0.01], [120, 0.095, 0.002], [150, 0.066, -0.006], [180, 0.056, -0.012]]), { puff: 0.016, mid: 0.014 }), { count: 30, jag: 0.1, tone: 0.86, seed: 535 });
+    // 이마로 내려온 앞머리 두세 뭉치
+    [[-0.03, -0.07, 0.186, 0.06], [0.004, -0.012, 0.17, 0.062], [0.034, 0.066, 0.204, 0.05]].forEach(([from, x, y, wide], i) => {
+      const at = (p) => pressed(placed(p)).toArray();
+      bladeOn(kit, tint, [at(crownAt(from, 0.05, 0.004)), at(browAt(mix(from, x, 0.35), 0.276, 0.026)), at(browAt(mix(from, x, 0.8), 0.234, 0.026)), at(browAt(x * 1.08, y, 0.01))], wide, [x * 3, 0.3, 1], { tone: 1.04 - i * 0.03, thick: 0.5, full: 0.3, rows: 7, taper: 1.25 });
+    });
+    if (hatted) return;
+    // 가운데 큰 뭉치를 두고 양옆으로 부채처럼 벌어진다. 좌우가 똑같지 않아야 자연스럽다.
+    flamesOn(kit, tint, [
+      [8, 28, 70, 7, 0.4, 0.15, 0.02], [-30, 30, -78, 17, 0.37, 0.14, 0.05], [44, 34, 80, 24, 0.35, 0.14, 0.06], [-58, 42, -86, 34, 0.32, 0.135, 0.07], [68, 50, 88, 42, 0.29, 0.13, 0.07], [-82, 60, -92, 50, 0.25, 0.12, 0.07], [92, 66, 96, 58, 0.22, 0.11, 0.06],
+    ]);
+    flamesOn(kit, tint, [
+      [180, 8, -160, 6, 0.44, 0.18, 0.02], [90, 22, 104, 18, 0.4, 0.16, 0.05], [-100, 24, -108, 25, 0.38, 0.16, 0.05], [165, 36, 165, 20, 0.4, 0.18, 0.04], [-140, 44, -138, 32, 0.35, 0.16, 0.05], [130, 48, 130, 36, 0.34, 0.16, 0.06], [-170, 60, -174, 38, 0.33, 0.17, 0.05], [-114, 64, -114, 48, 0.26, 0.13, 0.06], [146, 72, 148, 50, 0.27, 0.14, 0.06], [112, 74, 112, 60, 0.21, 0.12, 0.05], [-146, 78, -146, 56, 0.23, 0.13, 0.05], [178, 84, 180, 60, 0.2, 0.13, 0.04],
+    ], 0.95);
+  } },
+  apple: { name: '사과머리', kind: 'odd', tall: 0.06, make(kit, tint, hatted) {
+    tightOn(kit, tint);
+    shellOn(kit, tint, { hem: mirrored([[0, 0.24], [36, 0.226], [54, 0.19], [66, 0.16], [100, 0.155], [140, 0.09], [180, 0.06]]), lift: [[0.06, 0.006], [0.3, 0.012]], tone: 0.86 });
+    // 머리를 모두 정수리로 빗어 올려 한 줌으로 묶는다.
+    flowOn(kit, tint, fullRound([[0, 0.238], [36, 0.224], [54, 0.188], [66, 0.158], [100, 0.153], [140, 0.088], [180, 0.058]]).map(([a, y]) => {
+      const w = degOf(a);
+      return [sideAt(a, y, 0.006), sideAt(a, mix(y, 0.29, 0.5), 0.016), crownAt(Math.sin(w) * 0.07, Math.cos(w) * 0.07, 0.016), crownAt(Math.sin(w) * 0.02, Math.cos(w) * 0.02, 0.02)];
+    }), { count: 40, rows: 9, open: 0.96, tip: 0.6, jag: 0.02, cover: 1.4, seed: 541 });
+    if (hatted) return;
+    const knot = HR + HY + 0.02;
+    kit.add(new THREE.TorusGeometry(0.017, 0.009, 7, 12).rotateX(Math.PI / 2), '#e2574c', 0, knot, 0);
+    // 짧은 꽁지가 분수처럼 살짝 벌어진다. [가닥 수, 처음 각도, 길이, 벌어지는 정도, 끝의 높이]
+    [[9, 0, 0.092, 0.052, 0.62], [7, 0.5, 0.092, 0.03, 0.86], [4, 0.2, 0.09, 0.012, 1]].forEach(([many, turn, long, wide, drop], layer) => {
+      for (let i = 0; i < many; i += 1) {
+        const a = ((i + turn) / many) * Math.PI * 2;
+        const own = long * (0.88 + 0.24 * dice(i * 4.7 + layer * 13));
+        const at = (k, h) => [Math.sin(a) * (0.006 + wide * k), knot + h * own, Math.cos(a) * (0.006 + wide * k)];
+        bladeOn(kit, tint, [at(0, -0.1), at(0.3, 0.5), at(0.75, layer ? 0.84 : 0.76), at(1.1, drop)], 0.034, [Math.sin(a), 0.25, Math.cos(a)], { tone: 0.92 + 0.07 * layer + 0.1 * dice(i * 2.3 + layer), thick: 0.5, full: 0.35, rows: 7 });
+      }
+    });
+  } },
+  crest: { name: '닭벼슬 머리', kind: 'odd', make(kit, tint, hatted) {
     if (!hatted) for (let i = 0; i < 6; i += 1) kit.within([0, 0.15, 0], 0, 1, () => kit.beam([0, Math.cos(i * 0.42 - 0.75) * 0.15, -Math.sin(i * 0.42 - 0.75) * 0.15], [0, Math.cos(i * 0.42 - 0.75) * (0.27 - i * 0.008), -Math.sin(i * 0.42 - 0.75) * (0.27 - i * 0.008)], 0.062, tint));
   } },
-  bald: { name: '민머리', kind: 'old', make() {} },
+  bald: { name: '민머리', kind: 'odd', make() {} },
 };

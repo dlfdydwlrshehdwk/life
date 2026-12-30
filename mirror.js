@@ -15,7 +15,7 @@ function buildPainter(mergeGeometries) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 10);
-  const model = buildWalker(mergeGeometries, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+  const model = buildWalker(mergeGeometries, withSheen(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })));
   const [key, rim] = [new THREE.DirectionalLight('#fff4e2', 2.3), new THREE.DirectionalLight('#dce6ff', 0.8)];
   key.position.set(-1.2, 2, 2.4);
   rim.position.set(1.5, 1.5, -2);
@@ -24,7 +24,9 @@ function buildPainter(mergeGeometries) {
   let ready = false; // 재질을 다 익혔는지. 첫 그림에서 멈칫하지 않게 뒤에서 익힌다.
   renderer.compileAsync(scene, camera).then(() => { ready = true; });
   const draw = (guise, view) => {
-    const [wide, tall, far, high, turn] = PICS[view];
+    const [wide, tall, near, base, turn] = PICS[view];
+    const over = view === 'head' && !guise.hat ? HAIRS[guise.hair]?.tall || 0 : 0; // 솟은 머리는 물러나서 다 보여준다.
+    const [far, high] = [near + over * 2, base + over * 0.42];
     model.dress(guise);
     model.object.rotation.y = turn;
     renderer.setSize(wide, tall, false);
@@ -43,8 +45,8 @@ function buildPainter(mergeGeometries) {
 // 무엇을 고르는지에 따라 보는 자리
 const viewOf = (part, to) => ({ wear: 'full', mood: 'front', paint: MAKEUPS[to]?.set === 'ear' ? 'side' : 'near' })[part] || 'head';
 // 이것을 고르면 어떤 모습인지. 그림에 보이는 것만 담아서, 상관없는 것을 바꿨을 때 다시 그리지 않게 한다.
-function sampleOf(part, to, { skin, hair, tint, low, paint }) {
-  const plain = { ...BARE, skin, hair, tint };
+function sampleOf(part, to, { skin, sheen, hair, tint, low, paint }) {
+  const plain = { ...BARE, skin, sheen, hair, tint };
   if (part === 'wear') return putWear({ ...plain, low }, to);
   return { ...plain, ...(part === 'mood' && { paint }), [part]: to };
 }
@@ -65,7 +67,10 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
   let stirred = false; // 그릴 것을 다시 찾아볼지
   const drawn = new Map(); // 그려둔 그림. 창을 닫으면 버린다.
 
-  const tile = (part, to, name, made = true) => `<button type="button" class="pic" data-part="${part}" data-to="${to}"><span class="shot${part === 'wear' ? ' tall' : ''}"></span>${name}${made ? '' : '<small>짓기</small>'}</button>`;
+  // 머리는 그림만 보고 고른다. 이름은 적지 않고 묶음의 제목만 둔다.
+  const tile = (part, to, name, made = true) => (part === 'hair'
+    ? `<button type="button" class="pic plain" data-part="${part}" data-to="${to}" aria-label="${name}"><span class="shot"></span></button>`
+    : `<button type="button" class="pic" data-part="${part}" data-to="${to}"><span class="shot${part === 'wear' ? ' tall' : ''}"></span>${name}${made ? '' : '<small>짓기</small>'}</button>`);
   const pics = (part, list) => `<div class="pics">${list.map(([id, name, made]) => tile(part, id, name, made)).join('')}</div>`;
   const chip = (part, to, name) => `<button type="button" class="chip" data-part="${part}" data-to="${to}">${name}</button>`;
   // bare: 옷의 본래 색으로 돌리는 단추. 여기에 없는 색은 직접 고른다.
@@ -78,7 +83,7 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
   }).join('');
   const PAGES = {
     hair: () => `<h3>머리색</h3>${dyes('tint', HAIR_DYES)}${groups('hair', HAIR_KINDS, named(HAIRS), (id) => HAIRS[id].kind)}`,
-    face: () => `<h3>살색</h3>${dyes('skin', SKINS)}<h3>표정</h3>${pics('mood', named(MOODS))}`,
+    face: () => `<h3>살색</h3>${dyes('skin', SKINS)}<h3>독특한 살색</h3>${dyes('skin', ODD_SKINS)}<h3>살결</h3><div class="chips">${Object.entries(SHEENS).map(([id, [name]]) => chip('sheen', id, name)).join('')}</div><h3>표정</h3>${pics('mood', named(MOODS))}`,
     paint: () => `<div class="chips">${chip('paint', '', '민낯')}</div>${groups('paint', PAINT_KINDS, named(MAKEUPS), (id) => MAKEUPS[id].kind || MAKEUPS[id].set)}`,
     wear: () => `<div class="chips two">${chip('low', 'pants', '바지')}${chip('low', 'skirt', '치마')}</div>${groups('wear', WEAR_KINDS, wears().map(({ id, made }) => [id, wearOf(id).name, made]), kindOfWear)}`,
     hat: () => pics('hat', [['', '맨머리'], ...hats().map((id) => [id, hatBy(id).name])]),
@@ -164,6 +169,7 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
     } else {
       wear({ ...now(), [part]: part === 'paint' ? putPaint(now().paint, to) : to });
       if (trying) tryOn(putWear(now(), trying));
+      if (part === 'hair') focus(tab);
     }
     mark();
   }

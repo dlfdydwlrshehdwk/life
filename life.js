@@ -58,7 +58,7 @@ const SAVE_KEY = 'life-globe-4';
 const RELIC_KEY = 'life-globe-relics-4'; // 지난 생에서 하나씩 남긴 건물
 const SACK_KEY = 'life-globe-sack'; // 재료창을 펼쳐뒀는지
 const FACE_KEY = 'life-globe-face'; // 마지막에 고른 얼굴과 머리와 화장. 다시 태어나도 그 얼굴이다. 옷은 새로 마련한다.
-const FACE_PARTS = ['skin', 'hair', 'tint', 'mood', 'paint', 'low']; // 그때 남기는 것(guise.js의 BARE 가운데)
+const FACE_PARTS = ['skin', 'sheen', 'hair', 'tint', 'mood', 'paint', 'low']; // 그때 남기는 것(guise.js의 BARE 가운데)
 const TOLD_KEY = 'life-globe-told'; // 한 번 보여준 설명들. 다시 태어나도 남는다.
 const RELICS = 12; // 유적은 이만큼까지. 넘으면 오래된 것부터 사라진다.
 const $ = (id) => document.getElementById(id);
@@ -167,7 +167,7 @@ async function init() {
   mountains.meet(nature);
   const daylight = buildDaylight({ scene, uniforms });
   const paint = buildPaint(uniforms);
-  const walker = buildWalker(mergeGeometries, paint);
+  const walker = buildWalker(mergeGeometries, withSheen(buildPaint(uniforms)));
   const fleet = buildFleet({ scene, mergeGeometries, paint, glow: buildPaint(uniforms), glass: buildPaint(uniforms) });
   const wheels = buildWheels({ scene, mergeGeometries, paint, glass: buildPaint(uniforms), heightAt });
   const gusts = buildGusts(scene);
@@ -604,8 +604,9 @@ async function init() {
     focus(tab) {
       if (!me.fit) return;
       const [far, high] = GUISE.frame[tab];
-      cam.goal = far * BODY * (width < height ? 1.35 : 1); // 세운 폰은 위쪽 절반만 보인다.
-      cam.fitHigh = high;
+      const over = tab === 'hair' && !game.guise.hat ? HAIRS[game.guise.hair]?.tall || 0 : 0; // 솟은 머리는 물러나서 다 보여준다.
+      cam.goal = (far + over * 2) * BODY * (width < height ? 1.35 : 1); // 세운 폰은 위쪽 절반만 보인다.
+      cam.fitHigh = high + over * 0.42;
     },
     opened() {
       if (!fitting()) {

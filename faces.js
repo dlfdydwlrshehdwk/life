@@ -108,6 +108,11 @@ function lidShape(wide) {
   return row.slice(1).flatMap((_, i) => [[low[i], low[i + 1], high[i + 1]], [low[i], high[i + 1], high[i]]]);
 }
 const SILVER = '#e8ecf2';
+// 앞에서 본 [x, y]의 얼굴 겉면. 머리카락의 browAt은 턱 쪽에서 곧게 내려오는 자리라 얼굴에 붙이는 것에는 쓰지 않는다. 얼굴은 각진 면이라 반지름보다 조금 안쪽에 둬야 뜨지 않는다.
+const studOn = (kit, r, x, y) => {
+  const p = new THREE.Vector3(x, y - HY, Math.sqrt(HR ** 2 - x ** 2 - (y - HY) ** 2)).setLength(HR - 0.0035);
+  kit.ball(r, p.x, p.y + HY, p.z, SILVER, 6);
+};
 const loopAt = (kit, r, x, y, z, turn = 0) => kit.add(new THREE.TorusGeometry(r, 0.0028, 5, 14).rotateY(turn), SILVER, x, y, z);
 const MAKEUPS = {
   liner: { name: '아이라인', set: 'eye', draw: (kit, face) => flatPair(kit, lash(0.0775, 0.1595, 0.0965, 0.1655, 0.0072), FACE_INK, face) },
@@ -128,9 +133,9 @@ const MAKEUPS = {
   glitter: { name: '글리터', set: 'dot', draw: (kit, face) => flatPair(kit, [[0.045, 0.123, 0.0062], [0.064, 0.117, 0.0085], [0.083, 0.125, 0.0062]].flatMap(([x, y, r]) => starShape(x, y, r)), '#fff4d8', face) },
   pierce: { name: '귀 피어싱', set: 'ear', kind: 'ring', draw: (kit) => LIDS.forEach((side) => { kit.ball(0.0085, side * 0.18, 0.1165, 0.016, SILVER, 6); kit.ball(0.0065, side * 0.1905, 0.153, 0.014, SILVER, 6); }) },
   hoop: { name: '링 귀걸이', set: 'ear', kind: 'ring', draw: (kit) => LIDS.forEach((side) => loopAt(kit, 0.021, side * 0.176, 0.092, 0.006, 0.5 * side)) },
-  brow: { name: '눈썹 피어싱', set: 'brow', kind: 'ring', draw: (kit) => [[0.091, 0.181], [0.099, 0.1695]].forEach(([x, y]) => kit.ball(0.0058, ...placed(browAt(x, y, 0.001)).toArray(), SILVER, 6)) },
+  brow: { name: '눈썹 피어싱', set: 'brow', kind: 'ring', draw: (kit) => [[0.091, 0.181], [0.099, 0.1695]].forEach(([x, y]) => studOn(kit, 0.0058, x, y)) },
   nose: { name: '코 피어싱', set: 'nose', kind: 'ring', draw: (kit) => kit.ball(0.0055, 0.0175, 0.1165, 0.1705, SILVER, 6) },
-  snake: { name: '입술 피어싱', set: 'mouth', kind: 'ring', draw: (kit) => LIDS.forEach((side) => kit.ball(0.005, ...placed(browAt(side * 0.0165, 0.066, 0.001)).toArray(), SILVER, 6)) },
+  snake: { name: '입술 피어싱', set: 'mouth', kind: 'ring', draw: (kit) => LIDS.forEach((side) => studOn(kit, 0.005, side * 0.0165, 0.066)) },
 };
 // 화장은 여러 개를 띄어 적는다. 하나를 붙이거나 떼고, 같은 자리의 것은 바꾼다. id가 비면 다 지운다.
 function putPaint(worn, id) {

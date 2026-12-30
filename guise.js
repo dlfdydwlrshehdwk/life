@@ -9,12 +9,15 @@ const GUISE = {
 
 /* ---------- 고를 수 있는 것 ---------- */
 
-const SKINS = [['#f6d3b3', '밝은 살색'], ['#e9b98f', '살색'], ['#d39d6f', '그을린 살색'], ['#b97f54', '갈색'], ['#8d5a3a', '짙은 갈색'], ['#5f3b27', '아주 짙은 갈색']];
+const SKINS = [['#fff1e8', '우윳빛'], ['#fbdfcd', '뽀얀 살구색'], ['#f8c9b0', '복숭앗빛'], ['#f6d3b3', '밝은 살색'], ['#e9b98f', '살색'], ['#dfa866', '꿀빛'], ['#c8a276', '올리브빛'], ['#d39d6f', '그을린 살색'], ['#b97f54', '갈색'], ['#ad6538', '구릿빛'], ['#8d5a3a', '짙은 갈색'], ['#75452b', '밤색'], ['#5f3b27', '아주 짙은 갈색'], ['#4e3022', '흑단빛']];
+const ODD_SKINS = [['#4b8fd2', '푸른색'], ['#6bab45', '초록색'], ['#9a7ccb', '보라색'], ['#cc4c3d', '붉은색'], ['#f29ab9', '분홍색'], ['#79cdbf', '물빛'], ['#dcebf5', '유령빛'], ['#9ba1a8', '돌빛'], ['#dfae3a', '금빛'], ['#c2cad4', '은빛']];
+// 살결: [이름, 윤기, 스스로 빛나는 정도]. 살에만 입힌다(fleshOn과 walker.js의 withSheen).
+const SHEENS = { '': ['보송한 살결', 0, 0], gloss: ['광나는 살결', 1, 0], glow: ['빛나는 살결', 0, 1] };
 const HAIR_DYES = [['#2b211c', '검은색'], ['#4a3226', '짙은 갈색'], ['#7a4a2a', '갈색'], ['#b5703a', '밝은 갈색'], ['#e0b84e', '금색'], ['#b8433a', '붉은색'], ['#8f949c', '은색'], ['#f3f0e8', '흰색'], ['#3f6fb5', '파란색'], ['#e87fa8', '분홍색']];
 const DYES = [['#f7f1e3', '흰색'], ['#2f3440', '먹색'], ['#8a5c34', '갈색'], ['#c8323c', '붉은색'], ['#e8862e', '주황색'], ['#f0b93a', '노란색'], ['#5f8f4a', '풀색'], ['#2f8f8a', '청록색'], ['#4f8fc4', '하늘색'], ['#33508f', '남색'], ['#7a4f9a', '보라색'], ['#e87fa8', '분홍색']];
 
 // 태어날 때의 모습. coat 윗옷, skirt 아래옷, trim 띠의 색은 비어 있으면 그 옷의 본래 색이다. low: 바지인지 치마인지, hat: 비어 있으면 맨머리, mood: 표정(faces.js의 MOODS), paint: 화장을 띄어 적은 것(MAKEUPS)
-const BARE = { skin: '#e9b98f', hair: 'bun', tint: '#4a3226', wear: 'hide', low: 'pants', coat: '', skirt: '', trim: '', hat: '', mood: '', paint: '' };
+const BARE = { skin: '#e9b98f', sheen: '', hair: 'bun', tint: '#4a3226', wear: 'hide', low: 'pants', coat: '', skirt: '', trim: '', hat: '', mood: '', paint: '' };
 
 // 옛날 머리의 바탕. 머리의 가운데가 [0, 0.15, 0], 반지름 0.165
 const capOf = (kit, tint) => kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).rotateX(-0.38), tint, 0, 0.165, -0.012);
@@ -362,6 +365,12 @@ function figureOf(guise, warm) {
   const flap = (!warm && ((skirted && { wide: wear.full, long: 0.92, color: skirt, hem: trim }) || (wear.gown && { wide: 0.17 + 0.07 * wear.gown, long: wear.gown, color: coat, hem: trim }))) || null; // 허리 아래로 내려오는 자락
   return { ...guise, wear, coat, skirt, trim, skirted, warm, flap, cap: warm ? null : hatBy(guise.hat) };
 }
+// 안에서 만든 조각이 살이라고 적는다. 살결은 이 조각에만 입힌다.
+function fleshOn(kit, make) {
+  const from = kit.parts.length;
+  make();
+  kit.parts.slice(from).forEach((part) => { part.flesh = true; });
+}
 // 캐릭터의 관절마다 조각을 만든다. walker.js가 부른다. side: 왼쪽 -1, 오른쪽 1
 const FIGURE = {
   body(kit, { wear, coat, skirt, trim, skirted, warm }) {
@@ -373,12 +382,12 @@ const FIGURE = {
   },
   head(kit, { skin, hair, tint, mood, paint, trim, cap, warm }) {
     const [style, { shut = [], draw }] = [HAIRS[hair] || HAIRS.bun, MOODS[mood] || MOODS['']];
-    kit.ball(0.165, 0, 0.15, 0, skin, 12);
-    [-1, 1].forEach((side) => {
-      if (!shut.includes(side)) kit.ball(0.02, side * 0.06, 0.15, 0.152, FACE_INK, 6);
-      if (style.ears !== false) kit.ball(0.03, side * 0.165, 0.14, 0, skin, 6);
+    fleshOn(kit, () => {
+      kit.ball(0.165, 0, 0.15, 0, skin, 12);
+      kit.ball(0.02, 0, 0.115, 0.165, new THREE.Color(skin).multiplyScalar(0.86).getStyle(), 6);
+      if (style.ears !== false) [-1, 1].forEach((side) => kit.ball(0.03, side * 0.165, 0.14, 0, skin, 6));
     });
-    kit.ball(0.02, 0, 0.115, 0.165, new THREE.Color(skin).multiplyScalar(0.86).getStyle(), 6);
+    [-1, 1].forEach((side) => { if (!shut.includes(side)) kit.ball(0.02, side * 0.06, 0.15, 0.152, FACE_INK, 6); });
     const face = [...kit.parts];
     Object.assign(hairNow, { skin, hatted: Boolean(cap) || warm });
     style.make(kit, tint, hairNow.hatted);
@@ -399,11 +408,13 @@ const FIGURE = {
       kit.tube(0.046, 0.082, 0.15, x, -0.215, 0, coat, 8);
       kit.tube(0.084, 0.086, 0.022, x, -0.222, 0, trim, 8);
     }
-    kit.box(0.055, 0.17, 0.06, x, -0.25, 0, skin);
-    kit.ball(0.038, x, -0.26, 0, skin, 6);
+    fleshOn(kit, () => {
+      kit.box(0.055, 0.17, 0.06, x, -0.25, 0, skin);
+      kit.ball(0.038, x, -0.26, 0, skin, 6);
+    });
   },
   leg(kit, { wear, skirt, skin }) {
-    kit.box(0.075, 0.24, 0.08, 0, -0.26, 0, skin);
+    fleshOn(kit, () => kit.box(0.075, 0.24, 0.08, 0, -0.26, 0, skin));
     if (wear.leg === 'slim') kit.box(0.088, 0.23, 0.094, 0, -0.235, 0, skirt);
     if (wear.leg === 'wide') kit.tube(0.058, 0.08, 0.22, 0, -0.235, 0, skirt, 8);
     if (wear.leg === 'short') kit.box(0.094, 0.14, 0.1, 0, -0.14, 0, skirt);

@@ -276,7 +276,7 @@ canvas:focus-visible { outline: none; }
 :is(.guise, .lore)[hidden] { display: none; }
 :is(.guise, .lore) > * { flex: none; }
 .guise .tabs { grid-template-columns: repeat(6, 1fr); }
-.guise .wardrobe { position: relative; flex: 0 1 auto; min-height: 0; margin-right: -8px; padding: 2px 8px 2px 0; overflow-y: auto; overscroll-behavior: contain; }
+.guise .wardrobe { position: relative; flex: 0 1 auto; min-height: 0; margin: 0 -8px 0 -4px; padding: 2px 8px 2px 4px; overflow-y: auto; overscroll-behavior: contain; }
 .guise h3 { margin: 14px 0 7px; color: var(--sub); font-size: 14px; font-weight: 600; }
 .chips, .dyes { display: flex; flex-wrap: wrap; gap: 7px; }
 .chips, .pics { margin-top: 12px; }
@@ -287,6 +287,8 @@ canvas:focus-visible { outline: none; }
 .pic { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 5px; border: 0; border-radius: 10px; background: none; font-size: 13px; font-weight: 600; line-height: 1.25; word-break: keep-all; }
 .shot { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; background: linear-gradient(#b4c6cd, #8ea6ae); overflow: hidden; }
 .shot.tall { aspect-ratio: 3 / 4; }
+.pic.plain { padding: 0; }
+.plain .shot { margin: 0; }
 .shot canvas { display: block; width: 100%; height: 100%; }
 .pic[aria-pressed="true"] { color: var(--sun); }
 .pic[aria-pressed="true"] .shot { outline: 3px solid var(--sun); outline-offset: -3px; }

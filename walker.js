@@ -13,6 +13,28 @@ function buildPaint(uniforms) {
   return paint;
 }
 
+// 사람의 재질에 살결을 더한다. 조각마다 적힌 aSheen[윤기, 빛]을 읽는다(살이 아니면 0).
+function withSheen(material) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aSheen;\nvarying vec2 vSheen;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSheen = aSheen;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSheen;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, vSheen.x);')
+      // 해가 어디에 있든 보는 쪽에서 볼과 얼굴 둘레가 반들거리게 한다. 볼터치처럼 동그랗게 보이면 안 된다. 어두우면 윤기도 어두워진다.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        float sheenEdge = pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 2.5);
+        float sheenSpot = pow(max(dot(normal, normalize(vec3(-0.46, -0.26, 0.85))), 0.0), 60.0);
+        reflectedLight.directSpecular += vSheen.x * (0.38 * sheenSpot + 0.38 * sheenEdge) * (0.15 + reflectedLight.directDiffuse + reflectedLight.indirectDiffuse);`)
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, diffuseColor.rgb * (0.95 + 0.7 * sheenEdge), 0.8 * vSheen.y);
+        #include <opaque_fragment>`);
+  };
+  return material;
+}
+
 // 손잡이는 +Z로 뻗고, 쥐는 곳이 원점. 쇠도구는 돌도구보다 날이 크고 날 끝이 번쩍인다.
 const TOOL_MODELS = {
   // 등에 메는 가방. 덮개가 +Z를 본다.
@@ -153,9 +175,13 @@ Object.assign(TOOL_REST, { backpack: TOOL_REST.sack, ironpack: TOOL_REST.sack, j
 
 function buildWalker(mergeGeometries, paint) {
   // 조각을 모아 한 덩어리로 만든다.
-  const shapeBy = (make) => {
+  const shapeBy = (make, sheen = '') => {
     const kit = landmarkKit(THREE);
     make(kit);
+    kit.parts.forEach((part) => {
+      const [, gloss, glow] = SHEENS[part.flesh ? sheen : ''];
+      part.setAttribute('aSheen', new THREE.BufferAttribute(new Float32Array(part.attributes.position.count * 2).map((_, i) => (i % 2 ? glow : gloss)), 2));
+    });
     return mergeGeometries(kit.parts);
   };
   // 관절을 원점으로 삼은 조각
@@ -182,12 +208,12 @@ function buildWalker(mergeGeometries, paint) {
     const figure = figureOf(guise, warm);
     const swap = ({ children: [mesh] }, make) => {
       mesh.geometry.dispose();
-      mesh.geometry = shapeBy(make);
+      mesh.geometry = shapeBy(make, figure.sheen);
     };
     swap(body, (kit) => FIGURE.body(kit, figure));
     // 머리는 만드는 데 오래 걸리니, 옷만 바뀌었으면 그대로 둔다.
-    const { skin, hair, tint, mood, paint: made, hat, trim } = figure;
-    const top = [skin, hair, tint, mood, made, warm, !warm && hat, hat && trim].join();
+    const { skin, sheen, hair, tint, mood, paint: made, hat, trim } = figure;
+    const top = [skin, sheen, hair, tint, mood, made, warm, !warm && hat, hat && trim].join();
     if (top !== topped) swap(head, (kit) => FIGURE.head(kit, figure));
     topped = top;
     legs.forEach((leg) => swap(leg, (kit) => FIGURE.leg(kit, figure)));

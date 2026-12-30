@@ -2,6 +2,7 @@
 
 // 여기 숫자를 바꾸면 느낌이 달라진다.
 const GUISE = {
+  all: true, // 확인하는 동안 모든 옷과 모자를 거저 입어볼지. 끄면 부탁, 축제, 백화점에서 얻은 것만 나온다.
   cloth: 3, // 나라 옷 한 벌을 짓는 데 드는 옷감
   pitch: 9, // 거울 보듯 볼 때 내려다보는 각도
   frame: { hair: [1.75, 0.84], face: [1.35, 0.82], paint: [1.15, 0.81], hat: [1.95, 0.88], wear: [3, 0.56], dye: [2.7, 0.52] }, // 탭마다 카메라의 거리와 바라보는 높이(키)
@@ -402,7 +403,10 @@ const FIGURE = {
     [-1, 1].forEach((side) => { if (!shut.includes(side)) kit.ball(0.02, side * 0.06, 0.15, 0.152, FACE_INK, 6); });
     const face = [...kit.parts];
     Object.assign(hairNow, { skin, hatted: Boolean(cap) || warm });
-    style.make(kit, tint, hairNow.hatted);
+    const dye = dyeOf(tint);
+    const make = (color) => style.make(kit, color, hairNow.hatted);
+    if (dye.kind) dyeOn(kit, dye, make);
+    else make(tint);
     draw?.(kit);
     paint.split(' ').forEach((id) => MAKEUPS[id]?.draw(kit, face, skin));
     if (cap) kit.within([0, 0.15 - 0.82, 0], 0, 1, () => cap.make(kit, cap.color, trim));

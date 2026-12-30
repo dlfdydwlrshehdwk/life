@@ -63,7 +63,7 @@
 | `quests.js` | 의뢰 화면: 메뉴에서 여는 목록을 그리기만 한다 | `buildQuests` |
 | `lore.js` | 재료 이야기: 메뉴의 '정보' 창. 재료마다 어느 탭인지, 한마디, 어디서 구하는지 소문 | `LORE`, `LORE_TABS` |
 | `signs.js` | 명소의 터에 선 표지판의 글과 읽는 창, 큰일을 해냈을 때 뜨는 알림 창(`signs.tell({ title, text, more, ok })`. 나쁜 소식이면 `ok`에 단추의 글을 적는다) | `SIGNS` |
-| `hairs.js` | 머리 모양 33가지와 머리카락의 결을 만드는 법(`shellOn`, `flowOn`, `veilOn`) | `HAIRS`, `HAIR_KINDS` |
+| `hairs.js` | 머리 모양 33가지와 머리카락의 결을 만드는 법(`shellOn`, `flowOn`, `veilOn`), 무지개 염색(`dyeOn`) | `HAIRS`, `HAIR_KINDS`, `RAINBOWS` |
 | `faces.js` | 표정과 화장, 얼굴에 납작하게 그리는 법(`flatOn`) | `MOODS`, `MAKEUPS`, `PAINT_KINDS` |
 | `clothes.js` | 재단해서 지은 옷 13벌과 옷감을 두르는 도구(`cutOf`, `sleeveOn`, `pantsOn`, `skirtCut`, `shoeOn`). `guise.js`의 `WEARS`에 들어간다 | `CLOTHES`, `SLEEVES`, `PANTS`, `SHOES` |
 | `guise.js` | 내 모습: 처음 모습, 색, 처음부터 있던 간단한 옷과 나라마다의 옷, 모자. 고른 것을 몸의 조각으로 만드는 `FIGURE`. 캐릭터에 입히는 것은 `walker.js`의 `dress`다 | `GUISE`, `BARE`, `WEARS`, `PLAIN_HATS`, `MORE_HATS`, `SKINS`, `HAIR_DYES`, `DYES` |

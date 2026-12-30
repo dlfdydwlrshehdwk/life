@@ -326,6 +326,7 @@ function curlsOn(kit, tint, spots, { size = 0.036, seed = 1 } = {}) {
     if (hairNow.hatted && at.y > HY) at.setY(at.y - HY).clampLength(0, HR - 0.006).setY(at.y + HY);
     const tone = 0.86 + 0.2 * b;
     kit.add(ball, (x, y, z) => toned(tint, tone * (0.78 + (0.2 * Math.max(x * n.x + y * n.y + z * n.z, 0) + 0.12 * y) / r)), at.x, at.y, at.z);
+    kit.parts.at(-1).grain = 'curl'; // 물들일 때 알아본다(dyeOn).
   });
 }
 // 꼬아 만든 굵은 줄 하나. path 자리들, thick 굵기, bead 끝에 끼운 구슬의 색
@@ -342,6 +343,7 @@ function ropeOn(kit, tint, path, thick, { tone = 1, seed = 1, bead = '' } = {}) 
   skinOn(kit, line, rings, (i, j) => toned(tint, tone * (i % 2 ? 0.86 : 1.02) * (0.94 + 0.12 * dice(seed * 5 + i * 2.1 + j))));
   const [end, near] = [line[rows], line[rows - 2]];
   kit.ball(thick * 0.75, end.x, end.y, end.z, toned(tint, tone * 0.9), 5);
+  kit.parts.at(-1).grain = 'end';
   if (bead) kit.ball(thick * 1.45, near.x, near.y, near.z, bead, 6);
 }
 // 끝이 가늘어지는 도톰한 깃. path [x, y, z] 길, wide 너비, out 납작한 쪽이 보는 방향, full 어디까지 통통한지(0~1)
@@ -381,6 +383,80 @@ function flamesOn(kit, tint, list, tone = 1) {
     const own = tone * (0.96 + 0.08 * dice(i * 3.1 + 2));
     skinOn(kit, line, rings, (k, j) => toned(tint, own * [1.06, 1.1, 0.93, 0.8, 0.8][j]));
   });
+}
+
+/* ---------- 무지개 염색 ---------- */
+
+const RAINBOW = ['#f0444f', '#fb8b3c', '#f8d13c', '#4cc46a', '#38aeea', '#5a62e8', '#b050e0'];
+const PASTEL = ['#ff9ec4', '#ffc3a0', '#fff0a6', '#a8ecc6', '#9fd6ff', '#c0b2ff', '#f3aef0'];
+// 자리마다 색이 다른 염색. 모습의 tint에 '이름 본래 색'으로 적는다('tips #2b211c').
+// band 색띠, ring: 색띠의 끝과 처음이 이어지는지, at(자리) 색띠의 어디인지(0~1), much(자리) 물든 정도(없으면 다 물든다. 덜 물든 데는 본래 색이다)
+// 자리 { down 머리 전체에서 정수리 0, 맨 끝 1, along 그 가닥에서 뿌리 0, 끝 1, turn 앞이 0인 각도, own 가닥마다 다른 -0.5~0.5 }
+const RAINBOWS = {
+  down: { name: '무지개', band: RAINBOW, at: ({ down }) => down * 1.04 - 0.02 },
+  locks: { name: '가닥마다 무지개', band: RAINBOW, at: ({ turn, own }) => (Math.abs(turn) > 100 ? (((turn + 360) % 360) - 100) / 160 : (turn + 100) / 200) + own * 0.12 },
+  soft: { name: '파스텔 무지개', band: PASTEL, ring: true, at: ({ down, turn, own }) => down * 0.85 + Math.sin(degOf(turn)) * 0.17 + own * 0.16 + 0.1 },
+  tips: { name: '끝만 무지개', band: RAINBOW, ring: true, at: ({ turn, own }) => (turn + 180) / 180 + own * 0.1, much: ({ along, own }) => ease(0.4, 0.68, along + own * 0.18) },
+};
+// tint를 나눈다. kind: RAINBOWS의 이름(한 가지 색이면 ''), plain: 본래 색
+function dyeOf(tint) {
+  const [kind, plain] = tint.split(' ');
+  return RAINBOWS[kind] ? { kind, plain } : { kind: '', plain: tint };
+}
+// make(머리색)가 만드는 머리카락을 자리마다 다르게 물들인다.
+// 머리는 빨강만, 비치는 살은 파랑만 든 색으로 만들게 해서 밝기와 살이 섞인 정도를 따로 읽는다. 초록이 든 것은 머리끈이나 구슬이라 그대로 둔다.
+// 조각의 grain: 'curl' 뽀글뽀글한 알갱이, 'end' 앞 가닥의 끝마디, 'root' 끝이 안 보이는 가닥
+function dyeOn(kit, { kind, plain }, make) {
+  const { band, ring, at, much } = RAINBOWS[kind];
+  const [code, from, skin] = ['#800000', kit.parts.length, new THREE.Color(hairNow.skin)];
+  const own = hairNow.skin;
+  hairNow.skin = '#0000ff';
+  make(code);
+  hairNow.skin = own;
+  const [full, base, ink] = [new THREE.Color(code).r, new THREE.Color(plain), new THREE.Color()];
+  const inks = band.map((color) => new THREE.Color(color));
+  const last = ring ? inks.length : inks.length - 1;
+  const locks = kit.parts.slice(from).filter(({ attributes: { color } }) => color.getY(0) < 0.001).map((part) => ({ part, ...strandOf(part) }));
+  const [top, foot] = [Math.max(...locks.map(({ high }) => high)), Math.min(...locks.map(({ low }) => low))];
+  const grainy = locks.filter(({ part }) => part.grain === 'curl').length > 40; // 알갱이로 덮은 머리는 가닥이 없으니 머리 전체에서의 자리로 친다.
+  const few = locks.filter(({ lone, part }) => lone && !part.grain); // 날개나 벼슬처럼 가닥이 몇 없으면 차례대로 색을 나눠 갖는다.
+  if (few.length > 3 && few.length < 14) few.forEach((lock, n) => { lock.angle = (n / (few.length - 1)) * 196 - 98; });
+  const spot = { down: 0, along: 0, turn: 0, own: 0 };
+  locks.forEach(({ part, high, low, lone, angle, rising, flat }, n) => {
+    const { position, color } = part.attributes;
+    if (part.grain !== 'end') spot.own = lone && !grainy ? dice(n * 3.1 + 1) - 0.5 : 0; // 가닥의 끝마디는 앞의 가닥과 같은 색으로 잇는다.
+    if (part.grain !== 'end' && lone) spot.turn = angle;
+    for (let i = 0; i < position.count; i += 1) {
+      const y = position.getY(i);
+      spot.down = (top - y) / (top - foot);
+      spot.along = part.grain === 'end' ? 1 : part.grain === 'root' ? 0 : grainy ? Math.min(spot.down * 1.3, 1) : (rising ? y - low : high - y) / (high - low);
+      if (flat) spot.along *= 1 - ease(0.21, 0.28, y); // 머리통에 붙은 가닥은 정수리에서 끝나도 그 자리는 뿌리다.
+      if (!lone) spot.turn = (Math.atan2(position.getX(i), position.getZ(i)) * 180) / Math.PI;
+      const t = at(spot);
+      const far = (ring ? t - Math.floor(t) : Math.min(Math.max(t, 0), 1)) * last;
+      const k = Math.min(Math.floor(far), last - 1);
+      ink.copy(inks[k]).lerp(inks[(k + 1) % inks.length], far - k);
+      if (much) ink.lerp(base, 1 - much(spot));
+      const [bright, melt] = [color.getX(i) / full, color.getZ(i)];
+      color.setXYZ(i, ink.r * bright + skin.r * melt, ink.g * bright + skin.g * melt, ink.b * bright + skin.b * melt);
+    }
+  });
+}
+// 머리카락 조각의 생김새. high 맨 위, low 맨 아래, lone: 가닥 하나인지(머리통을 둘러싼 조각이 아닌지), angle 그 가닥이 있는 쪽, rising: 위로 솟아서 위가 끝인지, flat: 머리통에 붙어 있는지
+function strandOf({ grain, attributes: { position } }) {
+  let [high, low, close, far, tall, x, z, left, right] = [-9, 9, 0, 0, 0, 0, 0, 9, -9];
+  for (let i = 0; i < position.count; i += 1) {
+    const y = position.getY(i);
+    const off = Math.hypot(position.getX(i), y - HY, position.getZ(i));
+    if (y < low) [low, close] = [y, off];
+    if (off > far) [far, tall] = [off, y];
+    high = Math.max(high, y);
+    [left, right] = [Math.min(left, position.getX(i)), Math.max(right, position.getX(i))];
+    x += position.getX(i) / position.count;
+    z += position.getZ(i) / position.count;
+  }
+  const lone = Boolean(grain) || (right - left < HR * 1.3 && Math.hypot(x, z) > 0.05);
+  return { high, low, lone, angle: (Math.atan2(x, z) * 180) / Math.PI, rising: far > HR + 0.09 && tall > high - 0.06 && close < HR + 0.07, flat: far < HR + 0.075 };
 }
 
 /* ---------- 머리들 ----------
@@ -686,7 +762,9 @@ const HAIRS = {
     longBack(kit, tint, 421);
     sideFall(kit, tint, 425);
     // 귀 위의 머리만 정수리로 빗어 묶는다.
+    const from = kit.parts.length;
     if (!hatted) combOn(kit, tint, mirrored([[36, 0.262], [52, 0.232], [72, 0.21], [100, 0.2], [130, 0.196], [160, 0.194], [180, 0.194]]).map(([a, y]) => sideAt(a, y, 0.04)), knot, { count: 31, high: 0.038, tone: 1.04, seed: 429 });
+    kit.parts.slice(from).forEach((part) => { part.grain = 'root'; }); // 끝이 묶음 속에 있어서 물들일 때 뿌리로 친다.
     sheerOn(kit, tint, 433);
     templeOn(kit, tint, { low: 0.09, seed: 435 });
     if (hatted) return;

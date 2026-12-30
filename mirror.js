@@ -74,7 +74,15 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
   const pics = (part, list) => `<div class="pics">${list.map(([id, name, made]) => tile(part, id, name, made)).join('')}</div>`;
   const chip = (part, to, name) => `<button type="button" class="chip" data-part="${part}" data-to="${to}">${name}</button>`;
   // bare: 옷의 본래 색으로 돌리는 단추. 여기에 없는 색은 직접 고른다.
-  const dyes = (part, list, bare = '') => `<div class="dyes">${bare && chip(part, '', bare)}${list.map(([color, name]) => `<button type="button" class="dye" data-part="${part}" data-to="${color}" aria-label="${name}" title="${name}" style="--dye: ${color}"></button>`).join('')}${part === 'skin' ? '' : `<label class="dye own" title="직접 고르기"><input type="color" data-part="${part}" aria-label="직접 고르기"></label>`}</div>`;
+  const dyes = (part, list, bare = '') => `<div class="dyes">${bare && chip(part, '', bare)}${list.map(([color, name]) => `<button type="button" class="dye" data-part="${part}" data-to="${color}" aria-label="${name}" title="${name}" style="--dye: ${lookOf(color)}"></button>`).join('')}${part === 'skin' ? '' : `<label class="dye own" title="직접 고르기"><input type="color" data-part="${part}" aria-label="직접 고르기"></label>`}</div>`;
+  // 색 단추의 바탕. 무지개 염색은 색띠를 그 방향대로 보여준다.
+  const lookOf = (color) => {
+    if (!RAINBOWS[color]) return color;
+    const { band } = RAINBOWS[color];
+    const stripes = (way) => `linear-gradient(${way}, ${band.map((ink, i) => `${ink} ${(i / band.length) * 100}% ${((i + 1) / band.length) * 100}%`).join(', ')})`;
+    if (color === 'tips') return `linear-gradient(#2b211c 42%, transparent 58%), ${stripes('90deg')}`;
+    return color === 'locks' ? stripes('90deg') : `linear-gradient(${color === 'soft' ? 155 : 180}deg, ${band.join(', ')})`;
+  };
   const named = (list) => Object.entries(list).map(([id, { name }]) => [id, name]);
   // 묶음마다 제목을 달아 늘어놓는다. kinds: { 묶음: 제목 }, kindOf(이름): 어느 묶음인지
   const groups = (part, kinds, list, kindOf) => Object.entries(kinds).map(([kind, title]) => {
@@ -82,7 +90,7 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
     return mine.length ? `<h3>${title}</h3>${pics(part, mine)}` : '';
   }).join('');
   const PAGES = {
-    hair: () => `<h3>머리색</h3>${dyes('tint', HAIR_DYES)}${groups('hair', HAIR_KINDS, named(HAIRS), (id) => HAIRS[id].kind)}`,
+    hair: () => `<h3>머리색</h3>${dyes('tint', [...HAIR_DYES, ...named(RAINBOWS)])}${groups('hair', HAIR_KINDS, named(HAIRS), (id) => HAIRS[id].kind)}`,
     face: () => `<h3>살색</h3>${dyes('skin', SKINS)}<h3>독특한 살색</h3>${dyes('skin', ODD_SKINS)}<h3>살결</h3><div class="chips">${Object.entries(SHEENS).map(([id, [name]]) => chip('sheen', id, name)).join('')}</div><h3>표정</h3>${pics('mood', named(MOODS))}`,
     paint: () => `<div class="chips">${chip('paint', '', '민낯')}</div>${groups('paint', PAINT_KINDS, named(MAKEUPS), (id) => MAKEUPS[id].kind || MAKEUPS[id].set)}`,
     wear: () => `<div class="chips two">${chip('low', 'pants', '바지')}${chip('low', 'skirt', '치마')}</div>${groups('wear', WEAR_KINDS, wears().map(({ id, made }) => [id, wearOf(id).name, made]), kindOfWear)}`,
@@ -97,7 +105,7 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
     due = [];
     [...body.querySelectorAll('button[data-part]')].forEach((button) => {
       const { part, to } = button.dataset;
-      button.setAttribute('aria-pressed', String(part === 'paint' && to ? guise.paint.split(' ').includes(to) : guise[part] === to));
+      button.setAttribute('aria-pressed', String(part === 'paint' && to ? guise.paint.split(' ').includes(to) : part === 'tint' ? (dyeOf(guise.tint).kind || guise.tint) === to : guise[part] === to));
       const shot = button.querySelector('.shot');
       if (!shot) return;
       const [look, view] = [sampleOf(part, to, guise), viewOf(part, to)];
@@ -107,9 +115,9 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
       else due.push({ shot, look, view, key });
     });
     [...body.querySelectorAll('input[type="color"]')].forEach((input) => {
-      const color = guise[input.dataset.part];
+      const color = dyeOf(guise[input.dataset.part]).plain;
       input.value = color || '#ffffff';
-      input.parentElement.dataset.on = String(Boolean(color) && ![...input.closest('.dyes').querySelectorAll('button')].some(({ dataset }) => dataset.to === color));
+      input.parentElement.dataset.on = String(Boolean(color) && !input.closest('.dyes').querySelector('[aria-pressed="true"]'));
     });
     stirred = true;
     bar.hidden = !trying;
@@ -157,6 +165,7 @@ function buildGuise({ now, wears, hats, costHtml, enough, wear, tryOn, sew, focu
     body.scrollTop = 0;
   }
   function pick(part, to) {
+    if (part === 'tint' && RAINBOWS[to]) to = `${to} ${dyeOf(now().tint).plain}`; // 본래 머리색을 남겨 둔다. 끝만 물들이면 뿌리는 그 색이다.
     if (part === 'wear') {
       drop();
       if (!wears().find(({ id }) => id === to).made) {

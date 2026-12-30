@@ -551,6 +551,7 @@ async function init() {
   /* 내 모습 */
   // 처음부터 있는 옷, 백화점에서 산 옷, 옷 짓는 법을 배운 나라(learned)의 옷(옷감으로 한 벌 지으면 계속 입는다), 춤을 배운 축제의 옷. 아직 배우지 않은 나라의 옷은 있다고 알려주지 않는다.
   function wearsNow() {
+    if (GUISE.all) return [...Object.keys(WEARS), ...Object.keys(FEASTS).map((id) => `feast ${id}`)].map((id) => ({ id, made: true }));
     return [
       ...Object.keys(WEARS).filter((id) => !WEARS[id].land && (!(WEARS[id].secret || WEARS[id].mall) || game.closet.includes(id))).map((id) => ({ id, made: true })),
       ...Object.keys(WEARS).filter((id) => WEARS[id].land && (game.closet.includes(id) || learned(WEARS[id].land, 'wear'))).map((id) => ({ id, made: game.closet.includes(id) })),

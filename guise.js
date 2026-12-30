@@ -25,20 +25,30 @@ const capOf = (kit, tint) => kit.add(new THREE.SphereGeometry(0.18, 12, 8, 0, Ma
 
 // 몸통의 y 높이에서의 반지름. 몸은 허리가 원점이고 목이 0.31이다.
 const girthOf = (y) => 0.17 - (0.055 * (y + 0.03)) / 0.34;
-// 몸통에 두르는 띠
-const ringOn = (kit, y, high, color, out = 0.007, around = 12) => kit.tube(girthOf(y + high) + out, girthOf(y) + out, high, 0, y, 0, color, around);
+// 몸통에 두르는 띠. 몸통이 아홉모라서 띠도 아홉모로 둘러야 모서리가 뚫고 나오지 않는다. 조끼처럼 둥근 것 위에는 24모로 두른다.
+const ringOn = (kit, y, high, color, out = 0.007, around = 9) => kit.tube(girthOf(y + high) + out, girthOf(y) + out, high, 0, y, 0, color, around);
+// 모난 몸통의 겉을 그대로 따라가는 띠와 천 조각. 곧은 막대(beam, box)는 가운데가 몸통에 묻히니 몸통에 붙이는 것은 이것으로 한다. 각도는 앞이 0, 오른쪽이 +, sides: 몸통의 모(줄무늬 옷은 18)
+const trunkCut = (sides = 9) => cutOf([[-0.03, 0.17], [0.31, 0.115]], { folds: (deg, y) => {
+  const step = 360 / sides;
+  const off = (((deg % step) + step) % step) - step / 2;
+  return girthOf(y) * (Math.cos(degOf(step / 2)) / Math.cos(degOf(off)) - 1);
+} });
+// path [[각도, 높이], …], wide 폭
+const bandOn = (kit, color, path, wide, { lift = 0.007, sides = 9 } = {}) => trunkCut(sides).strip(kit, () => color, path, wide, { lift, thick: lift + 0.01, per: 9 });
+// rows [[높이, 왼쪽 각도, 오른쪽 각도], …] 위에서 아래로
+const patchOn = (kit, color, rows, lift = 0.006) => trunkCut().panel(kit, () => color, rows, { lift, thick: lift + 0.006, cols: 10, per: 8 });
 // 앞에서 겹쳐 여미는 깃
-const collarOn = (kit, color, thick = 0.038) => {
-  kit.beam([0.065, 0.305, 0.07], [-0.03, 0.12, 0.148], thick, color);
-  kit.beam([-0.065, 0.305, 0.07], [0.04, 0.17, 0.142], thick, color);
+const collarOn = (kit, color, thick = 0.038, sides = 9) => {
+  bandOn(kit, color, [[43, 0.303], [-12, 0.13]], thick, { sides });
+  bandOn(kit, color, [[-43, 0.303], [14, 0.13]], thick, { lift: 0.012, sides });
 };
 // 앞이 트인 조끼
 const vestOn = (kit, color) => kit.add(new THREE.CylinderGeometry(0.124, 0.178, 0.31, 12, 1, true, 0.5, Math.PI * 2 - 1).translate(0, 0.142, 0), color);
 const buttonsOn = (kit, color, x = 0, list = [0.22, 0.14, 0.02]) => list.forEach((y) => kit.ball(0.013, x, y, girthOf(y) + 0.004, color, 5));
 // 어깨에서 허리로 비스듬히 두른 천
 const drapeOn = (kit, color, thick = 0.08) => {
-  kit.beam([0.09, 0.3, 0.03], [-0.1, 0.03, 0.135], thick, color);
-  kit.beam([0.09, 0.3, -0.03], [0.09, 0.02, -0.15], thick * 1.2, color);
+  bandOn(kit, color, [[88, 0.3], [30, 0.2], [-40, 0.05]], thick);
+  bandOn(kit, color, [[88, 0.3], [122, 0.2], [142, 0.02]], thick * 1.1);
 };
 // 어깨에서 등으로 늘어뜨린 망토
 const capeOn = (kit, color, inside) => {
@@ -53,9 +63,9 @@ const checkOf = (one, two, many = 14, tall = 0.035) => (x, y, z) => ((Math.floor
 // more(kit, { coat, skirt, trim }, 치마인지): 몸통에 더하는 것
 const WEARS = {
   hide: { name: '가죽옷', colors: ['#b9824a', '#8a5c34', '#e6d3a4'], sleeve: 'cap', leg: 'bare', full: 0.22, shoe: '#8a5c34', more(kit, { coat, skirt, trim }) {
-    kit.tube(0.146, 0.152, 0.035, 0, 0.08, 0, trim, 9);
+    ringOn(kit, 0.08, 0.035, trim, 0.005);
     for (let i = 0; i < 9; i += 1) kit.box(0.06, 0.07, 0.03, Math.sin(i * 0.698) * 0.155, -0.085, Math.cos(i * 0.698) * 0.155, i % 2 ? skirt : coat, i * 0.698);
-    kit.beam([-0.1, 0.3, 0.06], [0.08, 0.1, 0.13], 0.035, skirt);
+    bandOn(kit, skirt, [[-60, 0.303], [32, 0.1]], 0.035, { lift: 0.009 });
   } },
   shirt: { name: '셔츠', colors: ['#4f8fb5', '#4a5568', '#f3efe4'], sleeve: 'long', leg: 'slim', full: 0.21, shoe: '#6b4428', more(kit, { trim, skirt }) {
     [-1, 1].forEach((side) => kit.beam([side * 0.02, 0.275, 0.115], [side * 0.085, 0.3, 0.06], 0.035, trim));
@@ -77,14 +87,15 @@ const WEARS = {
     kit.add(new THREE.SphereGeometry(0.115, 10, 7).scale(1.15, 0.75, 0.8), coat, 0, 0.29, -0.075);
     kit.tube(0.095, 0.125, 0.05, 0, 0.27, 0.01, coat, 10);
     [-1, 1].forEach((side) => kit.beam([side * 0.035, 0.275, 0.115], [side * 0.04, 0.17, 0.142], 0.014, trim));
-    kit.box(0.15, 0.075, 0.03, 0, 0, 0.148, coat);
-    kit.box(0.15, 0.012, 0.034, 0, 0.075, 0.147, trim);
+    patchOn(kit, toneOf(coat, -0.04), [[0.075, -26, 26], [0, -30, 30]], 0.008);
+    bandOn(kit, trim, [[-26, 0.078], [26, 0.078]], 0.012, { lift: 0.01 });
   } },
   dots: { name: '점박이 옷', colors: ['#e87fa8', '#e87fa8', '#fbf8f0'], sleeve: 'cap', leg: 'slim', full: 0.27, shoe: '#c8323c', more(kit, { trim }) {
-    kit.tube(0.075, 0.12, 0.035, 0, 0.275, 0, trim, 12);
-    for (let i = 0; i < 16; i += 1) {
-      const [y, a] = [0.02 + (i % 4) * 0.066, i * 1.57 + (i % 4) * 0.8];
-      kit.ball(0.017, Math.sin(a) * girthOf(y), y, Math.cos(a) * girthOf(y), trim, 5);
+    ringOn(kit, 0.276, 0.036, trim, 0.006);
+    const trunk = trunkCut();
+    for (let i = 0; i < 28; i += 1) {
+      const row = i % 4;
+      kit.ball(0.017, ...trunk.at((Math.floor(i / 4) + (row % 2) / 2) * (360 / 7), 0.01 + row * 0.07).toArray(), trim, 6);
     }
   } },
   ...CLOTHES, // 재단해서 지은 옷들(clothes.js)
@@ -96,7 +107,7 @@ const WEARS = {
     ringOn(kit, -0.034, 0.035, skirt);
   } },
   denim: { mall: 80, name: '청재킷', colors: ['#5f8fb8', '#33507a', '#e8c86a'], hat: '헤드폰', hatColor: '#c8323c', sleeve: 'long', leg: 'slim', full: 0.22, shoe: '#c9a566', more(kit, { coat, trim }) {
-    kit.box(0.09, 0.27, 0.03, 0, 0.02, 0.135, '#fbf8f0');
+    patchOn(kit, '#fbf8f0', [[0.306, -19, 19], [0.015, -15, 15]], 0.003);
     [-1, 1].forEach((side) => {
       kit.beam([side * 0.028, 0.285, 0.1], [side * 0.09, 0.27, 0.075], 0.04, toneOf(coat, 0.07));
       kit.beam([side * 0.052, 0.26, 0.118], [side * 0.052, 0, 0.16], 0.014, trim);
@@ -111,7 +122,7 @@ const WEARS = {
     [-1, 1].forEach((side) => kit.box(0.07, 0.06, 0.03, side * 0.085, -0.02, 0.142, toneOf(coat, -0.05)));
   } },
   trench: { mall: 160, name: '트렌치코트', colors: ['#cbab7a', '#4a4238', '#8a6238'], hat: '선글라스', hatColor: '#1f2229', sleeve: 'long', leg: 'slim', full: 0.24, gown: 0.78, shoe: '#3a2f28', more(kit, { coat, trim }) {
-    kit.box(0.075, 0.09, 0.03, 0, 0.215, 0.113, '#fbf8f0');
+    patchOn(kit, '#fbf8f0', [[0.306, -24, 24], [0.2, -13, 13], [0.16, -2, 2]], 0.003);
     [-1, 1].forEach((side) => {
       kit.beam([side * 0.075, 0.3, 0.06], [side * 0.02, 0.12, 0.152], 0.05, toneOf(coat, 0.05));
       [0.13, 0.06].forEach((y) => kit.ball(0.013, side * 0.058, y, girthOf(y) - 0.006, trim, 5));
@@ -154,23 +165,25 @@ const WEARS = {
   } },
   중국: { land: '중국', name: '치파오', colors: ['#c23f35', '#7d2a26', '#e8b94a'], hat: '비단 모자', hatColor: '#33302f', sleeve: 'long', leg: 'slim', full: 0.18, shoe: '#33302f', more(kit, { trim }) {
     kit.tube(0.07, 0.078, 0.045, 0, 0.29, 0, trim, 10);
-    kit.beam([0, 0.295, 0.1], [0.1, 0.2, 0.085], 0.02, trim);
-    kit.beam([0.1, 0.2, 0.085], [0.13, -0.02, 0.1], 0.02, trim);
+    bandOn(kit, trim, [[0, 0.297], [50, 0.2]], 0.018);
+    bandOn(kit, trim, [[50, 0.206], [53, -0.02]], 0.018);
     [[0.03, 0.27, 0.115], [0.085, 0.22, 0.1], [0.115, 0.12, 0.095]].forEach(([x, y, z]) => kit.ball(0.017, x, y, z, trim, 5));
     ringOn(kit, -0.034, 0.03, trim);
   } },
   우즈베키스탄: { land: '우즈베키스탄', name: '차판', colors: ['#2f7fa8', '#7a3f9a', '#e8a02e'], hat: '도피', hatColor: '#26344f', sleeve: 'long', leg: 'slim', full: 0.23, gown: 0.7, stripes: true, shoe: '#5f3b27', more(kit, { trim }) {
-    collarOn(kit, trim, 0.03);
-    ringOn(kit, 0.05, 0.05, trim, 0.01, 16);
+    collarOn(kit, trim, 0.03, 18);
+    ringOn(kit, 0.05, 0.05, trim, 0.01, 18);
     kit.box(0.06, 0.13, 0.025, -0.06, -0.07, 0.172, trim);
   } },
   인도: { land: '인도', name: '쿠르타와 사리', colors: ['#f3e3c0', '#d9782e', '#b8332b'], hat: '터번', hatColor: '#c8323c', sleeve: 'cap', leg: 'slim', full: 0.23, gown: 0.45, shoe: '#8a4f28', more(kit, { skirt, trim }, skirted) {
     if (skirted) {
-      drapeOn(kit, skirt, 0.1);
-      kit.beam([0.055, 0.3, 0.055], [-0.13, 0.05, 0.13], 0.022, trim);
+      // 넓은 천은 띠로 두르면 가장자리가 뜨니 겉을 따라 붙인다.
+      patchOn(kit, skirt, [[0.307, 48, 112], [0.2, -4, 60], [0.05, -66, -4]], 0.008);
+      patchOn(kit, skirt, [[0.307, 72, 124], [0.2, 90, 142], [0.0, 112, 164]], 0.008);
+      bandOn(kit, trim, [[48, 0.303], [-4, 0.2], [-65, 0.056]], 0.016, { lift: 0.012 });
       return;
     }
-    kit.box(0.03, 0.16, 0.02, 0, 0.14, 0.125, trim);
+    patchOn(kit, trim, [[0.3, -7.5, 7.5], [0.14, -6, 6]], 0.005);
     kit.tube(0.07, 0.08, 0.03, 0, 0.295, 0, trim, 10);
     buttonsOn(kit, '#f0c65c', 0, [0.27, 0.21, 0.16]);
   } },
@@ -180,7 +193,7 @@ const WEARS = {
   } },
   프랑스: { land: '프랑스', name: '줄무늬 셔츠', colors: ['#f3efe4', '#33507f', '#c8323c'], hat: '베레모', hatColor: '#b8332b', sleeve: 'long', leg: 'slim', full: 0.22, shoe: '#3a2f28', more(kit, { skirt, trim }) {
     [0, 0.065, 0.13, 0.195].forEach((y) => ringOn(kit, y, 0.025, skirt, 0.004));
-    kit.tube(0.075, 0.115, 0.05, 0, 0.265, 0, trim, 10);
+    ringOn(kit, 0.27, 0.042, trim, 0.007);
     kit.beam([0.02, 0.27, 0.11], [0.05, 0.17, 0.142], 0.04, trim);
   } },
   페루: { land: '페루', name: '판초', colors: ['#c8323c', '#3a3340', '#e8a02e'], hat: '귀마개 모자', hatColor: '#2f8f8a', sleeve: 'long', leg: 'slim', full: 0.27, shoe: '#8a5c34', more(kit, { coat, skirt, trim }) {
@@ -192,25 +205,25 @@ const WEARS = {
     kit.tube(0.072, 0.082, 0.04, 0, 0.285, 0, trim, 10);
     if (skirted) {
       ringOn(kit, -0.034, 0.2, skirt, 0.008);
-      [-1, 1].forEach((side) => kit.beam([side * 0.06, 0.17, 0.13], [side * 0.075, 0.315, 0.03], 0.03, skirt));
+      [-1, 1].forEach((side) => bandOn(kit, skirt, [[side * 25, 0.16], [side * 66, 0.306]], 0.03));
       kit.box(0.03, 0.2, 0.02, 0, -0.03, 0.17, trim);
       return;
     }
-    kit.box(0.032, 0.17, 0.02, -0.05, 0.13, 0.118, trim);
+    patchOn(kit, trim, [[0.3, -33, -18], [0.13, -26, -14]], 0.005);
     ringOn(kit, 0.045, 0.028, trim, 0.01);
     ringOn(kit, -0.034, 0.035, trim, 0.009);
   } },
   미국: { land: '미국', name: '카우보이 옷', colors: ['#c04a3a', '#3f5f9a', '#f3efe4'], hat: '카우보이 모자', hatColor: '#b98449', sleeve: 'long', leg: 'slim', full: 0.23, shoe: '#7a4f2e', more(kit, { trim }) {
     vestOn(kit, '#8a5c34');
-    kit.tube(0.078, 0.115, 0.05, 0, 0.262, 0, trim, 10);
+    ringOn(kit, 0.268, 0.044, trim, 0.014, 24);
     kit.beam([0, 0.27, 0.105], [0, 0.17, 0.142], 0.055, trim);
-    ringOn(kit, -0.02, 0.035, '#5f3b27', 0.012);
+    ringOn(kit, -0.02, 0.035, '#5f3b27', 0.015, 24);
     kit.box(0.05, 0.04, 0.02, 0, -0.022, 0.18, '#f0c65c');
   } },
   호주: { land: '호주', name: '탐험가 옷', colors: ['#d9b45a', '#6b5a3c', '#2f6f4a'], hat: '코르크 모자', hatColor: '#9a6a3c', sleeve: 'cap', leg: 'short', full: 0.21, shoe: '#6b4428', more(kit, { coat, skirt, trim }) {
     [-1, 1].forEach((side) => {
       kit.beam([side * 0.015, 0.27, 0.118], [side * 0.085, 0.3, 0.06], 0.036, coat);
-      kit.box(0.062, 0.062, 0.022, side * 0.062, 0.13, 0.118, skirt);
+      patchOn(kit, skirt, side > 0 ? [[0.192, 13, 43], [0.13, 12, 40]] : [[0.192, -43, -13], [0.13, -40, -12]], 0.008);
     });
     kit.tube(0.076, 0.1, 0.03, 0, 0.275, 0, trim, 10);
     ringOn(kit, -0.005, 0.034, skirt, 0.009);
@@ -226,18 +239,18 @@ const WEARS = {
   이탈리아: { land: '이탈리아', name: '곤돌라 사공 옷', colors: ['#f7f1e3', '#2b3a4f', '#c8323c'], hat: '리본 밀짚모자', hatColor: '#e6c67a', sleeve: 'wide', leg: 'slim', full: 0.26, shoe: '#3a2f28', more(kit, { skirt, trim }) {
     [0.12, 0.18].forEach((y) => ringOn(kit, y, 0.022, trim, 0.003));
     vestOn(kit, skirt);
-    ringOn(kit, -0.02, 0.06, trim, 0.012);
+    ringOn(kit, -0.02, 0.06, trim, 0.015, 24);
     kit.box(0.045, 0.15, 0.022, -0.09, -0.12, 0.155, trim);
   } },
   캄보디아: { land: '캄보디아', name: '크메르 비단옷', colors: ['#c8323c', '#7a3f9a', '#f0b93a'], hat: '크라마', hatColor: '#c8323c', sleeve: 'cap', leg: 'wide', full: 0.2, shoe: '#c9a566', more(kit, { trim }) {
     drapeOn(kit, trim, 0.05);
-    kit.tube(0.09, 0.132, 0.045, 0, 0.25, 0, trim, 12);
+    ringOn(kit, 0.262, 0.05, trim, 0.007);
     ringOn(kit, 0, 0.045, trim, 0.012);
     kit.box(0.045, 0.2, 0.022, 0, -0.17, 0.175, trim);
   } },
   아랍에미리트: { land: '아랍에미리트', name: '칸두라', colors: ['#fbf8f0', '#f3efe4', '#8a2f3c'], hat: '구트라', hatColor: '#fbf8f0', sleeve: 'long', leg: 'slim', full: 0.23, gown: 0.95, shoe: '#8a5c34', more(kit, { trim }) {
     kit.tube(0.072, 0.08, 0.035, 0, 0.29, 0, trim, 10);
-    kit.beam([0, 0.29, 0.1], [0, 0.03, 0.166], 0.016, trim);
+    bandOn(kit, trim, [[0, 0.303], [0, 0.035]], 0.016);
     kit.tube(0.008, 0.022, 0.06, 0, -0.02, 0.172, trim, 6);
   } },
 };
@@ -412,7 +425,7 @@ const FIGURE = {
     }
     if (sleeve === 'wide') {
       kit.box(0.076, 0.1, 0.084, x, -0.09, 0, coat);
-      kit.tube(0.046, 0.082, 0.15, x, -0.215, 0, coat, 8);
+      kit.tube(0.057, 0.082, 0.125, x, -0.215, 0, coat, 8);
       kit.tube(0.084, 0.086, 0.022, x, -0.222, 0, trim, 8);
     }
     fleshOn(kit, () => {

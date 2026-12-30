@@ -35,14 +35,14 @@ function biomeAt(lat, lon) {
   const b = lon + 1.8 * Math.sin(lat * 0.37) + 1.2 * Math.sin(lat * 0.9 + 2);
   const greenland = lat > 59 && lon > -73 && lon < -12 && !(lat < 67.5 && lon > -26);
   if (lat < -60 || a > 76 || greenland) return { color: SNOW };
-  if (a > 67) return { color: '#c3d1c8', tree: 'snowy', many: 0.12, keep: 0.8 };
+  if (a > 67) return { color: '#c3d1c8', tree: 'snowy', many: 0.12, keep: 0.6 };
   const desert = DESERTS.find((oval) => insideOval(a, b, oval));
   if (desert) return { color: desert[4], tree: 'palm', many: 0.03 };
-  if (JUNGLES.some((oval) => insideOval(a, b, oval))) return { color: '#4f9450', tree: 'round', many: 0.95 };
-  if (a > 57 || (a > 49 && (b > 42 || b < -60))) return { color: '#6f9c66', tree: 'pine', many: 0.75, keep: 0.6 };
-  if (Math.abs(a) < 18) return { color: '#aeb862', tree: 'round', many: 0.22, keep: 0.7 };
-  if (a < -38) return { color: '#9caf6c', tree: 'pine', many: 0.2, keep: 0.7 };
-  return { color: '#8ab65f', tree: b > -100 && b < -60 ? 'round' : 'mixed', many: 0.38, keep: 0.42 };
+  if (JUNGLES.some((oval) => insideOval(a, b, oval))) return { color: '#4f9450', tree: 'round', many: 0.95, keep: 0.75 };
+  if (a > 57 || (a > 49 && (b > 42 || b < -60))) return { color: '#6f9c66', tree: 'pine', many: 0.75, keep: 0.42 };
+  if (Math.abs(a) < 18) return { color: '#aeb862', tree: 'round', many: 0.22, keep: 0.5 };
+  if (a < -38) return { color: '#9caf6c', tree: 'pine', many: 0.2, keep: 0.5 };
+  return { color: '#8ab65f', tree: b > -100 && b < -60 ? 'round' : 'mixed', many: 0.38, keep: 0.29 };
 }
 
 /* ---------- 셰이더 ---------- */
@@ -54,15 +54,18 @@ const LIGHT_CHUNK = `
     return normalize(v * 0.55 - right * 0.75 + cross(v, right) * 0.6);
   }`;
 
+// 안개와 모래바람. 나에게서 이만큼(키) 멀어지면 흐려지기 시작해서, 이만큼이면 most까지 흐려진다. 다 가리지는 않는다.
+const MIST = { from: 4, to: 44, most: 0.5 };
 // 멀리 갈수록 하늘색에 묻히는 공기와, 밤에 캐릭터 둘레를 밝히는 횃불
 const AIR_CHUNK = `
   uniform vec3 uAir, uWalker;
   uniform float uFit; // 옷을 고르는 중이면 1. 바로 앞의 잎까지 비운다.
   uniform float uHaze, uAfloat, uFog;
-  // 안개나 모래바람(uFog)이 짙으면 바로 앞까지 묻힌다.
+  // 안개나 모래바람(uFog)이 와도 내 둘레는 맑다. 여기까지 묻으면 화면이 통째로 뿌옇다.
   vec3 hazy(vec3 color, vec3 p) {
     float far = distance(cameraPosition, p) - distance(cameraPosition, uWalker);
-    return mix(color, uAir, uHaze * smoothstep(mix(${bodies(16)}, ${bodies(-5)}, uFog), mix(${bodies(137)}, ${bodies(21)}, sqrt(uFog)), far) * mix(0.8, 0.95, uFog) + uHaze * uFog * 0.16);
+    float mist = uFog * ${MIST.most.toFixed(2)} * smoothstep(${bodies(MIST.from)}, ${bodies(MIST.to)}, far);
+    return mix(color, uAir, uHaze * (1.0 - (1.0 - 0.8 * smoothstep(${bodies(16)}, ${bodies(137)}, far)) * (1.0 - mist)));
   }
   float torchLight(vec3 p) {
     float far = distance(p, uWalker) / ${bodies(4.5)};
@@ -225,6 +228,24 @@ const CUT_CHUNK = `
     rock = mix(rock, uOre, vein * grain * 0.95);
     return mix(vec3(0.150, 0.092, 0.050), rock, smoothstep(0.15, 0.55, deep)); // 가장자리는 흙이다.
   }`;
+
+// 사람, 탈것, 연기처럼 shadeWorld를 거치지 않는 재질에 같은 공기를 얹는다. onBeforeCompile 안에서 부른다. 빠뜨리면 안개 속에서 그것만 또렷하다. grade: 공기보다 먼저 할 셈
+function addAir(shader, uniforms, grade = '') {
+  Object.assign(shader.uniforms, uniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 placed = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        placed = instanceMatrix * placed;
+      #endif
+      vPlace = (modelMatrix * placed).xyz;`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nvarying vec3 vPlace;\n${NIGHT_CHUNK}\n${AIR_CHUNK}`)
+    .replace('#include <opaque_fragment>', `${grade}
+      outgoingLight = hazy(outgoingLight, vPlace);
+      #include <opaque_fragment>`);
+}
 
 // 땅과 땅 위의 것에 구름 그림자, 계절, 밤, 공기를 얹는다. kind: 'ground' 땅, 'leafy' 단풍이 드는 것, 'green' 늘 푸른 것, 'home' 밤에 창이 빛나는 집, 'mountain' 산(mountains.js), 'split' 윗부분을 잘라낸 산, 'cap' 그 잘린 단면, 'cave' 터널 속(tunnels.js), 'stone' 나머지
 function shadeWorld(material, uniforms, kind) {

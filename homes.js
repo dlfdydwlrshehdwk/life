@@ -1008,9 +1008,10 @@ function spotBy(out, { up, way }, [x, z]) {
 }
 
 // 일터의 굴뚝에서 오르는 연기
-function buildSmoke(scene, heightAt) {
+function buildSmoke(scene, heightAt, uniforms) {
   const [MOST, PUFFS] = [5, 12]; // 한꺼번에 연기가 나는 굴뚝 수, 굴뚝마다 덩이 수
   const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8, flatShading: true }), MOST * PUFFS);
+  mesh.material.onBeforeCompile = (shader) => addAir(shader, uniforms);
   Object.assign(mesh, { count: 0, frustumCulled: false, visible: false });
   scene.add(mesh);
   const [side, spot, pose] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Object3D()];

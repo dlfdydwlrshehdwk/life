@@ -103,18 +103,6 @@ const RECIPES = {
     group: 'tool', name: '큰 가방', called: '큰 가방을', effect: '아직도 더 들어가요? 네, 더 들어가요', needs: { cloth: 10, hide: 2 }, months: 1, takes: '한 달', seconds: 3, room: 4,
     icon: '<path d="M7 9c0-5 3-7 7-7s7 2 7 7l2 14c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#b5793f"/><path d="M8 9c1-3 3-4 6-4s5 1 6 4l1 3c-4 2-10 2-14 0z" fill="#d6a567"/><path d="M9 16h10v7H9z" fill="#c8443a"/><path d="M9 18h10v2H9z" fill="#f0c65c"/><path d="M12.500 11h3v4h-3z" fill="#5f4129"/>',
   },
-  backpack: {
-    group: 'tool', name: '가죽 배낭', called: '가죽 배낭을', effect: '주머니가 하도 많아서 뭘 넣었는지 까먹어요', needs: { hide: 12, cloth: 12 }, months: 1.5, takes: '한 달 반', seconds: 3.2, after: 'sack', room: 6,
-    icon: '<path d="M7 9c0-5 3-7 7-7s7 2 7 7l2 14c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#8a4f28"/><path d="M8 9c1-3 3-4 6-4s5 1 6 4l1 3c-4 2-10 2-14 0z" fill="#b5703a"/><path d="M9 16h10v7H9z" fill="#a8622f"/><path d="M9 18h10v1.500H9z" fill="#e6c98a"/><path d="M2 14h4v9H3.500zM22 14h4l-1.500 9H22z" fill="#6f3d1e"/><path d="M12.500 11h3v4h-3z" fill="#e6c98a"/>',
-  },
-  ironpack: {
-    group: 'tool', name: '쇠테 배낭', called: '쇠테 배낭을', effect: '바위를 넣어도 안 찢어져요. 어깨는 조금 찢어질 것 같아요', needs: { hide: 18, silk: 6, iron: 4 }, months: 2, takes: '두 달', seconds: 3.6, after: 'backpack', at: 'forge', room: 6,
-    icon: '<path d="M6 8c0-4 3-6 8-6s8 2 8 6l1 15c0 2-1 3-3 3H8c-2 0-3-1-3-3z" fill="#3f5f78"/><path d="M7 8c1-3 3-4 7-4s6 1 7 4l1 4c-5 2-11 2-16 0z" fill="#5f8aa6"/><path d="M5.500 14h17v2h-17zM5 21h18v2H5z" fill="#c9d0d8"/><path d="M8.500 4.500h2V26h-2zM17.500 4.500h2V26h-2z" fill="#a9b4c0"/><path d="M12 13h4v5h-4z" fill="#f0c65c"/>',
-  },
-  jige: {
-    group: 'tool', name: '보부상 지게', called: '보부상 지게를', effect: '온 장터를 통째로 지고 다녀요. 지게 작대기는 덤이에요', needs: { wood: 40, hide: 20, carpet: 4 }, months: 3, takes: '석 달', seconds: 4, after: 'ironpack', room: 8,
-    icon: '<path d="M7 27 11 2M21 27 17 2" stroke="#8a5c34" stroke-width="2.400" stroke-linecap="round"/><path d="M9 9h10M8 21h12" stroke="#8a5c34" stroke-width="2"/><path d="M6 8h16v6H6z" fill="#c8443a"/><path d="M5 14h18v7H5z" fill="#d6a567"/><path d="M8 3h12v5H8z" fill="#5f8aa6"/><path d="M13 3h2v18h-2z" fill="#f4e7c8"/><path d="M5 17h18" stroke="#f4e7c8" stroke-width="1.500"/>',
-  },
   rope: {
     group: 'tool', name: '밧줄', called: '밧줄을', effect: '칡덩굴을 꼬아요. 동물은 살살 묶어 데려오고, 바위산은 꽉 잡고 올라요', needs: { wood: 12 }, months: 0.5, takes: '보름', seconds: 2.6,
     icon: '<ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#a9803a" stroke-width="3.500"/><ellipse cx="13" cy="15" rx="10" ry="9" fill="none" stroke="#e6c98a" stroke-width="1.500" stroke-dasharray="2.500 1.500"/><ellipse cx="13" cy="15.500" rx="6" ry="5" fill="none" stroke="#c79f5a" stroke-width="3"/><path d="M20 21c2 2 4 2 6 1M9 8l8-3 1 4-8 2z" fill="none" stroke="#a9803a" stroke-width="2.500" stroke-linecap="round"/><path d="m10 7 7-2 1 4-7 2z" fill="#8a4f28"/>',
@@ -192,7 +180,7 @@ const RECIPES = {
     icon: '<path d="M6 3h4v13H6zM13 3h4v13h-4z" fill="#a2503c"/><path d="M5.500 4h5v1.500h-5zM12.500 4h5v1.500h-5z" fill="#d3bf98"/><path d="M3 13h18v12H3z" fill="#a8503c"/><path d="M5.500 17h3.500v4H5.500zM10.500 17H14v4h-3.500zM15.500 17H19v4h-3.500z" fill="#ffd98a"/><path d="M25 8v17M22.500 11h5M22.500 14h5" stroke="#6b4c34" stroke-width="1.500"/><path d="m24 1-4 6h3l-1 5 5-7h-3z" fill="#ffd45e"/>',
   },
   depot: {
-    group: 'work', name: '창고', called: '창고를', effect: '가까운 일터의 재료가 알아서 찾아와요', needs: { wood: 24, stone: 14 }, months: 4, takes: '넉 달', seconds: 5, keeps: 10,
+    group: 'work', name: '창고', called: '창고를', effect: '가까운 일터의 재료가 알아서 찾아와요', needs: { wood: 12, stone: 6 }, months: 4, takes: '넉 달', seconds: 5, keeps: 8,
     icon: '<path d="M4 12 14 3l10 9v11H4z" fill="#b98449"/><path d="M7 12v11M10.500 9v14M17.500 9v14M21 12v11" stroke="#8a5c34"/><path d="M1 13.500 14 1l13 12.500-2 1.500L14 4.500 3 15z" fill="#8c4a36"/><path d="M8.500 13h11v10h-11z" fill="#c99a62"/><path d="M14 13v10M9 13.500l4.500 9M19 13.500l-4.500 9" stroke="#6b4c34" stroke-width="1.200"/><path d="M5 23h3v3H5zM20 23h3v3h-3z" fill="#a5a6a5"/>',
   },
   well: {
@@ -217,11 +205,11 @@ const RECIPES = {
     icon: '<path d="M7 25 12.500 5h3L21 25" fill="none" stroke="#a9763f" stroke-width="2"/><path d="m9 18 10-4M10.500 12l6-3M19.500 20 9 15M18 14l-6-4M8 21h12" stroke="#6b4c34" stroke-width="1.300"/><path d="M11 3h6v3h-6z" fill="#4a5360"/><path d="M14 7v18" stroke="#6f7b8a" stroke-width="1.500"/><path d="M3 25h22" stroke="#8a5c34" stroke-width="2.500"/><path d="M24 14c1.500 2 2.500 3 2.500 4.500a2.500 2.500 0 0 1-5 0c0-1.500 1-2.500 2.500-4.500z" fill="#26242a"/>',
   },
   ranch: {
-    group: 'work', name: '목장', called: '목장을', effect: '음매! 동물을 데려오면 가죽이 저절로 모여요', needs: { wood: 36, stone: 14 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, burns: { item: 'salt', month: 1, boost: 1.5 }, yields: { item: 'hide', keep: 20, herd: true }, treat: { items: ['rice', 'wheat', 'corn', 'potato'], month: 2, boost: 1.5, on: '여물통이 그득해서 다들 포동포동해요', off: '창고에 벼나 밀, 옥수수가 있으면 여물로 준대요' },
+    group: 'work', name: '목장', called: '목장을', effect: '음매! 동물을 데려오면 가죽이 저절로 모여요', needs: { wood: 20, stone: 8 }, months: 4, takes: '넉 달', seconds: 5.2, first: 'rope', pens: 6, burns: { item: 'salt', month: 1, boost: 1.5 }, yields: { item: 'hide', keep: 20, herd: true }, treat: { items: ['rice', 'wheat', 'corn', 'potato'], month: 2, boost: 1.5, on: '여물통이 그득해서 다들 포동포동해요', off: '창고에 벼나 밀, 옥수수가 있으면 여물로 준대요' },
     icon: '<path d="M8 10 15 4l7 6v7H8z" fill="#a9743f"/><path d="M6 11 15 3l9 8-1.500 1.500L15 6 7.500 12.500z" fill="#9c4432"/><path d="M12.500 11h5v6h-5z" fill="#3a2a20"/><path d="M1 19h26M1 23h26" stroke="#d3a869" stroke-width="2"/><path d="M3 15v11M10 15v11M18 15v11M25 15v11" stroke="#8a5c34" stroke-width="2"/>',
   },
   stable: {
-    group: 'work', name: '마구간', called: '마구간을', effect: '말이 짐을 지고 다른 마구간까지 걸어가요. 당근은 넉넉히 주세요', needs: { wood: 30, stone: 18 }, months: 4, takes: '넉 달', seconds: 5, first: 'rope', stalls: 3,
+    group: 'work', name: '마구간', called: '마구간을', effect: '말이 짐을 지고 다른 마구간까지 걸어가요. 당근은 넉넉히 주세요', needs: { wood: 18, stone: 10 }, months: 4, takes: '넉 달', seconds: 5, first: 'rope', stalls: 3,
     icon: '<path d="M3 12h22v14H3z" fill="#b98449"/><path d="M1 13 6 5h16l5 8z" fill="#c2a05a"/><path d="M5 14h8v12H5zM15 14h8v12h-8z" fill="#3a2a20"/><path d="M5 21h8v5H5zM15 21h8v5h-8z" fill="#a9743f"/><path d="M8 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21zM18 21c0-4 0-5 2-6l3 3-1 1.500-1.500-.5V21z" fill="#c98548"/>',
   },
   helipad: {
@@ -459,9 +447,9 @@ const GROWS = {
       icon: '<path d="M6 5h16v9H6z" fill="#7fb6cc"/><path d="m5 5 9-4 9 4z" fill="#4a7a8c"/><path d="M5 13h18v2H5z" fill="#4a5360"/><path d="M8 15 6 26M20 15l2 11M7.500 20h13M14 15v11" stroke="#5c6676" stroke-width="1.600"/><path d="M14 6.500c1.700 2 2.300 2.500 2.300 3.500a2.300 2.300 0 0 1-4.600 0c0-1 .600-1.500 2.300-3.500z" fill="#f7fbfd"/>' },
   ],
   depot: [
-    { name: () => '큰 창고', gift: '안쪽에서 부르면 메아리가 돌아와요', needs: { wood: 70, stone: 50 }, months: 5, takes: '다섯 달', seconds: 5.6, keeps: 25,
+    { name: () => '큰 창고', gift: '안쪽에서 부르면 메아리가 돌아와요', needs: { wood: 90, stone: 70 }, months: 5, takes: '다섯 달', seconds: 5.6, keeps: 24,
       icon: '<path d="M3 25V13l3-6 8-4 8 4 3 6v12z" fill="#a8503c"/><path d="m2 13 3.500-7L14 2l8.500 4L26 13" fill="none" stroke="#5a5f6a" stroke-width="2.200"/><path d="M8 14h12v11H8z" fill="#c25a44"/><path d="M8 14h12v11H8zM14 14v11M8 14l6 11M20 14l-6 11" fill="none" stroke="#f1eadb" stroke-width="1.100"/><path d="M12 7h4v4h-4z" fill="#ffd968"/>' },
-    { name: () => '물류 창고', gift: '재료가 넘칠 걱정은 접어두세요', needs: { brick: 60, cement: 50, iron: 4 }, months: 7, takes: '일곱 달', seconds: 6.4, keeps: 60,
+    { name: () => '물류 창고', gift: '재료가 넘칠 걱정은 접어두세요', needs: { brick: 90, cement: 70, iron: 4 }, months: 7, takes: '일곱 달', seconds: 6.4, keeps: 60,
       icon: '<path d="M2 25V13C2 7 7 4 14 4s12 3 12 9v12z" fill="#8fa1ad"/><path d="M4 25V14h20v11z" fill="#dfe3e6"/><path d="M5.500 17h5v8h-5zM17.500 17h5v8h-5z" fill="#c3ccd6"/><path d="M11.500 17h5v8h-5z" fill="#ffd968"/><path d="M5 15.500h6M11 15.500h6M17 15.500h6" stroke="#e0a83a" stroke-width="1.800"/><path d="M11.500 7h5v4.500h-5z" fill="#b98449"/>' },
   ],
   dynamo: [
@@ -916,7 +904,8 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     if (find('chest').hidden) return;
     const { name, put, pull = '꺼내기', things, size } = box;
     const mine = placeOf('bag');
-    if (boxCells.length < size) boxCells.push(...grid(find('chestCells'), size - boxCells.length));
+    const many = Math.max(size, cellsOf(things)); // 이웃이 떠나 창고의 칸이 줄어도 넘친 것까지 보여준다.
+    if (boxCells.length < many) boxCells.push(...grid(find('chestCells'), many - boxCells.length));
     find('chestName').textContent = name;
     find('chestRoom').textContent = `${cellsOf(things)}/${size}칸`;
     find('chestIn').textContent = `모두 ${put}`;
@@ -924,7 +913,7 @@ function buildPack({ game, store, locked, blocked, ride, has, opened, progress, 
     find('chestIn').disabled = !Object.keys(ITEMS).some((item) => mine.things[item] && roomFor(things, size, item));
     find('chestOut').disabled = !Object.keys(ITEMS).some((item) => things[item] && roomFor(mine.things, mine.size, item));
     fill(boxCells, things, 'box');
-    boxCells.forEach((cell, i) => { cell.parentElement.hidden = i >= size; });
+    boxCells.forEach((cell, i) => { cell.parentElement.hidden = i >= many; });
   }
   const refresh = () => store.still(draw);
   function draw() {

@@ -458,7 +458,7 @@ const steamOf = (station) => stepOf(station)?.steam || 0; // 0이면 기관차�
 // landAt(자리): 산을 뺀 땅 높이(터널 속), wind: 바람(연기가 흘러가는 쪽)
 // onDrop(창고, 물건): 짐차가 짐을 내렸을 때
 // 돌려주는 것: { check 이어진 곳을 다시 센다, joined(일터, 창고) 기차가 날라주는지, gainOf(일터) 몇 배로 모으는지, truckGain, trainGain, yardOf(차고), yardsNow, yardBy(창고) 그 창고를 맡은 차고, whyRoom(자리, 옮기는 차고) 그 자리에 차고를 못 두는 까닭('none'이나 거기 창고를 맡은 차고. 둘 수 있으면 ''), loadOn(보내는 길) 한 달에 몇 개를 옮기는지, lineOf(역), linesNow, sharing(자리) 그 자리에서 창고를 함께 쓰는 역들, trucks, trains, clear, update }
-function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roads, tunnels, wind, onDrop }) {
+function buildHaul({ scene, mergeGeometries, uniforms, paint, heightAt, landAt, homes, roads, tunnels, wind, onDrop }) {
   const SPAN = RADIUS / BODY;
   const mine = (fits) => homes.list.filter((item) => item.mine && item.built === 1 && fits(item));
   const gap = (a, b) => a.up.distanceTo(b.up) * RADIUS;
@@ -723,6 +723,7 @@ function buildHaul({ scene, mergeGeometries, paint, heightAt, landAt, homes, roa
   // 뒤로 흘러가는 연기
   const PUFFS = 64;
   const cloud = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.72, flatShading: true, depthWrite: false }), PUFFS);
+  cloud.material.onBeforeCompile = (shader) => addAir(shader, uniforms);
   Object.assign(cloud, { count: 0, frustumCulled: false, visible: false });
   scene.add(cloud);
   const smoke = Array.from({ length: PUFFS }, () => ({ at: new THREE.Vector3(), up: new THREE.Vector3(), age: 9, size: 1, seed: 0 }));

@@ -10,7 +10,7 @@
 | `earth-data.js`, `countries-data.js` | 땅 모양과 국경 데이터. 손으로 고치지 않는다 | |
 | `daylight.js` | 낮밤, 해와 달 | `NIGHT_LOOK` |
 | `clouds.js` | 구름 | `CLOUD_LOOK` |
-| `earth.js` | 땅, 바다, 산을 뺀 땅 높이, 해안까지 거리(`coastAt`), 계절과 안개 셰이더(`shadeWorld`) | `EARTH_LOOK` |
+| `earth.js` | 땅, 바다, 산을 뺀 땅 높이, 해안까지 거리(`coastAt`), 계절과 안개 셰이더(`shadeWorld`, 안개만은 `addAir`) | `EARTH_LOOK`, `MIST` |
 | `peaks.js` | 이름난 산 25곳: 자리, 크기, 모양, 색, 그 나라다운 것, 오르는 조건 | `PEAKS` |
 | `mountains.js` | 산줄기의 산마다 다른 모습, 산비탈까지 센 높이(`heightAt`), 가파른 정도, 건물을 피해 세우기, 꼭대기의 깃발 | `CLIMB`, `RANGE_LOOKS` |
 | `crags.js` | 돌산: 이름난 돌산을 바위 한 덩어리로 세우는 모양과 돌 색, 캔 만큼 계단처럼 파이는 모습(`cragOf`). 땅에 세우는 것은 `mountains.js`가 한다 | `CRAG`, `CRAG_STONES` |

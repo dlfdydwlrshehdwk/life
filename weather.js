@@ -32,9 +32,9 @@ const SKIES = {
   rain: { rain: 0.8, gloom: 0.62, fog: 0.12, wind: 0.25 },
   storm: { rain: 1, gloom: 0.95, fog: 0.22, wind: 1, thunder: true },
   snow: { snow: 0.75, gloom: 0.22, fog: 0.16, wind: 0.1 },
-  blizzard: { snow: 1, gloom: 0.4, fog: 0.5, wind: 1 },
-  fog: { fog: 1, gloom: 0.12 },
-  sand: { sand: 1, fog: 0.8, gloom: 0.1, wind: 0.9 },
+  blizzard: { snow: 1, gloom: 0.4, fog: 0.3, wind: 1 },
+  fog: { fog: 1, gloom: 0.08 },
+  sand: { sand: 0.4, fog: 0.6, wind: 0.9 }, // 먼 데만 누렇고 모래는 조금만 날린다.
 };
 const CALM = { rain: 0, snow: 0, sand: 0, fog: 0, gloom: 0, wind: 0 };
 // 추우면 비 대신 오는 것
@@ -148,7 +148,7 @@ const FLURRY_FRAGMENT = `
 const FLURRIES = { // glim: 밤에도 이만큼은 밝다.
   rain: { fall: 17, blow: 3, long: 0.8, thin: 0.02, round: 0, sway: 0, inks: ['#dcecf6'], clear: 0.55 },
   snow: { fall: 1.5, blow: 0.7, long: 0.066, thin: 0.066, round: 1, sway: 0.4, inks: ['#ffffff'], clear: 0.95, glim: 0.66 },
-  sand: { fall: 0.5, blow: 15, long: 0.9, thin: 0.04, round: 0, sway: 0.2, inks: ['#fbe3b4', '#e8c07c'], clear: 0.7 },
+  sand: { fall: 0.5, blow: 15, long: 0.9, thin: 0.04, round: 0, sway: 0.2, inks: ['#fbe3b4', '#e8c07c'], clear: 0.4 },
 };
 function buildFlurry(scene, many) {
   const geometry = new THREE.InstancedBufferGeometry();
@@ -658,7 +658,7 @@ function buildWeather({ scene, mergeGeometries, uniforms, paint, heightAt, coast
       state.fresh = clamp01(state.fresh + (now.snow > 0.15 ? pile * now.snow : -melt * (now.rain > 0.2 ? 4 : 1)) * seconds);
       const open = indoor ? 0 : 1;
       uniforms.uGloom.value = now.gloom * close * open;
-      uniforms.uFog.value = now.fog * close * open;
+      uniforms.uFog.value = now.fog * open * (1 - ease(30, 100, away / BODY)); // 물러서서 지도처럼 볼 때는 걷힌다.
       uniforms.uWet.value = state.wet;
       uniforms.uFresh.value = state.fresh;
 

@@ -11,11 +11,11 @@ const NATURE_LOOK = {
   trees: 0.075 / BODY ** 2,
   rocks: 0.0045 / BODY ** 2,
   springs: 0.00014 / BODY ** 2,
-  stones: 0.36, // 놓은 바위 가운데 남기는 몫. 위의 수를 바꾸면 번호가 밀리니 바위의 양은 이것으로 고친다. 나무는 고장마다 다르다(earth.js의 biomeAt에 있는 keep).
+  stones: 0.27, // 놓은 바위 가운데 남기는 몫. 위의 수를 바꾸면 번호가 밀리니 바위의 양은 이것으로 고친다. 나무는 고장마다 다르다(earth.js의 biomeAt에 있는 keep).
   // 이름난 숲(works.js의 WOODS). gap: 나무 사이, room: 이보다 가까이 붙지 않는다, blur: 줄이 안 보이게 흩는 정도(모두 사람 키의 몇 배), big: 다른 데 나무의 몇 배인지 [한가운데, 가장자리]
   woods: { gap: 0.46, room: 0.68, blur: 0.4, big: [1.15, 0.8] },
   shut: { cell: 0.25, trunk: 0.6, close: 0.8 }, // 이름난 숲을 못 지나가게 막는 칸의 크기, 줄기에서 이만큼 안과 이 둘을 더한 것의 두 배보다 좁은 틈은 막힌다.
-  cradle: [55, 0.85, 0.7], // 태어난 자리에서 이만큼(키) 안에서는 덜 솎는다 [거리, 남기는 나무, 남기는 바위]. 처음에는 모두 손으로 모아야 한다.
+  cradle: [55, 0.42, 0.55], // 태어난 자리에서 이만큼(키) 안에서는 덜 솎는다 [거리, 남기는 나무, 남기는 바위]. 처음에는 모두 손으로 모아야 한다.
   planted: 300, // 종류마다 심을 수 있는 나무 수
   chunks: 600, // 지구를 몇 조각으로 나눠 그릴지. 안 보이는 조각은 그리지 않는다.
   detail: 130 * BODY, // 이보다 멀리 있는 조각은 간단한 모형으로 그린다.
@@ -41,8 +41,8 @@ const IRON = [
 // meat: 사냥하면 같이 나오는 고기
 // must: 이 도구가 없으면 아예 못 한다. 동물의 움직임과 모형은 beasts.js에 있다.
 const GATHER = {
-  tree: { item: 'wood', name: '나무', verb: '나무 베기', hits: 5, amount: [2, 3], tool: 'axe', quick: 3, best: 'ironaxe', swift: 2, more: 2, finest: 'goldaxe', fast: 1, rich: 4, pose: 'chop' },
-  rock: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 6, amount: [2, 3], tool: 'pick', quick: 3, best: 'ironpick', swift: 2, more: 2, finest: 'gempick', fast: 1, rich: 4, pose: 'dig' },
+  tree: { item: 'wood', name: '나무', verb: '나무 베기', hits: 5, amount: [3, 4], tool: 'axe', quick: 3, best: 'ironaxe', swift: 2, more: 2, finest: 'goldaxe', fast: 1, rich: 4, pose: 'chop' },
+  rock: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 6, amount: [3, 4], tool: 'pick', quick: 3, best: 'ironpick', swift: 2, more: 2, finest: 'gempick', fast: 1, rich: 4, pose: 'dig' },
   crag: { item: 'stone', name: '돌', verb: '돌 캐기', hits: 7, amount: [2, 3], tool: 'pick', quick: 4, best: 'ironpick', swift: 3, more: 2, finest: 'gempick', fast: 2, rich: 4, pose: 'dig', endless: true }, // 돌산(crags.js)
   spring: { item: 'water', name: '물', verb: '물 뜨기', hits: 2, amount: [1, 1], pose: 'scoop', endless: true },
   clam: { item: 'clam', name: '조개', verb: '조개 줍기', hits: 3, amount: [2, 3], pose: 'scoop', endless: true }, // 갯벌(fishing.js)

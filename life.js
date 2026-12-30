@@ -54,8 +54,8 @@ const TOOL_WORDS = {
 };
 
 // 저장의 모양이나 나무와 돌의 번호(NATURE_LOOK의 개수, 놓는 순서)가 바뀌면 두 이름의 번호를 같이 올려서 새로 시작한다. 예전 저장을 맞춰주는 코드는 쓰지 않는다.
-const SAVE_KEY = 'life-globe-4';
-const RELIC_KEY = 'life-globe-relics-4'; // 지난 생에서 하나씩 남긴 건물
+const SAVE_KEY = 'life-globe-5';
+const RELIC_KEY = 'life-globe-relics-5'; // 지난 생에서 하나씩 남긴 건물
 const SACK_KEY = 'life-globe-sack'; // 재료창을 펼쳐뒀는지
 const FACE_KEY = 'life-globe-face'; // 마지막에 고른 얼굴과 머리와 화장. 다시 태어나도 그 얼굴이다. 옷은 새로 마련한다.
 const FACE_PARTS = ['skin', 'sheen', 'hair', 'tint', 'mood', 'paint', 'low']; // 그때 남기는 것(guise.js의 BARE 가운데)
@@ -177,7 +177,7 @@ async function init() {
   const tunnels = buildTunnels({ scene, mergeGeometries, uniforms, landAt: earth.heightAt, heightAt, mountains, homes, nature, roads, oreOf: (m) => ORES[veinOf(m)?.ore]?.colors[1] });
   const villages = buildVillages({ scene, mergeGeometries, paint, heightAt, nature, homes, mountains, radius: RADIUS });
   villages.show({});
-  const smoke = buildSmoke(scene, heightAt);
+  const smoke = buildSmoke(scene, heightAt, uniforms);
   const beasts = buildBeasts({ scene, mergeGeometries, uniforms, paint, heightAt, nature, villages, girth: (node) => girth(node) });
   const { steed } = beasts;
   const keeperOf = (node) => (node.beast ? beasts : nature); // 채집하는 동안 흔들고 쓰러뜨리는 일을 맡은 쪽
@@ -4164,7 +4164,7 @@ async function init() {
 
   /* 일터와 이웃 */
   const transit = buildBus({ scene, mergeGeometries, paint: homes.paint, heightAt, landAt: earth.heightAt, homes, roads, tunnels }); // 버스
-  const freight = buildHaul({ scene, mergeGeometries, paint: homes.paint, heightAt, landAt: earth.heightAt, homes, roads, tunnels, wind,
+  const freight = buildHaul({ scene, mergeGeometries, uniforms, paint: homes.paint, heightAt, landAt: earth.heightAt, homes, roads, tunnels, wind,
     // 짐차가 창고에 짐을 내리면 무엇을 날라왔는지 곁에서 보인다.
     onDrop(depot, item) {
       if (story.on || cam.away > LIFE.reach || farFrom(depot) > 14 * BODY) return;
@@ -7553,6 +7553,12 @@ async function init() {
   const rankOf = ({ site }) => (site?.sea && 3) || ((site?.vein || site?.stand) && 2) || (site && !site.peak ? 0 : 1);
   const sitesFirst = [...marks].sort((a, b) => rankOf(a) - rankOf(b));
   const hideMark = (mark, hidden) => { if (mark.hidden !== hidden) mark.hidden = hidden; };
+  // 안개에 묻힌 데의 이름표는 같이 흐려진다. 이름표만 또렷하면 안개를 뚫고 보이는 것 같다.
+  function fadeMark(mark, up) {
+    const far = (camera.position.distanceTo(up) - camera.position.distanceTo(uniforms.uWalker.value)) / BODY;
+    const seen = String(Math.round((1 - ease(0.04, 0.36, uniforms.uFog.value * MIST.most * ease(MIST.from, MIST.to, far))) * 20) / 20);
+    if (mark.style.opacity !== seen) mark.style.opacity = seen;
+  }
   const farMarks = () => cam.away > LIFE.reach * 1.5; // 지구를 멀리서 보고 있는지
   // 얼마나 멀리서 보는지. 0 땅 가까이, 1 한 나라쯤, 2 이웃 나라까지, 3 지구 전체
   const heightNow = () => (farMarks() ? 1 + (cam.away > LIFE.coast) + (cam.away > LIFE.atlas) : 0);
@@ -7654,7 +7660,9 @@ async function init() {
         const { peak } = site;
         let visible = item.on && (far ? inFront(site.up) && (item.wide || site.up.distanceTo(cam.up) * RADIUS < cam.away) : Boolean(site.near) || (Boolean(peak) && !cam.show && farFrom(site) < (peak.wide + 50) * BODY && farFrom(peak.top) > 4 * BODY));
         if (visible) {
-          spare.copy(peak ? peak.top.up : site.up).multiplyScalar((peak ? heightAt(peak.top.up) : RADIUS + EARTH_LOOK.land) + BODY * (site.near && !site.live ? 4 : 2)).project(camera);
+          spare.copy(peak ? peak.top.up : site.up).multiplyScalar((peak ? heightAt(peak.top.up) : RADIUS + EARTH_LOOK.land) + BODY * (site.near && !site.live ? 4 : 2));
+          fadeMark(mark, spare);
+          spare.project(camera);
           const [x, top] = [(spare.x / 2 + 0.5) * width, (0.5 - spare.y / 2) * height - 14];
           // 숲과 돌산은 내가 있는 나라에 있으면 '나 여기'에 가리기 쉬워서, 위가 막히면 아래에 단다.
           const y = (site.stand ? [top, top + 50] : [top]).find((at) => at > 30 && at < height && !boxes.some(([a, b, gap = 30]) => Math.abs(a - x) < 112 && Math.abs(b - at) < gap));
@@ -7671,7 +7679,9 @@ async function init() {
       const spot = far ? up : folk.up;
       let visible = open && villages.list.includes(village) && (far ? inFront(up) : up.distanceTo(me.up) * RADIUS < 45 * BODY);
       if (visible) {
-        spare.copy(spot).multiplyScalar(RADIUS + EARTH_LOOK.land + BODY * (far ? 2 : 1.5)).project(camera);
+        spare.copy(spot).multiplyScalar(RADIUS + EARTH_LOOK.land + BODY * (far ? 2 : 1.5));
+        fadeMark(mark, spare);
+        spare.project(camera);
         const [x, y] = [(spare.x / 2 + 0.5) * width, (0.5 - spare.y / 2) * height - (far ? 14 : 0)];
         visible = spare.z < 1 && x > 0 && x < width && y > 30 && y < height && !boxes.some(([a, b, gap = 30]) => Math.abs(a - x) < 104 && Math.abs(b - y) < gap);
         if (visible) {
@@ -7735,7 +7745,9 @@ async function init() {
     tags.forEach(({ tag, place }) => {
       let visible = open && Boolean(place);
       if (visible) {
-        spare.copy(place.up).multiplyScalar(heightAt(place.up) + BODY * (shapeOf(place).tall + 0.25)).project(camera);
+        spare.copy(place.up).multiplyScalar(heightAt(place.up) + BODY * (shapeOf(place).tall + 0.25));
+        fadeMark(tag, spare);
+        spare.project(camera);
         const [x, y] = [(spare.x / 2 + 0.5) * width, (0.5 - spare.y / 2) * height];
         const halt = tag.className === 'mark halt';
         // 멈춘 그림은 겹치면 하나만 보인다. 물러서서 보면 마을에 몇 개만 남는다.
@@ -7888,7 +7900,7 @@ async function init() {
     camera.updateMatrixWorld();
   }
 
-  const [DAY_AIR, DUSK_AIR, NIGHT_AIR, SPACE] = ['#a5d8f0', '#f2b48c', '#141f45', '#0b1230'].map((color) => new THREE.Color(color));
+  const [DAY_AIR, DUSK_AIR, NIGHT_AIR, SPACE, SAND_AIR] = ['#a5d8f0', '#f2b48c', '#141f45', '#0b1230', '#e8c793'].map((color) => new THREE.Color(color));
   const skyTint = new THREE.Color();
   function placeLights() {
     const near = 1 - farness();
@@ -7901,7 +7913,7 @@ async function init() {
     const { gloom, fog, sand } = weather.now;
     const open = me.under ? 0 : 1;
     const dim = mix(0.16, 1, day);
-    uAir.value.lerp(skyTint.set('#8d9cab').multiplyScalar(dim), gloom * 0.75 * open).lerp(skyTint.set(sand > 0.3 ? '#d9ab66' : '#dbe3e6').multiplyScalar(dim * (1 - 0.35 * gloom)), Math.min(fog * (sand > 0.3 ? 1.2 : 0.8), 1) * open);
+    uAir.value.lerp(skyTint.set('#8d9cab').multiplyScalar(dim), gloom * 0.75 * open).lerp(skyTint.set('#dbe3e6').lerp(SAND_AIR, ease(0, 0.3, sand)).multiplyScalar(dim * (1 - 0.35 * gloom)), fog * 0.8 * open);
     if (uniforms.uFlash.value) uAir.value.lerp(skyTint.set('#f0f2ff'), uniforms.uFlash.value * 0.7);
     scene.background.copy(SPACE).lerp(uAir.value, uHaze.value);
     earth.stars.material.opacity = 0.75 * (1 - uHaze.value * day);

@@ -34,15 +34,15 @@ const TOWN = {
   missed: 1.5, // 이만큼(달) 넘게 떠나 있다가 돌아오면 그동안 모인 것을 알려준다.
 };
 
-// 마을이 커지는 단계. folks: 이웃 수, kinds: 꾸미기를 뺀 건물의 가짓수, room: 창고마다 늘어나는 칸, hands: 일터마다 일하는 이웃, lamps: 길에 등불이 켜지는지
+// 마을이 커지는 단계. folks: 이웃 수, kinds: 꾸미기를 뺀 건물의 가짓수, room: 창고의 칸이 몇 배가 되는지(크게 키운 창고일수록 많이 늘어난다), hands: 일터마다 일하는 이웃, lamps: 길에 등불이 켜지는지
 // gift: 커졌을 때 좋아지는 점
 const STAGES = [
-  { name: '외딴집', called: '외딴집이', folks: 0, kinds: 0, room: 0, hands: 1 },
-  { name: '작은 마을', called: '작은 마을이', folks: 2, kinds: 3, room: 5, hands: 1, gift: '창고가 5칸씩 넓어져요' },
-  { name: '마을', called: '마을이', folks: 5, kinds: 4, room: 10, hands: 2, lamps: true, gift: '일터마다 둘이 일하고, 길에 등불이 켜져요' },
-  { name: '도시', called: '도시가', folks: 8, kinds: 6, room: 20, hands: 3, lamps: true, gift: '일터마다 셋이 일하고, 창고가 더 넓어져요' },
-  { name: '대도시', called: '대도시가', folks: 20, kinds: 9, room: 50, hands: 4, lamps: true, gift: '일터마다 넷이 일하고, 창고가 50칸씩 넓어져요' },
-  { name: '세계 도시', called: '세계 도시가', folks: 36, kinds: 15, room: 100, hands: 5, lamps: true, gift: '일터마다 다섯이 일하고, 창고가 100칸씩 넓어져요. 온 세상이 이 도시를 알아요' },
+  { name: '외딴집', called: '외딴집이', folks: 0, kinds: 0, room: 1, hands: 1 },
+  { name: '작은 마을', called: '작은 마을이', folks: 2, kinds: 3, room: 1.25, hands: 1, gift: '창고가 조금 넓어져요' },
+  { name: '마을', called: '마을이', folks: 5, kinds: 4, room: 1.5, hands: 2, lamps: true, gift: '일터마다 둘이 일하고, 길에 등불이 켜져요' },
+  { name: '도시', called: '도시가', folks: 8, kinds: 6, room: 2, hands: 3, lamps: true, gift: '일터마다 셋이 일하고, 창고가 더 넓어져요' },
+  { name: '대도시', called: '대도시가', folks: 20, kinds: 9, room: 2.5, hands: 4, lamps: true, gift: '일터마다 넷이 일하고, 크게 키운 창고일수록 훌쩍 넓어져요' },
+  { name: '세계 도시', called: '세계 도시가', folks: 36, kinds: 15, room: 3, hands: 5, lamps: true, gift: '일터마다 다섯이 일하고, 창고가 처음의 세 배로 넓어져요. 온 세상이 이 도시를 알아요' },
 ];
 
 // 이웃의 이름. 살던 마을의 나라에 맞춰 짓는다.
@@ -153,7 +153,7 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
   // 고른 것(pick: plants처럼 pickOnce로 만든 것) 가운데 그 건물 가까이에 있는 것들. 건물이 그대로면 다시 찾지 않는다.
   // 어느 건물이 가까운지만 기억한다. 말의 수나 석탄처럼 저절로 바뀌는 것은 받아서 그때그때 읽는다. 받은 목록은 고치지 않는다.
   const nearTo = (pick, place) => keepBy(pick, place, () => pick().filter((item) => gap(item, place) < TOWN.near));
-  const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: Math.round((keepsIn(depot) + STAGES[stageBy(depot)].room) * blessBy('keep', WONDER.keep)) });
+  const boxOf = (depot) => ({ things: (depot.bag ||= emptyBag()), size: Math.round(keepsIn(depot) * STAGES[stageBy(depot)].room * blessBy('keep', WONDER.keep)) });
   // 그 일터가 모은 것을 넣고 쓸 것을 꺼내는 창고들. 멀어도 기차가 다니면 된다. 꺼둔 창고는 뺀다.
   const reaches = (item, depot) => gap(depot, item) < TOWN.near || haul.joined(item, depot);
   function depotsBy(item) {
@@ -454,10 +454,10 @@ function buildTown({ scene, mergeGeometries, uniforms, rains, heightAt, nature, 
     hubs().forEach(({ routes }) => routes.forEach(({ item, to }) => { if (to.boxes.includes(depot)) kinds.add(item); })); // 다른 차고나 항구에서 보내오는 것
     return kinds;
   }
-  // 한 창고에 모이는 재료의 가짓수로 칸을 나눠서, 한 가지가 창고를 다 차지하지 않게 한다.
+  // 한 창고에 모이는 재료의 가짓수로 칸을 나눠서, 한 가지가 창고를 다 차지하지 않게 한다. 가짓수가 칸보다 많아도 한 칸씩은 쓴다.
   function shareOf(depot) {
     const { shares } = keepNow();
-    if (!shares.has(depot)) shares.set(depot, Math.floor(boxOf(depot).size / Math.max([...comingTo(depot)].filter((id) => takesIn(depot, id)).length, 1)) * STACK);
+    if (!shares.has(depot)) shares.set(depot, Math.max(Math.floor(boxOf(depot).size / Math.max([...comingTo(depot)].filter((id) => takesIn(depot, id)).length, 1)), 1) * STACK);
     return shares.get(depot);
   }
 

@@ -9,7 +9,7 @@
 
 ## 작업 규칙
 
-- 답변, 화면 글자, 코드 주석은 모두 한국어로 쓴다. 화면 글자는 해요체.
+- 답변, 화면 글자, 코드 주석은 모두 한국어로 쓴다. 화면 글자는 해요체이고, 마을 사람의 말(`hosts.js`, `tales.js`)만 사람마다 다르다.
 - 즉시실행함수(IIFE)를 쓰지 않는다. `setTimeout`도 쓰지 않고 `frame(now)`의 시간이나 CSS 애니메이션으로 처리한다.
 - HTML, CSS, JS는 파일을 나눈다. 빌드 과정은 없다.
 - 흔한 UI는 직접 짜지 말고 검증된 라이브러리를 쓴다(예: 슬라이더는 Swiper). 인터넷은 항상 된다고 보고 CDN을 써도 된다.
@@ -34,10 +34,10 @@
 | [land.md](docs/land.md) | 산과 오르기, 터널, 산 깎기 | `earth.js`, `mountains.js`, `peaks.js`, `tunnels.js` |
 | [animals.md](docs/animals.md) | 들판의 동물, 말, 목장과 마구간 | `beasts.js`, `lands.js`, `ranch.js` |
 | [rides.md](docs/rides.md) | 배, 열기구, 헬리콥터, 자동차와 내 차고, 해체 | `rides.js`, `wheels.js`, `sky.js`, `heli.js` |
-| [works.md](docs/works.md) | 재료가 쌓이는 일터, 캐는 빠르기, 광산, 이름난 숲과 돌산 | `works.js`, `mines.js`, `town.js`, `crags.js`, `nature.js` |
-| [build.md](docs/build.md) | 지을 자리, 키우기, 옮기기, 허물기, 나라마다 다른 모습, 꾸미기와 편의시설 | `homes.js`, `flats.js`, `styles.js`, `decors.js`, `places.js`, `making.js` |
+| [works.md](docs/works.md) | 재료가 쌓이는 일터, 캐는 빠르기, 광산, 이름난 숲과 돌산 | `works.js`, `mines.js`, `town.js`, `crags.js`, `nature.js`, `reach.js` |
+| [build.md](docs/build.md) | 지을 자리, 키우기, 옮기기, 허물기, 나라마다 다른 모습, 꾸미기와 편의시설 | `homes.js`, `flats.js`, `styles.js`, `decors.js`, `places.js`, `making.js`, `reach.js` |
 | [town.md](docs/town.md) | 이웃, 마을 단계, 가게와 백화점과 빌딩, 도시의 거리 | `town.js`, `city.js`, `shops.js`, `towers.js`, `streets.js` |
-| [villages.md](docs/villages.md) | 마을 사람과 이야기하는 창, 마을의 이야기와 부탁, 퀘스트, 나라의 것 배우기, 마을 맡기, 시세 | `village.js`, `hosts.js`, `asks.js`, `quests.js`, `rebuild.js` |
+| [villages.md](docs/villages.md) | 마을 사람과 이야기하는 창, 마을의 이야기와 부탁, 퀘스트, 나라의 것 배우기, 마을 맡기, 시세 | `village.js`, `hosts.js`, `tales.js`, `asks.js`, `quests.js`, `rebuild.js` |
 | [wonders.md](docs/wonders.md) | 명소와 표지판, 만리장성, 관저, 운하와 해저터널과 댐 | `wonders.js`, `signs.js`, `greatwall.js`, `offices.js`, `halls.js`, `grand.js`, `canals.js` |
 | [roads.md](docs/roads.md) | 길 깔기와 넓히기, 차도의 모양, 버스와 출퇴근 | `roads.js`, `laying.js`, `paving.js`, `bus.js` |
 | [haul.md](docs/haul.md) | 짐말, 짐차와 기차, 항구, 공항 | `haul.js`, `packs.js`, `harbor.js`, `airport.js` |
@@ -54,7 +54,7 @@
 
 까닭과 자세한 방법은 옆에 적은 문서에 있다.
 
-- **알림과 화면의 글을 늘리지 않는다.** 하는 법은 `teach`(평생 한 번), 방금 한 일의 결과와 안 되는 까닭은 `tell`이다. 계속 바뀌는 값은 글에 넣지 않고, 되풀이되는 일에 카메라를 저절로 움직이지 않는다. → [screen.md](docs/screen.md), DESIGN.md의 정해진 원칙
+- **알림과 화면의 글을 늘리지 않는다.** 하는 법은 `teach`(평생 한 번), 방금 한 일의 결과와 안 되는 까닭은 `tell`이다. 내가 하지 않은 일은 띄우지 않는다. 건물의 설명은 무엇에 좋은지를 숫자로 적는다. 계속 바뀌는 값은 글에 넣지 않고, 되풀이되는 일에 카메라를 저절로 움직이지 않는다. → [screen.md](docs/screen.md), DESIGN.md의 정해진 원칙
 - **물건은 `store`로만 세고 넣고 뺀다.** 돌려줄 때는 `store.spill`로 담을 자리부터 묻는다. → [bag.md](docs/bag.md)
 - **지은 건물의 이름과 값은 `RECIPES`에서 바로 읽지 않는다.** 키운 단계와 나라의 모습에 따라 달라지니 `titleOf`, `yieldsOf`, `roomsOf`, `shapeOf`로 읽는다. → [build.md](docs/build.md)
 - **저장의 모양이나 자연물의 번호가 바뀌면** `SAVE_KEY`와 `RELIC_KEY`의 숫자를 같이 올리고, 하던 인생이 이어지지 않는다고 답변에서 꼭 말한다. 예전 저장을 맞춰주는 코드는 쓰지 않는다. → [save.md](docs/save.md)

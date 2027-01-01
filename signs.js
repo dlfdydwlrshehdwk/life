@@ -31,7 +31,6 @@ const SIGNS = {
   hoover: { title: '으르렁대는 협곡', text: '붉은 강이 협곡에서 으르렁대요. 밤마다 깜깜한 사막 마을에 저 힘을 나눠주고 싶어요. 활처럼 휜 벽이라면 버틸 수 있을지도 몰라요.' },
   aswan: { title: '나일강의 물그릇', text: '강물이 한 해는 넘치고 한 해는 말라요. 옛날 임금님들도 못 고친 버릇이에요. 돌산만 한 물그릇이 있으면 좋겠어요. 신전은 옮길 테니 걱정 말고요.' },
 };
-const SIGN_ICON = '<path d="M7 14h2.500v12H7zM18.500 14H21v12h-2.500z" fill="#6b4c34"/><path d="M2 4h24v13H2z" fill="#a9763f"/><path d="M4 6h20v9H4z" fill="#f3ead2"/><path d="M7 9h14M7 12h9" stroke="#7a6248" stroke-width="1.500" stroke-linecap="round"/>';
 
 // 표지판을 읽는 창과, 큰일을 해냈을 때 뜨는 알림 창.
 // needsHtml(재료들): 가진 개수와 드는 개수를 적은 글, go(명소): 터를 보러 가기, closed(): 닫힌 다음

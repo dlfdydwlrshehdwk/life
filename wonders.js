@@ -1,6 +1,6 @@
 // 나라의 명소: 이름난 특별한 건물. 실제로 있는 자리(at)에만, 한 인생에 한 채씩만 짓는다. 그 터는 처음부터 말뚝을 박아 비워두고, 다른 건물과 길은 들어가지 못한다.
 // 세 번에 나눠 짓는다: 터 닦기(making.js의 RECIPES) → 뼈대 세우기 → 완성하기(GROWS). 피라미드와 만리장성은 더 여러 번에 나눠 짓고(stages), 한 단계마다 조금씩 좋아진다. 다 지으면 온 세상이 좋아진다(town.js의 blessed와 blessOf).
-// 명소의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. 마을마다 바라는 명소가 있다(asks.js의 TALES). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
+// 명소의 수는 땅의 넓이를 따른다: 작은 나라는 하나, 넓은 나라(인도, 러시아, 미국, 호주)는 둘, 중국은 셋. 마을마다 바라는 명소가 있다(tales.js의 TALES). 부탁을 TRUST.after번 들어주면 설계도를 주며 지어달라고 하고, 다 지으면 마을을 맡긴다.
 // 바라는 마을이 없는 명소는 터(asks.js의 SIGHTS)의 표지판(signs.js)을 읽으면 알게 된다. 아는지는 따로 저장하지 않는다(life.js의 drawnFor).
 // 터와 뼈대의 모형은 다 지은 모형을 잘라서 만든다(cutAt). 그래서 build 하나만 만들면 된다.
 
@@ -52,7 +52,7 @@ const [WHITE, PURE] = ['#f3efe6', '#fbf9f3'];
 const WONDERS = {
   gyeongbok: {
     land: '대한민국', name: '경복궁 근정전', called: '경복궁 근정전을', gain: ['gift'], at: [38.17, 126.94], big: 2, size: 3.3, tall: 4.3, cut: 2,
-    effect: '해치가 지키는 임금님의 마당이에요. 모닥불마다 특산물이 더 모여요', done: '박석 위로 달빛이 쏟아져요. 온 세상 모닥불에 특산물이 더 모여요',
+    effect: '모닥불마다 특산물이 1.5배로 쌓여요', done: '박석 위로 달빛이 쏟아져요. 온 세상 모닥불에 특산물이 더 모여요',
     needs: [{ stone: 90, wood: 60 }, { wood: 140, stone: 40, iron: 6 }, { tile: 20, jade: 6, money: 300 }],
     icon: '<path d="M2 25h24v-3H2zM5 22h18v-2H5z" fill="#cfcabb"/><path d="M7 14h14v6H7z" fill="#8f3a2a"/><path d="M9 14v6M12.500 14v6M15.500 14v6M19 14v6" stroke="#d8a03a"/><path d="M1 15c3-.5 4-2 5.500-4h15C23 13 24 14.500 27 15l-2.500 1.500h-21z" fill="#4a5360"/><path d="M9 8.500h10V11H9z" fill="#8f3a2a"/><path d="M4 9c3-.5 4-2 6-5h8c2 3 3 4.500 6 5l-2 1.300H6z" fill="#39414c"/>',
     build(kit) {
@@ -122,7 +122,7 @@ const WONDERS = {
   },
   himeji: {
     land: '일본', name: '히메지성', called: '히메지성을', gain: ['iron'], at: [34.87, 134.67], big: 2.2, size: 3.2, tall: 6.6, cut: 3.1,
-    effect: '백로가 날개를 편 듯 하얀 성이에요. 철광산마다 철이 더 나와요', done: '하얀 성벽이 눈부셔요. 온 세상 철광산이 신나게 캐요',
+    effect: '철광산마다 철광석이 1.5배로 나와요', done: '하얀 성벽이 눈부셔요. 온 세상 철광산이 신나게 캐요',
     needs: [{ stone: 120, wood: 40 }, { wood: 120, cement: 30, iron: 8 }, { tatami: 20, gold: 6, money: 300 }],
     icon: '<path d="m3 26 3-7h16l3 7z" fill="#a9a598"/><path d="M7 14h14v5H7zM9 9h10v3H9zM11 5h6v2h-6z" fill="#fbf9f3"/><path d="M4 15c2-.3 3-1.500 4-3h12c1 1.500 2 2.700 4 3l-1.500 1h-17zM6.500 10c2-.3 2.500-1.500 3.500-3h8c1 1.500 1.500 2.700 3.500 3l-1.500.8h-12zM9 5.500c2-.3 2.500-1.500 3.300-3.500h3.400c.8 2 1.300 3.200 3.300 3.500l-1.500.8h-7z" fill="#5f6b78"/><path d="M10 15.500h2v2h-2zM16 15.500h2v2h-2z" fill="#33302f"/>',
     build(kit) {
@@ -179,7 +179,7 @@ const WONDERS = {
   },
   heaven: {
     land: '중국', name: '톈탄', called: '톈탄을', gain: ['cloth'], at: [39.62, 116.5], big: 2.2, size: 3.3, tall: 5.4, cut: 2.3,
-    effect: '하늘에 풍년을 비는 둥근 집이에요. 베틀이 바빠져서 옷감이 더 많이 나와요', done: '하늘이 고개를 끄덕였어요. 온 세상 베틀에서 옷감이 더 많이 나와요',
+    effect: '베 짜는 집마다 옷감이 1.5배로 나와요', done: '하늘이 고개를 끄덕였어요. 온 세상 베틀에서 옷감이 더 많이 나와요',
     needs: [{ stone: 90, wood: 60 }, { wood: 120, brick: 40, copper: 10 }, { silk: 20, gold: 8, money: 300 }],
     icon: '<path d="M1 26h26v-2.500H1zM4 23.500h20v-2H4zM6.500 21.500h15v-2h-15z" fill="#f3efe6"/><path d="M8.500 15h11v4.500h-11z" fill="#b8332b"/><path d="M11 15v4.500M14 15v4.500M17 15v4.500" stroke="#e8b94a"/><path d="M5 15.500 10 11h8l5 4.500zM7.500 11 11 7.500h6l3.500 3.500zM10 7.500 14 3l4 4.500z" fill="#2f5fa8"/><circle cx="14" cy="2.500" r="1.500" fill="#e8b94a"/>',
     build(kit) {
@@ -223,7 +223,7 @@ const WONDERS = {
   },
   huanghe: {
     land: '중국', name: '황학루', called: '황학루를', gain: ['haul'], at: [30.5, 114.3], big: 2.2, size: 3.1, tall: 6.8, cut: 2.7,
-    effect: '노란 학이 구름을 타고 떠난 누각이에요. 짐차도 배도 비행기도 짐을 더 많이 날라요', done: '학이 돌아와 지붕 끝에 앉았어요. 이제 온 세상의 짐이 한결 가벼워요',
+    effect: '짐차와 짐배와 비행기가 짐을 1.5배로 날라요', done: '학이 돌아와 지붕 끝에 앉았어요. 이제 온 세상의 짐이 한결 가벼워요',
     needs: [{ stone: 90, wood: 60 }, { wood: 140, iron: 8 }, { silk: 16, tile: 16, money: 300 }],
     icon: '<path d="M3 26h22v-2.500H3z" fill="#cfc8b6"/><path d="M7.500 18.500h13v5h-13zM9 12.500h10v3H9zM10.500 7h7v2.500h-7z" fill="#a8372b"/><path d="M2.500 19c3-.3 4-1.600 5-3.500h13c1 1.900 2 3.200 5 3.500l-1.500 1h-20zM4.500 13c2.500-.3 3.500-1.500 4.500-3.500h10c1 2 2 3.200 4.500 3.500L22 14H6zM7 7.500C9.500 7 12.500 5 14 2c1.500 3 4.500 5 7 5.500l-1 1H8z" fill="#e6a832"/><path d="M12 20h4v3.500h-4z" fill="#f0d9a0"/>',
     build(kit) {
@@ -291,14 +291,14 @@ const WONDERS = {
   },
   greatwall: {
     land: '중국', name: '만리장성', called: '만리장성을', gain: ['keep'], at: [39.8, 98.3], size: 4.6, tall: 6.5, moves: true, start: '서쪽 끝의 관문을 세웠어요. 이제 동쪽으로 이어갈 차례예요',
-    effect: '사막에서 바다까지 누운 돌용이에요. 이어질수록 창고마다 칸이 늘어요', done: '용이 드디어 바다에 머리를 담갔어요. 이제 성벽 위를 걸어서 사막까지 갈 수 있어요',
+    effect: '창고마다 칸이 1.5배로 늘어요. 이은 만큼 나눠서 늘어요', done: '용이 드디어 바다에 머리를 담갔어요. 이제 성벽 위를 걸어서 사막까지 갈 수 있어요',
     needs: { stone: 90, wood: 40 },
     stages: [
-      { verb: '우웨이까지 잇기', go: '잇기', done: '우웨이까지 이었어요', name: () => '만리장성', gift: '모래바람이 벽에 부딪혀 돌아가요. 낙타들이 벽 그늘에서 낮잠을 자요', needs: { stone: 120, wood: 40 }, months: 7, takes: '일곱 달', seconds: 8, story: '만리장성을 우웨이까지 이었어요' },
-      { verb: '인촨까지 잇기', go: '잇기', done: '인촨까지 이었어요', name: () => '만리장성', gift: '황허를 만나는 데까지 가요. 벽 아래에서 포도가 익어요', needs: { stone: 140, water: 40 }, months: 7, takes: '일곱 달', seconds: 8, story: '만리장성을 인촨까지 이었어요' },
-      { verb: '피엔관까지 잇기', go: '잇기', done: '피엔관까지 이었어요', name: () => '만리장성', gift: '봉화 하나를 올리면 다음 봉화가 대답해요. 심심할 틈이 없어요', needs: { stone: 100, brick: 90 }, months: 8, takes: '여덟 달', seconds: 8, story: '만리장성을 피엔관까지 이었어요' },
-      { verb: '바다링까지 잇기', go: '잇기', done: '바다링까지 이었어요', name: () => '만리장성', gift: '벽돌이 제일 반듯한 데예요. 다들 여기서 사진을 찍어요', needs: { brick: 120, cement: 40 }, months: 8, takes: '여덟 달', seconds: 8, story: '만리장성을 바다링까지 이었어요' },
-      { verb: '산하이관까지 잇기', go: '잇기', done: '산하이관까지 이었어요', name: () => '만리장성', gift: '바다가 보이면 다 온 거예요. 돌용이 물을 마시러 가요', needs: { brick: 140, cement: 40, copper: 16, money: 400 }, months: 9, takes: '아홉 달', seconds: 9, story: '중국의 명소, 만리장성을 바다까지 다 이었어요' },
+      { verb: '우웨이까지 잇기', go: '잇기', done: '우웨이까지 이었어요', name: () => '만리장성', gift: '창고마다 칸이 10% 늘어요', needs: { stone: 120, wood: 40 }, months: 7, takes: '일곱 달', seconds: 8, story: '만리장성을 우웨이까지 이었어요' },
+      { verb: '인촨까지 잇기', go: '잇기', done: '인촨까지 이었어요', name: () => '만리장성', gift: '창고마다 칸이 20% 늘어요', needs: { stone: 140, water: 40 }, months: 7, takes: '일곱 달', seconds: 8, story: '만리장성을 인촨까지 이었어요' },
+      { verb: '피엔관까지 잇기', go: '잇기', done: '피엔관까지 이었어요', name: () => '만리장성', gift: '창고마다 칸이 30% 늘어요', needs: { stone: 100, brick: 90 }, months: 8, takes: '여덟 달', seconds: 8, story: '만리장성을 피엔관까지 이었어요' },
+      { verb: '바다링까지 잇기', go: '잇기', done: '바다링까지 이었어요', name: () => '만리장성', gift: '창고마다 칸이 40% 늘어요', needs: { brick: 120, cement: 40 }, months: 8, takes: '여덟 달', seconds: 8, story: '만리장성을 바다링까지 이었어요' },
+      { verb: '산하이관까지 잇기', go: '잇기', done: '산하이관까지 이었어요', name: () => '만리장성', gift: '창고마다 칸이 50% 늘어요', needs: { brick: 140, cement: 40, copper: 16, money: 400 }, months: 9, takes: '아홉 달', seconds: 9, story: '중국의 명소, 만리장성을 바다까지 다 이었어요' },
     ],
     icon: '<path d="M0 26c4-5 7-3 10-8s8-4 11-1 5 5 7 9z" fill="#7f9a55"/><path d="M1 22c4-1 6-3 8-6h10c2 3 5 4 8 5v4H1z" fill="#b3a58c"/><path d="M1 20.500h2v2H1zM5 19h2v2H5zM21 18.500h2v2h-2zM25 19.500h2v2h-2z" fill="#cfc3a9"/><path d="M9 9h10v13H9z" fill="#c4b696"/><path d="M8 7h2v3H8zM11 7h2v3h-2zM15 7h2v3h-2zM18 7h2v3h-2z" fill="#cfc3a9"/><path d="M11 13h2v3h-2zM15 13h2v3h-2z" fill="#5a4a3a"/><path d="M12.500 22v-2.500c0-2 3-2 3 0V22z" fill="#5a4a3a"/><path d="M14 1c2 2 2.500 3.500 1.500 6h-3C11.500 4.500 13 3.500 14 1z" fill="#ff9b3a"/>',
     // 지금 끝난 관문만 여기서 그린다. 성벽과 지나온 관문은 greatwall.js가 그린다.
@@ -309,7 +309,7 @@ const WONDERS = {
   },
   registan: {
     land: '우즈베키스탄', name: '레기스탄', called: '레기스탄을', gain: ['price'], at: [38.83, 66.16], big: 2.3, size: 3.4, tall: 4.1, cut: 1.8,
-    effect: '비단길 장사꾼이 다 모이는 푸른 광장이에요. 어느 마을에서나 물건값을 더 쳐줘요', done: '비단길이 다시 북적여요. 이제 어느 마을에서나 물건값을 더 쳐줘요',
+    effect: '어느 마을에서나 물건을 25% 비싸게 팔아요', done: '비단길이 다시 북적여요. 이제 어느 마을에서나 물건값을 더 쳐줘요',
     needs: [{ stone: 90, wood: 40 }, { brick: 120, cement: 30 }, { carpet: 12, copper: 16, money: 400 }],
     icon: '<path d="M2 26V13h24v13z" fill="#dcb97f"/><path d="M8 26V8h12v18z" fill="#2f9fae"/><path d="M10 26V15c0-3 2.500-4 4-5 1.500 1 4 2 4 5v11z" fill="#24608f"/><path d="M11.500 26V17c0-2 1.500-3 2.500-3.500 1 .5 2.500 1.500 2.500 3.500v9z" fill="#6b4c34"/><path d="M2 26V6h2.500v20zM23.500 26V6H26v20z" fill="#ecd3a0"/><path d="M2 6h2.500V4H2zM23.500 6H26V4h-2.500z" fill="#2f9fae"/><path d="M9 26h10" stroke="#b39b74"/>',
     build(kit) {
@@ -364,7 +364,7 @@ const WONDERS = {
   },
   taj: {
     land: '인도', name: '타지마할', called: '타지마할을', gain: ['silver', 'jade', 'gold', 'gem'], at: [27.2, 78], big: 2.5, size: 3.4, tall: 5.2, cut: 2,
-    effect: '사랑을 대리석으로 지으면 이렇게 돼요. 광산마다 은과 옥, 금과 보석이 더 나와요', done: '달빛에 대리석이 숨을 쉬어요. 온 세상 광산에서 은, 옥, 금, 보석이 더 나와요',
+    effect: '광산마다 은과 옥, 금과 보석이 1.5배로 나와요', done: '달빛에 대리석이 숨을 쉬어요. 온 세상 광산에서 은, 옥, 금, 보석이 더 나와요',
     needs: [{ stone: 90, wood: 40 }, { marble: 24, cement: 40 }, { gem: 8, jade: 8, money: 500 }],
     icon: '<path d="M1 26h26v-3H1z" fill="#e2d8c6"/><path d="M6 13h16v10H6z" fill="#fbf9f3"/><path d="M11 23v-5c0-2 2-3 3-3.500 1 .5 3 1.500 3 3.500v5z" fill="#b8a98c"/><path d="M9 13c-2.500-5 3-7 5-11 2 4 7.500 6 5 11z" fill="#fbf9f3"/><path d="M9 13h10v1.200H9z" fill="#c9bda2"/><path d="M2 23V8h1.600v15zM24.400 23V8H26v15z" fill="#fbf9f3"/><circle cx="2.800" cy="7" r="1.300" fill="#fbf9f3"/><circle cx="25.200" cy="7" r="1.300" fill="#fbf9f3"/><path d="M14 0v3" stroke="#e8b94a"/>',
     build(kit) {
@@ -416,7 +416,7 @@ const WONDERS = {
   },
   meenakshi: {
     land: '인도', name: '미낙시 사원', called: '미낙시 사원을', gain: ['breed'], at: [9.85, 78.1], big: 2.4, size: 3.4, tall: 6.4, cut: 2.2,
-    effect: '탑마다 조각이 천오백 개, 같은 얼굴은 하나도 없대요. 목장마다 새끼가 더 빨리 태어나요', done: '조각들이 밤마다 춤을 춰요. 온 세상 목장에 새끼가 더 빨리 태어나요',
+    effect: '목장마다 새끼가 2배 빨리 태어나요', done: '조각들이 밤마다 춤을 춰요. 온 세상 목장에 새끼가 더 빨리 태어나요',
     needs: [{ stone: 120, wood: 40 }, { stone: 120, brick: 40, cement: 50 }, { marble: 14, gold: 8, glass: 6, money: 400 }],
     icon: '<path d="M1 27v-5h26v5z" fill="#c2503e"/><path d="M4 22h2v5H4zM9 22h2v5H9zM17 22h2v5h-2zM22 22h2v5h-2z" fill="#f3ead8"/><path d="M6 27v-6h16v6z" fill="#c9b08a"/><path d="M7 17h14v4H7z" fill="#3fa7a0"/><path d="M8 13h12v4H8z" fill="#e06c8a"/><path d="M9 9.500h10V13H9z" fill="#f0b93a"/><path d="M10 6.500h8v3h-8z" fill="#5b7fd0"/><path d="M9.500 6.500c0-4 9-4 9 0z" fill="#3fa7a0"/><path d="M11 3.500V1.500M14 3V1M17 3.500V1.500" stroke="#e8b94a" stroke-width="1.200"/><path d="M12 27v-4h4v4z" fill="#4a3426"/><path d="M9 18h1.500v2.500H9zM12 18h1.500v2.500H12zM15 18h1.500v2.500H15zM18 18h1.500v2.500H18zM10.500 14H12v2.500h-1.500zM13.500 14H15v2.500h-1.500zM16.500 14H18v2.500h-1.500z" fill="#fbf3df"/>',
     build(kit) {
@@ -509,13 +509,13 @@ const WONDERS = {
   },
   pyramid: {
     land: '이집트', name: '기자의 피라미드', called: '기자의 피라미드를', gain: ['stone'], at: [28.7, 31.6], size: 15.5, tall: 7.2, climb: 12, buds: true,
-    effect: '사천 년을 버틴 돌쌓기 솜씨예요. 하나씩 솟을 때마다 채석장에 돌이 더 쌓여요', done: '금빛 꼭대기 셋이 나란히 반짝여요. 온 세상 채석장에 돌이 더 쌓여요',
+    effect: '채석장마다 돌이 1.5배로 나와요. 하나씩 솟을 때마다 나눠서 늘어요', done: '금빛 꼭대기 셋이 나란히 반짝여요. 온 세상 채석장에 돌이 더 쌓여요',
     needs: { stone: 110, wood: 40 },
     stages: [
-      { verb: '대피라미드 쌓기', go: '쌓기', done: '대피라미드 아랫단 완성', name: () => '기자의 피라미드', gift: '흙으로 비탈길을 내고 돌을 끌어 올려요. 영차, 영차!', needs: { stone: 150, wood: 30, water: 40 }, months: 7, takes: '일곱 달', seconds: 8, tall: 4.4, story: '대피라미드의 아랫단을 쌓았어요' },
-      { verb: '대피라미드 끝까지 쌓기', go: '쌓기', done: '대피라미드 완성', name: () => '기자의 피라미드', gift: '꼭대기에 서면 사막이 한눈에 보여요. 걸어서 올라가 봐요', needs: { stone: 180, water: 40, papyrus: 10 }, months: 8, takes: '여덟 달', seconds: 8, tall: 7.2, story: '대피라미드를 꼭대기까지 쌓았어요' },
-      { verb: '카프라의 피라미드와 스핑크스 세우기', go: '세우기', done: '스핑크스 완성', name: () => '기자의 피라미드', gift: '스핑크스가 문제를 내겠대요. 답은 늘 사람이에요', needs: { stone: 200, brick: 60, copper: 8 }, months: 8, takes: '여덟 달', seconds: 8, tall: 7.2, story: '카프라의 피라미드와 스핑크스를 세웠어요' },
-      { verb: '멘카우라와 왕비들의 피라미드 세우기', go: '완성하기', done: '피라미드 완성', name: () => '기자의 피라미드', gift: '막내 피라미드까지 다 모였어요. 꼭대기마다 금을 씌워서 해가 두 번 떠요', needs: { stone: 160, papyrus: 12, gold: 12, money: 400 }, months: 8, takes: '여덟 달', seconds: 8, story: '이집트의 명소, 기자의 피라미드를 모두 완성했어요' },
+      { verb: '대피라미드 쌓기', go: '쌓기', done: '대피라미드 아랫단 완성', name: () => '기자의 피라미드', gift: '채석장마다 돌이 12% 더 나와요', needs: { stone: 150, wood: 30, water: 40 }, months: 7, takes: '일곱 달', seconds: 8, tall: 4.4, story: '대피라미드의 아랫단을 쌓았어요' },
+      { verb: '대피라미드 끝까지 쌓기', go: '쌓기', done: '대피라미드 완성', name: () => '기자의 피라미드', gift: '채석장마다 돌이 25% 더 나와요. 꼭대기까지 걸어 올라가요', needs: { stone: 180, water: 40, papyrus: 10 }, months: 8, takes: '여덟 달', seconds: 8, tall: 7.2, story: '대피라미드를 꼭대기까지 쌓았어요' },
+      { verb: '카프라의 피라미드와 스핑크스 세우기', go: '세우기', done: '스핑크스 완성', name: () => '기자의 피라미드', gift: '채석장마다 돌이 37% 더 나와요', needs: { stone: 200, brick: 60, copper: 8 }, months: 8, takes: '여덟 달', seconds: 8, tall: 7.2, story: '카프라의 피라미드와 스핑크스를 세웠어요' },
+      { verb: '멘카우라와 왕비들의 피라미드 세우기', go: '완성하기', done: '피라미드 완성', name: () => '기자의 피라미드', gift: '채석장마다 돌이 50% 더 나와요', needs: { stone: 160, papyrus: 12, gold: 12, money: 400 }, months: 8, takes: '여덟 달', seconds: 8, story: '이집트의 명소, 기자의 피라미드를 모두 완성했어요' },
     ],
     icon: '<path d="M14 3 27 25H1z" fill="#e2bb83"/><path d="M14 3 27 25h-9z" fill="#c2965c"/><path d="m14 3 3 5h-6z" fill="#e8b94a"/><path d="M8.500 13h10M6 17h14.500M3.500 21H23" stroke="#b98a52" stroke-width=".8"/><path d="M3 25v-3h5v-2.500h3V25z" fill="#d6a86c"/>',
     // 북동쪽부터 쿠푸(대피라미드), 카프라, 멘카우라. step: 몇 번째 단계까지 그릴지, only: 그 단계에서 새로 생기는 것만 그릴지(솟아오르는 모습에 쓴다)
@@ -607,7 +607,7 @@ const WONDERS = {
   },
   eiffel: {
     land: '프랑스', name: '에펠탑', called: '에펠탑을', gain: ['fun'], at: [48.86, 2.29], big: 2.6, size: 3, tall: 9, cut: 2.9,
-    effect: '철로 뜬 레이스예요. 편의시설과 꾸미기가 이웃을 두 배로 신나게 해요', done: '저녁마다 탑이 반짝여요. 온 세상 이웃이 두 배로 신났어요',
+    effect: '편의시설과 꾸미기가 보태는 몫이 2배가 돼요', done: '저녁마다 탑이 반짝여요. 온 세상 이웃이 두 배로 신났어요',
     needs: [{ stone: 90, cement: 40 }, { iron: 30, coal: 40 }, { iron: 20, glass: 12, copper: 12, money: 400 }],
     icon: '<path d="M14 1v5" stroke="#8a6a4f" stroke-width="1.500"/><path d="M12.800 6h2.400l1.300 9h-5z" fill="#a5805f"/><path d="M11 15h6l3 7h-3.500c-.5-2-1.500-3-2.500-3s-2 1-2.500 3H8z" fill="#8a6a4f"/><path d="M8 22h3.500c-.8 1.500-1.500 2.800-2 4.500H5zM20 22h-3.500c.8 1.500 1.500 2.800 2 4.500H23z" fill="#8a6a4f"/><path d="M10 14.500h8V16h-8zM7.500 21h13v1.500h-13z" fill="#6b4f39"/><path d="M13 9h2M12.500 12h3" stroke="#ffd98a"/>',
     build(kit) {
@@ -683,7 +683,7 @@ const WONDERS = {
   },
   inca: {
     land: '페루', name: '코리칸차', called: '코리칸차를', gain: ['coal', 'salt', 'copper'], at: [-13.24, -70.98], big: 2.2, size: 3.2, tall: 3.9, cut: 1.7,
-    effect: '벽마다 금을 두른 태양의 집이에요. 광산마다 석탄과 소금, 구리가 더 나와요', done: '금빛 옥수수가 해를 보고 웃어요. 온 세상 광산에서 석탄, 소금, 구리가 더 나와요',
+    effect: '광산마다 석탄과 소금, 구리가 1.5배로 나와요', done: '금빛 옥수수가 해를 보고 웃어요. 온 세상 광산에서 석탄, 소금, 구리가 더 나와요',
     needs: [{ stone: 120, wood: 40 }, { stone: 120, silver: 8, alpaca: 6 }, { gold: 16, alpaca: 8, money: 300 }],
     icon: '<path d="M1 26h26v-3H1zM4 23h20v-3H4z" fill="#9b9a94"/><path d="M6 13h16v7H6z" fill="#b3b1a8"/><path d="M6 12h16v2.500H6z" fill="#e8b94a"/><path d="M3 13 9 5h10l6 8z" fill="#c9a45c"/><path d="m12 20 .6-5h2.800l.6 5z" fill="#5a4a38"/><circle cx="14" cy="9.500" r="2.600" fill="#ffd98a"/><path d="M14 5.500v1M14 12.500v1M10 9.500h1M17 9.500h1M11.200 6.700l.7.700M16.800 6.700l-.7.700" stroke="#e8b94a"/>',
     build(kit) {
@@ -749,7 +749,7 @@ const WONDERS = {
   },
   empire: {
     land: '미국', name: '엠파이어 스테이트 빌딩', called: '엠파이어 스테이트 빌딩을', gain: ['folks'], at: [41.05, -74.17], big: 2.4, size: 2.9, tall: 9.4, cut: 4,
-    effect: '꼭대기에서 보면 내 집도 보여요. 이웃이 훨씬 빨리 이사 와요', done: '하늘을 긁는 집이 섰어요. 소문을 듣고 이웃들이 짐을 싸기 시작해요',
+    effect: '이웃이 2배 빨리 이사 와요', done: '하늘을 긁는 집이 섰어요. 소문을 듣고 이웃들이 짐을 싸기 시작해요',
     needs: [{ stone: 90, cement: 40 }, { iron: 26, brick: 120 }, { cement: 60, glass: 10, oil: 20, money: 500 }],
     icon: '<path d="M14 0v5" stroke="#8f9aa8" stroke-width="1.500"/><path d="M12.500 4h3v3h-3zM11 7h6v3h-6zM9 10h10v11H9z" fill="#cfc4ae"/><path d="M6 17h16v9H6z" fill="#bdb199"/><path d="M4 22h20v4H4z" fill="#a99d86"/><path d="M11 11v9M13 8v12M15 8v12M17 11v9" stroke="#5c6676" stroke-width=".9"/><path d="M12 12v1M16 14v1M14 16v1M8 19v1M20 20v1M12 18v1" stroke="#ffd98a" stroke-width="1.400"/>',
     build(kit) {
@@ -805,7 +805,7 @@ const WONDERS = {
   },
   needle: {
     land: '미국', name: '스페이스 니들', called: '스페이스 니들을', gain: ['deep'], at: [47.6, -122.3], big: 2.3, size: 2.7, tall: 10.5, cut: 4.3,
-    effect: '하늘만 찌르는 바늘이 아니에요. 광산도 유전도 더 깊이 닿아서 오래오래 나와요', done: '접시 위에 서면 바다 끝이 보여요. 온 세상 광산과 유전이 더 깊이 닿아요',
+    effect: '광산과 철광산, 시추탑에서 캘 수 있는 양이 30% 늘어요', done: '접시 위에 서면 바다 끝이 보여요. 온 세상 광산과 유전이 더 깊이 닿아요',
     needs: [{ stone: 60, cement: 80 }, { iron: 28, cement: 60 }, { glass: 14, copper: 20, oil: 20, money: 500 }],
     icon: '<path d="M4 25h20v2H4z" fill="#cfcabb"/><path d="M9 25c4-5 4-9 3.700-15h2.600c-.3 6-.3 10 3.700 15h-2c-2-3-2.500-5-3-8-.5 3-1 5-3 8z" fill="#f4f1ea"/><path d="M13.300 10h1.400v15h-1.400z" fill="#b9b4a6"/><path d="M4 8.500h20l-4 2.500H8z" fill="#f4f1ea"/><path d="M7 6.500h14v2H7z" fill="#7fb4cc"/><path d="M6 6.500c3-2 5-2.500 7-3h2c2 .5 4 1 7 3z" fill="#e8833a"/><path d="M13.500 0h1v4h-1z" fill="#e8833a"/>',
     build(kit) {
@@ -863,7 +863,7 @@ const WONDERS = {
   },
   basil: {
     land: '러시아', name: '성 바실리 대성당', called: '성 바실리 대성당을', gain: ['fuel'], at: [55.75, 37.6], big: 2.3, size: 3.1, tall: 5.8, cut: 2.2,
-    effect: '양파 지붕이 아홉 개, 색은 셀 수가 없어요. 발전소와 목장이 석탄과 소금을 절반만 써요', done: '눈이 와도 미끄러지는 지붕이에요. 온 세상 발전소와 목장이 석탄과 소금을 아껴 써요',
+    effect: '발전소의 석탄과 석유, 목장의 소금이 절반만 들어요', done: '눈이 와도 미끄러지는 지붕이에요. 온 세상 발전소와 목장이 석탄과 소금을 아껴 써요',
     needs: [{ stone: 90, wood: 60 }, { brick: 120, cement: 40 }, { gold: 8, gzhel: 8, copper: 16, money: 400 }],
     icon: '<path d="M2 26v-9h24v9z" fill="#b5523e"/><path d="M2 20h24v1.500H2z" fill="#f3efe4"/><path d="M12 17V9h4v8z" fill="#b5523e"/><path d="m11 10 3-8 3 8z" fill="#c8443a"/><path d="M3.500 17v-4h4v4zM20.500 17v-4h4v4z" fill="#f3efe4"/><path d="M3 13c-1-3 2-3.500 2.500-6C6 9.500 9 10 8 13z" fill="#3f8f5a"/><path d="M20 13c-1-3 2-3.500 2.500-6 .5 2.500 3.500 3 2.500 6z" fill="#3f6fc4"/><path d="M12.700 3C12 1.500 13.700 1 14 0c.3 1 2 1.500 1.300 3z" fill="#e8b94a"/><path d="M11 26v-4c0-2 6-2 6 0v4z" fill="#5a2f26"/>',
     build(kit) {
@@ -929,7 +929,7 @@ const WONDERS = {
   },
   kizhi: {
     land: '러시아', name: '키지 목조 교회', called: '키지 목조 교회를', gain: ['wood'], at: [62.07, 35.2], big: 2.3, size: 3.1, tall: 6.4, cut: 2.2,
-    effect: '못 하나 없이 나무로만 지붕 스물두 개를 얹었대요. 나무꾼 집마다 나무가 더 모여요', done: '은빛 지붕 스물두 개가 호수에 비쳐요. 온 세상 나무꾼 집에 나무가 더 모여요',
+    effect: '나무꾼 집마다 나무가 1.5배로 나와요', done: '은빛 지붕 스물두 개가 호수에 비쳐요. 온 세상 나무꾼 집에 나무가 더 모여요',
     needs: [{ stone: 60, wood: 120 }, { wood: 220 }, { wood: 160, silver: 8, money: 300 }],
     icon: '<path d="M0 27v-4h28v4z" fill="#5b9cb8"/><path d="M2 24c4-2 20-2 24 0v1H2z" fill="#86a35c"/><path d="M4 17h20v7H4zM9 11h10v6H9z" fill="#8a6242"/><path d="M4 19h20M4 21.500h20M9 13.500h10M9 15.500h10" stroke="#6f4c32"/><path d="M11.500 24v-4.500h5V24z" fill="#4a3426"/><path d="M4 17c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5zM20 17c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5zM8.500 11.500c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5zM15.500 11.500c-1.500-2.500 1.500-3 2-5 .5 2 3.500 2.500 2 5z" fill="#bdbbb0"/><path d="M11 9c-2.500-3.500 2-4.500 3-7.500 1 3 5.500 4 3 7.500z" fill="#cfcdc2"/>',
     build(kit) {
@@ -1024,7 +1024,7 @@ const WONDERS = {
   },
   bigben: {
     land: '영국', name: '빅벤', called: '빅벤을', gain: ['haste'], at: [51.5, -0.12], big: 2.3, size: 3.1, tall: 7.8, cut: 3.2,
-    effect: '이 시계 앞에서는 아무도 늦장을 못 부려요. 무엇이든 더 빨리 짓고 키워요', done: '댕! 온 세상이 시계를 맞췄어요. 이제 무엇이든 더 빨리 짓고 키워요',
+    effect: '짓고 키우는 시간이 3분의 2로 줄어요', done: '댕! 온 세상이 시계를 맞췄어요. 이제 무엇이든 더 빨리 짓고 키워요',
     needs: [{ stone: 90, wood: 40 }, { stone: 90, iron: 16, cement: 30 }, { copper: 24, glass: 8, gold: 4, money: 400 }],
     icon: '<path d="M9 26V8h7v18z" fill="#cbb27e"/><path d="m8.500 8 4-7 4 7z" fill="#4f5d66"/><path d="M8.300 8h8.400v1.500H8.300z" fill="#e8b94a"/><circle cx="12.500" cy="12.800" r="2.700" fill="#fbf9f3" stroke="#33302f" stroke-width=".8"/><path d="M12.500 11v1.800l1.300.8" stroke="#33302f" fill="none"/><path d="M16 19h11v7H16z" fill="#bfa66f"/><path d="M16 19h11l-1.500-2.500H16z" fill="#4f5d66"/><path d="M18.500 21v3M21.500 21v3M24.500 21v3" stroke="#ffd98a" stroke-width="1.300"/><path d="M10.500 17v7M12.500 17v7M14.500 17v7" stroke="#a88f5c"/>',
     build(kit) {
@@ -1113,7 +1113,7 @@ const WONDERS = {
   },
   colosseum: {
     land: '이탈리아', name: '콜로세움', called: '콜로세움을', gain: ['cement', 'brick'], at: [42.07, 12.89], big: 2.6, size: 3.4, tall: 2.9, cut: 1.2,
-    effect: '사자는 없으니 안심하세요. 공장마다 시멘트와 벽돌이 더 많이 나와요', done: '관중석에 바람이 앉았어요. 온 세상 공장에서 시멘트와 벽돌이 더 많이 나와요',
+    effect: '공장마다 시멘트와 벽돌이 1.5배로 나와요', done: '관중석에 바람이 앉았어요. 온 세상 공장에서 시멘트와 벽돌이 더 많이 나와요',
     needs: [{ stone: 120, wood: 40 }, { stone: 120, cement: 60 }, { marble: 14, brick: 60, money: 400 }],
     icon: '<path d="M1 25V9c4-3 8-4 13-4s9 1 13 4v16c-4 1.500-8 2-13 2S5 26.500 1 25z" fill="#d9c29a"/><path d="M1 9c4-3 8-4 13-4s9 1 13 4c-4 2-8 3-13 3S5 11 1 9z" fill="#8a7350"/><path d="M4 24v-3.500a1.300 1.300 0 0 1 2.600 0v4M9 25v-3.500a1.500 1.500 0 0 1 3 0V25M16 25v-3.500a1.500 1.500 0 0 1 3 0V25M21.400 24.500v-4a1.300 1.300 0 0 1 2.600 0V24M4 17v-2a1.300 1.300 0 0 1 2.600 0v2.500M9 18v-2.500a1.500 1.500 0 0 1 3 0V18M16 18v-2.500a1.500 1.500 0 0 1 3 0V18M21.400 17.500V15a1.300 1.300 0 0 1 2.600 0v2" fill="#6b5638"/><path d="M1 18.500c8 2.500 18 2.500 26 0" stroke="#b89c6c" fill="none"/>',
     build(kit) {
@@ -1173,7 +1173,7 @@ const WONDERS = {
   },
   opera: {
     land: '호주', name: '오페라 하우스', called: '오페라 하우스를', gain: ['hide', 'sail'], at: [-33.64, 150.72], big: 2.4, size: 3.3, tall: 3.9, cut: 1.5,
-    effect: '조개껍데기가 노래를 불러요. 목장에 가죽이 더 모이고 배도 하늘길도 빨라져요', done: '첫 공연은 갈매기 합창이에요. 목장에 가죽이 더 모이고, 배도 하늘길도 더 빨라요',
+    effect: '목장마다 가죽이 1.5배로 모이고, 배와 하늘 탈것이 25% 빨라요', done: '첫 공연은 갈매기 합창이에요. 목장에 가죽이 더 모이고, 배도 하늘길도 더 빨라요',
     needs: [{ stone: 90, cement: 40 }, { cement: 90, iron: 16 }, { tile: 24, glass: 10, wood: 40, money: 500 }],
     icon: '<path d="M1 26v-3.500h26V26z" fill="#c9a98c"/><path d="M3 22.500h22V20H3z" fill="#b8937a"/><path d="M5 20c-1-6 2-12 8-15-1 6 0 11 2 15z" fill="#fbf9f3"/><path d="M11 20c0-5 2-9 7-11-1 4 0 8 1.500 11z" fill="#efe9dc"/><path d="M17 20c0-3 2-6 6-7-1 3 0 5 1 7z" fill="#fbf9f3"/><path d="M8 20c-.5-4 1-8 4.500-12-.5 5 .2 9 1.800 12z" fill="#e2d9c6"/><path d="M1 26.500h26" stroke="#4f9fb8" stroke-width="1.500"/>',
     build(kit) {
@@ -1237,7 +1237,7 @@ const WONDERS = {
   },
   flinders: {
     land: '호주', name: '플린더스 스트리트 역', called: '플린더스 스트리트 역을', gain: ['ride'], at: [-37.75, 145.05], big: 2.2, size: 3.4, tall: 4.7, cut: 1.8,
-    effect: '시계 밑에서 만나자는 약속이 백 년째예요. 말도 자동차도 더 빨리 달려요', done: '첫 전차가 땡땡 들어와요. 이제 온 세상 땅길이 한결 빨라요',
+    effect: '말과 자동차가 20% 빨라요', done: '첫 전차가 땡땡 들어와요. 이제 온 세상 땅길이 한결 빨라요',
     needs: [{ stone: 90, wood: 40 }, { brick: 140, iron: 18, cement: 30 }, { copper: 30, glass: 10, money: 400 }],
     icon: '<path d="M0 25h28v2H0z" fill="#a39c90"/><path d="M1 14h26v11H1z" fill="#e3b45a"/><path d="M1 20h26v1H1zM1 14h26v1.500H1z" fill="#a9553c"/><path d="M9 11h10v14H9z" fill="#ecc474"/><path d="M10 25v-5c0-5 8-5 8 0v5z" fill="#5a3a2a"/><path d="M11 18.500c1-2.500 5-2.500 6 0z" fill="#ffd98a"/><path d="M10 11V9h8v2z" fill="#a9553c"/><path d="M10.500 9c0-6 7-6 7 0z" fill="#5fa08a"/><path d="M13.300 1h1.400v3.500h-1.400z" fill="#5fa08a"/><path d="M3 16.500h1.500V19H3zM6 16.500h1.500V19H6zM20.500 16.500H22V19h-1.500zM23.500 16.500H25V19h-1.500zM3 22h1.500v3H3zM6 22h1.500v3H6zM20.500 22H22v3h-1.500zM23.500 22H25v3h-1.500z" fill="#fff3cf"/>',
     build(kit) {
@@ -1335,7 +1335,7 @@ const WONDERS = {
   },
   angkorwat: {
     land: '캄보디아', name: '앙코르와트', called: '앙코르와트를', gain: ['water', 'quiet'], at: [12.12, 103.44], big: 2.5, size: 3.4, tall: 4.7, cut: 1.9,
-    effect: '연꽃 봉오리 다섯이 물에 비쳐요. 우물마다 물이 더 모이고 이웃은 어디서나 푹 자요', done: '연못에 탑이 거꾸로 피었어요. 우물마다 물이 더 모이고 이웃은 일터 곁에서도 푹 자요',
+    effect: '우물마다 물이 1.5배로 고이고, 일터 곁의 집도 조용한 동네로 쳐요', done: '연못에 탑이 거꾸로 피었어요. 우물마다 물이 더 모이고 이웃은 일터 곁에서도 푹 자요',
     needs: [{ stone: 120, water: 40 }, { stone: 150, wood: 60 }, { gold: 10, silk: 10, copper: 12, money: 300 }],
     icon: '<path d="M1 26h26v-2.500H1z" fill="#4f9fb8"/><path d="M3 23.500h22V20H3zM6 20h16v-3H6z" fill="#a89478"/><path d="M12 17c-1-4 .5-8 2-13 1.500 5 3 9 2 13z" fill="#b8a486"/><path d="M6.500 17c-.8-3 .3-5.500 1.500-9 1.200 3.500 2.300 6 1.500 9zM18.500 17c-.8-3 .3-5.500 1.500-9 1.200 3.500 2.300 6 1.500 9z" fill="#998568"/><path d="M12 14.500h4M12.300 11h3.400M7 14.500h2.200M19 14.500h2.200" stroke="#7a684e"/><path d="M12.500 23.500V21h3v2.500z" fill="#4a3f30"/>',
     build(kit) {
@@ -1413,7 +1413,7 @@ const WONDERS = {
   },
   burj: {
     land: '아랍에미리트', name: '부르즈 할리파', called: '부르즈 할리파를', gain: ['oil'], at: [23.9, 54.57], big: 2.2, size: 3.1, tall: 11.4, cut: 4.4,
-    effect: '구름이 발목을 간질이는 탑이에요. 시추탑마다 석유가 더 올라와요', done: '구름 위에서 해가 두 번 져요. 온 세상 시추탑에서 석유가 더 올라와요',
+    effect: '시추탑마다 석유가 1.5배로 나와요', done: '구름 위에서 해가 두 번 져요. 온 세상 시추탑에서 석유가 더 올라와요',
     needs: [{ stone: 60, cement: 60 }, { cement: 90, iron: 24 }, { glass: 14, iron: 16, oil: 30, money: 600 }],
     icon: '<path d="M14 0v6" stroke="#aeb9c4" stroke-width="1.200"/><path d="M12.700 5h2.600v21h-2.600z" fill="#b4c4d2"/><path d="M10 11h2.700v15H10zM15.300 9H18v17h-2.700z" fill="#93a9bb"/><path d="M7.500 17H10v9H7.500zM18 15h2.500v11H18z" fill="#7a92a6"/><path d="M8 19h2M10 13h2.700M12.700 8h2.600M15.300 12H18M18 18h2.500M10 17h2.700M15.300 17H18M12.700 13h2.600" stroke="#ffd98a" stroke-width=".9"/><path d="M3 26h22" stroke="#4f9fb8" stroke-width="2"/>',
     build(kit) {
@@ -1599,7 +1599,7 @@ Object.entries(WONDERS).forEach(([id, { land, name, called, needs, effect, icon,
   const whole = (step, only) => (kit) => kit.within([0, LIFT * big, 0], 0, big, () => build(kit, step, only));
   RECIPES[id] = { group: 'wonder', land, name, called, effect, needs: stages ? needs : needs[0], months: MONTHS[0], takes: SPANS[0], seconds: 6, icon };
   GROWS[id] = stages || [
-    { verb: '뼈대 세우기', go: '세우기', name: () => `${name} 뼈대`, gift: '비계를 두르고 기중기를 돌려요. 반은 온 거예요', needs: needs[1], months: MONTHS[1], takes: SPANS[1], seconds: 7, story: `${name}의 뼈대를 세웠어요` },
+    { verb: '뼈대 세우기', go: '세우기', name: () => `${name} 뼈대`, gift: '이다음에 마지막 손질만 하면 완성이에요', needs: needs[1], months: MONTHS[1], takes: SPANS[1], seconds: 7, story: `${name}의 뼈대를 세웠어요` },
     { verb: '마지막 손질하기', go: '완성하기', name: () => name, gift: effect, needs: needs[2], months: MONTHS[2], takes: SPANS[2], seconds: 8, story: `${land}의 명소, ${called} 완성했어요` },
   ];
   GROWN[id] = [id, ...GROWS[id].map((_, i) => `${id} ${i + 1}`)];
@@ -1623,5 +1623,5 @@ Object.values(SIGHTS).filter(({ find }) => find).forEach((sight) => { sight.at =
 const isWonder = ({ kind, tier = 0 }) => Boolean(RECIPES[kind].land) && tier >= GROWS[kind].length;
 // 그 명소가 설 빈터의 볼거리 이름(asks.js의 SIGHTS). 볼거리로 적지 않은 터면 undefined
 const lotOf = (id) => Object.keys(SIGHTS).find((sight) => SIGHTS[sight].find === id);
-// 그 명소를 바라는 마을(asks.js의 TALES). 표지판만 읽으면 되는 것이면 undefined
+// 그 명소를 바라는 마을(tales.js의 TALES). 표지판만 읽으면 되는 것이면 undefined
 const seatFor = (id) => Object.keys(TALES).find((seat) => TALES[seat].wish.build === id);

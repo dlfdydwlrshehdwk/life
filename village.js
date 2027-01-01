@@ -52,15 +52,9 @@ const PLAN_AFTER = 3; // 부탁을 이만큼 들어주면 전통집 설계도를
 
 const SHIP_AFTER = 2; // 나라마다 부탁을 이만큼씩 들어주면 큰 범선 설계도를 받는다.
 
-// 나라마다 큰 범선 설계도를 얼마나 채웠는지. done: 마을마다 들어준 부탁 수 → { ready, text }
-function shipPlanOf(done) {
-  const parts = Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far).map((home) => {
-    const helps = Object.entries(VILLAGES).reduce((sum, [id, village]) => sum + (village.home === home ? done[id] || 0 : 0), 0);
-    return [home, Math.min(helps, SHIP_AFTER)];
-  });
-  const ready = parts.every(([, n]) => n >= SHIP_AFTER);
-  return { ready, text: ready ? '큰 범선 설계도를 받았어요' : `큰 범선 설계도: ${parts.map(([home, n]) => `${home} ${n}/${SHIP_AFTER}`).join(', ')}` };
-}
+// 가까운 나라마다 부탁을 넉넉히 들어줘서 큰 범선 설계도를 받았는지. done: 마을마다 들어준 부탁 수
+const shipEarned = (done) => Object.keys(COUNTRIES).filter((home) => !COUNTRIES[home].far)
+  .every((home) => Object.keys(VILLAGES).reduce((sum, id) => sum + (VILLAGES[id].home === home ? done[id] || 0 : 0), 0) >= SHIP_AFTER);
 
 // 특산물이 나는 나라. 특산물이 아니면 undefined
 const sourceOf = (item) => Object.keys(COUNTRIES).find((name) => COUNTRIES[name].special === item);
@@ -209,23 +203,26 @@ const cueOn = (path, dot, color) => `<path d="${path}" fill="none" stroke="#2b21
 const ASKING = 'M8.500 8.500c.300-2.800 2.500-4.300 5.500-4.300 3.200 0 5.600 1.800 5.600 4.800 0 3.600-5.500 3.700-5.500 7.300'; // 물음표
 const CUES = { new: cueOn('M14 5v10.500', 14, '#ffd02e'), going: cueOn(ASKING, 14.100, '#c9ced6'), done: cueOn(ASKING, 14.100, '#ffd02e') };
 
-// 이야기 창. 할 수 있는 일 셋(퀘스트의 이름, 사기, 팔기)만 보이고, 고른 것이 아래에 펼쳐진다.
-// 퀘스트를 누르면 까닭을 듣고 수락과 거절을 고른다. 수락하면 무엇을 하면 되는지 말해주고, 하는 동안에는 누를 단추가 없다.
+// 전할 것이 있을 때의 그림
+const LETTER_ICON = '<path d="M3 7h22v15H3z" fill="#f3ead2" stroke="#7a5410" stroke-width="1.600" stroke-linejoin="round"/><path d="M3.500 7.500 14 16l10.500-8.500" fill="none" stroke="#7a5410" stroke-width="1.600" stroke-linejoin="round"/><circle cx="14" cy="16.500" r="2.600" fill="#c8323c"/>';
+
+// 이야기 창. **한 번에 한 화면만 보여준다**: 처음 화면(할 일 고르기), 퀘스트, 전하기, 사기, 팔기. 고르면 창이 통째로 그 화면이 되고, 왼쪽 위의 화살표로 처음 화면에 돌아간다.
+// 말은 한 줄이 한 화면이다. '다음'으로 넘기고, 마지막 줄에서 수락과 거절을 고른다. 수락하면 무엇을 하면 되는지가 '할 일'로 따로 나온다.
 // store: 가방과 짐칸, market: 시세(buildMarket), markup(): 값을 몇 배로 쳐주는지, deal(물건, 개수, 모두 얼마): 개수가 +면 사고 -면 판다.
-// quest(마을): 지금 퀘스트(life.js의 questWith), accept(마을): 수락하기, give(마을): 들어주기. { thanks 고맙다는 말, got 받은 것들의 글 }을 돌려준다, plan(마을): 명소의 터 비춰보기
-function buildTalk({ game, store, market, needsHtml, markup, deal, quest, accept, give, plan, closed }) {
+// hello(마을): 처음 만났으면 인사말들, 아니면 [], quest(마을): 지금 퀘스트(life.js의 questWith), accept(마을): 수락하기
+// give(마을): 들어주기. { thanks 고맙다는 말들, got 받은 것들의 글 }을 돌려준다, plan(마을): 명소의 터 비춰보기
+// letters(마을): 그 사람에게 전할 것들 [{ from 보낸 사람, what, heard 받고 하는 말들 }], hand(편지): 전하기
+function buildTalk({ game, store, market, needsHtml, markup, deal, hello, quest, accept, give, plan, letters, hand, closed }) {
   const find = (id) => document.getElementById(id);
   const talk = find('talk');
-  const tabs = [...find('talkTabs').children];
   let now = null;
-  let page = ''; // 펼친 것: 'quest' 퀘스트, 'buy' 사기, 'sell' 팔기. 아직 고르지 않았으면 ''
-  let just = ''; // 퀘스트에서 방금 한 일: 'yes' 수락, 'no' 거절, 'gave' 들어주기. 없으면 ''
-  let gift = null; // 방금 들어주고 받은 것 { thanks, got }
+  let page = ''; // 지금 화면: '' 처음, 'hello' 첫인사, 'quest', 'mail', 'buy', 'sell'
+  let speech = null; // 지금 하는 말 { lines, at 몇째 줄인지, reply 내가 고른 대답에 대한 말, end 마지막 줄에 붙는 것 }
   let rows = [];
   let bulk = 1; // 한 번에 사고파는 개수
   const showAmount = buildAmount({ range: find('dealMany'), less: find('dealLess'), more: find('dealMore'), text: find('dealText') }, (many) => {
     bulk = many;
-    refresh();
+    showTrade();
   });
   // 파는 막대는 가진 만큼까지 간다. 그래야 끝까지 끌거나 '모두'를 눌러서 한 번에 다 판다. 사는 것은 한 칸(STACK)까지다.
   const topOf = () => Math.max(page === 'sell' ? 1 : STACK, ...rows.map(({ id }) => (page === 'sell' ? store.have(id) : 0)));
@@ -257,6 +254,7 @@ function buildTalk({ game, store, market, needsHtml, markup, deal, quest, accept
     find('goods').replaceChildren(...rows.map(({ line }) => line));
   }
   function showTrade() {
+    if (!now) return;
     find('talkMoney').innerHTML = rows.length ? `내 돈 ${moneyTag(game.money)}${Object.keys(BOXES).filter(store.open).map((id) => `, ${BOXES[id].name}도 써요`).join('')}` : EMPTY_HANDED;
     find('talkAmount').hidden = !rows.length;
     const top = topOf();
@@ -268,67 +266,138 @@ function buildTalk({ game, store, market, needsHtml, markup, deal, quest, accept
       price(button, id, page === 'buy' ? Math.min(STACK, Math.floor(game.money / Number(button.dataset.price)), store.free(id)) : store.have(id));
     });
   }
-  function showQuest({ cue, name, offer, accepted, todo, glad, no, begun, pay, needs, icon, words, go, build }) {
-    const over = just === 'no' || just === 'gave'; // 할 말이 끝나서 고를 것이 없는지
-    find('talkChapter').textContent = (just !== 'gave' && name) || '';
-    find('talkText').textContent = { yes: accepted, no, gave: gift?.thanks }[just] || { new: offer, going: todo, done: glad }[cue];
-    find('talkGot').innerHTML = just === 'gave' ? gift.got.map((each) => `<span>${each}</span>`).join('') : '';
-    find('talkDeal').hidden = over || cue === 'new'; // 무엇이 얼마나 드는지는 수락해야 안다.
-    find('talkNeed').innerHTML = needs ? needsHtml(needs) : `${svgOf(icon)}<span>${words}</span>`;
-    find('talkPay').innerHTML = pay ? `보답 ${moneyTag(pay)}` : '';
-    const picks = over ? [] : { new: [['yes', '수락'], ['no', '거절']], done: [['give', go]], going: build && !begun ? [['plan', '터 미리 보기']] : [] }[cue];
-    find('talkPicks').innerHTML = picks.map(([what, word], i) => `<button type="button" data-do="${what}"${i ? '' : ' class="main"'}>${word}</button>`).join('');
+  // 할 일 하나: 그림과 글, 드는 재료, 주는 돈
+  const taskHtml = ({ icon, todo, needs, pay }) => `<h3>할 일</h3><p>${svgOf(icon)}<b>${todo}</b></p>${needs ? `<p class="need">${needsHtml(needs)}</p>` : ''}${pay ? `<p class="pay">보답 ${moneyTag(pay)}</p>` : ''}`;
+  // 말을 시작한다. end: 마지막 줄에 붙는 것 { vow 무엇을 주겠다는 말, task 할 일, got 받은 것들, picks [[하는 일, 단추의 글]] }
+  function speak(lines, end) {
+    speech = { lines, at: 0, reply: '', end };
+    showSpeech();
   }
-  function refresh() {
-    if (!now) return;
-    const ask = quest(now);
-    find('talkName').textContent = HOSTS[now.id].name;
-    find('talkHome').textContent = now.name;
-    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.page === page)));
-    tabs[0].innerHTML = `${svgOf(CUES[ask.cue])}<b>${ask.title}</b><span>${ask.count}</span>`;
-    find('talkQuest').hidden = page !== 'quest';
+  function showSpeech() {
+    const { lines, at, reply, end } = speech;
+    const answers = !reply && Array.isArray(lines[at + 1]) ? lines[at + 1] : null; // 내가 고를 대답
+    const last = !answers && at === lines.length - 1;
+    const { vow = '', task, got = [], picks } = last ? end : { picks: answers ? answers.map(([words], i) => [i, words]) : [['next', '다음']] };
+    find('talkText').textContent = reply || lines[at];
+    find('talkVow').textContent = vow;
+    find('talkTask').innerHTML = task ? taskHtml(task) : '';
+    find('talkGot').innerHTML = got.map((each) => `<span>${each}</span>`).join('');
+    const box = find('talkPicks');
+    box.classList.toggle('answers', Boolean(answers));
+    box.innerHTML = picks.map(([what, words], i) => `<button type="button" data-do="${what}"${i || answers ? '' : ' class="main"'}>${words}</button>`).join('');
+    talk.scrollTop = 0;
+    box.firstElementChild.focus({ preventScroll: true });
+  }
+  const titleOf = {
+    '': () => `<b>${HOSTS[now.id].name}</b> <span>${now.name}</span>`,
+    hello: () => `<b>${now.name}</b>`,
+    quest: () => `<b>${quest(now).title}</b> <span>${quest(now).count}</span>`,
+    mail: () => '<b>전하기</b>',
+    buy: () => `<b>사기</b> <span>${now.name}</span>`,
+    sell: () => `<b>팔기</b> <span>${now.name}</span>`,
+  };
+  // 화면을 바꾼다.
+  function turnTo(next) {
+    [page, speech, rows] = [next, null, []];
+    find('talkTitle').innerHTML = titleOf[page]();
+    find('talkWho').textContent = HOSTS[now.id].name;
+    find('talkBack').hidden = !page || page === 'hello';
+    find('talkDoors').hidden = Boolean(page);
+    find('talkSpeech').hidden = !['hello', 'quest', 'mail'].includes(page);
     find('talkTrade').hidden = page !== 'buy' && page !== 'sell';
-    if (page === 'quest') showQuest(ask);
-    else if (page) showTrade();
-  }
-  // 펼친 것을 바꾼다. did: 퀘스트에서 방금 한 일(just)
-  function turnTo(next, did = '') {
-    [page, just, rows] = [next, did, []];
-    if (page === 'buy' || page === 'sell') layOut();
-    refresh();
     talk.scrollTop = 0;
   }
-  find('talkTabs').addEventListener('click', (event) => {
-    const next = event.target.closest('button')?.dataset.page;
-    if (next) turnTo(next);
+  // 처음 화면: 전할 것이 있으면 맨 위에, 그다음에 퀘스트, 사기, 팔기
+  function goHome() {
+    turnTo('');
+    const { cue, title, count } = quest(now);
+    const mail = letters(now).map(({ from, what }, i) => `<button type="button" class="mail" data-page="mail" data-at="${i}">${svgOf(LETTER_ICON)}<b>${what} 전하기</b><span>${from}</span></button>`);
+    find('talkDoors').innerHTML = `${mail.join('')}<button type="button" data-page="quest">${svgOf(CUES[cue])}<b>${title}</b><span>${count}</span></button><button type="button" data-page="buy"><b>사기</b></button><button type="button" data-page="sell"><b>팔기</b></button>`;
+    find('talkTitle').focus({ preventScroll: true });
+  }
+  const SHUT = [['close', '닫기']];
+  const onWay = ({ build, begun }) => (build && !begun ? [['close', '닫기'], ['plan', '터 미리 보기']] : SHUT); // 할 일을 들은 다음의 단추
+  function goQuest() {
+    turnTo('quest');
+    const ask = quest(now);
+    const { cue, say, vow, wait, glad, go } = ask;
+    if (cue === 'new') speak(say, { vow, picks: [['yes', '수락'], ['no', '거절']] });
+    else if (cue === 'done') speak([glad], { task: ask, picks: [['give', go]] });
+    else speak([wait], { task: ask, picks: onWay(ask) });
+  }
+  function goTrade(to) {
+    turnTo(to);
+    layOut();
+    showTrade();
+    find('talkTitle').focus({ preventScroll: true });
+  }
+  function goMail(at) {
+    const letter = letters(now)[at];
+    turnTo('mail');
+    speak(letter.heard, { task: { icon: LETTER_ICON, todo: `${letter.from}에게 돌아가서 이야기하기` }, picks: SHUT });
+    hand(letter);
+  }
+  const DOES = {
+    next() {
+      Object.assign(speech, { at: speech.at + 1, reply: '' });
+      showSpeech();
+    },
+    yes() {
+      accept(now);
+      const ask = quest(now);
+      speak([ask.yes], { task: ask, picks: ask.cue === 'done' ? [['give', ask.go]] : onWay(ask) }); // 벌써 해둔 일이면 바로 끝낼 수 있다.
+    },
+    no: () => speak([quest(now).no], { picks: [['home', '돌아가기']] }),
+    give() {
+      const { thanks, got } = give(now);
+      speak(thanks, { got, picks: quest(now).cue === 'new' ? [['quest', '다음 이야기 듣기'], ...SHUT] : SHUT });
+    },
+    plan: () => plan(now),
+    quest: goQuest,
+    home: goHome,
+    close: () => close(),
+  };
+  find('talkDoors').addEventListener('click', (event) => {
+    const { page: to, at } = event.target.closest('button')?.dataset || {};
+    if (to === 'quest') goQuest();
+    else if (to === 'mail') goMail(Number(at));
+    else if (to) goTrade(to);
   });
   find('talkPicks').addEventListener('click', (event) => {
     const what = event.target.closest('button')?.dataset.do;
     if (!what) return;
-    if (what === 'plan') {
-      plan(now);
+    if (DOES[what]) {
+      DOES[what]();
       return;
     }
-    if (what === 'yes') accept(now);
-    if (what === 'give') gift = give(now);
-    turnTo('quest', { yes: 'yes', no: 'no', give: 'gave' }[what]);
-    (find('talkPicks').firstElementChild || tabs[0]).focus({ preventScroll: true });
+    // 대답을 골랐다.
+    Object.assign(speech, { at: speech.at + 1, reply: speech.lines[speech.at + 1][Number(what)][1] });
+    showSpeech();
+  });
+  // 말풍선을 눌러도 넘어간다.
+  find('talkBox').addEventListener('click', () => {
+    if (find('talkPicks').firstElementChild?.dataset.do === 'next') DOES.next();
   });
   find('goods').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
     deal(button.dataset.item, Number(button.dataset.n), Number(button.dataset.sum));
-    refresh();
+    showTrade();
   });
   find('dealEvery').addEventListener('click', () => {
     bulk = topOf();
-    refresh();
+    showTrade();
   });
   function open(village) {
     now = village;
     talk.hidden = false;
-    turnTo('');
-    find('talkTitle').focus({ preventScroll: true });
+    const lines = hello(village);
+    if (!lines.length) {
+      goHome();
+      return;
+    }
+    turnTo('hello');
+    speak(lines, { picks: [['home', '다음']] });
   }
   function close() {
     if (talk.hidden) return;
@@ -336,6 +405,7 @@ function buildTalk({ game, store, market, needsHtml, markup, deal, quest, accept
     now = null;
     closed();
   }
+  find('talkBack').addEventListener('click', goHome);
   find('talkClose').addEventListener('click', close);
   return { open, close, at: () => now };
 }

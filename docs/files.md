@@ -26,8 +26,9 @@
 | `sky.js` | 계절 바람(`windAt`), 열기구 모형, 바람결 | `WIND_LOOK` |
 | `weather.js` | 날씨: 고장마다의 기후(`climateAt`), 비·눈·모래를 뿌리기(`buildFlurry`), 번개, 무지개와 금항아리, 오로라, 눈사람, 발자국 | `WEATHER`, `SKIES`, `CLIMATES`, `skyName` |
 | `village.js` | 마을 자리, 사고팔기, 마을 사람과 이야기하는 창(`buildTalk`), 느낌표와 물음표(`CUES`), 그 나라의 옷, 요리, 집을 저마다 몇 장에 배우는지(`LEARN`) | `COUNTRIES`, `VILLAGES`, `PRICES`, `SHIP_AFTER` |
-| `asks.js` | 마을마다 하나씩 있는 이야기(부탁 셋과 명소, `TALES`), 마을을 맡은 다음의 부탁(`ASKS`), 보러 가는 볼거리, 버는 돈, 지으려다 만 빈터의 모형, 명소의 터를 세우고 치우기 | `TALES`, `ASKS`, `SIGHTS`, `ASK_PAY` |
-| `hosts.js` | 마을 사람 열일곱 명의 이름과 말투, 부탁하면서 무엇을 주겠다고 하는 말 | `HOSTS`, `PROMISES`, `PAY_WORDS` |
+| `asks.js` | 부탁 셈하기(무엇이 얼마나 드는지, 버는 돈), 보러 가는 볼거리, 지으려다 만 빈터의 모형, 명소의 터를 세우고 치우기 | `SIGHTS`, `ASK_PAY`, `requestOf` |
+| `hosts.js` | 마을 사람 열일곱 명의 이름과 말투: 첫인사, 내 모습을 알아보는 말, 부탁하면서 무엇을 주겠다고 하는 말 | `HOSTS` |
+| `tales.js` | 마을마다 하나씩 있는 이야기(부탁 셋과 명소)와 마을을 맡은 다음의 부탁의 글 | `TALES`, `ASKS` |
 | `making.js` | 물건, 제작법, 건물을 키우는 차례, 가방과 짐칸(`buildStore`), 만들기 화면과 가방 창(지금 연 창고 하나만 곁에 보여준다) | `ITEMS`, `RECIPES`, `GROWS` |
 | `ranch.js` | 기르는 동물: 목장과 마구간 모형, 새끼 낳기, 울타리 안에서 지내기, 밧줄에 묶여 따라오기 | `RANCH`, `HOME_MODELS`에 더하는 것 |
 | `heli.js` | 헬리콥터와 헬기장 모형, 조립하는 모습 세 단계, 동물을 줄에 매달기(`buildSling`) | `HELI`, `HOME_MODELS`에 더하는 것 |
@@ -60,7 +61,8 @@
 | `feasts.js` | 축제 20가지: 언제 어디서 열리는지, 마당과 한가운데의 모형, 옷과 손에 든 것, 춤추는 모양, 용·연·불꽃놀이, 마당 차리고 치우기(`buildFeasts`) | `FEAST`, `FEASTS`, `FEAST_PROPS`, `FEAST_STEPS`, `FEAST_AIRS` |
 | `peddlers.js` | 떠돌이 상인(지금은 `PEDDLE.on`이 꺼져 있다): 나라마다 다른 장수의 모습과 좌판, 파는 것과 찾는 것(`packOf`), 낡은 지도의 보물 16곳과 그 지도를 숨긴 자리(`HOARDS`) | `PEDDLE`, `PEDDLERS`, `WARES`, `HOARDS` |
 | `chance.js` | 뜻밖의 일이 찾아오는 때와 자리: 상인, 지도를 끼워둔 돌탑, 땅의 X 표시, 태풍에 뜯긴 지붕(`ripParts`), 그믐회와 달 훔치기(`buildChance`), 만나서 이야기하는 창(`buildMeet`) | `CHANCE`, `MOON`, `MOON_TALE` |
-| `town.js` | 내 마을: 이웃이 이사 오기, 일하기 편한 집(우물과 길), 마을이 커지는 단계, 출퇴근, 포근한 동네, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습과 말 | `TOWN`, `STAGES`, `NAMES`, `chatOf` |
+| `town.js` | 내 마을: 이웃이 이사 오기, 일하기 편한 집(우물과 길), 마을이 커지는 단계, 출퇴근, 포근한 동네, 일터에 재료 쌓이기, 창고에 모으기, 이웃 모습 | `TOWN`, `STAGES`, `NAMES` |
+| `reach.js` | 닿는 거리: 집과 일터와 창고가 이어지는 거리를 땅에 점선으로 두르기, 그 안에 무엇이 있는지, 일터의 점검표 | `HOOP`, `nearWord`, `checksOf` |
 | `quests.js` | 퀘스트 화면: 메뉴에서 여는 목록을 그리기만 한다 | `buildQuests` |
 | `lore.js` | 재료 이야기: 메뉴의 '정보' 창. 재료마다 어느 탭인지, 한마디, 어디서 구하는지 소문 | `LORE`, `LORE_TABS` |
 | `signs.js` | 명소의 터에 선 표지판의 글과 읽는 창, 큰일을 해냈을 때 뜨는 알림 창(`signs.tell({ title, text, more, ok })`. 나쁜 소식이면 `ok`에 단추의 글을 적는다) | `SIGNS` |

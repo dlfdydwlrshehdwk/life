@@ -541,131 +541,131 @@ const FEAST_HELD = {
 // step: 춤추는 모양(FEAST_STEPS), arms와 held: 팔과 손에 든 것, wear: 두 가지 옷 { coat, skirt, trim, hat 색, top 머리(FEAST_TOPS, 없으면 그 나라의 모자), wide 치마폭 }
 // prop: 한가운데에 서는 것(FEAST_PROPS), size와 tall: 그 크기, hang: 줄에 거는 것(HANGS), food: 상에 차린 것, cloth: 상보, air: 흩날리는 것(FEAST_AIRS)
 // fire: 불꽃 [바닥의 높이, 퍼진 반지름, 크기, 어디까지 타오르는지]. 밤이거나 함께 춤출 때 타오른다, show: 그 밖의 볼거리(rockets 불꽃놀이, rise 하늘로 오르는 등, kites 연, bats 박쥐, wheels 돌리는 불, dragon 용, rope 줄타기)
-// crew: 따로 움직이는 사람들 { spots: [[x, y, z, 바라보는 쪽]], way 움직임(CREW_WAYS), arms, held }, hint: 그 마을에서 온 이웃이 들려주는 말, done: 처음 배웠을 때의 말
+// crew: 따로 움직이는 사람들 { spots: [[x, y, z, 바라보는 쪽]], way 움직임(CREW_WAYS), arms, held }, done: 처음 배웠을 때의 말
 const FEASTS = {
   daljip: {
     seat: 'han', name: '정월대보름', dance: '지신밟기', from: 2.1, long: 1.8, night: true, step: 'march', arms: 'up',
     wear: [{ coat: '#fbf8f0', skirt: '#fbf8f0', trim: '#c8323c', hat: '#e8b83e', top: 'band' }, { coat: '#fbf8f0', skirt: '#e8e2d2', trim: '#2f5f9f', hat: '#c8323c', top: 'band' }],
     prop: 'daljip', size: 1.35, tall: 2.9, hang: 'silk', cloth: '#f3efe4', food: [['heap', '#6a4630', '#c9a066'], ['bowl', '#c9804a', '#5f4632'], ['heap', '#8a5a3a']], air: 'spark', fire: [0.05, 1.3, 1.05, 2.2], show: ['wheels'],
-    drum: ['#8a4a2f', '#f3e6c8'], hint: '달이 가장 큰 날엔 달집을 태워요. 다 같이 땅을 밟으며 놀아요', done: '달집 둘레를 돌며 지신밟기를 배웠어요',
+    drum: ['#8a4a2f', '#f3e6c8'], done: '달집 둘레를 돌며 지신밟기를 배웠어요',
   },
   ganggang: {
     seat: 'han', name: '추석', dance: '강강술래', from: 9.2, night: true, step: 'ring', arms: 'wide',
     wear: [{ coat: '#f7d6de', skirt: '#c8323c', trim: '#fbf8f0', hat: '#c8323c', top: 'braid', wide: 1.18 }, { coat: '#f3dc86', skirt: '#3f6fb5', trim: '#c8323c', hat: '#c8323c', top: 'braid', wide: 1.18 }],
     prop: 'ganggang', size: 1.3, tall: 2.6, hang: 'silk', cloth: '#f3efe4', food: [['heap', '#fbf8f0', '#9cc48a'], ['heap', '#e8742a'], ['heap', '#c23f35', '#d9a05a']], air: 'firefly', show: [],
-    drum: ['#b8332b', '#f3e6c8'], hint: '한가위 보름달이 뜨면 손을 잡고 강강술래를 돌아요', done: '보름달 아래에서 강강술래를 배웠어요',
+    drum: ['#b8332b', '#f3e6c8'], done: '보름달 아래에서 강강술래를 배웠어요',
   },
   yamakasa: {
     seat: 'kyushu', name: '하카타 야마카사', dance: '본오도리', from: 6.9, night: true, step: 'spin', arms: 'up', held: 'fans',
     wear: [{ coat: '#2f4f8a', skirt: '#f7f1e3', trim: '#d8433c', hat: '#f7f1e3', top: 'band' }, { coat: '#f7f1e3', skirt: '#4a5a8c', trim: '#3f8fc4', hat: '#d8433c', top: 'band' }],
     prop: 'yamakasa', size: 1.75, tall: 3.8, hang: 'paper', cloth: '#d8433c', food: [['heap', '#f7c6d6', '#a9cf8f'], ['bowl', '#d6a86a', '#2f2a28'], ['heap', '#9a5f2f']], air: '', show: ['rockets'],
-    drum: ['#a5342c', '#f3e6c8'], hint: '여름이면 산만 한 수레가 나와요. 밤하늘엔 불꽃이 펑펑!', done: '불꽃 아래에서 본오도리를 배웠어요',
+    drum: ['#a5342c', '#f3e6c8'], done: '불꽃 아래에서 본오도리를 배웠어요',
   },
   spring: {
     seat: 'hwangha', name: '춘절', dance: '용춤', from: 1.9, step: 'dragon', arms: 'front', held: 'pole',
     wear: [{ coat: '#d0312d', skirt: '#e8b83e', trim: '#f7d77a', hat: '#f0c65c', top: 'band' }, { coat: '#e8b83e', skirt: '#d0312d', trim: '#d0312d', hat: '#d0312d', top: 'band' }],
     prop: 'spring', size: 1.3, tall: 3.1, hang: 'red', cloth: '#d0312d', food: [['heap', '#f0902e'], ['heap', '#f7efdc', '#fbf8f0'], ['cake', '#e8c070', '#d0312d']], air: 'crackers', show: ['dragon', 'rockets'],
-    drum: ['#d0312d', '#f3e6c8'], hint: '새봄이 오면 기다란 용이 마당을 돌아요. 폭죽 소리에 귀를 막게 될걸요', done: '용 꼬리를 잡고 용춤을 배웠어요',
+    drum: ['#d0312d', '#f3e6c8'], done: '용 꼬리를 잡고 용춤을 배웠어요',
   },
   dano: {
     seat: 'janggang', name: '단오', dance: '용선 북춤', from: 5.9, step: 'march', arms: 'up', held: 'ribbons',
     wear: [{ coat: '#2f8f6a', skirt: '#f7f1e3', trim: '#f0b93a', hat: '#d8433c', top: 'band' }, { coat: '#f0b93a', skirt: '#2f6f8a', trim: '#d8433c', hat: '#2f8f6a', top: 'band' }],
     prop: 'dano', size: 1.95, tall: 1.7, hang: 'red', cloth: '#2f8f6a', food: [['heap', '#6f8f3f', '#87a552'], ['heap', '#f7efdc'], ['jar', '#8a4a2f', '#f7f1e3']], air: '', show: [],
     crew: { spots: [[-0.42, 0.24, 0.2, -1.57], [-0.02, 0.24, -0.2, -1.57], [0.38, 0.24, 0.2, -1.57], [0.72, 0.24, -0.2, -1.57]], way: 'row', arms: 'front', held: 'paddle' },
-    drum: ['#d0312d', '#f3e6c8'], hint: '초여름엔 용머리 배를 띄우고 북을 쳐요. 쭝쯔도 빚고요', done: '북소리에 맞춰 용선 북춤을 배웠어요',
+    drum: ['#d0312d', '#f3e6c8'], done: '북소리에 맞춰 용선 북춤을 배웠어요',
   },
   lotus: {
     seat: 'dunhuang', name: '등불 축제', dance: '비천무', from: 2.8, night: true, step: 'spin', arms: 'up', held: 'ribbons',
     wear: [{ coat: '#5fb0a5', skirt: '#e8a06a', trim: '#f0c65c', hat: '#f0c65c', top: 'jewel', wide: 1.12, skin: '#ecc4a0' }, { coat: '#d9776a', skirt: '#5f9fb5', trim: '#f0c65c', hat: '#f0c65c', top: 'jewel', wide: 1.12, skin: '#ecc4a0' }],
     prop: 'lotus', size: 1.75, tall: 2.7, hang: 'red', cloth: '#a8452f', food: [['heap', '#f3e6c8'], ['heap', '#d9a05a', '#7fa552'], ['jar', '#3f7f8a', '#f7f1e3']], air: '', show: ['rise'],
-    drum: ['#a8452f', '#f3e6c8'], hint: '이른 봄밤이면 사막 하늘에 등을 날려 보내요', done: '등불 사이에서 비천무를 배웠어요',
+    drum: ['#a8452f', '#f3e6c8'], done: '등불 사이에서 비천무를 배웠어요',
   },
   navruz: {
     seat: 'samarkand', name: '나브루즈', dance: '라즈기', from: 3.2, step: 'jump', arms: 'up',
     wear: [{ coat: '#d8433c', skirt: '#f0b93a', trim: '#2f7fa8', hat: '#26344f', wide: 1.1 }, { coat: '#2f7fa8', skirt: '#9a4fa0', trim: '#f0b93a', hat: '#26344f', wide: 1.1 }],
     prop: 'navruz', size: 1.7, tall: 1.1, hang: 'ribbon', cloth: '#2f7fa8', food: [['stack', '#d9a05a', '#e8b878'], ['bowl', '#a5713c', '#2f7fa8'], ['heap', '#7a3f6a', '#a9c46a']], air: 'petal', show: ['rope'],
     crew: { spots: [[-1.02, 0, 0.2, 1.4], [1.02, 0, 0.1, -1.4]], way: 'stir', arms: 'front', held: 'paddle' },
-    drum: ['#8a5a34', '#f3e6c8'], hint: '낮과 밤이 같아지는 날, 밤새 수말락을 저어요. 줄타기꾼도 와요', done: '새봄을 맞으며 라즈기를 배웠어요',
+    drum: ['#8a5a34', '#f3e6c8'], done: '새봄을 맞으며 라즈기를 배웠어요',
   },
   kite: {
     seat: 'gujarat', name: '우타라얀', dance: '연날리기', from: 1.2, long: 1.8, step: 'sway', arms: 'up',
     wear: [{ coat: '#f0b93a', skirt: '#f7f1e3', trim: '#d8433c', hat: '#d8433c', skin: '#b97f54' }, { coat: '#e87fa8', skirt: '#3f8fc4', trim: '#f0b93a', hat: '#2b211c', top: 'jewel', skin: '#b97f54' }],
     prop: 'kite', size: 1.25, tall: 2.4, hang: 'flag', cloth: '#f0b93a', food: [['heap', '#d9a05a', '#b9824c'], ['heap', '#f7f1e3'], ['bowl', '#e0a83a', '#a86a3a']], air: '', show: ['kites'],
-    drum: ['#c9553a', '#f3e6c8'], hint: '해가 길어지기 시작하면 온 하늘이 연으로 덮여요', done: '바람 읽는 법과 연날리기를 배웠어요',
+    drum: ['#c9553a', '#f3e6c8'], done: '바람 읽는 법과 연날리기를 배웠어요',
   },
   holi: {
     seat: 'gujarat', name: '홀리', dance: '색가루 춤', from: 3.1, step: 'jump', arms: 'up',
     wear: [{ coat: '#fbf8f0', skirt: '#f3d6e2', trim: '#e8468a', hat: '#e8468a', skin: '#c98a78' }, { coat: '#f7f1d0', skirt: '#d6e8f0', trim: '#3fb06a', hat: '#2b211c', top: 'jewel', skin: '#a98a68' }],
     prop: 'holi', size: 1.75, tall: 1.4, hang: 'marigold', cloth: '#e87fa8', food: [['heap', '#d9a05a', '#e8c08a'], ['jar', '#f7f1e3', '#7fb0d6'], ['heap', '#f0902e']], air: 'powder', show: [],
-    drum: ['#d8433c', '#f3e6c8'], hint: '봄이 오면 색가루를 뿌리며 놀아요. 흰옷은 각오하고 오세요', done: '온몸이 알록달록해지도록 색가루 춤을 배웠어요',
+    drum: ['#d8433c', '#f3e6c8'], done: '온몸이 알록달록해지도록 색가루 춤을 배웠어요',
   },
   garba: {
     seat: 'gujarat', name: '나브라트리', dance: '가르바', from: 9.9, night: true, step: 'spin', arms: 'up', held: 'sticks',
     wear: [{ coat: '#a82a5a', skirt: '#e8862e', trim: '#f0c65c', hat: '#f0c65c', top: 'jewel', wide: 1.3, skin: '#b97f54' }, { coat: '#2f8f6a', skirt: '#c8323c', trim: '#f0c65c', hat: '#e8b83e', skin: '#b97f54', wide: 1.1 }],
     prop: 'garbo', size: 1.5, tall: 3, hang: 'marigold', cloth: '#a82a5a', food: [['heap', '#f0a22e'], ['heap', '#f7f1e3', '#f3dcb0'], ['bowl', '#e0a83a', '#a86a3a']], air: '', show: [],
-    drum: ['#b8522f', '#f3e6c8'], hint: '가을 아홉 밤 내내 막대를 맞부딪치며 빙글빙글 돌아요', done: '막대 소리에 맞춰 가르바를 배웠어요',
+    drum: ['#b8522f', '#f3e6c8'], done: '막대 소리에 맞춰 가르바를 배웠어요',
   },
   pongal: {
     seat: 'tamil', name: '퐁갈', dance: '쿰미', from: 1.2, step: 'ring', arms: 'up',
     wear: [{ coat: '#c8323c', skirt: '#f0b93a', trim: '#e8b83e', hat: '#e8b83e', top: 'jewel', wide: 1.12, skin: '#a06a44' }, { coat: '#f7f1e3', skirt: '#f7f1e3', trim: '#e8b83e', hat: '#f7f1e3', top: 'band', skin: '#a06a44' }],
     prop: 'pongal', size: 1.5, tall: 2.8, hang: 'marigold', cloth: '#f0b93a', food: [['bowl', '#f3dcb0', '#b8653a'], ['heap', '#f0b93a', '#6a9f3f'], ['heap', '#8a5a3a', '#e0c070']], air: 'petal', show: ['mat', 'cow'],
-    drum: ['#8a5a34', '#f3e6c8'], hint: '햅쌀이 끓어 넘치면 다 같이 퐁갈로 퐁갈! 소도 예쁘게 꾸며줘요', done: '손뼉 치며 도는 쿰미를 배웠어요',
+    drum: ['#8a5a34', '#f3e6c8'], done: '손뼉 치며 도는 쿰미를 배웠어요',
   },
   nile: {
     seat: 'nile', name: '나일강 축제', dance: '탄누라', from: 7.9, night: true, step: 'whirl', arms: 'up',
     wear: [{ coat: '#f7f1e3', skirt: '#2f8f8a', trim: '#d8433c', hat: '#f8f3e6', wide: 2.1, skin: '#c08a5a' }, { coat: '#f7f1e3', skirt: '#d8433c', trim: '#f0b93a', hat: '#f8f3e6', wide: 2.1, skin: '#c08a5a' }],
     prop: 'nile', size: 1.95, tall: 2.4, hang: 'fanous', cloth: '#2f8f8a', food: [['heap', '#8a4a2f', '#6a3520'], ['stack', '#d9a05a', '#e8c08a'], ['jar', '#c98a3a', '#c8323c']], air: 'petal', show: [],
-    drum: ['#c98a3a', '#f3e6c8'], hint: '강물이 차오르는 여름밤엔 꽃배를 띄우고 치마를 활짝 펴고 돌아요', done: '어지러움을 참고 탄누라를 배웠어요',
+    drum: ['#c98a3a', '#f3e6c8'], done: '어지러움을 참고 탄누라를 배웠어요',
   },
   harvest: {
     seat: 'bordeaux', name: '포도 수확제', dance: '포도 밟기', from: 8.9, step: 'ring', arms: 'wide',
     wear: [{ coat: '#f7f1e3', skirt: '#7a2f5a', trim: '#4a6a3a', hat: '#b8332b' }, { coat: '#5f7f4a', skirt: '#6b4c34', trim: '#f7f1e3', hat: '#e0c070', top: 'scarf' }],
     prop: 'harvest', size: 1.75, tall: 0.9, hang: 'flag', cloth: '#7a2f5a', food: [['heap', '#5f2a5a', '#83396a'], ['stack', '#f0d487', '#e8c060'], ['jar', '#3f5f3a', '#7a2447']], air: 'leaf', show: ['barrels'],
     crew: { spots: [[-0.45, 0.42, 0.1, 0.5], [0.42, 0.42, -0.12, -0.4]], way: 'stomp', arms: 'up' },
-    drum: ['#96622f', '#f3e6c8'], hint: '포도가 익으면 커다란 통에 들어가 맨발로 밟아요', done: '발이 보랏빛이 되도록 포도 밟기를 배웠어요',
+    drum: ['#96622f', '#f3e6c8'], done: '발이 보랏빛이 되도록 포도 밟기를 배웠어요',
   },
   inti: {
     seat: 'nazca', name: '태양제', dance: '우아이노', from: 6.3, step: 'march', arms: 'up', held: 'ribbons',
     wear: [{ coat: '#c8323c', skirt: '#2f3a5a', trim: '#f0b93a', hat: '#e8b83e', skin: '#c48c5e', wide: 1.1 }, { coat: '#e8862e', skirt: '#8a2b52', trim: '#5fc0c8', hat: '#2f8f8a', skin: '#c48c5e', wide: 1.1 }],
     prop: 'inti', size: 1.6, tall: 3, hang: 'ribbon', cloth: '#e8862e', food: [['heap', '#f0c65c', '#8a4f6a'], ['heap', '#b9824c', '#e0b070'], ['jar', '#b8452f', '#f0b93a']], air: 'gold', show: [],
-    drum: ['#b8452f', '#f3e6c8'], hint: '해가 가장 짧은 날, 태양에게 돌아와달라고 춤을 춰요', done: '해님에게 인사하며 우아이노를 배웠어요',
+    drum: ['#b8452f', '#f3e6c8'], done: '해님에게 인사하며 우아이노를 배웠어요',
   },
   maslenitsa: {
     seat: 'volga', name: '마슬레니차', dance: '호로보드', from: 2.3, night: true, step: 'ring', arms: 'wide',
     wear: [{ coat: '#f7f1e3', skirt: '#c8323c', trim: '#e8b83e', hat: '#c8323c', top: 'scarf', wide: 1.12 }, { coat: '#3f6fb5', skirt: '#6b4c34', trim: '#f7f1e3', hat: '#7a5a42' }],
     prop: 'maslenitsa', size: 1.05, tall: 2.6, hang: 'ribbon', cloth: '#c8323c', food: [['stack', '#e8b45a', '#d9953a'], ['bowl', '#8a2432', '#f7f1e3'], ['jar', '#e8b83e', '#f7f1e3']], air: 'spark', fire: [0.1, 0.95, 0.95, 0.5], show: [],
-    drum: ['#c8323c', '#f3e6c8'], hint: '겨울을 보내는 날엔 블리니를 산처럼 부쳐요. 짚 아가씨도 배웅하고요', done: '겨울을 배웅하며 호로보드를 배웠어요',
+    drum: ['#c8323c', '#f3e6c8'], done: '겨울을 배웅하며 호로보드를 배웠어요',
   },
   kupala: {
     seat: 'karelia', name: '이반 쿠팔라', dance: '모닥불 뛰어넘기', from: 6.4, night: true, step: 'ring', arms: 'wide',
     wear: [{ coat: '#fbf8f0', skirt: '#fbf8f0', trim: '#c8323c', top: 'wreath', hat: '#fff', wide: 1.12 }, { coat: '#fbf8f0', skirt: '#4a6a9a', trim: '#c8323c', top: 'wreath', hat: '#fff' }],
     prop: 'kupala', size: 1.15, tall: 1.6, hang: 'ribbon', cloth: '#fbf8f0', food: [['heap', '#c8323c', '#3f4f9a'], ['stack', '#7a5436', '#8f6a48'], ['jar', '#c9a066', '#f0c65c']], air: 'firefly', fire: [0.1, 0.75, 1.25, 1], show: [],
     crew: { spots: [[0, 0, 0, 0]], way: 'leap', arms: 'up' },
-    drum: ['#6b4c34', '#f3e6c8'], hint: '한여름 밤, 화관을 쓰고 모닥불을 훌쩍 뛰어넘어요', done: '용감하게 모닥불 뛰어넘기를 배웠어요',
+    drum: ['#6b4c34', '#f3e6c8'], done: '용감하게 모닥불 뛰어넘기를 배웠어요',
   },
   halloween: {
     seat: 'hudson', name: '호박등 축제', dance: '도깨비 행진', from: 10.1, night: true, step: 'march', arms: 'up',
     wear: [{ coat: '#4a3a5f', skirt: '#2f2838', trim: '#e8862e', hat: '#2f2838', top: 'witch', skin: '#b9d6a0' }, { coat: '#e8862e', skirt: '#4a3a5f', trim: '#2f2838', hat: '#e8862e', top: 'gourd' }],
     prop: 'halloween', size: 1.55, tall: 2.4, hang: 'gourd', cloth: '#4a3a5f', food: [['cake', '#d9953a', '#e8742a'], ['heap', '#d8433c', '#f0b93a'], ['bowl', '#7fb04a', '#3a2f4a']], air: 'leaf', show: ['bats'],
-    drum: ['#4a3a5f', '#e8862e'], hint: '낙엽이 질 때쯤 호박마다 불이 켜져요. 놀라지 마세요, 다 이웃이에요', done: '으스스하게 걷는 도깨비 행진을 배웠어요',
+    drum: ['#4a3a5f', '#e8862e'], done: '으스스하게 걷는 도깨비 행진을 배웠어요',
   },
   rose: {
     seat: 'oregon', name: '장미 축제', dance: '스퀘어 댄스', from: 5.7, step: 'square', arms: 'wide',
     wear: [{ coat: '#e0465f', skirt: '#f7f1e3', trim: '#f7f1e3', hat: '#e0c070', wide: 1.3, top: 'wreath' }, { coat: '#3f5f9a', skirt: '#4a4640', trim: '#e0465f', hat: '#b98449' }],
     prop: 'rose', size: 1.35, tall: 2.3, hang: 'rose', cloth: '#f7c0cc', food: [['cake', '#f7f1e3', '#e0465f'], ['stack', '#d9953a', '#8a2432'], ['jar', '#f7c0cc', '#e0465f']], air: 'petal', show: [],
-    drum: ['#3f5f9a', '#f3e6c8'], hint: '초여름엔 온 마을이 장미로 뒤덮여요. 꽃수레도 지나가고요', done: '짝을 바꿔가며 스퀘어 댄스를 배웠어요',
+    drum: ['#3f5f9a', '#f3e6c8'], done: '짝을 바꿔가며 스퀘어 댄스를 배웠어요',
   },
   summer: {
     seat: 'darling', name: '한여름 크리스마스', dance: '부시 댄스', from: 12.1, step: 'square', arms: 'wide',
     wear: [{ coat: '#d0312d', skirt: '#f7f1e3', trim: '#fbf8f0', hat: '#d0312d', top: 'santa' }, { coat: '#2f7f4a', skirt: '#d9b45a', trim: '#d0312d', hat: '#9a6a3c' }],
     prop: 'summer', size: 1.6, tall: 2.7, hang: 'bulb', cloth: '#d0312d', food: [['heap', '#e8627f', '#f0902e'], ['cake', '#fbf8f0', '#7fb04a'], ['heap', '#a9713f', '#d9a05a']], air: 'gold', show: [],
-    drum: ['#2f7f4a', '#f3e6c8'], hint: '우리 크리스마스는 한여름이에요. 산타도 반바지를 입어요', done: '땀을 뻘뻘 흘리며 부시 댄스를 배웠어요',
+    drum: ['#2f7f4a', '#f3e6c8'], done: '땀을 뻘뻘 흘리며 부시 댄스를 배웠어요',
   },
   newyear: {
     seat: 'murray', name: '새해맞이', dance: '새해 만세', from: 12.7, long: 2, night: true, step: 'jump', arms: 'up', held: 'sparkler',
     wear: [{ coat: '#5f4fa0', skirt: '#2f3a5a', trim: '#f0c65c', hat: '#f0c65c', top: 'party' }, { coat: '#3fa0a8', skirt: '#f7f1e3', trim: '#e87fa8', hat: '#e87fa8', top: 'party' }],
     prop: 'newyear', size: 1.5, tall: 2.5, hang: 'bulb', cloth: '#2f3a5a', food: [['cake', '#f7f1e3', '#f0c65c'], ['jar', '#3f6f4a', '#f7e3a0'], ['heap', '#d8433c', '#7fb04a']], air: 'confetti', show: ['rockets'],
-    drum: ['#5f4fa0', '#f3e6c8'], hint: '남쪽 나라는 새해를 먼저 맞아요. 불꽃으로 하늘이 꽉 차요', done: '불꽃을 세며 새해 만세를 배웠어요',
+    drum: ['#5f4fa0', '#f3e6c8'], done: '불꽃을 세며 새해 만세를 배웠어요',
   },
 };
 Object.entries(FEASTS).forEach(([id, feast]) => {
@@ -979,7 +979,6 @@ const feastTurn = ({ from }, months) => {
 };
 // 그 마을에서 지금 열린 축제. 없으면 undefined
 const feastOpen = (seat, months) => Object.values(FEASTS).find((feast) => feast.seat === seat && feastTurn(feast, months).past < feast.long);
-const feastsOf = (seat) => Object.values(FEASTS).filter((feast) => feast.seat === seat);
 
 // fits(자리, 길까지 볼지): 마당을 차릴 만큼 빈 땅인지, yards(): 내가 지은 놀이마당들, quiet(마을 이름): 저절로 열리지 않는 마을인지(태어난 마을과 내가 맡은 마을. 거기서는 놀이마당을 지어야 열린다), hush: 움직임을 줄일지, onSound(이름, 자리): 폭죽과 불꽃 소리
 function buildFeasts({ scene, mergeGeometries, paint, homes, villages, heightAt, fits, yards, quiet, hush, onSound }) {

@@ -35,14 +35,14 @@ function biomeAt(lat, lon) {
   const b = lon + 1.8 * Math.sin(lat * 0.37) + 1.2 * Math.sin(lat * 0.9 + 2);
   const greenland = lat > 59 && lon > -73 && lon < -12 && !(lat < 67.5 && lon > -26);
   if (lat < -60 || a > 76 || greenland) return { color: SNOW };
-  if (a > 67) return { color: '#c3d1c8', tree: 'snowy', many: 0.12, keep: 0.6 };
+  if (a > 67) return { color: '#c3d1c8', tree: 'snowy', many: 0.12, keep: 0.3 };
   const desert = DESERTS.find((oval) => insideOval(a, b, oval));
   if (desert) return { color: desert[4], tree: 'palm', many: 0.03 };
-  if (JUNGLES.some((oval) => insideOval(a, b, oval))) return { color: '#4f9450', tree: 'round', many: 0.95, keep: 0.75 };
-  if (a > 57 || (a > 49 && (b > 42 || b < -60))) return { color: '#6f9c66', tree: 'pine', many: 0.75, keep: 0.42 };
-  if (Math.abs(a) < 18) return { color: '#aeb862', tree: 'round', many: 0.22, keep: 0.5 };
-  if (a < -38) return { color: '#9caf6c', tree: 'pine', many: 0.2, keep: 0.5 };
-  return { color: '#8ab65f', tree: b > -100 && b < -60 ? 'round' : 'mixed', many: 0.38, keep: 0.29 };
+  if (JUNGLES.some((oval) => insideOval(a, b, oval))) return { color: '#4f9450', tree: 'round', many: 0.95, keep: 0.24 };
+  if (a > 57 || (a > 49 && (b > 42 || b < -60))) return { color: '#6f9c66', tree: 'pine', many: 0.75, keep: 0.17 };
+  if (Math.abs(a) < 18) return { color: '#aeb862', tree: 'round', many: 0.22, keep: 0.24 };
+  if (a < -38) return { color: '#9caf6c', tree: 'pine', many: 0.2, keep: 0.24 };
+  return { color: '#8ab65f', tree: b > -100 && b < -60 ? 'round' : 'mixed', many: 0.38, keep: 0.14 };
 }
 
 /* ---------- 셰이더 ---------- */

@@ -37,6 +37,7 @@
   <script src="village.js" defer></script>
   <script src="asks.js" defer></script>
   <script src="hosts.js" defer></script>
+  <script src="tales.js" defer></script>
   <script src="making.js" defer></script>
   <script src="ranch.js" defer></script>
   <script src="heli.js" defer></script>
@@ -70,6 +71,7 @@
   <script src="peddlers.js" defer></script>
   <script src="chance.js" defer></script>
   <script src="town.js" defer></script>
+  <script src="reach.js" defer></script>
   <script src="quests.js" defer></script>
   <script src="lore.js" defer></script>
   <script src="signs.js" defer></script>
@@ -203,22 +205,22 @@
       </section>
       <section class="pack talk" id="talk" aria-labelledby="talkTitle" hidden>
         <header>
-          <h2 id="talkTitle" tabindex="-1"><b id="talkName"></b> <span id="talkHome"></span></h2>
+          <button type="button" class="turn" id="talkBack" aria-label="뒤로"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.500 4 6.500 10l6 6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <h2 id="talkTitle" tabindex="-1"></h2>
           <button type="button" class="close" id="talkClose" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         </header>
-        <div class="choices pages" id="talkTabs" role="group" aria-label="할 일 고르기">
-          <button type="button" data-page="quest"></button>
-          <button type="button" data-page="buy">사기</button>
-          <button type="button" data-page="sell">팔기</button>
-        </div>
-        <div class="page" id="talkQuest" hidden>
-          <h3 id="talkChapter"></h3>
-          <p class="words" id="talkText" aria-live="polite"></p>
+        <div class="doors" id="talkDoors"></div>
+        <div id="talkSpeech">
+          <div class="speech" id="talkBox">
+            <b id="talkWho"></b>
+            <p id="talkText" aria-live="polite"></p>
+            <p class="vow" id="talkVow"></p>
+          </div>
+          <div class="task" id="talkTask"></div>
           <p class="got" id="talkGot"></p>
-          <p class="offer" id="talkDeal"><span class="need" id="talkNeed"></span><span id="talkPay"></span></p>
           <div class="choices" id="talkPicks"></div>
         </div>
-        <div class="page" id="talkTrade" hidden>
+        <div id="talkTrade">
           <p class="help" id="talkMoney"></p>
           <div class="amount" id="talkAmount" role="group" aria-label="한 번에 사고파는 개수">
             <button type="button" id="dealLess" aria-label="하나 줄이기">−</button>
@@ -299,43 +301,49 @@
       </form>
     </dialog>
     <dialog id="building" aria-labelledby="buildingName">
-      <h2 id="buildingName"></h2>
-      <p id="buildingText"></p>
-      <label class="looks switch" id="run" hidden><span id="runName"></span><input type="checkbox" role="switch" id="runOn"></label>
-      <label class="lode" id="lode" hidden><span id="lodeText"></span><span id="lodeMany"></span><progress id="lodeLeft"></progress></label>
-      <label class="looks" id="buildingLook" hidden><span id="buildingLookName">모습</span> <select id="buildingStyle"></select></label>
-      <ul id="herd" hidden></ul>
-      <section class="cargo" id="cargo" hidden>
-        <label class="looks">이름 <input id="hubName" maxlength="10" autocomplete="off" spellcheck="false"></label>
-        <p id="hubMind"></p>
-        <p id="hubInto"></p>
-        <div id="sendGo" hidden>
-          <label class="looks">보낼 곳 <select id="sendTo"></select></label>
-          <p id="sendText"></p>
-          <ul id="sendList"></ul>
-        </div>
-      </section>
-      <section class="cargo" id="shelf" hidden>
-        <h3>팔 물건</h3>
-        <p id="shelfText"></p>
-        <ul id="shelfList"></ul>
-      </section>
-      <section class="cargo" id="stow" hidden>
-        <h3>넣을 물건</h3>
-        <p id="stowText"></p>
-        <ul id="stowList"></ul>
-      </section>
-      <form method="dialog">
-        <div class="grow" id="grow">
-          <div><h3 id="growName"></h3><p id="growGift"></p><p class="needs" id="growNeeds"></p></div>
-          <button value="grow" class="main" id="growGo"></button>
-        </div>
-        <button type="button" id="buildingAsk">허물기</button>
-        <button value="move" id="buildingMove"></button>
-        <button value="yes" id="buildingYes">허물기</button>
-        <button value="no" id="buildingKeep"></button>
-        <button value="use" class="main" id="buildingUse"></button>
-      </form>
+      <header>
+        <h2 id="buildingName"></h2>
+        <button type="button" class="close" id="buildingShut" aria-label="닫기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </header>
+      <div class="inner">
+        <p id="buildingText"></p>
+        <ul class="checks" id="checks" hidden></ul>
+        <label class="looks switch" id="run" hidden><span id="runName"></span><input type="checkbox" role="switch" id="runOn"></label>
+        <label class="lode" id="lode" hidden><span id="lodeText"></span><span id="lodeMany"></span><progress id="lodeLeft"></progress></label>
+        <label class="looks" id="buildingLook" hidden><span id="buildingLookName">모습</span> <select id="buildingStyle"></select></label>
+        <ul id="herd" hidden></ul>
+        <section class="cargo" id="cargo" hidden>
+          <label class="looks">이름 <input id="hubName" maxlength="10" autocomplete="off" spellcheck="false"></label>
+          <p id="hubMind"></p>
+          <p id="hubInto"></p>
+          <div id="sendGo" hidden>
+            <label class="looks">보낼 곳 <select id="sendTo"></select></label>
+            <p id="sendText"></p>
+            <ul id="sendList"></ul>
+          </div>
+        </section>
+        <section class="cargo" id="shelf" hidden>
+          <h3>팔 물건</h3>
+          <p id="shelfText"></p>
+          <ul id="shelfList"></ul>
+        </section>
+        <section class="cargo" id="stow" hidden>
+          <h3>넣을 물건</h3>
+          <p id="stowText"></p>
+          <ul id="stowList"></ul>
+        </section>
+        <form method="dialog">
+          <div class="grow" id="grow">
+            <div><h3 id="growName"></h3><p id="growGift"></p><p class="needs" id="growNeeds"></p></div>
+            <button value="grow" class="main" id="growGo"></button>
+          </div>
+          <button type="button" id="buildingAsk">허물기</button>
+          <button value="move" id="buildingMove"></button>
+          <button value="yes" id="buildingYes">허물기</button>
+          <button value="no" class="main" id="buildingKeep">그대로 두기</button>
+          <button value="use" class="main" id="buildingUse"></button>
+        </form>
+      </div>
     </dialog>
     <dialog class="board" id="sign" aria-labelledby="signName">
       <h2 id="signName"></h2>

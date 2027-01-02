@@ -10,8 +10,9 @@ const PATHS = {
   again: 0.4, // 앞이 막혔는지 다시 보는 간격(초)
 };
 
+// cell, room, far, most: PATHS의 값 대신 쓸 것(길을 놓을 때처럼 먼 데까지 찾을 때), wander: 곧은 길에서 얼마나 멀리까지 돌아가 볼지
 // fine(자리): 벽이 얇은 명소 가까이라서 촘촘히 살펴야 하는지(없어도 된다), rise(자리): 거기서 발 디딜 높이(키), step: 한 번에 넘을 수 있는 턱, dry(자리): 바다나 못 오르는 비탈이 아닌지, walls(자리, 거리, 살피기): 그 둘레에서 길을 막는 것들을 (자리, 반지름)으로 하나씩 준다.
-function buildPaths({ radius, dry, walls, fine = () => false, rise = () => 0, step = Infinity }) {
+function buildPaths({ radius, dry, walls, fine = () => false, rise = () => 0, step = Infinity, cell = PATHS.cell, room = PATHS.room, far: most = PATHS.far, most: cells = PATHS.most, wander = 12 }) {
   const SPAN = radius / BODY;
   const [side, fore, spot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const origin = new THREE.Vector3();
@@ -39,7 +40,7 @@ function buildPaths({ radius, dry, walls, fine = () => false, rise = () => 0, st
       walls(at(i * SEEN * 1.3, j * SEEN * 1.3, new THREE.Vector3()), SEEN * BODY, (up, size) => {
         if (known.has(up)) return;
         known.add(up);
-        around.push([...flat(up), size / BODY + PATHS.room]);
+        around.push([...flat(up), size / BODY + room]);
       });
     }
   }
@@ -86,11 +87,10 @@ function buildPaths({ radius, dry, walls, fine = () => false, rise = () => 0, st
       lay(from);
       let [x, z] = flat(to);
       const long = Math.hypot(x, z);
-      const cut = Math.min(PATHS.far / (long || 1), 1);
+      const cut = Math.min(most / (long || 1), 1);
       [x, z] = [x * cut, z * cut];
-      const close = cut < 1 ? 3 : Math.max(reach, PATHS.cell * 0.8);
-      const { cell } = PATHS;
-      const half = Math.ceil((Math.min(long, PATHS.far) + 12) / cell);
+      const close = cut < 1 ? 3 : Math.max(reach, cell * 0.8);
+      const half = Math.ceil((Math.min(long, most) + wander) / cell);
       const wide = half * 2 + 1;
       const [cost, back, state] = [new Float32Array(wide * wide).fill(Infinity), new Int32Array(wide * wide).fill(-1), new Uint8Array(wide * wide)]; // state: 1 설 수 있다, 2 막혔다, 3 다 살폈다
       const xOf = (n) => (n % wide - half) * cell;
@@ -132,7 +132,7 @@ function buildPaths({ radius, dry, walls, fine = () => false, rise = () => 0, st
       state[start] = 1;
       push(start, leftOf(start));
       let [best, seen] = [start, 0];
-      while (heap.length && seen < PATHS.most) {
+      while (heap.length && seen < cells) {
         const now = pop();
         if (state[now] === 3) continue;
         state[now] = 3;

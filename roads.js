@@ -12,15 +12,15 @@ const ROAD = {
 };
 
 // 길의 종류. RECIPES의 lay가 이 이름이고, 저장된 길에 종류가 없으면 도보길이다. 드는 재료(needs)와 몇 토막마다 드는지(span)는 RECIPES에 있다.
-// wide: 가운데에서 가장자리까지, on: 가운데에서 이만큼 안이면 길 위로 친다, turn: 한 토막에 꺾이는 한도(라디안, 없으면 걸은 그대로), high: 땅에서 떠 있는 높이
+// wide: 가운데에서 가장자리까지, on: 가운데에서 이만큼 안이면 길 위로 친다, high: 땅에서 떠 있는 높이
 // walk, ride, wheel: 그 위에서 걸을 때, 말을 탈 때, 바퀴로 갈 때(RIDES의 paved에 곱한다) 몇 배 빠른지. meets: 만나면 새로 깔지 않고 이어 붙이는 길
 // lanes: 차도이면 차로 수, haul: 이 길로만 이어졌을 때 짐차가 몇 배 더 나르고, 버스로 다니는 이웃이 더 모으는 몫이 몇 배가 되는지, pace: 그 위에서 짐차와 버스가 몇 배 빨리 달리는지
 const WAYS = {
   path: { id: 'road', name: '도보길', wide: 0.56 * BODY, on: 0.85 * BODY, high: 0.035, walk: 1.5, ride: 1.3, wheel: 1, meets: ['path', 'street', 'avenue', 'boulevard'] },
-  street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.12, turn: 0.36, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },
-  avenue: { id: 'avenue', name: '4차선 차도', wide: 2.36 * BODY, on: 2.4 * BODY, high: 0.12, turn: 0.26, walk: 1.5, ride: 1.4, wheel: 1.3, lanes: 4, haul: 1.25, pace: 1.25, meets: ['avenue', 'boulevard'] },
-  boulevard: { id: 'boulevard', name: '8차선 대로', wide: 4.68 * BODY, on: 4.7 * BODY, high: 0.12, turn: 0.16, walk: 1.5, ride: 1.4, wheel: 1.5, lanes: 8, haul: 1.5, pace: 1.5, meets: ['boulevard'] },
-  rail: { id: 'rail', name: '기찻길', wide: 0.85 * BODY, on: 0.9 * BODY, high: 0.09, turn: 0.26, walk: 1.2, ride: 1.1, wheel: 0, meets: ['rail'] },
+  street: { id: 'street', name: '차도', wide: 1.2 * BODY, on: 1.25 * BODY, high: 0.12, walk: 1.5, ride: 1.4, wheel: 1.1, lanes: 2, haul: 1, pace: 1, meets: ['street', 'avenue', 'boulevard'] },
+  avenue: { id: 'avenue', name: '4차선 차도', wide: 2.36 * BODY, on: 2.4 * BODY, high: 0.12, walk: 1.5, ride: 1.4, wheel: 1.3, lanes: 4, haul: 1.25, pace: 1.25, meets: ['avenue', 'boulevard'] },
+  boulevard: { id: 'boulevard', name: '8차선 대로', wide: 4.68 * BODY, on: 4.7 * BODY, high: 0.12, walk: 1.5, ride: 1.4, wheel: 1.5, lanes: 8, haul: 1.5, pace: 1.5, meets: ['boulevard'] },
+  rail: { id: 'rail', name: '기찻길', wide: 0.85 * BODY, on: 0.9 * BODY, high: 0.09, walk: 1.2, ride: 1.1, wheel: 0, meets: ['rail'] },
 };
 // 이어진 길을 따로 세는 갈래. walk: 사람이 다니는 길, street: 짐차가 다니는 길, avenue와 boulevard: 그만큼 넓은 차도로만 이어진 길, rail: 기차가 다니는 길. 터널은 모두 잇는다.
 const NETS = { walk: ['path', 'street', 'avenue', 'boulevard'], street: ['street', 'avenue', 'boulevard'], avenue: ['avenue', 'boulevard'], boulevard: ['boulevard'], rail: ['rail'] };
@@ -37,7 +37,7 @@ function lampModel(kit) {
 }
 
 // landOf(자리): 어느 나라인지
-// 돌려주는 것: { list 길들 { no, kind 종류(WAYS), points 지나는 자리들, cut 걷어내고 남은 길이면 앞에서 없어진 토막 수, groups 갈래(NETS)마다 이어진 길끼리 같은 번호 }, add, settle 여럿을 한꺼번에 더한 뒤에 부른다, extend, remove, cut, under 밟은 길, absorb 넓은 길에 덮이는 좁은 길을 걷는다, widen 넓은 길로 바꾼다, chain 한 줄로 이어진 길들, tipBy 가까운 길 끝, course 깔 길을 부드럽게 정하기(paving.js), openAt, clear, near, pieceAt, linked, route, sketch 깔 길을 미리 보여준다, light, reveal, tie 터널과 다리처럼 길을 이어주는 것, update }
+// 돌려주는 것: { list 길들 { no, kind 종류(WAYS), points 지나는 자리들, cut 걷어내고 남은 길이면 앞에서 없어진 토막 수, groups 갈래(NETS)마다 이어진 길끼리 같은 번호 }, add, settle 여럿을 한꺼번에 더한 뒤에 부른다, extend, remove, cut, under 밟은 길, absorb 넓은 길에 덮이는 좁은 길을 걷는다, widen 넓은 길로 바꾼다, chain 한 줄로 이어진 길들, between 길 위의 두 자리 사이, tipBy 가까운 길 끝, mouthBy 가까운 터널과 다리의 어귀, openAt, clear, near, pieceAt, linked, route, sketch 놓을 길과 걷어낼 길을 미리 보여준다, light, reveal, tie 터널과 다리처럼 길을 이어주는 것, update }
 function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf }) {
   const paint = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), uniforms, 'road');
   const list = [];
@@ -120,8 +120,9 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
     }));
   }
 
-  const glass = shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, transparent: true, opacity: 0.5, depthWrite: false }), uniforms, 'road');
-  let ghost = null; // 미리 보여주는 길
+  // 미리 보여주는 길. able: 놓을 수 있는 데(노랗게), short: 재료가 모자란 데와 걷어낼 데(붉게)
+  const GLASS = { able: '#ffc933', short: '#ff3b2a' };
+  const ghosts = Object.fromEntries(Object.entries(GLASS).map(([tone, emissive]) => [tone, { look: shadeWorld(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, emissive, emissiveIntensity: 0.5, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }), uniforms, 'road'), list: [] }])); // 깔린 길과 겹친 데서 얼룩지지 않게 조금 앞으로 당겨 그린다.
 
   // at에서 far 안에 있는 가장 가까운 토막 { road, i, point }. far: 거리, 또는 (길의 종류의 값) → 거리. fits(길)이 거짓인 길은 건너뛴다.
   function near(at, far, fits) {
@@ -302,11 +303,12 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
     ready: () => !worn.size && !later.size, // 다시 그릴 길이 없는지
     farFrom: paving.farFrom,
     settle: regroup,
-    extend(road, at) {
+    // quiet: 잇달아 놓는 중이면 참. 다 놓은 다음 settle을 부른다.
+    extend(road, at, quiet = false) {
       road.points.push(at);
       join(road, [at]);
       wear(road, at);
-      regroup();
+      if (!quiet) regroup();
     },
     remove,
     // 넓은 길을 from에서 at까지 깐 자리 밑에 깔린 더 좁은 차도를 걷는다. 가로지르던 길은 양쪽으로 나뉘어 갈림길이 된다. 걷은 토막 수를 종류마다 준다.
@@ -357,6 +359,30 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
       }
       return found;
     },
+    // 길 위의 두 자리(footOf가 준 것) 사이의 토막들 [{ road, a 첫 토막, b 끝 토막 }]. 끝과 끝으로 이어진 같은 종류의 길이 아니면 null
+    between(from, to) {
+      if (from.road === to.road) return [{ road: from.road, a: Math.min(from.i, to.i), b: Math.max(from.i, to.i) }];
+      const queue = [{ road: from.road, back: null }];
+      for (let i = 0; i < queue.length; i += 1) {
+        const now = queue[i];
+        paving.lineOf(now.road);
+        for (const end of [0, 1]) {
+          const joint = now.road.joints[end];
+          if (!joint?.road || joint.road.kind !== now.road.kind || queue.some(({ road }) => road === joint.road)) continue;
+          const next = { road: joint.road, back: now, out: end, into: joint.end }; // 앞 길의 out 끝으로 나와서 into 끝으로 들어간다.
+          queue.push(next);
+          if (joint.road !== to.road) continue;
+          const parts = [{ road: to.road, a: joint.end ? to.i : 0, b: joint.end ? to.road.points.length - 2 : to.i }];
+          for (let each = next; each.back; each = each.back) {
+            const { road, back } = each.back;
+            const last = road.points.length - 2;
+            parts.unshift(back ? { road, a: 0, b: last } : { road, a: each.out ? from.i : 0, b: each.out ? last : from.i });
+          }
+          return parts;
+        }
+      }
+      return null;
+    },
     openAt, // 그 길의 끝(end: 뒤쪽이면 1)이 아무것과도 이어지지 않았는지
     // at에서 far 안에 있는, 아무것과도 이어지지 않은 길 끝 { road, end 뒤쪽 끝이면 1, point, next 그 앞의 자리 }. fits(길), from: 이 자리에서 세 걸음 안의 끝은 뺀다.
     tipBy(at, far, fits, from = null) {
@@ -369,6 +395,8 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
       }));
       return best;
     },
+    // at에서 far 안에 있는, 터널이나 다리로 들어가는 자리. 없으면 null
+    mouthBy: (at, far) => ties.flatMap(({ points }) => [points[0], points.at(-1)]).filter((point) => point.distanceTo(at) * RADIUS < far).sort((a, b) => a.distanceToSquared(at) - b.distanceToSquared(at))[0] || null,
     // at에서 가장 가까운 길 위의 자리 { road, i 몇 번째 토막, point, way 길이 가는 쪽 }. reach(길의 종류의 값과 길): 사람 키의 몇 배 안에 있는 길만
     footOf(at, fits, reach = null) {
       let best = null;
@@ -396,23 +424,24 @@ function buildRoads({ scene, mergeGeometries, uniforms, heightAt, nature, landOf
       if (points.length - many < 2) return null;
       return add({ no, kind, points: end ? points.slice(0, points.length - many) : points.slice(many), cut: cut + (end ? 0 : many) });
     },
-    // 깔릴 길을 미리 보여준다. points가 없으면 지운다.
-    sketch(kind, points) {
-      if (!points || points.length < 2) {
-        if (ghost) ghost.visible = false;
-        return;
-      }
-      ghost ||= Object.assign(sheetOf(paving.blank(), glass), { receiveShadow: false });
-      const mates = new Set(list.filter((road) => road.kind !== 'rail' && !(WAYS[road.kind].wide < WAYS[kind].wide) && points.some((at, i) => (i < 2 || i > points.length - 3) && road.points.some((b) => b.distanceToSquared(at) < squared(WAYS[road.kind].wide + 2 * BODY)))));
-      reshape(ghost, paving.shapeOf({ no: 3, kind, points, cut: 0, mates }));
-      ghost.visible = true;
+    // 놓을 길이나 걷어낼 길을 미리 보여준다. parts: [{ kind, points, tone(GLASS의 이름) }]. 비었으면 지운다.
+    sketch(parts = []) {
+      Object.values(ghosts).forEach((ghost) => ghost.list.forEach((mesh) => { mesh.visible = false; }));
+      parts.filter(({ points }) => points.length > 1).forEach(({ kind, points, tone }) => {
+        const { look, list: meshes } = ghosts[tone];
+        let mesh = meshes.find(({ visible }) => !visible);
+        if (!mesh) meshes.push(mesh = Object.assign(sheetOf(paving.blank(), look), { receiveShadow: false }));
+        const mates = new Set(list.filter((road) => road.kind !== 'rail' && !(WAYS[road.kind].wide < WAYS[kind].wide) && points.some((at, i) => (i < 2 || i > points.length - 3) && road.points.some((b) => b.distanceToSquared(at) < squared(WAYS[road.kind].wide + 2 * BODY)))));
+        reshape(mesh, paving.shapeOf({ no: 3, kind, points, cut: 0, mates }));
+        mesh.visible = true;
+      });
     },
-    // i번째 토막을 걷어낸다. 양쪽에 남은 길은 번호가 같은 두 길이 된다.
-    cut(road, i) {
+    // i번째부터 many 토막을 걷어낸다. 양쪽에 남은 길은 번호가 같은 두 길이 된다.
+    cut(road, i, many = 1) {
       const { no, kind, points, cut } = road;
       remove(road);
       if (i > 0) add({ no, kind, points: points.slice(0, i + 1), cut });
-      if (i < points.length - 2) add({ no, kind, points: points.slice(i + 1), cut: cut + i + 1 });
+      if (i + many < points.length - 1) add({ no, kind, points: points.slice(i + many), cut: cut + i + many });
     },
     clear() {
       list.forEach(({ mesh }) => {

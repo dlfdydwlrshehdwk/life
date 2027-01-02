@@ -316,7 +316,8 @@ async function init() {
   // atop: 만리장성 위를 걷는지
   // mounted: 땅에서 타고 있는 것('horse', 'car', 'digger', 'truck', 'paver', 걸으면 ''), last: 마지막에 탄 것, brisk: 길 위라서 빨라진 정도(1이면 그대로)
   // roll: 자동차가 달리는 정도(0~1), veer: 막혀서 옆으로 비킨 각도
-  // pave: 길을 까는 중 { kind 길의 종류(WAYS), road 지금 깔고 있는 길, last 마지막으로 깐 자리, prev 그 앞의 자리, wait 이어 깔 끝보다 앞으로 나아가기를 기다리는지, laid 이번에 깐 길들, changed 넓힌 길이 있는지, used 이번에 쓴 재료, left 낸 재료로 몇 토막 더 깔 수 있는지, spare 덮인 길에서 돌려받다 남은 토막 수, before 깔기 전의 길들, steps 눌러서 정한 길에서 아직 깔지 않은 자리들, course 그 길(courseTo), idle 깔지 않고 걷기만 하는 중인지, hover 마우스가 있는 자리 }, 걷어내는 중이면 { lift: true, got 이번에 돌려받은 돌 }
+  // pave: 길을 놓는 중 { kind 길의 종류(WAYS), lift 걷어내는 중인지, was 끝내면 돌아갈 카메라, eye 보고 있는 자리, from 시작할 곳 { up, set 내가 골랐는지(아니면 방금 깐 길의 끝) }, to 끝날 곳, via 휘어서 지나갈 곳, course 그 사이에 놓일 길(courseTo), able 가진 재료로 깔 수 있는 토막 수, word와 bad 안내 글,
+  //   steps 깔고 있으면 아직 안 깔린 자리들, left 길마다 낸 재료로 몇 토막 더 깔 수 있는지, spare 덮인 길에서 돌려받다 남은 토막 수, undo 되돌릴 것들(remember), picks와 parts 걷어내려고 고른 자리들과 토막들, hover 마우스가 있는 자리, grab 끌고 있는 손잡이 }
   // odd: 길의 종류마다, 재료를 돌려받고 나서 더 걷어낸 토막 수. 재료를 낼 때처럼 몇 토막(RECIPES의 span)에 한 번씩 돌려받는다.
   // bar: 산에서 더 못 가는 까닭(BARS의 이름, 막히지 않았으면 ''), barred: 그것을 알려줄 말, held: 막힌 시간, low와 high: 지금 가는 goal까지 오르내린 높이
   // cling: 비탈에 붙어 오르는지, grip: 비탈로 몸을 돌린 정도(0~1), flag: 깃발을 꽂는 중 { peak, time, stand 설 자리 }
@@ -2112,7 +2113,6 @@ async function init() {
   }
   /* 포크레인. 타고 지나가면 앞의 나무와 바위가 밀리고, 단추를 누르면 한 바퀴 돌며 둘레를 싹 민다. 심은 나무와 철광맥, 이름난 숲은 건드리지 않는다. */
   const digs = () => RIDES[me.mounted]?.digs || 0; // 얼마나 멀리까지 미는지. 포크레인을 타고 있지 않으면 0
-  const plows = () => digs() || (RIDES[me.mounted]?.lays && me.pave && !me.pave.lift); // 지나가면서 앞의 것을 미는지. 길 까는 차는 까는 동안에만 민다.
   const plowable = (node) => !node.planted && !node.gone && !node.wood && (TREE_KINDS.includes(node.kind) || node.kind === 'rock');
   function plow(node) {
     const { item, amount } = gatherOf(node);
@@ -2195,7 +2195,7 @@ async function init() {
           if (!wallOf(node)) return; // 헬기장과 터널의 문은 막지 않는다.
           const room = wallOf(node) + BODY * (RIDES[me.mounted]?.room ?? 0.16);
           if (distance >= room) return;
-          if (plows() && plowable(node)) {
+          if (digs() && plowable(node)) {
             plow(node);
             return;
           }
@@ -2226,7 +2226,7 @@ async function init() {
     rise: (up) => halls.at(up)?.high || 0,
     step: HALLS.step + 0.05,
     walls(up, far, visit) {
-      nature.around(up, far, (node) => { if (!TREE_KINDS.includes(node.kind) && node.kind !== 'mountain' && wallOf(node) && !(plows() && plowable(node))) visit(node.up, wallOf(node)); });
+      nature.around(up, far, (node) => { if (!TREE_KINDS.includes(node.kind) && node.kind !== 'mountain' && wallOf(node) && !(digs() && plowable(node))) visit(node.up, wallOf(node)); });
       [game.sky, ...parkedCars()].forEach((ride) => { if (ride && ride.up.distanceTo(up) * RADIUS < far) visit(ride.up, 0.85 * BODY); });
     },
   });
@@ -2234,7 +2234,7 @@ async function init() {
   function openSpot(up) {
     if (!heightAt(up)) return up;
     const walls = [];
-    nature.around(up, 0.012, (node) => { if (!TREE_KINDS.includes(node.kind) && node.kind !== 'mountain' && wallOf(node) && !(plows() && plowable(node))) walls.push(node); });
+    nature.around(up, 0.012, (node) => { if (!TREE_KINDS.includes(node.kind) && node.kind !== 'mountain' && wallOf(node) && !(digs() && plowable(node))) walls.push(node); });
     const free = (spot) => heightAt(spot) > 0 && !shutAt(spot) && !nature.woodAt(spot) && walls.every((node) => node.up.distanceTo(spot) * RADIUS > wallOf(node) + 0.2 * BODY);
     if (free(up)) return up;
     const line = flatten(new THREE.Vector3(0, 1, 0.01), up);
@@ -2318,6 +2318,11 @@ async function init() {
     }
     const steer = [0, 0];
     held.forEach((code) => KEYS[code].forEach((n, i) => { steer[i] += n; }));
+    // 길을 놓는 동안에는 내가 아니라 보는 자리가 움직인다.
+    if (me.pave) {
+      slideView(-steer[1] * height * 0.9 * seconds, steer[0] * height * 0.9 * seconds);
+      return 0;
+    }
     wish.set(0, 0, 0);
     if (steer[0] || steer[1]) {
       me.goal = null;
@@ -2361,8 +2366,8 @@ async function init() {
     if (me.hop || me.flag || (!wish.lengthSq() && !(ride && me.roll > 0.02))) return 0;
     if (!ride) face(wish, seconds);
     const left = me.goal ? Math.max(me.up.distanceTo(me.goal.up) * RADIUS - (me.goal.stop || 0) * 0.97, 0) : Infinity;
-    // 깔아둔 길 위에서는 빨라진다. 까는 동안에는 그대로 걷는다.
-    const way = WAYS[me.under || me.atop ? 'path' : !me.pave && roads.under(me.up)]; // 터널 바닥에도 돌이 깔려 있다.
+    // 깔아둔 길 위에서는 빨라진다.
+    const way = WAYS[me.under || me.atop ? 'path' : roads.under(me.up)]; // 터널 바닥에도 돌이 깔려 있다.
     const quick = ((ride && (way?.wheel ? ride.paved * way.wheel : 1)) || (me.mounted ? way?.ride : way?.walk) || 1) * (me.mounted && town.blessed('ride') ? WONDER.ride : 1) * (!me.mounted && perked('swift') ? PERKS.swift.times : 1);
     me.brisk += (quick - me.brisk) * follow(7, seconds);
     const moved = ride ? drive(ride, seconds, left) : walk(wish, Math.min((me.mounted ? HORSE.speed * swiftOf(game.horse) * BODY : LIFE.speed) * me.brisk * seconds, left));
@@ -2433,7 +2438,6 @@ async function init() {
     me.under = tunnel;
     tunnels.open(tunnel, now || reducedMotion);
     beasts.list.filter(({ up }) => mountains.covered(up)).forEach((beast) => { beast.gone = true; }); // 산비탈에 있던 들짐승은 보이지 않게 치운다.
-    if (me.pave) me.pave.road = null; // 터널은 그대로 길이라서 깔지 않는다.
     late = 0;
   }
   let late = 0; // 나온 다음 동물을 기다린 시간(초)
@@ -2455,10 +2459,7 @@ async function init() {
       me.veer = Math.atan2(axis.crossVectors(way, push).dot(me.up), way.dot(push));
     }
     me.up.copy(ahead);
-    if (s < -0.1 || s > lane.length + 0.1) {
-      me.under = null;
-      if (me.pave) Object.assign(me.pave, { last: me.up.clone(), prev: null });
-    }
+    if (s < -0.1 || s > lane.length + 0.1) me.under = null;
     return moved;
   }
   const trailing = () => game.herd.filter((beast) => !beast.aboard);
@@ -5032,6 +5033,11 @@ async function init() {
   // 문은 처음에 화면 쪽을 보고, 그다음에는 '돌리기'로만 돌아간다.
   function aim(moved) {
     const { plan } = me;
+    if (me.pave) {
+      showDress(null);
+      guideRoad(me.pave);
+      return;
+    }
     ['turn', 'cancel', 'why'].forEach((id) => { $(id).hidden = !plan || (id === 'turn' && Boolean(plan.fixed || RECIPES[plan.id].size || (snaps(plan.id) && !byStand(plan.id) && !plan.bored?.way))) || (id === 'why' && !plan.why && !plan.wait && !plan.note); });
     if (!plan) {
       showDress(null);
@@ -5071,6 +5077,7 @@ async function init() {
     if (line && $('why').textContent !== line) $('why').textContent = line;
     $('why').classList.toggle('soft', !plan.why);
     $('cancelVerb').textContent = plan.fixed ? '그만 보기' : '취소';
+    $('turnVerb').textContent = '돌리기';
     homes.ghost(RECIPES[plan.id].bore && !plan.bored.a ? null : plan);
     showHill(plan);
   }
@@ -5295,49 +5302,41 @@ async function init() {
     return me.plan.told;
   }
 
-  /* 길 깔기와 걷어내기. 땅을 누르면 거기까지 곧게 깔고(laying.js), 방향키로 걸으면 걸어가는 대로 깔린다(headTo). 한 걸음(ROAD.step)이 한 토막이다. 길의 종류와 이어짐은 roads.js에, 모양은 paving.js에 있다. */
+  /* 길 놓기와 걷어내기. 걸어가며 까는 것이 아니라 놓는 것이다: 나는 그 자리에 서 있고, 시작할 곳과 끝날 곳을 누르면 그 사이에 놓일 길이 미리 보이고(laying.js), '깔기'를 누르면 한 번에 깔린다.
+     한 걸음(ROAD.step)이 한 토막이다. 길의 종류와 이어짐은 roads.js에, 모양은 paving.js에 있다. */
   const LAY_WORDS = {
-    path: '땅을 누르면 거기까지 길이 깔려요. 집과 일터를 이어보세요',
-    street: '땅을 누르면 거기까지 차도가 깔려요. 차고에서 다른 차고까지 이어보세요',
-    avenue: '좁은 차도 위에 서면 통째로 넓힐 수도 있어요. 넓은 길에서는 짐차가 더 빨리, 더 많이 날라요',
-    boulevard: '좁은 차도 위에 서면 통째로 넓힐 수도 있어요. 넓은 길에서는 짐차가 더 빨리, 더 많이 날라요',
-    rail: '땅을 누르면 거기까지 기찻길이 깔려요. 역과 역을 이어보세요',
+    path: '집과 일터를 이으면 그 집 이웃이 더 많이 모아요',
+    street: '차고에서 다른 차고까지 이어보세요',
+    avenue: '좁은 차도에서 시작하면 그 길을 통째로 넓힐 수도 있어요. 넓은 길에서는 짐차가 더 빨리, 더 많이 날라요',
+    boulevard: '좁은 차도에서 시작하면 그 길을 통째로 넓힐 수도 있어요. 넓은 길에서는 짐차가 더 빨리, 더 많이 날라요',
+    rail: '역과 역을 이어보세요',
   };
   const familyBy = (kind) => (road) => familyOf(road.kind) === familyOf(kind);
-  // 깔다가 만난 길. 같은 길이나 더 넓은 길이면 새로 깔지 않고 거기에 잇는다.
-  const metBy = (kind, at = me.up) => roads.near(at, ({ on, wide }) => (wide > WAYS[kind].wide ? on : Math.min(on, 0.95 * BODY)), (road) => WAYS[kind].meets.includes(road.kind));
-  // 만난 길에서 이어 깔 자리. 끊긴 끝이면 휘는 방향도 이어받고, 가운데면 옆으로 갈라져 나온다.
-  function headOf({ road, i, point }) {
-    const free = (i === 0 || i === road.points.length - 1) && roads.openAt(road, i ? 1 : 0);
-    return { last: point.clone(), prev: free ? road.points[i ? i - 1 : 1].clone() : null, wait: false };
+  const sameKind = (road) => road.kind === me.pave.kind; // 겹쳐 깔린 길이 같이 걷히지 않게 고른 종류만 걷어낸다.
+  const listOf = (things) => Object.entries(things).filter(([, n]) => n).map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ');
+  // 길을 놓거나 걷어내는 화면. 조금 물러나서 내려다보고, 끝내면 보던 대로 돌아온다.
+  function openPave(kind, lift) {
+    endPeek();
+    stopWork();
+    stopPlan();
+    const was = { goal: (cam.goal === cam.wide && cam.back) || cam.goal, pitch: cam.pitchGoal };
+    Object.assign(me, { goal: null, looked: null, eyed: null, roll: 0 });
+    me.pave = { kind, lift, was, eye: cam.up.clone(), from: null, to: null, via: null, course: null, steps: null, picks: [], parts: null, undo: [], left: {}, spare: {} };
+    Object.assign(cam, { back: 0, goal: Math.max(cam.goal, LAYING.view * BODY), pitchGoal: Math.max(cam.pitchGoal, LAYING.tilt) });
+    askSpot(me.pave);
+    pack.close();
+    if (narrow()) openSack(false, false); // 작은 화면에서는 재료창이 땅을 가린다.
   }
-  // 깔기 시작할 자리. 가까이에 끊긴 길 끝이 있으면 거기서 이어서 깐다. wait: 그 끝보다 앞으로 나아갈 때까지 기다린다.
-  function penAt(kind) {
-    const met = metBy(kind) || roads.near(me.up, ({ on }) => on, familyBy(kind));
-    const tip = roads.tipBy(me.up, LAYING.pick * BODY * (met ? 0.5 : 1), familyBy(kind));
-    if (tip && (!met || met.road === tip.road)) return { last: tip.point.clone(), prev: tip.next.clone(), wait: true };
-    return met ? headOf(met) : { last: me.up.clone(), prev: null, wait: false };
-  }
-  // 되돌리기에 쓰려고 지금 길들을 적어둔다.
-  const roadsNow = () => roads.list.map(({ no, kind, points, cut }) => ({ no, kind, points, cut }));
   function startPave(kind) {
     const { id } = WAYS[kind];
     if (!store.road(() => pack.enough(id)) || whyNot(id)) return true;
-    if (onSlope(me.up)) {
-      tell(nature.woodAt(me.up) ? BARS.wood() : '산에는 길을 깔 수 없어요. 산에서 내려가서 깔아요');
-      return true;
-    }
-    stopWork();
-    stopPlan();
-    me.goal = null;
-    me.pave = { kind, road: null, ...penAt(kind), laid: [], used: {}, left: 0, spare: {}, before: roadsNow(), steps: null };
+    openPave(kind, false);
     me.laid = kind;
-    pack.close();
-    if (told.has(`lay ${kind}`)) teach('course', '이제 땅을 누르면 거기까지 반듯하게 깔려요. 끊긴 길 끝에는 저절로 이어져요');
+    if (first('pave')) tell('시작할 곳과 끝날 곳을 누르면 그 사이에 깔릴 길이 보여요. 화면을 끌면 땅이 움직여요');
     else teach(`lay ${kind}`, LAY_WORDS[kind]);
     return true;
   }
-  /* 길 까는 차. 타면 '길 깔기' 단추가 나온다. 차고가 맡은 창고의 재료로 깔고, 까는 동안에는 'ㅇㅇ 깔기' 단추로 길의 종류를 바꾼다. */
+  /* 길 까는 차. 타면 '길 깔기' 단추가 나온다. 차고가 맡은 창고의 재료로 깔고, 까는 동안에는 '길: ○○' 단추로 길의 종류를 바꾼다. */
   const LAYS = ['street', 'path', 'avenue', 'boulevard', 'rail'];
   const canLay = (kind) => !whyNot(WAYS[kind].id) && store.road(() => pack.enough(WAYS[kind].id));
   const layReady = () => Boolean(RIDES[me.mounted]?.lays) && !me.pave && !me.plan && !me.under && !me.hop && !me.craft && cam.away < LIFE.reach;
@@ -5348,12 +5347,16 @@ async function init() {
     else tell(store.road(() => store.open('depot')) ? '창고에 길을 깔 돌이 없어요' : '재료를 꺼내 쓸 창고가 없어요. 창고 곁에 차고를 지어봐요');
   }
   $('layGo').addEventListener('click', layGo);
-  // 다음 종류의 길로 바꾼다. 재료가 없거나 아직 못 까는 것은 건너뛴다.
+  // 다음 종류의 길로 바꾼다. 고른 자리는 그대로 둔다. 재료가 없거나 아직 못 까는 것은 건너뛴다.
   function changeLay() {
-    const at = LAYS.indexOf(me.pave.kind);
+    const { pave: job } = me;
+    if (job.steps) layOn(job, Infinity);
+    const at = LAYS.indexOf(job.kind);
     const next = [1, 2, 3, 4].map((i) => LAYS[(at + i) % LAYS.length]).find(canLay);
-    if (next) startPave(next);
-    else tell('지금 깔 수 있는 길은 이것뿐이에요');
+    if (next) {
+      job.kind = me.laid = next;
+      replan(job);
+    } else tell('지금 깔 수 있는 길은 이것뿐이에요');
   }
   function showLay() {
     const ready = layReady();
@@ -5361,103 +5364,226 @@ async function init() {
     shown.lays = ready;
     $('layGo').hidden = !ready;
   }
-  // 걷어낼 수 없는 까닭. 깐 길이 없으면 null, 걷어낼 수 있으면 ''. kind: 그 종류의 길만 볼 때
+  // 그 종류의 길을 걷어낼 수 없는 까닭. 깐 길이 없으면 null, 걷어낼 수 있으면 ''
   function whyLift(kind) {
-    const fits = kind && ((road) => road.kind === kind);
-    if (!roads.list.some((road) => !fits || fits(road))) return null;
-    return whyNot('road') || (roads.near(me.up, 40 * BODY, fits) ? '' : '가까이에 깐 길이 없어요');
+    return roads.list.some((road) => road.kind === kind) ? whyNot('road') : null;
   }
-  const listOf = (things) => Object.entries(things).filter(([, n]) => n).map(([item, n]) => `${ITEMS[item].name} ${n}개`).join(', ');
   function startLift(kind) {
     if (whyLift(kind) !== '') return;
-    stopWork();
-    stopPlan();
-    me.goal = null;
-    roads.sketch(null);
-    me.pave = { lift: true, kind, got: {} };
-    pack.close();
-    teach('lift', '길 위를 걸으면 길이 걷히고 재료를 돌려받아요');
-  }
-  function stopPave() {
-    if (!me.pave) return;
-    const { lift, laid, got, changed } = me.pave;
-    if (me.goal?.lays) me.goal = null;
-    me.pave = null;
-    roads.sketch(null);
-    if (got && listOf(got)) tell(`길을 걷어내고 ${listOf(got)}를 돌려받았어요`);
-    if (!lift) forget(game.log.filter(({ k }) => k === 'road').map(({ no }) => no)); // 넓은 길에 덮여 없어진 길
-    if (lift || laid.length || changed) save();
-  }
-  // 걷어낸 토막만큼 재료를 돌려받는다. 넣을 자리가 없으면 false
-  function regain(pieces, kind) {
-    const { needs, span } = RECIPES[WAYS[kind].id];
-    const odd = me.odd[kind] || 0;
-    const times = Math.ceil((odd + pieces) / span) - Math.ceil(odd / span);
-    const back = Object.entries(needs).map(([item, n]) => [item, n * times]);
-    const full = back.find(([item, n]) => n > store.free(item));
-    if (full) {
-      const { name } = ITEMS[full[0]];
-      tell(`${name}${objectOf(name)} 넣을 자리가 없어서 더 걷어낼 수 없어요`);
-      return false;
-    }
-    if (times) {
-      back.forEach(([item, n]) => {
-        store.put(item, n);
-        me.pave.got[item] = (me.pave.got[item] || 0) + n;
-      });
-      pop(back.map(([item, n]) => `${ITEMS[item].name} +${n}`).join(', '), me.up);
-      showBag();
-    }
-    me.odd[kind] = (odd + pieces) % span;
-    return true;
+    openPave(kind, true);
+    teach('uproot', '길을 누르면 걷어낼 데가 붉게 보여요. 한 곳 더 누르면 그 사이만 골라져요');
   }
   // 다 걷어낸 길은 기록에서도 지운다.
-  const forget = (gone) => { game.log = game.log.filter(({ k, no }) => k !== 'road' || !gone.includes(no) || roads.list.some((road) => road.no === no)); };
-  // 밟고 지나간 토막을 걷어낸다.
-  function unpave() {
-    const piece = roads.pieceAt(me.up, 0.76, sameKind);
-    if (!piece) return;
-    if (!regain(1, piece.road.kind)) {
-      me.pave.got = null; // 방금 한 말을 덮지 않게
-      stopPave();
+  const forget = () => { game.log = game.log.filter(({ k, no }) => k !== 'road' || roads.list.some((road) => road.no === no)); };
+  function stopPave() {
+    const { pave: job } = me;
+    if (!job) return;
+    if (job.steps) layOn(job, Infinity); // 깔고 있던 것은 마저 깐다.
+    me.pave = null;
+    roads.sketch();
+    Object.assign(cam, { goal: job.was.goal, pitchGoal: job.was.pitch });
+    forget();
+    if (job.undo.length) save();
+  }
+
+  /* 어디에 놓을지 고르기 */
+  // 안내 글을 정한다. bad: 안 되는 까닭인지
+  const word = (job, text, bad = false) => Object.assign(job, { word: text, bad });
+  const askSpot = (job) => word(job, (job.lift && '걷어낼 길을 눌러요') || (job.from ? '어디까지 깔지 눌러요' : '시작할 곳을 눌러요'));
+  const keysPerDot = () => (2 * Math.tan((camera.fov * Math.PI) / 360) * cam.away) / height / BODY; // 화면의 점 하나가 땅에서는 사람 키의 몇 배인지
+  // 누른 데에서 길이 닿을 만한 자리 { up, road 길이나 터널 어귀에 붙었는지 }. 건물을 누르면 그 문 앞이다.
+  function aimRoad(job, x, y) {
+    const ground = groundAt(x, y);
+    if (!ground) return null;
+    const hit = cam.away < LIFE.reach ? homes.hitBy(ray) : null;
+    const item = hit && hit.distance < foot.copy(ground).multiplyScalar(heightAt(ground) || SEA).distanceTo(camera.position) + 0.5 * BODY && hit.item;
+    const far = Math.max(LAYING.tip, LAYING.slack * keysPerDot());
+    const mouth = roads.mouthBy(item?.kind === 'tunnel' ? hit.point.clone().normalize() : ground, far * BODY);
+    if (mouth) return { up: mouth.clone(), road: true };
+    const door = item && doorOf(job.kind, item);
+    if (door) return { up: door, road: false };
+    const tip = roads.tipBy(ground, far * BODY, familyBy(job.kind));
+    if (tip) return { up: tip.point.clone(), road: true };
+    const side = roads.footOf(ground, familyBy(job.kind), ({ kind }) => WAYS[kind].wide / BODY + Math.max(LAYING.side, LAYING.slack * keysPerDot() * 0.6));
+    return side ? { up: side.point, road: true } : { up: ground, road: false };
+  }
+  // 그 건물의 문 앞. 문 앞이 막혔으면 옆이나 뒤
+  function doorOf(kind, item) {
+    const out = shapeOf(item).size + 0.27 + WAYS[kind].wide / BODY;
+    return [[0, out], [out, 0], [-out, 0], [0, -out]].map((at) => spotBy(new THREE.Vector3(), item, at)).find((at) => openFor(kind, at)) || null;
+  }
+  // 거기서 시작할 수 없는 까닭. 시작할 수 있으면 ''
+  function whyShut(kind, at) {
+    const { wide } = WAYS[kind];
+    if (!heightAt(at)) return '바다에는 길을 깔 수 없어요';
+    if (onSlope(at)) return nature.woodAt(at) ? '나무가 빽빽해서 길이 안 들어가요' : '산에는 길을 깔 수 없어요. 산기슭까지만 깔아요';
+    const plot = plotUnder(at, wide);
+    if (plot) return myWonder(plot.id) ? `${RECIPES[plot.id].name}${subjectOf(RECIPES[plot.id].name)} 서 있어요` : emptyFor(plot.id);
+    return (fieldUnder(at, wide) && '밭이 있어요') || (openFor(kind, at) ? '' : '여기는 좁아서 길이 안 들어가요');
+  }
+  function startFrom(job, { up, road }) {
+    // 건물에 너무 붙은 데를 눌렀으면 가까운 빈 데로 비켜준다.
+    const at = road || openFor(job.kind, up) ? up : [1, 2, 3].flatMap((far) => Array.from({ length: 8 }, (_, i) => beside(new THREE.Vector3(), up, cam.north, (i * Math.PI) / 4, far * BODY))).find((each) => openFor(job.kind, each)) || up;
+    const why = road ? '' : whyShut(job.kind, at);
+    Object.assign(job, { from: why ? null : { up: at, set: true }, to: null, via: null });
+    replan(job);
+    if (why) word(job, why, true);
+  }
+  function pressRoad(x, y) {
+    const { pave: job } = me;
+    if (job.steps) layOn(job, Infinity);
+    if (job.lift) {
+      pickLift(job, x, y);
       return;
     }
-    roads.cut(piece.road, piece.i);
-    forget([piece.road.no]);
-    if (!roads.list.some(sameKind)) stopPave();
+    const spot = aimRoad(job, x, y);
+    if (!spot) return;
+    if (job.from) {
+      Object.assign(job, { to: spot.up, via: null });
+      replan(job);
+      if (job.course || job.from.set || !spot.road) return;
+    }
+    startFrom(job, spot); // 처음이거나, 방금 깐 길에 벌써 이어진 데를 눌렀다. 거기서 새로 시작한다.
+  }
+  // 시작할 곳에서 to까지 놓일 길을 찾는다. 멀리 돌아가는 길은 찾는 데 오래 걸리니, 걸린 만큼 쉬었다가 다시 찾게 한다.
+  function seek(job, to, via, quick) {
+    const began = performance.now();
+    const course = laying.courseTo(job.kind, { last: job.from.up, set: job.from.set }, to, via, quick);
+    job.seen = clock + Math.max(0.05, (performance.now() - began) * 0.008);
+    return course;
+  }
+  // 고른 데까지 놓일 길을 정해서 미리 보여준다. calm: 끌고 있는 중이라 글은 손을 뗀 다음에 고친다.
+  function replan(job, calm = false) {
+    const { kind, from, to, via } = job;
+    const course = from && to ? seek(job, to, via, calm) : null;
+    job.course = course?.steps ? course : null;
+    const bill = job.course && billOf(job);
+    job.able = bill?.able || 0;
+    if (bill) {
+      const { steps, line } = job.course;
+      const last = job.able < steps.length && (job.able ? line.indexOf(steps[job.able - 1].at) : 0);
+      roads.sketch(last === false ? [{ kind, points: line, tone: 'able' }] : [{ kind, points: line.slice(0, last + 1), tone: 'able' }, { kind, points: line.slice(last), tone: 'short' }]);
+    } else roads.sketch();
+    if (calm) return;
+    if (bill) {
+      const cost = listOf(bill.cost);
+      const enough = job.able === job.course.steps.length;
+      word(job, `${cost ? `${cost}가 들어요` : '재료가 더 들지 않아요'}${enough ? '' : `. ${job.able ? '노란 데까지만 깔 수 있어요' : '재료가 모자라요'}`}`, !enough);
+    } else if (!course && from && to && from.up.distanceTo(to) * RADIUS > 3 * BODY) word(job, '벌써 길이 있어요', true);
+    else if (course) word(job, whyShut(kind, to) || '막혀 있어서 거기까지는 길이 안 들어가요', true);
+    else {
+      job.to = null;
+      askSpot(job);
+    }
+  }
+  // 드는 재료 cost와, 가진 재료로 깔 수 있는 토막 수 able
+  function billOf({ kind, course: { steps, drop, road }, left }) {
+    const { needs, span } = RECIPES[WAYS[kind].id];
+    const free = (left[kind] || 0) + (drop ? Math.min(drop, road.points.length - 1) : 0); // 낸 재료로 더 깔 수 있는 것과, 모퉁이를 돌리려고 걷었다가 다시 깔 것
+    const times = Math.max(Math.ceil((steps.length - free) / span), 0);
+    const most = store.still(() => Math.min(...Object.entries(needs).map(([item, n]) => Math.floor(store.have(item) / n))));
+    return { cost: Object.fromEntries(Object.entries(needs).map(([item, n]) => [item, n * times])), able: times <= most ? steps.length : Math.min(free + most * span, steps.length) };
+  }
+  // 마우스를 움직이면 거기까지 놓일 모습을, 손잡이를 끌면 바뀌는 모습을 보여준다.
+  function foresee(job) {
+    const { grab, hover } = job;
+    if (clock < (job.seen || 0)) return;
+    if (grab?.fresh) {
+      grab.fresh = false;
+      const up = grab.name === 'via' && groundAt(grab.x, grab.y);
+      const spot = up ? { up, road: false } : aimRoad(job, grab.x, grab.y);
+      if (!spot || (grab.name === 'from' && !spot.road && whyShut(job.kind, spot.up))) return;
+      job[grab.name] = grab.name === 'from' ? { up: spot.up, set: true } : spot.up;
+      replan(job, true);
+    } else if (hover?.fresh && job.from && !job.to) {
+      hover.fresh = false;
+      const spot = aimRoad(job, hover.x, hover.y);
+      const course = spot && seek(job, spot.up, null, true);
+      roads.sketch(course?.line ? [{ kind: job.kind, points: course.line, tone: 'able' }] : []);
+    }
+  }
+
+  // 끌던 손잡이를 놓았다. 마지막 자리까지 옮기고 글을 고친다.
+  function dropKnob(job) {
+    Object.assign(job, { seen: 0 });
+    job.grab.fresh = true;
+    foresee(job);
+    replan(job);
+  }
+
+  /* 깔기 */
+  // 되돌릴 수 있게 지금 모습을 적어둔다. used: 그 뒤에 쓴 재료(돌려받았으면 음수)
+  function remember(job) {
+    const { from, to, via, left, spare } = job;
+    job.undo.push({ roads: roads.list.map(({ no, kind, points, cut }) => ({ no, kind, points, cut })), used: {}, odd: { ...me.odd }, was: { from, to, via, left: { ...left }, spare: { ...spare } } });
+  }
+  function layDown() {
+    const { pave: job } = me;
+    if (!job.course || !job.able || job.steps) return;
+    remember(job);
+    const { from, drop, road, end, steps, joins } = job.course;
+    // 모퉁이를 둥글게 돌리려고 앞에 깐 길의 끝을 조금 걷어내기도 한다. 걷은 만큼은 재료 없이 다시 깐다.
+    if (drop) {
+      job.left[job.kind] = (job.left[job.kind] || 0) + Math.min(drop, road.points.length - 1);
+      roads.clip(road, end, drop);
+    }
+    Object.assign(job, { road: null, last: from.clone(), steps: steps.slice(), joins, due: 0, rate: Math.max(LAYING.pace, steps.length / LAYING.long) });
+  }
+  // 정한 길을 앞에서부터 차례로 깐다.
+  function layOn(job, seconds) {
+    job.due += reducedMotion ? Infinity : job.rate * seconds;
+    let dry = false; // 재료가 떨어졌는지
+    for (; job.due >= 1 && job.steps.length && !dry; job.due -= 1) {
+      const { at, from } = job.steps[0];
+      if (from) Object.assign(job, { road: null, last: from });
+      dry = !lay(job, at);
+      if (!dry) job.steps.shift();
+    }
+    if (job.steps.length && !dry) {
+      if (clock - (job.drawn || 0) < 0.1) return;
+      job.drawn = clock;
+      roads.sketch([{ kind: job.kind, points: [job.last, ...job.steps.map(({ at }) => at)], tone: 'able' }]);
+      return;
+    }
+    roads.settle();
+    // 다른 길에 붙었으면 새로 시작하고, 아니면 그 끝에서 이어서 고른다.
+    Object.assign(job, { from: job.joins && !dry ? null : { up: job.last.clone(), set: false }, to: null, via: null, steps: null, road: null, hover: null });
+    replan(job);
+    if (dry) word(job, '재료가 떨어져서 여기까지 깔았어요', true);
+    showBag();
+    pack.refresh();
+    save();
   }
   // 한 토막 깐다. 재료가 없으면 false
-  function lay(at) {
-    const { pave: job } = me;
-    const { kind } = job;
+  function lay(job, at) {
+    const { kind, left } = job;
     const { id, wide, lanes } = WAYS[kind];
-    if (!job.left) {
+    const { used } = job.undo.at(-1);
+    if (!left[kind]) {
       if (!pack.enough(id)) return false;
-      job.left = RECIPES[id].span;
+      left[kind] = RECIPES[id].span;
       Object.entries(RECIPES[id].needs).forEach(([item, n]) => {
         store.take(item, n);
-        job.used[item] = (job.used[item] || 0) + n;
+        used[item] = (used[item] || 0) + n;
       });
-      pack.refresh();
     }
-    job.left -= 1;
+    left[kind] -= 1;
     if (kind !== 'path') sweep(at, wide);
-    if (job.road) roads.extend(job.road, at);
+    if (job.road) roads.extend(job.road, at, true);
     else {
       count += 1;
-      job.road = roads.add({ no: count, kind, points: [job.last, at] });
-      job.laid.push(job.road);
+      job.road = roads.add({ no: count, kind, points: [job.last, at] }, true);
       note('road', { no: count, ...(kind !== 'path' && { kind }) });
     }
-    Object.assign(job, { prev: job.last, last: at, wait: false });
+    if (lanes > 2) takeBack(job, roads.absorb(job.last, at, kind));
+    job.last = at;
     sound.play({ path: 'stone', rail: 'anvil' }[kind] || 'soil', { loud: kind === 'path' ? 0.3 : 0.5, gap: 0.16 });
-    if (lanes > 2) takeBack(roads.absorb(job.prev, at, kind));
-    if (job.road.points.length > ROAD.most && !(job.steps?.length < 10)) job.road = null; // 짧은 자투리가 남지 않게 얼마 안 남았으면 이어서 깐다.
+    if (job.road.points.length > ROAD.most && job.steps.length > 9) job.road = null; // 짧은 자투리가 남지 않게 얼마 안 남았으면 이어서 깐다.
     return true;
   }
   // 넓은 길에 덮인 좁은 차도의 재료를 돌려받는다. gone: 종류마다 없어진 토막 수
-  function takeBack(gone) {
-    const { spare, used } = me.pave;
+  function takeBack({ spare, undo }, gone) {
+    const { used } = undo.at(-1);
     Object.entries(gone).forEach(([kind, pieces]) => {
       const { needs, span } = RECIPES[WAYS[kind].id];
       const all = (spare[kind] || 0) + pieces;
@@ -5481,7 +5607,7 @@ async function init() {
       nature.remove(node);
       note('cut', { id: node.id });
       if (store.free(item)) store.put(item, 1);
-      chips.burst(node, me.up, item);
+      chips.burst(node, cam.up, item);
     });
   }
   // 길의 가장자리가 산비탈이나 바다에 걸치는지
@@ -5514,48 +5640,6 @@ async function init() {
     });
     return free;
   }
-  // 넓은 길이 건물에 걸려 못 들어가는 자리와 명소가 설 터는 건너뛴다.
-  function skipTight(job, plot, field) {
-    Object.assign(job, { road: null, last: me.up.clone(), prev: null });
-    const name = plot && RECIPES[plot.id].name;
-    if (clock - (shown.told ?? -9) > 4) tell(plot ? (myWonder(plot.id) ? `${name}${subjectOf(name)} 서 있어요. 돌아서 깔아요` : emptyFor(plot.id)) : field ? '밭이 있어요. 돌아서 깔아요' : '여기는 좁아서 넓은 길이 안 들어가요');
-    return null;
-  }
-  // 차도와 기찻길은 갑자기 꺾이지 않고 부드럽게 휘면서 나를 따라온다. to 쪽으로 다음에 깔 자리를 준다. 아직 깔 때가 아니면 null
-  const LAY_TURN = 1.9; // 이보다 많이 돌아서면(라디안) 휘지 않고 새로 깐다.
-  function headTo(job, to = me.up) {
-    const { turn, lanes } = WAYS[job.kind];
-    const far = to.distanceTo(job.last) * RADIUS;
-    if (far < ROAD.step) return null;
-    const shut = plotUnder(to, WAYS[job.kind].wide);
-    if (shut) return skipTight(job, shut);
-    if (fieldUnder(to, WAYS[job.kind].wide)) return skipTight(job, null, true);
-    // 운하의 다리에는 벌써 길이 놓여 있다.
-    if (bridgeAt(to, 0.2)) {
-      Object.assign(job, { road: null, last: to.clone(), prev: null });
-      return null;
-    }
-    if (!turn) return to.clone();
-    const angleTo = flatten(push.subVectors(to, job.last), job.last);
-    let way = angleTo.clone();
-    if (job.prev) {
-      flatten(axis.subVectors(job.last, job.prev), job.last);
-      const angle = Math.atan2(probe.crossVectors(axis, angleTo).dot(job.last), axis.dot(angleTo));
-      if (Math.abs(angle) > LAY_TURN) {
-        if (far < 3 * BODY) return null;
-        Object.assign(job, { road: null, prev: null });
-      } else if (Math.abs(angle) > turn && far < 2 * (ROAD.step / turn) * Math.sin(Math.min(Math.abs(angle), Math.PI / 2))) return null; // 너무 가까우면 휘어도 닿지 못하고 맴돈다.
-      else way = axis.applyAxisAngle(job.last, Math.min(Math.max(angle, -turn), turn));
-    }
-    const at = job.last.clone().addScaledVector(way, ROAD.step / RADIUS).normalize();
-    if (openFor(job.kind, at)) return at;
-    // 휘어서 건물이나 바다에 걸리면 곧장 내 쪽으로 깐다.
-    const straight = job.last.clone().addScaledVector(angleTo, ROAD.step / RADIUS).normalize();
-    if (onSlope(straight) || onEdge(straight, WAYS[job.kind].wide * 0.9)) return null; // 산비탈과 바닷가에는 걸치지 않는다.
-    const plot = plotUnder(straight, WAYS[job.kind].wide);
-    const field = fieldUnder(straight, WAYS[job.kind].wide);
-    return plot || field || (lanes > 2 && !openFor(job.kind, straight)) ? skipTight(job, plot, field) : straight;
-  }
   const laying = buildLaying({
     roads,
     openFor,
@@ -5571,153 +5655,64 @@ async function init() {
       sights.plots.forEach((plot) => { if (!plotOpen(plot) && plot.up.distanceTo(up) * RADIUS < far + plot.far * BODY) visit(plot.up, plot.far * BODY + wide); });
     },
   });
-  // 누른 자리까지 걸어가면서 깐다. 어디를 지나갈지는 laying.js가 정한다. 깔 것이 없으면(길 위를 눌렀으면) false
-  function layTo(up) {
+
+  /* 걷어내기 */
+  // 누른 길이 통째로 골라지고, 이어진 길을 한 곳 더 누르면 그 사이만 골라진다.
+  function pickLift(job, x, y) {
+    const ground = groundAt(x, y);
+    const at = ground && roads.footOf(ground, sameKind, ({ kind }) => WAYS[kind].wide / BODY + Math.max(LAYING.side, LAYING.slack * keysPerDot()));
+    const span = at && job.picks.length === 1 ? roads.between(job.picks[0], at) : null;
+    job.picks = (span && [job.picks[0], at]) || (at ? [at] : []);
+    job.parts = span || (at ? [{ road: at.road, a: 0, b: at.road.points.length - 2 }] : null);
+    roads.sketch((job.parts || []).map(({ road, a, b }) => ({ kind: road.kind, points: road.points.slice(a, b + 2), tone: 'short' })));
+    if (!job.parts) {
+      askSpot(job);
+      return;
+    }
+    const back = refundOf(job);
+    const [full] = store.spill(back);
+    job.full = Boolean(full);
+    if (full) word(job, `${ITEMS[full].name}${objectOf(ITEMS[full].name)} 넣을 자리가 없어요`, true);
+    else word(job, listOf(back) ? `${listOf(back)}를 돌려받아요` : '걷어낼 데를 골랐어요');
+  }
+  const piecesOf = ({ parts }) => parts.reduce((sum, { a, b }) => sum + b - a + 1, 0);
+  // 걷어내면 돌려받을 재료
+  function refundOf(job) {
+    const { needs, span } = RECIPES[WAYS[job.kind].id];
+    const odd = me.odd[job.kind] || 0;
+    const times = Math.ceil((odd + piecesOf(job)) / span) - Math.ceil(odd / span);
+    return Object.fromEntries(Object.entries(needs).map(([item, n]) => [item, n * times]));
+  }
+  function liftDown() {
     const { pave: job } = me;
-    if (job.idle) repen(job);
-    const course = laying.courseTo(job.kind, job, up);
-    if (course?.blocked) {
-      tell('막혀 있어서 거기까지는 길이 안 들어가요. 조금 비켜서 눌러보세요');
-      return true;
-    }
-    Object.assign(job, { course, steps: course?.steps || null });
-    roads.sketch(job.kind, course?.line);
-    if (!course) return false;
-    const [first] = course.steps;
-    const walk = { up: course.steps.at(-1).at, node: null, lays: true, set: true, path: course.steps.map(({ at }) => at.clone()), then: () => layAlong(job, Infinity) };
-    me.goal = paths.clear(me.up, first.at, 0.2) ? walk : { up: first.at.clone(), node: null, lays: true, then: () => { me.goal = walk; } };
-    me.stuck = 0;
-    return true;
+    const { kind, parts } = job;
+    if (!parts || job.full) return;
+    remember(job);
+    const back = refundOf(job);
+    const middle = parts[Math.floor(parts.length / 2)];
+    const at = middle.road.points[Math.floor((middle.a + middle.b + 1) / 2)];
+    me.odd[kind] = ((me.odd[kind] || 0) + piecesOf(job)) % RECIPES[WAYS[kind].id].span;
+    Object.entries(back).forEach(([item, n]) => {
+      store.put(item, n);
+      job.undo.at(-1).used[item] = -n;
+    });
+    parts.forEach(({ road, a, b }) => roads.cut(road, a, b - a + 1));
+    if (listOf(back)) pop(Object.entries(back).map(([item, n]) => `${ITEMS[item].name} +${n}`).join(', '), at);
+    sound.play('stone', { loud: 0.5 });
+    clearPicks(job);
   }
-  // 걸어서 자리를 옮긴 뒤에는 선 자리에서 가까운 길 끝에서 다시 이어 깐다.
-  function repen(job) {
-    const pen = penAt(job.kind);
-    const same = job.road && pen.last.distanceTo(job.last) * RADIUS < 0.01 * BODY; // 깔던 길의 끝 그대로다.
-    Object.assign(job, { idle: false, ...(same ? {} : { road: null, ...pen }) });
-  }
-  // 정한 길을 깔기 시작한다. 모퉁이를 돌리려고 앞에 깐 길의 끝을 조금 걷어내기도 한다.
-  function beginCourse(job) {
-    const { from, drop, road, end, way } = job.course;
-    job.course.begun = true;
-    let goes = road && way && road === job.road && end === 1 ? road : null;
-    if (drop) {
-      const left = roads.clip(road, end, drop);
-      if (goes) goes = left;
-      job.left += Math.min(drop, road.points.length - 1); // 걷은 만큼은 재료 없이 다시 깐다.
-      if (!left) forget([road.no]);
-    }
-    Object.assign(job, { road: goes, last: from.clone(), prev: way ? from.clone().addScaledVector(way, -ROAD.step / RADIUS).normalize() : null, wait: false });
-  }
-  // 정해둔 길을 앞에서부터 many 토막 깐다.
-  function layAlong(job, many) {
-    if (!job.steps || !many || me.pave !== job) return;
-    if (!job.course.begun) beginCourse(job);
-    for (let i = 0; i < many && job.steps.length; i += 1) {
-      const { at, from } = job.steps[0];
-      if (from) Object.assign(job, { road: null, last: from, prev: null });
-      if (!lay(at)) {
-        runOut(job);
-        return;
-      }
-      job.steps.shift();
-    }
-    if (job.steps.length) {
-      roads.sketch(job.kind, [job.last, ...job.steps.map(({ at }) => at)]);
-      return;
-    }
-    if (job.course.joins) Object.assign(job, { road: null, prev: null });
-    Object.assign(job, { steps: null, course: null, hover: null });
-    roads.sketch(null);
-  }
-  function runOut(job) {
-    const lack = Object.entries(RECIPES[WAYS[job.kind].id].needs).find(([item, n]) => store.have(item) < n)?.[0] || 'stone';
-    tell(`${ITEMS[lack].name}${subjectOf(ITEMS[lack].name)} 떨어져서 여기까지 깔았어요`);
-    stopPave();
-  }
-  // 마우스를 움직이면 거기까지 깔릴 모습을 미리 보여준다.
-  function foresee(job, moved) {
-    const { hover } = job;
-    if (!hover || me.goal || !(hover.fresh || (hover.shown && moved)) || clock < (job.seen || 0)) return;
-    const up = groundAt(hover.x, hover.y);
-    const course = up && laying.courseTo(job.kind, job, up);
-    const line = course?.line;
-    Object.assign(hover, { fresh: false, shown: Boolean(line) });
-    job.seen = clock + (course?.far ? 0.3 : 0.05); // 돌아갈 길을 찾는 것은 오래 걸려서 드물게 한다.
-    roads.sketch(job.kind, line);
-  }
-  // moved: 이번에 걸은 거리
-  function pave(moved) {
-    const { pave: job } = me;
-    if (!job || me.hop) return;
-    if (riding() || me.craft || talking() || !$('pack').hidden) {
-      stopPave();
-      return;
-    }
-    if (job.lift) {
-      if (moved) unpave();
-      return;
-    }
-    if (me.under) return;
-    if (onSlope(me.up)) {
-      tell(nature.woodAt(me.up) ? BARS.wood() : '산에는 길을 깔 수 없어요. 산기슭까지만 깔아요');
-      stopPave();
-      return;
-    }
-    if (me.goal?.lays) {
-      const near = (job.steps || []).slice(0, 8).map(({ at }) => me.up.distanceTo(at) * RADIUS < 1.1 * BODY);
-      if (me.goal.set) layAlong(job, near.lastIndexOf(true) + 1);
-      return;
-    }
-    if (job.steps) {
-      // 방향키를 눌러서 딴 데로 갔다.
-      Object.assign(job, { steps: null, course: null });
-      roads.sketch(null);
-    }
-    // 깔지 않고 걸어가는 중이다. 멈춘 데서부터 다시 깐다.
-    if (me.goal) {
-      job.idle = true;
-      return;
-    }
-    if (job.idle) repen(job);
-    foresee(job, moved);
-    if (!moved) return;
-    if (job.wait) {
-      if (me.up.distanceTo(job.last) * RADIUS > LAYING.pick * 1.4 * BODY) Object.assign(job, { last: me.up.clone(), prev: null, wait: false }); // 이어 깔지 않고 멀어졌다.
-      else if (flatten(push.subVectors(me.up, job.last), job.last).dot(flatten(axis.subVectors(job.last, job.prev), job.last)) < 0.4) return;
-    }
-    if (me.up.distanceTo(job.last) * RADIUS < ROAD.step) return;
-    // 이미 깔린 길에 닿으면 거기에 이어 붙이고, 그 길을 벗어날 때까지는 깔지 않는다.
-    const met = metBy(job.kind);
-    if (met) {
-      const back = met.road === job.road && job.road.points.length - met.i < 7; // 방금 깐 길을 되짚어 가는 것
-      if (job.road && !back) {
-        for (let i = 0, at = headTo(job, met.point); at && job.road && i < 12 && lay(at); i += 1) at = headTo(job, met.point);
-        if (job.last.distanceTo(met.point) * RADIUS > 0.1 * BODY) lay(met.point.clone());
-      }
-      Object.assign(job, { road: null, ...headOf(met) });
-      return;
-    }
-    // 다른 길의 끊긴 끝에 다가가면 거기까지 부드럽게 이어준다.
-    const tip = job.road && job.prev && roads.tipBy(me.up, LAYING.tip * BODY, familyBy(job.kind), job.last);
-    if (tip && flatten(push.subVectors(tip.point, job.last), job.last).dot(flatten(axis.subVectors(job.last, job.prev), job.last)) > 0.3) {
-      const course = laying.courseTo(job.kind, job, tip.point);
-      if (course?.steps?.length < 14) {
-        Object.assign(job, { course, steps: course.steps });
-        layAlong(job, Infinity);
-        return;
-      }
-    }
-    for (let i = 0; i < 5; i += 1) {
-      const at = headTo(job);
-      if (!at) return;
-      if (lay(at)) continue;
-      runOut(job);
-      return;
-    }
+  function clearPicks(job) {
+    Object.assign(job, { picks: [], parts: null });
+    roads.sketch();
+    askSpot(job);
+    showBag();
+    pack.refresh();
+    save();
   }
 
   /* 좁은 차도를 제자리에서 넓히기. 끝과 끝으로 이어진 길을 한꺼번에 넓히고, 길가의 건물은 넓어진 만큼 뒤로 물린다. */
-  const narrowHere = () => (WAYS[me.pave.kind].lanes > 2 && roads.pieceAt(me.up, 1, (road) => WAYS[road.kind].lanes < WAYS[me.pave.kind].lanes)?.road) || null;
+  // 시작할 곳으로 고른 좁은 차도
+  const narrowHere = ({ from, kind }) => (from?.set && WAYS[kind].lanes > 2 && roads.pieceAt(from.up, 1, (road) => WAYS[road.kind].lanes < WAYS[kind].lanes)?.road) || null;
   // 넓어진 길에 걸리는 건물을 뒤로 물린다. 못 물리면 모두 제자리에 두고 그 건물의 이름을 준다.
   function standBack({ kind, points }) {
     const { wide } = WAYS[kind];
@@ -5742,11 +5737,13 @@ async function init() {
   const nearestTo = (points, up) => points.reduce((a, b) => (b.distanceToSquared(up) < a.distanceToSquared(up) ? b : a));
   function widenHere() {
     const { pave: job } = me;
-    const { kind } = job;
-    const first = narrowHere();
-    if (!first) return;
+    const { kind, from: { up: at } } = job;
+    const narrowest = narrowHere(job);
+    if (!narrowest) return;
+    remember(job);
+    const { used } = job.undo.at(-1);
     let [many, why] = [0, ''];
-    for (const road of roads.chain(first)) {
+    for (const road of roads.chain(narrowest)) {
       const pieces = road.points.length - 1;
       const cost = {};
       [[kind, 1], [road.kind, -1]].forEach(([each, sign]) => Object.entries(RECIPES[WAYS[each].id].needs).forEach(([item, n]) => { cost[item] = (cost[item] || 0) + sign * n * Math.ceil(pieces / RECIPES[WAYS[each].id].span); }));
@@ -5766,62 +5763,54 @@ async function init() {
       Object.entries(cost).forEach(([item, n]) => {
         if (n > 0) store.take(item, n);
         else store.put(item, Math.min(-n, store.free(item)));
-        job.used[item] = (job.used[item] || 0) + n;
+        used[item] = (used[item] || 0) + n;
       });
-      wider.points.forEach((at) => sweep(at, WAYS[kind].wide));
+      wider.points.forEach((each) => sweep(each, WAYS[kind].wide));
       many += 1;
     }
+    Object.assign(job, { from: null, to: null, via: null });
+    replan(job);
     if (many) {
-      Object.assign(job, { changed: true, road: null, ...penAt(kind) });
       freight.clear();
       transit.clear();
-      pop('길이 넓어졌어요', me.up);
+      pop('길이 넓어졌어요', at);
       showBag();
       pack.refresh();
       save();
-    }
-    if (why) tell(many ? `여기까지 넓혔어요. ${why}` : why);
+    } else job.undo.pop();
+    if (why) word(job, many ? `여기까지 넓혔어요. ${why}` : why, true);
   }
-  // 까는 중에 옆에 나오는 단추. 방금 깐 것이 있으면 되돌리고, 없으면 걷어내기로 바꾼다. 걷어내는 중에는 밟고 선 길을 통째로 걷어낸다.
-  const sameKind = (road) => road.kind === me.pave.kind; // 겹쳐 깔린 길이 같이 걷히지 않게 고른 종류만 걷어낸다.
-  const roadHere = () => roads.pieceAt(me.up, 1, sameKind)?.road;
+
+  /* 길을 놓는 동안의 단추와 손잡이 */
+  // 마지막에 깔거나 넓히거나 걷어낸 것 하나를 되돌리고, 그때 골라둔 데로 돌아간다.
+  function undoRoad() {
+    const { pave: job } = me;
+    if (job.steps) layOn(job, Infinity);
+    const { roads: before, used, odd, was } = job.undo.pop();
+    Object.entries(used).forEach(([item, n]) => { if (n > 0) store.put(item, n); else if (n < 0) store.take(item, Math.min(-n, store.have(item))); });
+    const kept = new Set(before.map(({ points }) => points));
+    roads.list.filter(({ points }) => !kept.has(points)).forEach(roads.remove);
+    const now = new Set(roads.list.map(({ points }) => points));
+    before.filter(({ points }) => !now.has(points)).forEach((road) => roads.add(road));
+    me.odd = odd;
+    Object.assign(job, was);
+    clearPicks(job);
+    if (!job.lift) replan(job);
+  }
+  // 시작할 곳부터 다시 고른다.
+  function restart(job) {
+    Object.assign(job, { from: null, to: null, via: null });
+    replan(job);
+  }
   const LIFTS = {
     widen: { text: '이 길 넓히기', run: widenHere },
-    undo: { text: '깐 길 되돌리기', run: undoPave },
+    undo: { text: '되돌리기', run: undoRoad },
     turn: { text: '걷어내기', run: () => startLift(me.pave.kind) },
-    whole: { text: '통째로 걷어내기', run: liftWhole },
   };
   function liftNow() {
     const { pave: job } = me;
-    if (!job) return '';
-    if (job.lift) return roadHere() ? 'whole' : '';
-    return (!job.steps && narrowHere() && 'widen') || ((job.laid.length || job.changed) && 'undo') || (whyLift(job.kind) === '' && 'turn') || '';
-  }
-  function undoPave() {
-    const { pave: job } = me;
-    const { before, used } = job;
-    if (me.goal?.lays) me.goal = null;
-    Object.entries(used).forEach(([item, n]) => { if (n > 0) store.put(item, n); else if (n < 0) store.take(item, Math.min(-n, store.have(item))); });
-    // 새로 깔거나 넓힌 것을 걷고, 덮였던 길을 되살린다.
-    const kept = new Set(before.map(({ points }) => points));
-    const gone = roads.list.filter(({ points }) => !kept.has(points));
-    gone.forEach(roads.remove);
-    const here = new Set(roads.list.map(({ points }) => points));
-    before.filter(({ points }) => !here.has(points)).forEach((road) => roads.add(road));
-    forget(gone.map(({ no }) => no));
-    roads.sketch(null);
-    Object.assign(job, { road: null, ...penAt(job.kind), laid: [], used: {}, spare: {}, left: 0, steps: null, course: null, changed: false });
-    tell('이번에 깐 길을 되돌렸어요');
-    showBag();
-    save();
-  }
-  function liftWhole() {
-    const road = roadHere();
-    if (!regain(road.points.length - 1, road.kind)) return;
-    roads.remove(road);
-    forget([road.no]);
-    if (roads.list.some(sameKind)) save();
-    else stopPave();
+    if (!job || job.steps) return '';
+    return (!job.lift && narrowHere(job) && 'widen') || (job.undo.length && 'undo') || (!job.lift && whyLift(job.kind) === '' && 'turn') || '';
   }
   $('lift').addEventListener('click', () => LIFTS[liftNow()]?.run());
   function showLift() {
@@ -5830,6 +5819,51 @@ async function init() {
     shown.lift = text;
     $('lift').hidden = !text;
     $('lift').textContent = text;
+  }
+  const paveVerb = (job) => (!job.steps && ((job.parts && '걷어내기') || (job.course && '깔기'))) || ' ';
+  function guideRoad(job) {
+    const text = job.steps ? '' : job.word;
+    $('turn').hidden = !job.from || Boolean(job.steps);
+    $('cancel').hidden = false;
+    $('why').hidden = !text;
+    $('why').classList.toggle('soft', !job.bad);
+    Object.entries({ why: text, turnVerb: '새로 시작', cancelVerb: '그만하기' }).forEach(([id, line]) => { if (line && $(id).textContent !== line) $(id).textContent = line; });
+  }
+  // 시작과 끝, 그리고 휘게 할 가운데의 손잡이. 끌면 그 자리가 옮겨진다.
+  const knobs = Object.entries({ from: 'knobFrom', via: 'knobVia', to: 'knobTo' }).map(([name, id]) => ({ name, mark: $(id), x: 0, y: 0 }));
+  function placeKnobs() {
+    const { pave: job } = me;
+    const { course, lift, picks, from, to, via } = job && !job.steps ? job : { picks: [] };
+    const spots = lift ? { from: picks[0]?.point, to: picks[1]?.point } : { from: course?.at || from?.up, via: course?.line.length > 7 ? via || course.line[Math.floor(course.line.length / 2)] : null, to: course?.to || to };
+    knobs.forEach((knob) => {
+      const up = spots[knob.name];
+      const on = Boolean(up) && up.dot(camera.position) > RADIUS;
+      if (knob.mark.hidden === on) knob.mark.hidden = !on;
+      if (!on) return;
+      toScreen(foot.copy(up).multiplyScalar(heightAt(up) || SEA));
+      Object.assign(knob, { x: foot.x, y: foot.y });
+      knob.mark.style.transform = `translate(${foot.x}px, ${foot.y}px)`;
+    });
+  }
+  // 그 자리에서 잡히는 손잡이
+  function knobAt(x, y) {
+    const reach = LAYING.grab[isTouch() ? 1 : 0];
+    const near = me.pave.lift ? [] : knobs.filter(({ mark }) => !mark.hidden).map((knob) => ({ knob, far: Math.hypot(knob.x - x, knob.y - y) })).filter(({ far }) => far < reach);
+    return near.sort((a, b) => a.far - b.far)[0]?.knob || null;
+  }
+  // 땅을 잡고 끄는 것처럼 보는 자리를 옮긴다. dx, dy: 화면의 점
+  function slideView(dx, dy) {
+    const { eye } = me.pave;
+    const step = (keysPerDot() * BODY) / RADIUS;
+    const steep = Math.max(push.copy(camera.position).sub(here).normalize().dot(cam.up), 0.35); // 비스듬히 볼수록 위아래로는 땅이 더 많이 보인다.
+    eye.addScaledVector(axis.crossVectors(cam.north, cam.up), -dx * step).addScaledVector(cam.north, (dy * step) / steep).normalize();
+  }
+  function pave(seconds) {
+    const { pave: job } = me;
+    if (!job) return;
+    if (riding() || me.craft || talking() || !$('pack').hidden) stopPave();
+    else if (job.steps) layOn(job, seconds);
+    else if (!job.lift) foresee(job);
   }
 
   /* 건물 창: 내가 지은 것의 형편을 보여주고, 키우거나 쓰거나 허문다. 건물을 누르면 고르기만 하고, '보기' 단추를 눌러야 열린다. */
@@ -6984,14 +7018,14 @@ async function init() {
     if (me.sailing) me.shore = Boolean(shoreSpot());
     const planting = me.plan && RECIPES[me.plan.id].size;
     const doing = me.plan && ((planting && ['심으러', '여기에 심기']) || (RECIPES[me.plan.id].bore && ['뚫으러', '여기에 뚫기']) || (RECIPES[me.plan.id].level && ['깎으러', '이 산 깎기']) || (me.plan.moving && ['옮기러', '여기로 옮기기']) || ['지으러', '여기에 짓기']);
-    const verb = (me.plan && (me.goal ? `${doing[0]} 가는 중` : doing[1])) || (me.pave && (me.pave.lift ? '그만 걷어내기' : '그만 깔기')) || (me.lookout && '내려가기') || (me.fish && ({ bite: '지금이에요!', fight: '힘껏 당기기' }[me.fish.stage] || '낚아채기')) || ((me.hop || me.flag || me.dig || me.dance || me.eat) && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && ((!me.landing && ((me.landSpot && '내리기') || (heli() && !me.goal?.land && openPads().length && '가까운 헬기장으로'))) || ' ')) || (me.work || me.craft ? '그만하기' : verbNow);
+    const verb = (me.plan && (me.goal ? `${doing[0]} 가는 중` : doing[1])) || (me.pave && paveVerb(me.pave)) || (me.lookout && '내려가기') || (me.fish && ({ bite: '지금이에요!', fight: '힘껏 당기기' }[me.fish.stage] || '낚아채기')) || ((me.hop || me.flag || me.dig || me.dance || me.eat) && ' ') || (me.sailing && (me.shore ? '내리기' : ' ')) || (me.flying && ((!me.landing && ((me.landSpot && '내리기') || (heli() && !me.goal?.land && openPads().length && '가까운 헬기장으로'))) || ' ')) || (me.work || me.craft ? '그만하기' : verbNow);
     if (verb !== shown.verb) {
       shown.verb = verb;
       $('act').hidden = !verb.trim();
       $('verb').textContent = verb;
       $('act').classList.toggle('chat', verb === verbNow && me.target?.kind === 'folk'); // 사람 곁에서는 할 일 대신 이름이 나온다.
     }
-    $('act').disabled = Boolean(me.plan && (me.plan.why || me.plan.wait || me.goal));
+    $('act').disabled = Boolean((me.plan && (me.plan.why || me.plan.wait || me.goal)) || (me.pave && (me.pave.lift ? me.pave.full : !me.pave.able)));
   }
   function act() {
     if (me.lookout) {
@@ -7007,7 +7041,7 @@ async function init() {
       return;
     }
     if (me.pave) {
-      stopPave();
+      (me.pave.lift ? liftDown : layDown)();
       return;
     }
     if (me.work) {
@@ -7092,7 +7126,8 @@ async function init() {
     });
   }
   function turn() {
-    const { plan } = me;
+    const { plan, pave: job } = me;
+    if (job?.from && !job.steps) restart(job);
     if (!plan) return;
     plan.turned = true;
     if (plan.joined) plan.bent = (plan.bent || 0) + Math.PI * 0.25;
@@ -7238,7 +7273,7 @@ async function init() {
   }
   canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, second: event.button === 2 });
     if (pointers.size === 1) dragged = 0;
     // 메뉴가 열려 있으면 닫기만 하고 걷지 않는다.
     if (menuOpen()) {
@@ -7247,13 +7282,18 @@ async function init() {
     }
     skipShow();
     if (me.plan) me.plan.grab = pointers.size === 1 ? grabAt(event.offsetX, event.offsetY) : null;
+    if (me.pave) {
+      const knob = pointers.size === 1 ? knobAt(event.offsetX, event.offsetY) : null;
+      me.pave.grab = knob && { name: knob.name, x: event.offsetX, y: event.offsetY, fresh: false };
+    }
   });
+  canvas.addEventListener('contextmenu', (event) => { if (me.pave) event.preventDefault(); }); // 길을 놓을 때는 오른쪽 단추로 끌어서 화면을 돌린다.
   canvas.addEventListener('pointermove', (event) => {
     if (!game.playing || (story.on && !story.card)) return;
     const old = pointers.get(event.pointerId);
     if (!old) {
       if (me.pave && !me.pave.lift && event.pointerType === 'mouse') me.pave.hover = { x: event.offsetX, y: event.offsetY, fresh: true };
-      canvas.classList.toggle('over', !story.on && !me.pave && !me.fit && !me.lookout && Boolean((me.plan ? grabAt : nodeAt)(event.offsetX, event.offsetY)));
+      canvas.classList.toggle('over', !story.on && !me.fit && !me.lookout && Boolean(((me.plan && grabAt) || (me.pave && knobAt) || nodeAt)(event.offsetX, event.offsetY)));
       return;
     }
     const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
@@ -7262,13 +7302,17 @@ async function init() {
     if (other) {
       const [was, now] = [Math.hypot(old.x - other.x, old.y - other.y), Math.hypot(event.clientX - other.x, event.clientY - other.y)];
       zoomBy(Math.max(was, 20) / Math.max(now, 20));
+      // 길을 놓는 동안에는 한 손가락으로 땅을 끄니, 돌리는 것은 두 손가락을 비틀어서 한다.
+      if (me.pave) cam.north.applyAxisAngle(cam.up, Math.atan2(event.clientY - other.y, event.clientX - other.x) - Math.atan2(old.y - other.y, old.x - other.x));
     } else if (story.card) {
       const turn = (Math.min(cam.away, 0.7) * 1.3) / height;
       story.drag(dx * turn, dy * turn);
     } else if (dragged > 6 && me.plan?.grab) {
       const up = groundAt(event.offsetX + me.plan.grab.x, event.offsetY + me.plan.grab.y);
       if (up) pinPlan(up);
-    } else if (dragged > 6) {
+    } else if (dragged > 6 && me.pave?.grab) Object.assign(me.pave.grab, { x: event.offsetX, y: event.offsetY, fresh: true });
+    else if (dragged > 6 && me.pave && !old.second) slideView(dx, dy);
+    else if (dragged > 6) {
       flatten(cam.north.applyAxisAngle(cam.up, (dx / height) * 3.2), cam.up);
       cam.swing = 0;
       if (me.fit) me.fit.turn = 0;
@@ -7281,6 +7325,10 @@ async function init() {
     const single = pointers.size === 1 && pointers.has(event.pointerId);
     pointers.delete(event.pointerId);
     if (me.plan) me.plan.grab = null;
+    if (me.pave?.grab) {
+      if (dragged > 6) dropKnob(me.pave);
+      me.pave.grab = null;
+    }
     if (!game.playing || story.on || !single || dragged > 6 || event.type === 'pointercancel' || me.fit || me.lookout || me.sleep) return;
     // 낚시하는 동안에는 어디를 누르든 낚아챈다.
     if (me.fish) {
@@ -7294,8 +7342,11 @@ async function init() {
       if (why) tell(why);
       return;
     }
-    // 길을 까는 동안에는 무엇을 누르든 그 자리로 걸어가기만 한다.
-    const pressed = me.pave ? null : nodeAt(event.offsetX, event.offsetY);
+    if (me.pave) {
+      if (event.button !== 2) pressRoad(event.offsetX, event.offsetY);
+      return;
+    }
+    const pressed = nodeAt(event.offsetX, event.offsetY);
     const found = pressed?.wood ? null : pressed; // 이름난 숲의 나무는 하나씩 베지 못한다. 그 나무가 선 땅을 누른 것으로 친다.
     const eyeTo = (spot) => foot.copy(spot).multiplyScalar(heightAt(spot) || SEA).distanceTo(camera.position);
     const ground = groundAt(event.offsetX, event.offsetY);
@@ -7304,10 +7355,10 @@ async function init() {
     // 정말로 누른 건물. 촘촘한 집들 사이로 보이는 땅을 누르면 건물이 아니라 땅이다.
     const roof = cam.away < LIFE.reach && !riding() ? homes.hitBy(ray) : null;
     const hit = roof && roof.distance < wall ? roof : null;
-    const mine = hit && (!me.pave || hit.item.kind === 'tunnel') && hit.item.mine && hit.item.built === 1 ? hit.item : null;
+    const mine = hit && hit.item.mine && hit.item.built === 1 ? hit.item : null;
     const seen = (list) => list.filter((item) => farFrom(item) < LIFE.reach).map((item) => ({ item, far: sightTo(item) })).filter(({ far }) => far < wall).sort((a, b) => a.far - b.far)[0]?.item;
     // 산에 있는 절이나 산장
-    const sight = hit || me.pave || cam.away > LIFE.reach ? undefined : seen(mountains.peaks.flatMap(({ k, cut, sights }) => (k && !cut && sights) || []));
+    const sight = hit || cam.away > LIFE.reach ? undefined : seen(mountains.peaks.flatMap(({ k, cut, sights }) => (k && !cut && sights) || []));
     // 건물 뒤에 가려진 동물이나 나무는 누르지 않은 것으로 친다.
     const wallAt = (hit && hit.distance + 0.5 * BODY) || (sight && eyeTo(sight.up)) || Infinity;
     const node = (hit && chance.guestOn(hit.item)) || (found && wallAt < eyeTo(found.up) ? null : found);
@@ -7323,7 +7374,7 @@ async function init() {
       const { s, t } = lane.local(up);
       if (s > 0 && s < lane.length) lane.spot(up, Math.min(Math.max(s, 0.3), lane.length - 0.3), Math.min(Math.max(t, -0.7), 0.7));
     }
-    const relic = !node && !mine && !me.pave && cam.away < LIFE.reach && seen(relics.filter((each) => homes.list.includes(each)));
+    const relic = !node && !mine && cam.away < LIFE.reach && seen(relics.filter((each) => homes.list.includes(each)));
     if (relic) tellRelic(relic);
     if (!node && !hit && !sight && under && !riding() && cam.away < LIFE.reach && (pressed?.wood || nature.woodAt(under)) && clock - (shown.wood ?? -99) > 9) {
       tell(BARS.wood());
@@ -7335,7 +7386,7 @@ async function init() {
     }
     if (me.work?.node === node && node) return;
     // 돌산은 산 하나가 통째로 캘 바위다. 벌써 캐고 있으면 그대로 둔다.
-    const rock = node || hit || sight || !under || me.pave || riding() || me.under || cam.away > LIFE.reach ? null : rockFace(under);
+    const rock = node || hit || sight || !under || riding() || me.under || cam.away > LIFE.reach ? null : rockFace(under);
     if (rock && me.work?.node.name === rock.name) return;
     stopWork();
     stopCraft();
@@ -7372,14 +7423,13 @@ async function init() {
       Object.assign(me, { goal: goalTo(node), stuck: 0 });
       return;
     }
-    const top = node || me.pave ? null : wallSpot();
+    const top = node ? null : wallSpot();
     if (top) {
       Object.assign(me, { goal: { up: top, node: null, wall: true }, stuck: 0 });
       return;
     }
-    if (me.pave && !me.pave.lift && !me.under && mine?.kind !== 'tunnel' && layTo(up)) return;
     // 터의 울타리나 표지판을 누르면 표지판 앞까지 가서 읽는다.
-    const plot = hit && !node && !me.pave && !riding() && !me.under && signOf(hit.item);
+    const plot = hit && !node && !riding() && !me.under && signOf(hit.item);
     if (plot) {
       Object.assign(me, { goal: { up: plot.stand.clone(), then: () => readSign(plot) }, stuck: 0 });
       return;
@@ -7416,7 +7466,7 @@ async function init() {
       return;
     }
     if (event.code === 'KeyK' && !event.repeat) toggleGuise();
-    if (event.code === 'KeyR') (me.plan ? turn : layGo)();
+    if (event.code === 'KeyR') (me.plan || me.pave ? turn : layGo)();
     if (event.code === 'KeyC') dress();
     if (event.code === 'KeyF') toggleMount();
     if (event.code === 'KeyQ') approach('rope');
@@ -7772,12 +7822,13 @@ async function init() {
       if (me.dance) axis.lerp(me.dance.up, 0.8).normalize(); // 춤추는 동안에는 마당 한가운데를 본다.
       if (me.fish) axis.lerp(me.fish.spot, 0.45).normalize(); // 낚시하는 동안에는 나와 찌를 함께 본다.
       if (aiming) axis.copy(me.plan.grab ? cam.up : me.plan.up);
+      if (me.pave) axis.copy(me.pave.eye);
       if (cam.peek) {
         axis.copy(cam.peek.up);
         cam.peek.time += seconds;
         if (cam.peek.time > (cam.peek.long || LIFE.peek)) endPeek();
       }
-      cam.up.lerp(axis, reducedMotion ? 1 : follow(launching || aiming || cam.peek || me.dance || me.fish ? 4 : 9, seconds)).normalize();
+      cam.up.lerp(axis, reducedMotion ? 1 : follow((me.pave && 24) || (launching || aiming || cam.peek || me.dance || me.fish ? 4 : 9), seconds)).normalize();
     }
     if (cam.swing) {
       const step = Math.abs(cam.swing) < 0.002 ? cam.swing : cam.swing * (reducedMotion ? 1 : follow(3.5, seconds));
@@ -7800,7 +7851,7 @@ async function init() {
 
     const far = farness();
     // 절벽을 뛰어내릴 때 화면이 덜컥하지 않게 천천히 따라간다.
-    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : launching.path === 'land' ? me.ground : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || (me.plan?.pinned && heightAt(cam.up)) || (me.fish && mix(me.ground, seaAt(me.fish.spot, 0), 0.42)) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
+    const level = (launching && (launching.path === 'sky' ? heightAt(me.craft.up) + BODY * 1.6 : launching.path === 'land' ? me.ground : mix(me.ground, seaAt(me.craft.up, clock), 0.6))) || ((me.plan?.pinned || me.pave) && heightAt(cam.up)) || (me.fish && mix(me.ground, seaAt(me.fish.spot, 0), 0.42)) || (game.playing && !story.on && cam.start === 1 && me.ground) || heightAt(cam.up) || RADIUS + EARTH_LOOK.land;
     cam.ground = cam.ground ? mix(cam.ground, level, follow(8, seconds)) : level;
     const { ground } = cam;
     here.copy(cam.up).multiplyScalar(ground + BODY * mix(0.9 + 1.5 * uniforms.uAloft.value, cam.fitHigh, cam.fit));
@@ -8182,7 +8233,7 @@ async function init() {
     if (beast) sound.play(beast.kind, { up: beast.up, loud: 0.7 });
   }
   // 가만히 있어도 시간은 흐른다. 창을 읽거나 자리와 옷을 고르는 동안에는 멈춘다.
-  const paused = () => Boolean(me.plan || me.fit || cam.show || cam.peek || talking() || menuOpen() || quests.shown() || lore.shown() || !$('pack').hidden || $('sign').open || $('news').open);
+  const paused = () => Boolean(me.plan || me.pave || me.fit || cam.show || cam.peek || talking() || menuOpen() || quests.shown() || lore.shown() || !$('pack').hidden || $('sign').open || $('news').open);
   function frame(now) {
     watchPace(now - last);
     const seconds = Math.min(Math.max(now - last, 0) / 1000, 0.1);
@@ -8199,7 +8250,7 @@ async function init() {
       const since = game.months;
       mindTunnel(seconds);
       moved = cam.show ? 0 : move(seconds);
-      pave(moved);
+      pave(seconds);
       blow();
       hop(seconds);
       lead(seconds);
@@ -8311,6 +8362,7 @@ async function init() {
     town.update({ away: cam.away, me, clock, seconds, seen: game.playing && !story.on && cam.start === 1 && !me.flying });
     placeMarks();
     placeTags();
+    placeKnobs();
     listen(moved, seconds);
     earth.clouds.update(clock, story.on ? [{ up: story.look, wide: 0.34 }] : (game.playing && [{ up: me.up, wide: mix(0.3, 0.05, farness()) }]) || [], 1, camera, fronts);
   }

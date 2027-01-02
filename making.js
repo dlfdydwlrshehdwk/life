@@ -128,7 +128,7 @@ const RECIPES = {
     icon: '<path d="M1 20h25v2.500H1z" fill="#3a3f45"/><path d="M1 13h15v7H1z" fill="#b9793f"/><path d="M1 15.200h15M1 17.500h15" stroke="#8a5a30"/><path d="M3 8h6v5H3z" fill="#dcb878"/><path d="M9.500 9.500H14V13H9.500z" fill="#c8553d"/><path d="M17 6h6c2 0 3 2 3.500 7v7.500H17z" fill="#3f7fb5"/><path d="M19 8.500h4c.8 0 1.300 1.500 1.600 4.500H19z" fill="#d8f2fa"/><path d="M17 16h9.500v1.500H17z" fill="#f5ecd6"/><circle cx="6.500" cy="22.500" r="3.200" fill="#33302e"/><circle cx="21" cy="22.500" r="3.200" fill="#33302e"/><circle cx="6.500" cy="22.500" r="1.400" fill="#cfd6da"/><circle cx="21" cy="22.500" r="1.400" fill="#cfd6da"/>',
   },
   paver: {
-    group: 'ride', name: '길 까는 차', called: '길 까는 차를', effect: '지나간 자리에 길을 깔아요. 재료는 차고 둘레의 창고에서 꺼내 써요', needs: { steel: 14, copper: 4, stone: 30 }, months: 5, takes: '다섯 달', seconds: 6, at: 'carworks',
+    group: 'ride', name: '길 까는 차', called: '길 까는 차를', effect: '멀리 나가서도 차고 둘레의 창고 재료로 길을 깔아요', needs: { steel: 14, copper: 4, stone: 30 }, months: 5, takes: '다섯 달', seconds: 6, at: 'carworks',
     icon: '<path d="M1 25h26v2H1z" fill="#5a5f66"/><circle cx="21" cy="19.500" r="5.500" fill="#9aa4ab"/><circle cx="21" cy="19.500" r="3.600" fill="#cfd6da"/><circle cx="21" cy="19.500" r="1.200" fill="#5a636c"/><circle cx="7" cy="21" r="4" fill="#33302e"/><circle cx="7" cy="21" r="1.800" fill="#cfd6da"/><path d="M2 12h11l3 2v5H11a4.300 4.300 0 0 0-8 0H2z" fill="#e8743c"/><path d="m14 14 7 4.500" stroke="#c2562a" stroke-width="2.600" stroke-linecap="round"/><path d="M4 5h11v2H4z" fill="#f5ecd6"/><path d="M5.500 7v5M13.500 7v5.500" stroke="#c2562a" stroke-width="1.400"/><path d="M6 10h3v2.500H6z" fill="#a8642f"/>',
   },
   raft: {
